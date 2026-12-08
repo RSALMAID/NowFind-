@@ -1,0 +1,8 @@
+  /* ===== AJUSTES 9 - SELETOR NO MENU ===== */
+@media (min-width:900px){
+  #seletorAmbiente{display:none}
+  nav .amb-lateral{display:flex;order:-2;gap:4px;margin:0 2px 18px;padding:4px;max-width:none;border-radius:14px;background:color-mix(in srgb,var(--nav-tx,#fff) 14%,transparent)}
+  body[class] nav .amb-lateral button{flex:1;justify-content:center;padding:9px 6px;font-size:13px;border-radius:10px;color:var(--nav-tx,#fff);background:transparent;box-shadow:none;opacity:.85}
+  body[class] nav .amb-lateral button.sel{background:var(--nav-pill,#fff);color:var(--nav-pill-tx,#14110A);opacity:1;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+}
+/* ===== AJUSTES 9 - FIM ===== */

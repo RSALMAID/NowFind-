@@ -1,0 +1,7 @@
+  /* ===== AJUSTES 11 - COMPARTILHADO ===== */
+.amb-switch button{font-size:13px;padding:10px 6px}
+@media (min-width:900px){
+  nav .amb-lateral{flex-direction:column}
+  body[class] nav .amb-lateral button{justify-content:flex-start;text-align:left;padding:10px 12px}
+}
+/* ===== AJUSTES 11 - FIM ===== */

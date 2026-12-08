@@ -1,0 +1,63 @@
+  /* ===== AJUSTES 18 - NAVEGAÇÃO DA HOME ===== */
+
+/* Home precisa continuar visível no menu do Compartilhado */
+body[class] nav.nav-comp #navHomeGeral{
+  display:flex !important;
+}
+
+/* item Home no menu lateral */
+#navHomeGeral{
+  cursor:pointer;
+}
+
+/* evita exibir a Home junto com outra tela */
+#view-home.oculto{
+  display:none !important;
+}
+
+/* quando a Home estiver aberta */
+body.home-aberta #navHomeGeral{
+  background:var(--nav-pill,#fff);
+  color:var(--nav-pill-tx,#14110A);
+}
+
+/* ícone ativo no computador */
+@media (min-width:900px){
+
+  body.home-aberta #navHomeGeral .nav-ico{
+    background:var(--grad-acento,var(--azul));
+    color:var(--on-acento,#fff);
+    box-shadow:
+      0 4px 10px
+      color-mix(
+        in srgb,
+        var(--azul) 40%,
+        transparent
+      );
+  }
+
+}
+
+/* barra inferior do celular */
+@media (max-width:899px){
+
+  body.home-aberta #navHomeGeral{
+    background:transparent;
+    color:var(--tx);
+    box-shadow:none;
+  }
+
+  body.home-aberta #navHomeGeral .nav-ico{
+    background:var(--grad-acento,var(--azul));
+    color:var(--on-acento,#fff);
+  }
+
+}
+
+/* lembrete durante uma ação */
+.home-lembrete.carregando{
+  opacity:.65;
+  pointer-events:none;
+}
+
+/* ===== AJUSTES 18 - FIM ===== */

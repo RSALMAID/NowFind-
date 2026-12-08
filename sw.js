@@ -1,6 +1,6 @@
 /* NowFind - service worker
    Abre o app mesmo sem internet (guarda a "casca" do app) e mantém os lembretes. */
-var CACHE = 'nowfind-shell-v1';
+var CACHE = 'nowfind-shell-v2';
 var CASCA = [
   '/',
   '/index.html',
@@ -57,6 +57,24 @@ self.addEventListener('fetch', function(event){
             return emCache || caches.match('/');
           });
         })
+    );
+    return;
+  }
+ 
+  /* app.js e app.css: o endereço leva a versão (?v=...), então cada versão é imutável:
+     usa a cópia guardada se existir e, senão, baixa e guarda (assim o app abre sem internet) */
+  if (url.pathname === '/app.js' || url.pathname === '/app.css') {
+    event.respondWith(
+      caches.match(req).then(function(emCache){
+        if (emCache) return emCache;
+        return fetch(req).then(function(res){
+          if (res && res.ok) {
+            var copia = res.clone();
+            caches.open(CACHE).then(function(c){ c.put(req, copia); });
+          }
+          return res;
+        });
+      })
     );
     return;
   }

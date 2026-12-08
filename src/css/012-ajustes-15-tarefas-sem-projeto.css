@@ -1,0 +1,27 @@
+  /* ===== AJUSTES 15 - TAREFAS SEM PROJETO ===== */
+.btn-semproj{display:none !important;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-weight:600}
+.btn-semproj .sp-n{min-width:22px;height:22px;padding:0 7px;border-radius:8px;display:inline-grid;place-items:center;font-size:12px;font-weight:700}
+
+/* celular: abaixo do seletor Pessoal | Profissional | Compartilhado */
+.btn-semproj.semproj-topo{display:flex !important;width:100%;max-width:420px;margin:-8px 0 16px;padding:11px 14px;font-size:14px;border:1px solid var(--borda,#E6E9F2);background:var(--card,#fff);color:var(--tx,#14172B);border-radius:14px}
+.semproj-topo .sp-n{background:var(--azul);color:var(--on-acento,#fff)}
+.btn-semproj.semproj-topo.ativo{background:var(--grad-acento,var(--azul));color:var(--on-acento,#fff);border-color:transparent}
+.semproj-topo.ativo .sp-n{background:rgba(255,255,255,.25)}
+
+/* computador: abaixo do seletor do menu lateral */
+@media (min-width:900px){
+  .btn-semproj.semproj-topo{display:none !important}
+  body[class] nav .btn-semproj.semproj-lat{display:flex !important;order:-2;width:auto;margin:-10px 2px 18px;padding:10px 12px;font-size:13px;border-radius:12px;background:transparent;color:var(--nav-tx,#fff)}
+  nav .semproj-lat .sp-n{background:var(--nav-pill,#fff);color:var(--nav-pill-tx,#14172B)}
+  body[class] nav .btn-semproj.semproj-lat.ativo{background:var(--nav-pill,#fff);color:var(--nav-pill-tx,#14172B)}
+  body[class] nav .semproj-lat.ativo .sp-n{background:var(--nav-pill-tx,#14172B);color:var(--nav-pill,#fff)}
+}
+body[class] .btn-semproj.semproj-oculto,
+body[class] nav .btn-semproj.semproj-oculto{display:none !important}
+
+/* início do Compartilhado no celular: os dois botões lado a lado, abaixo do título */
+@media (max-width:700px){
+  .hub-acoes{width:100%}
+  .hub-acoes .btn-prim{flex:1;padding:12px 10px}
+}
+/* ===== AJUSTES 15 - FIM ===== */

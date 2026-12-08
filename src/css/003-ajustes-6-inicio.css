@@ -1,0 +1,71 @@
+/* ===== AJUSTES 6 - INÍCIO ===== */
+
+/* fontes */
+body.fonte-arredondada{font-family:ui-rounded,"SF Pro Rounded","Trebuchet MS",sans-serif}
+body.fonte-classica{font-family:Georgia,"Times New Roman",serif}
+body.fonte-tecnica{font-family:"SF Mono","Cascadia Code",Consolas,monospace}
+body.fonte-limpa{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+body.fonte-jakarta{font-family:"Plus Jakarta Sans",ui-sans-serif,sans-serif}
+body.fonte-poppins{font-family:"Poppins",ui-sans-serif,sans-serif}
+body.fonte-outfit{font-family:"Outfit",ui-sans-serif,sans-serif}
+body.fonte-sora{font-family:"Sora",ui-sans-serif,sans-serif}
+body.fonte-grotesk{font-family:"Space Grotesk",ui-sans-serif,sans-serif}
+body.fonte-dmsans{font-family:"DM Sans",ui-sans-serif,sans-serif}
+body.fonte-nunito{font-family:"Nunito",ui-sans-serif,sans-serif}
+body.fonte-montserrat{font-family:"Montserrat",ui-sans-serif,sans-serif}
+
+/* caneta metálica */
+.ico-caneta{
+  display:block;
+  width:34px;
+  height:34px;
+  margin:0 auto;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.28));
+}
+.opcoes button:hover .ico-caneta{
+  transform:rotate(-8deg) scale(1.06);
+  transition:transform .15s;
+}
+
+/* menu lateral: letras legíveis em qualquer cor */
+@media (min-width:900px){
+  body[class] nav button{
+    color:var(--nav-tx,#fff);
+    opacity:1;
+    font-weight:600;
+  }
+  body[class] nav button:hover{
+    background:color-mix(in srgb,var(--nav-tx,#fff) 18%,transparent);
+  }
+  body[class] nav button.ativo{
+    background:var(--nav-pill,#fff);
+    color:var(--nav-pill-tx,#14110A);
+    box-shadow:0 6px 16px rgba(0,0,0,.22);
+    font-weight:700;
+  }
+  body[class] .lat-proj,
+  body[class] .lateral-titulo,
+  body[class] .lateral-logo b,
+  body[class] nav .lateral-link{
+    color:var(--nav-tx,#fff);
+    opacity:1;
+  }
+  body[class] .lat-proj small,
+  body[class] .lateral-logo small{
+    color:var(--nav-tx,#fff);
+    opacity:.8;
+  }
+  body[class] .lat-proj:hover{
+    background:color-mix(in srgb,var(--nav-tx,#fff) 18%,transparent);
+  }
+  body[class] .lateral-avatar{
+    background:var(--nav-pill,#fff);
+    color:var(--nav-pill-tx,#14110A);
+  }
+  body[class] .lateral-projetos,
+  body[class] .lateral-rodape{
+    border-top-color:color-mix(in srgb,var(--nav-tx,#fff) 30%,transparent);
+  }
+}
+
+/* ===== AJUSTES 6 - FIM ===== */

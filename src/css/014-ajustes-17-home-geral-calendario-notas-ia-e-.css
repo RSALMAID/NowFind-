@@ -1,0 +1,1686 @@
+  /* ===== AJUSTES 17 - HOME GERAL, CALENDÁRIO, NOTAS, IA E EVENTOS ===== */
+
+/* =========================================================
+   HOME GERAL
+   ========================================================= */
+
+#view-home{
+  width:100%;
+  max-width:1720px;
+  margin:0 auto;
+  padding-bottom:26px;
+}
+
+.home-cabecalho{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:18px;
+  margin-bottom:18px;
+}
+
+.home-saudacao{
+  min-width:0;
+}
+
+.home-saudacao small,
+.home-card-topo small,
+.clima-topo small{
+  display:block;
+  margin-bottom:5px;
+  color:var(--azul);
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.13em;
+}
+
+.home-saudacao h1{
+  margin:0;
+  color:var(--tx);
+  font-size:clamp(27px,3vw,42px);
+  font-weight:750;
+  line-height:1.04;
+  letter-spacing:-.035em;
+}
+
+.home-saudacao p{
+  margin:8px 0 0;
+  color:var(--texto);
+  font-size:15px;
+}
+
+.home-cab-acoes{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  flex:none;
+}
+
+/* =========================================================
+   ACESSO AOS AMBIENTES
+   ========================================================= */
+
+.home-ambientes{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  margin-bottom:16px;
+}
+
+.home-ambiente{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  min-width:0;
+  padding:14px;
+  border:1px solid var(--borda);
+  border-radius:19px;
+  background:var(--card);
+  color:var(--tx);
+  text-align:left;
+  cursor:pointer;
+  box-shadow:0 3px 10px rgba(0,0,0,.07);
+  transition:
+    transform .17s ease,
+    border-color .17s ease,
+    box-shadow .17s ease;
+}
+
+.home-ambiente:hover{
+  transform:translateY(-2px);
+  border-color:var(--azul);
+  box-shadow:0 10px 25px rgba(0,0,0,.12);
+}
+
+.home-ambiente:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--azul) 35%,transparent);
+  outline-offset:2px;
+}
+
+.home-amb-icone{
+  display:grid;
+  place-items:center;
+  width:45px;
+  height:45px;
+  flex:none;
+  border-radius:14px;
+  color:#fff;
+  font-size:17px;
+  font-weight:800;
+}
+
+.home-ambiente.pessoal .home-amb-icone{
+  background:linear-gradient(135deg,#39B96B,#178C4B);
+}
+
+.home-ambiente.profissional .home-amb-icone{
+  background:linear-gradient(135deg,#4F46E5,#312E81);
+}
+
+.home-ambiente.compartilhado .home-amb-icone{
+  background:linear-gradient(135deg,var(--azul),var(--azul2));
+  color:var(--on-acento,#fff);
+}
+
+.home-amb-texto{
+  min-width:0;
+  flex:1;
+}
+
+.home-amb-texto small{
+  display:block;
+  margin-bottom:2px;
+  color:var(--texto);
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.1em;
+}
+
+.home-amb-texto strong{
+  display:block;
+  overflow:hidden;
+  margin-bottom:3px;
+  font-size:15px;
+  font-weight:750;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.home-amb-texto > span{
+  display:block;
+  overflow:hidden;
+  color:var(--texto);
+  font-size:11px;
+  line-height:1.35;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.home-amb-seta{
+  color:var(--texto);
+  font-size:25px;
+  line-height:1;
+}
+
+/* =========================================================
+   ESTRUTURA GERAL DE CARTÕES
+   ========================================================= */
+
+.home-grade-principal{
+  display:grid;
+  grid-template-columns:minmax(0,1.72fr) minmax(310px,.83fr);
+  gap:16px;
+  align-items:start;
+}
+
+.home-grade-secundaria{
+  display:grid;
+  grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr);
+  gap:16px;
+  margin-top:16px;
+  align-items:stretch;
+}
+
+.home-coluna-lateral{
+  display:grid;
+  gap:16px;
+}
+
+.home-card{
+  min-width:0;
+  border:1px solid var(--borda);
+  border-radius:24px;
+  background:var(--card);
+  color:var(--tx);
+  box-shadow:0 5px 18px rgba(0,0,0,.08);
+}
+
+.home-card-topo,
+.clima-topo{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+}
+
+.home-card-topo h2,
+.clima-topo h2{
+  margin:0;
+  font-size:19px;
+  font-weight:750;
+  line-height:1.15;
+  letter-spacing:-.018em;
+}
+
+.home-vazio{
+  display:grid;
+  place-items:center;
+  min-height:90px;
+  padding:18px;
+  color:var(--texto);
+  font-size:13px;
+  line-height:1.4;
+  text-align:center;
+}
+
+/* =========================================================
+   CALENDÁRIO
+   ========================================================= */
+
+.home-calendario-card{
+  padding:18px;
+}
+
+.cal-acoes{
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+
+.cal-nav{
+  display:grid;
+  place-items:center;
+  width:36px;
+  height:36px;
+  border:1px solid var(--borda);
+  border-radius:11px;
+  background:var(--coluna);
+  color:var(--tx);
+  font-size:24px;
+  line-height:1;
+  cursor:pointer;
+  transition:background .15s ease,color .15s ease;
+}
+
+.cal-nav:hover{
+  border-color:var(--azul);
+  background:var(--azul);
+  color:var(--on-acento,#fff);
+}
+
+.cal-filtros{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin:15px 0 13px;
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+
+.cal-filtros::-webkit-scrollbar{
+  display:none;
+}
+
+.cal-filtro{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:7px 12px;
+  border:1px solid var(--borda);
+  border-radius:999px;
+  background:transparent;
+  color:var(--texto);
+  font-size:12px;
+  font-weight:650;
+  white-space:nowrap;
+  cursor:pointer;
+}
+
+.cal-filtro:hover{
+  color:var(--tx);
+  border-color:var(--azul);
+}
+
+.cal-filtro.sel{
+  border-color:var(--azul);
+  background:var(--azul);
+  color:var(--on-acento,#fff);
+}
+
+.cal-cor{
+  width:9px;
+  height:9px;
+  border-radius:50%;
+}
+
+.cal-cor.pessoal{
+  background:#22B573;
+}
+
+.cal-cor.profissional{
+  background:#4F46E5;
+}
+
+.cal-semana{
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  gap:5px;
+  margin-bottom:6px;
+}
+
+.cal-semana span{
+  padding:4px 2px;
+  color:var(--texto);
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.07em;
+  text-align:center;
+}
+
+.cal-grade{
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  grid-auto-rows:minmax(82px,1fr);
+  gap:5px;
+}
+
+.cal-dia{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:82px;
+  padding:7px;
+  border:1px solid var(--borda);
+  border-radius:14px;
+  background:var(--card);
+  color:var(--tx);
+  text-align:left;
+  cursor:pointer;
+  transition:
+    border-color .15s ease,
+    background .15s ease,
+    transform .15s ease;
+}
+
+.cal-dia:hover{
+  z-index:2;
+  transform:translateY(-1px);
+  border-color:var(--azul);
+  background:color-mix(in srgb,var(--azul) 5%,var(--card));
+}
+
+.cal-dia.fora{
+  opacity:.42;
+}
+
+.cal-dia.hoje{
+  border-color:var(--azul);
+  box-shadow:inset 0 0 0 1px var(--azul);
+}
+
+.cal-dia.selecionado{
+  border-color:var(--azul);
+  background:color-mix(in srgb,var(--azul) 11%,var(--card));
+  box-shadow:0 5px 14px color-mix(in srgb,var(--azul) 16%,transparent);
+}
+
+.cal-dia-numero{
+  display:grid;
+  place-items:center;
+  width:26px;
+  height:26px;
+  margin-bottom:5px;
+  border-radius:9px;
+  color:inherit;
+  font-size:12px;
+  font-weight:750;
+}
+
+.cal-dia.hoje .cal-dia-numero{
+  background:var(--azul);
+  color:var(--on-acento,#fff);
+}
+
+.cal-dia-eventos{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  min-width:0;
+}
+
+.cal-evento{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  min-width:0;
+  padding:3px 5px;
+  border-radius:7px;
+  font-size:9px;
+  font-weight:650;
+  line-height:1.25;
+}
+
+.cal-evento.pessoal{
+  background:color-mix(in srgb,#22B573 18%,var(--card));
+  color:color-mix(in srgb,#22B573 75%,var(--tx));
+  border-left:3px solid #22B573;
+}
+
+.cal-evento.profissional{
+  background:color-mix(in srgb,#4F46E5 17%,var(--card));
+  color:color-mix(in srgb,#4F46E5 75%,var(--tx));
+  border-left:3px solid #4F46E5;
+}
+
+.cal-evento-hora{
+  flex:none;
+  opacity:.8;
+}
+
+.cal-evento-titulo{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.cal-evento-mais{
+  padding-top:2px;
+  color:var(--texto);
+  font-size:9px;
+  font-weight:700;
+}
+
+/* =========================================================
+   CLIMA
+   ========================================================= */
+
+.home-clima{
+  position:relative;
+  overflow:hidden;
+  padding:17px;
+  background:
+    radial-gradient(
+      circle at 92% 0,
+      color-mix(in srgb,var(--azul) 25%,transparent),
+      transparent 47%
+    ),
+    var(--card);
+}
+
+.home-clima::after{
+  content:"";
+  position:absolute;
+  right:-35px;
+  bottom:-45px;
+  width:120px;
+  height:120px;
+  border-radius:50%;
+  background:color-mix(in srgb,var(--azul) 9%,transparent);
+  pointer-events:none;
+}
+
+.clima-principal{
+  position:relative;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  gap:16px;
+  margin:15px 0;
+}
+
+.clima-icone{
+  display:grid;
+  place-items:center;
+  width:68px;
+  height:68px;
+  flex:none;
+  border-radius:22px;
+  background:var(--grad-acento,var(--azul));
+  color:var(--on-acento,#fff);
+  font-size:33px;
+  box-shadow:0 10px 24px color-mix(in srgb,var(--azul) 30%,transparent);
+}
+
+.clima-principal strong{
+  display:block;
+  color:var(--tx);
+  font-size:39px;
+  font-weight:750;
+  line-height:1;
+}
+
+.clima-principal span{
+  display:block;
+  margin-top:5px;
+  color:var(--texto);
+  font-size:12px;
+}
+
+.clima-detalhes{
+  position:relative;
+  z-index:1;
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:7px;
+}
+
+.clima-detalhes > div{
+  padding:8px 5px;
+  border:1px solid var(--borda);
+  border-radius:12px;
+  background:color-mix(in srgb,var(--coluna) 75%,transparent);
+  text-align:center;
+}
+
+.clima-detalhes small{
+  display:block;
+  color:var(--texto);
+  font-size:9px;
+}
+
+.clima-detalhes strong{
+  display:block;
+  margin-top:3px;
+  color:var(--tx);
+  font-size:13px;
+}
+
+.clima-horas{
+  position:relative;
+  z-index:1;
+  display:flex;
+  gap:7px;
+  margin-top:13px;
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+
+.clima-horas::-webkit-scrollbar{
+  display:none;
+}
+
+.clima-hora{
+  min-width:58px;
+  padding:8px 7px;
+  border-radius:12px;
+  background:var(--coluna);
+  text-align:center;
+}
+
+.clima-hora span,
+.clima-hora small,
+.clima-hora strong{
+  display:block;
+}
+
+.clima-hora small{
+  color:var(--texto);
+  font-size:9px;
+}
+
+.clima-hora span{
+  margin:4px 0;
+  font-size:18px;
+}
+
+.clima-hora strong{
+  font-size:12px;
+}
+
+/* =========================================================
+   AGENDA DO DIA
+   ========================================================= */
+
+.home-agenda{
+  padding:17px;
+}
+
+.agenda-lista{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  margin-top:13px;
+  max-height:270px;
+  overflow-y:auto;
+  scrollbar-width:thin;
+}
+
+.agenda-evento{
+  display:grid;
+  grid-template-columns:54px 4px minmax(0,1fr);
+  gap:10px;
+  align-items:center;
+  padding:10px;
+  border:1px solid var(--borda);
+  border-radius:14px;
+  background:var(--coluna);
+  cursor:pointer;
+  transition:border-color .15s ease,transform .15s ease;
+}
+
+.agenda-evento:hover{
+  transform:translateX(2px);
+  border-color:var(--azul);
+}
+
+.agenda-evento-hora{
+  color:var(--tx);
+  font-size:12px;
+  font-weight:750;
+  text-align:center;
+}
+
+.agenda-evento-barra{
+  width:4px;
+  align-self:stretch;
+  border-radius:99px;
+}
+
+.agenda-evento.pessoal .agenda-evento-barra{
+  background:#22B573;
+}
+
+.agenda-evento.profissional .agenda-evento-barra{
+  background:#4F46E5;
+}
+
+.agenda-evento-info{
+  min-width:0;
+}
+
+.agenda-evento-info strong{
+  display:block;
+  overflow:hidden;
+  color:var(--tx);
+  font-size:13px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.agenda-evento-info small{
+  display:block;
+  overflow:hidden;
+  margin-top:3px;
+  color:var(--texto);
+  font-size:10px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+/* =========================================================
+   ANOTAÇÕES
+   ========================================================= */
+
+.home-notas{
+  padding:17px;
+}
+
+.notas-layout{
+  display:grid;
+  grid-template-columns:210px minmax(0,1fr);
+  min-height:380px;
+  margin-top:14px;
+  overflow:hidden;
+  border:1px solid var(--borda);
+  border-radius:18px;
+}
+
+.notas-paginas{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  border-right:1px solid var(--borda);
+  background:var(--coluna);
+}
+
+.notas-busca{
+  padding:10px;
+  border-bottom:1px solid var(--borda);
+}
+
+.notas-busca input{
+  width:100%;
+  padding:9px 10px;
+  border:1px solid var(--borda);
+  border-radius:11px;
+  background:var(--card);
+  color:var(--tx);
+  font-size:12px;
+  outline:none;
+}
+
+.notas-busca input:focus{
+  border-color:var(--azul);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--azul) 12%,transparent);
+}
+
+.notas-lista{
+  flex:1;
+  padding:7px;
+  overflow-y:auto;
+}
+
+.nota-pagina{
+  width:100%;
+  padding:10px;
+  border:none;
+  border-radius:11px;
+  background:transparent;
+  color:var(--tx);
+  text-align:left;
+  cursor:pointer;
+}
+
+.nota-pagina:hover{
+  background:color-mix(in srgb,var(--azul) 7%,var(--card));
+}
+
+.nota-pagina.sel{
+  background:var(--card);
+  box-shadow:0 3px 10px rgba(0,0,0,.09);
+}
+
+.nota-pagina strong{
+  display:block;
+  overflow:hidden;
+  font-size:12px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.nota-pagina small{
+  display:block;
+  margin-top:4px;
+  color:var(--texto);
+  font-size:9px;
+}
+
+.nota-editor{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  background:var(--card);
+}
+
+.nota-titulo{
+  width:100%;
+  padding:16px 17px 12px;
+  border:none;
+  border-bottom:1px solid var(--borda);
+  background:transparent;
+  color:var(--tx);
+  font-size:20px;
+  font-weight:750;
+  outline:none;
+}
+
+.nota-titulo::placeholder{
+  color:var(--texto);
+  opacity:.7;
+}
+
+.nota-barra{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  padding:7px 10px;
+  overflow-x:auto;
+  border-bottom:1px solid var(--borda);
+  background:var(--coluna);
+  scrollbar-width:none;
+}
+
+.nota-barra::-webkit-scrollbar{
+  display:none;
+}
+
+.nota-barra button{
+  min-width:34px;
+  height:34px;
+  padding:0 9px;
+  border:none;
+  border-radius:9px;
+  background:transparent;
+  color:var(--tx);
+  font-size:12px;
+  font-weight:750;
+  white-space:nowrap;
+  cursor:pointer;
+}
+
+.nota-barra button:hover:not(:disabled){
+  background:var(--azul);
+  color:var(--on-acento,#fff);
+}
+
+.nota-barra button:disabled{
+  opacity:.38;
+  cursor:not-allowed;
+}
+
+.nota-conteudo{
+  flex:1;
+  min-height:230px;
+  padding:17px;
+  overflow-y:auto;
+  color:var(--tx);
+  font-size:14px;
+  line-height:1.65;
+  outline:none;
+}
+
+.nota-conteudo:empty::before{
+  content:attr(data-placeholder);
+  color:var(--texto);
+  opacity:.65;
+  pointer-events:none;
+}
+
+.nota-conteudo:focus{
+  box-shadow:inset 3px 0 0 var(--azul);
+}
+
+.nota-rodape{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:9px 12px;
+  border-top:1px solid var(--borda);
+  color:var(--texto);
+  font-size:10px;
+}
+
+.nota-excluir{
+  border:none;
+  background:transparent;
+  color:#E5202E;
+  font-size:10px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.nota-excluir:disabled{
+  opacity:.35;
+  cursor:not-allowed;
+}
+
+/* =========================================================
+   CHAT GERAL COM IA
+   ========================================================= */
+
+.home-ia{
+  display:flex;
+  flex-direction:column;
+  min-height:470px;
+  padding:17px;
+}
+
+.home-chat-mensagens{
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  gap:10px;
+  min-height:210px;
+  max-height:340px;
+  margin:14px 0 10px;
+  padding:13px;
+  overflow-y:auto;
+  border:1px solid var(--borda);
+  border-radius:18px;
+  background:
+    radial-gradient(
+      circle at 100% 0,
+      color-mix(in srgb,var(--azul) 9%,transparent),
+      transparent 43%
+    ),
+    var(--coluna);
+}
+
+.chat-msg{
+  display:flex;
+  align-items:flex-end;
+  gap:8px;
+  max-width:92%;
+}
+
+.chat-msg.usuario{
+  align-self:flex-end;
+  flex-direction:row-reverse;
+}
+
+.chat-avatar{
+  display:grid;
+  place-items:center;
+  width:29px;
+  height:29px;
+  flex:none;
+  border-radius:10px;
+  background:var(--grad-acento,var(--azul));
+  color:var(--on-acento,#fff);
+  font-size:11px;
+  font-weight:800;
+}
+
+.chat-msg.usuario .chat-avatar{
+  background:var(--tx);
+  color:var(--card);
+}
+
+.chat-balao{
+  padding:16px 18px;
+  border:1px solid var(--borda);
+  border-radius:16px 16px 16px 5px;
+  background:var(--card);
+  color:var(--tx);
+  font-size:14px;
+  line-height:1.7;
+  letter-spacing:0.1px;
+  overflow-wrap:anywhere;
+  box-shadow:0 3px 12px rgba(0,0,0,.06);
+}
+/* LINKS NAS RESPOSTAS DA IA NOWFIND */
+.chat-msg.ia .chat-balao a {
+  color: #60a5fa !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  cursor: pointer;
+}
+
+.chat-msg.ia .chat-balao a:hover {
+  color: #93c5fd !important;
+}
+/* REEXIBE OS BOTÕES DOS CARTÕES DA HOME */
+body.na-home section.home-card header.home-card-topo #btnMesAnterior,
+body.na-home section.home-card header.home-card-topo #btnMesAtual,
+body.na-home section.home-card header.home-card-topo #btnMesSeguinte,
+body.na-home section.home-card header.home-card-topo #btnEventoAgenda,
+body.na-home section.home-card header.home-card-topo #btnNovaNotaHome,
+body.na-home section.home-card header.home-card-topo #btnLimparChatHome,
+body.na-home section.home-card header.home-card-topo #btnAdicionarReferencia {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.home-ia-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+    /* FORMATAÇÃO DAS RESPOSTAS DA IA */
+.chat-msg.ia .chat-balao > div:not(.chat-modelo) {
+  margin-bottom: 10px;
+}
+
+.chat-msg.ia .chat-balao .chat-esp {
+  height: 8px;
+  margin: 0;
+}
+
+.chat-msg.ia .chat-balao .chat-item {
+  margin: 6px 0;
+  padding-left: 16px;
+  line-height: 1.65;
+}
+
+.chat-msg.ia .chat-balao strong {
+  font-weight: 650;
+  color: var(--tx);
+}
+
+.chat-msg.ia .chat-balao .chat-modelo {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borda);
+  font-size: 11px;
+  opacity: 0.7;
+}
+.chat-msg.usuario .chat-balao{
+  border:none;
+  border-radius:15px 15px 4px 15px;
+  background:var(--grad-acento,var(--azul));
+  color:var(--on-acento,#fff);
+}
+
+.home-chat-sugestoes{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-bottom:10px;
+}
+
+.home-chat-sugestoes button{
+  padding:7px 10px;
+  border:1px solid var(--borda);
+  border-radius:999px;
+  background:transparent;
+  color:var(--texto);
+  font-size:10px;
+  font-weight:650;
+  cursor:pointer;
+}
+
+.home-chat-sugestoes button:hover{
+  border-color:var(--azul);
+  color:var(--tx);
+  background:color-mix(in srgb,var(--azul) 6%,var(--card));
+}
+
+.home-chat-caixa{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px;
+  align-items:end;
+}
+
+.home-chat-caixa textarea{
+  width:100%;
+  min-height:45px;
+  max-height:130px;
+  padding:11px 12px;
+  resize:vertical;
+  border:1px solid var(--borda);
+  border-radius:14px;
+  background:var(--coluna);
+  color:var(--tx);
+  font-size:12px;
+  line-height:1.4;
+  outline:none;
+}
+
+.home-chat-caixa textarea:focus{
+  border-color:var(--azul);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--azul) 12%,transparent);
+}
+
+.home-chat-caixa .btn-prim{
+  min-height:45px;
+}
+
+/* =========================================================
+   JANELA DE EVENTO
+   ========================================================= */
+
+.evento-folha{
+  max-width:720px;
+}
+
+.evento-tipos{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+}
+
+.evento-tipo{
+  display:flex;
+  align-items:center;
+  gap:11px;
+  min-width:0;
+  padding:12px;
+  border:1px solid var(--borda);
+  border-radius:15px;
+  background:var(--card);
+  color:var(--tx);
+  text-align:left;
+  cursor:pointer;
+}
+
+.evento-tipo:hover{
+  border-color:var(--azul);
+}
+
+.evento-tipo.sel{
+  border-color:var(--azul);
+  background:color-mix(in srgb,var(--azul) 8%,var(--card));
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--azul) 12%,transparent);
+}
+
+.evento-tipo-icone{
+  display:grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  flex:none;
+  border-radius:12px;
+  color:#fff;
+  font-size:14px;
+  font-weight:800;
+}
+
+.evento-tipo.pessoal .evento-tipo-icone{
+  background:linear-gradient(135deg,#39B96B,#178C4B);
+}
+
+.evento-tipo.profissional .evento-tipo-icone{
+  background:linear-gradient(135deg,#4F46E5,#312E81);
+}
+
+.evento-tipo strong,
+.evento-tipo small{
+  display:block;
+}
+
+.evento-tipo strong{
+  font-size:13px;
+}
+
+.evento-tipo small{
+  margin-top:3px;
+  color:var(--texto);
+  font-size:9px;
+}
+
+.evento-check{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin:14px 0 2px;
+  cursor:pointer;
+}
+
+.evento-check input{
+  width:18px;
+  height:18px;
+  margin:0;
+}
+
+.evento-check span{
+  font-size:12px;
+  font-weight:650;
+}
+
+.evento-grade-data{
+  display:grid;
+  grid-template-columns:1.2fr .8fr 1.2fr .8fr;
+  gap:10px;
+}
+
+.evento-grade-opcoes{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+
+#eventoHomeDescricao{
+  width:100%;
+  min-height:95px;
+  max-height:220px;
+  resize:vertical;
+}
+
+.evento-personalizado{
+  display:grid;
+  grid-template-columns:1fr 1.2fr;
+  gap:9px;
+}
+
+.evento-botoes{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:9px;
+  margin-top:16px;
+}
+
+.evento-botoes .sair{
+  width:auto;
+  margin:0 auto 0 0;
+}
+
+.evento-botoes .btn{
+  width:auto;
+  min-width:160px;
+  margin:0;
+}
+
+/* =========================================================
+   POPUPS DE LEMBRETE
+   ========================================================= */
+
+.home-lembretes{
+  position:fixed;
+  z-index:220;
+  right:20px;
+  bottom:22px;
+  display:flex;
+  width:min(370px,calc(100vw - 28px));
+  flex-direction:column;
+  gap:9px;
+  pointer-events:none;
+}
+
+.home-lembrete{
+  position:relative;
+  overflow:hidden;
+  padding:14px;
+  border:1px solid var(--borda);
+  border-radius:19px;
+  background:var(--card);
+  color:var(--tx);
+  box-shadow:0 16px 40px rgba(0,0,0,.24);
+  pointer-events:auto;
+  animation:lembreteEntrar .22s ease-out;
+}
+
+.home-lembrete::before{
+  content:"";
+  position:absolute;
+  top:0;
+  left:0;
+  bottom:0;
+  width:5px;
+  background:var(--azul);
+}
+
+.home-lembrete.pessoal::before{
+  background:#22B573;
+}
+
+.home-lembrete.profissional::before{
+  background:#4F46E5;
+}
+
+.home-lembrete-topo{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:10px;
+}
+
+.home-lembrete-topo small{
+  color:var(--texto);
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.08em;
+}
+
+.home-lembrete-topo button{
+  display:grid;
+  place-items:center;
+  width:28px;
+  height:28px;
+  border:none;
+  border-radius:9px;
+  background:var(--coluna);
+  color:var(--tx);
+  font-size:15px;
+  cursor:pointer;
+}
+
+.home-lembrete h3{
+  margin:4px 0 5px;
+  font-size:15px;
+  line-height:1.25;
+}
+
+.home-lembrete p{
+  margin:0;
+  color:var(--texto);
+  font-size:11px;
+  line-height:1.4;
+}
+
+.home-lembrete-acoes{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:11px;
+}
+
+.home-lembrete-acoes button{
+  padding:7px 9px;
+  border:1px solid var(--borda);
+  border-radius:10px;
+  background:var(--coluna);
+  color:var(--tx);
+  font-size:10px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.home-lembrete-acoes button.principal{
+  border-color:var(--azul);
+  background:var(--azul);
+  color:var(--on-acento,#fff);
+}
+
+@keyframes lembreteEntrar{
+  from{
+    opacity:0;
+    transform:translateY(18px) scale(.97);
+  }
+  to{
+    opacity:1;
+    transform:translateY(0) scale(1);
+  }
+}
+
+/* =========================================================
+   ACESSIBILIDADE E CARREGAMENTO
+   ========================================================= */
+
+.home-skeleton{
+  position:relative;
+  overflow:hidden;
+  min-height:16px;
+  border-radius:9px;
+  background:var(--coluna);
+}
+
+.home-skeleton::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  transform:translateX(-100%);
+  background:linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb,var(--tx) 9%,transparent),
+    transparent
+  );
+  animation:homeSkeleton 1.35s infinite;
+}
+
+@keyframes homeSkeleton{
+  to{
+    transform:translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .home-skeleton::after,
+  .home-lembrete{
+    animation:none;
+  }
+
+  .home-ambiente,
+  .cal-dia,
+  .agenda-evento{
+    transition:none;
+  }
+}
+
+/* =========================================================
+   TABLET
+   ========================================================= */
+
+@media (max-width:1180px){
+
+  .home-grade-principal{
+    grid-template-columns:minmax(0,1.45fr) minmax(275px,.8fr);
+  }
+
+  .home-grade-secundaria{
+    grid-template-columns:1fr;
+  }
+
+  .home-ia{
+    min-height:420px;
+  }
+
+  .cal-grade{
+    grid-auto-rows:minmax(74px,1fr);
+  }
+
+}
+
+/* =========================================================
+   CELULAR
+   ========================================================= */
+
+@media (max-width:760px){
+
+  #view-home{
+    padding-bottom:82px;
+  }
+
+  .home-cabecalho{
+    align-items:flex-end;
+    margin-bottom:14px;
+  }
+
+  .home-cab-acoes{
+    gap:6px;
+  }
+
+  .home-cab-acoes #btnHomeHoje{
+    display:none;
+  }
+
+  .home-cab-acoes .btn-prim{
+    padding:10px 13px;
+  }
+
+  .home-saudacao h1{
+    font-size:29px;
+  }
+
+  .home-saudacao p{
+    font-size:12px;
+  }
+
+  .home-ambientes{
+    display:flex;
+    gap:8px;
+    margin:0 -2px 14px;
+    overflow-x:auto;
+    padding:2px 2px 6px;
+    scroll-snap-type:x mandatory;
+    scrollbar-width:none;
+  }
+
+  .home-ambientes::-webkit-scrollbar{
+    display:none;
+  }
+
+  .home-ambiente{
+    min-width:235px;
+    padding:12px;
+    border-radius:17px;
+    scroll-snap-align:start;
+  }
+
+  .home-amb-icone{
+    width:40px;
+    height:40px;
+  }
+
+  .home-grade-principal,
+  .home-grade-secundaria{
+    display:block;
+  }
+
+  .home-card{
+    margin-bottom:13px;
+    border-radius:20px;
+  }
+
+  .home-calendario-card,
+  .home-clima,
+  .home-agenda,
+  .home-notas,
+  .home-ia{
+    padding:14px;
+  }
+
+  .home-card-topo h2,
+  .clima-topo h2{
+    font-size:17px;
+  }
+
+  .cal-acoes{
+    gap:4px;
+  }
+
+  .cal-acoes #btnMesAtual{
+    padding:7px 9px;
+  }
+
+  .cal-nav{
+    width:33px;
+    height:33px;
+  }
+
+  .cal-filtros{
+    margin:12px 0 10px;
+  }
+
+  .cal-grade{
+    gap:3px;
+    grid-auto-rows:minmax(57px,1fr);
+  }
+
+  .cal-dia{
+    min-height:57px;
+    padding:4px;
+    border-radius:11px;
+  }
+
+  .cal-dia-numero{
+    width:23px;
+    height:23px;
+    margin-bottom:2px;
+    border-radius:8px;
+    font-size:10px;
+  }
+
+  .cal-evento{
+    min-height:5px;
+    padding:0;
+    border:none;
+    border-radius:99px;
+    font-size:0;
+  }
+
+  .cal-evento.pessoal{
+    height:5px;
+    background:#22B573;
+  }
+
+  .cal-evento.profissional{
+    height:5px;
+    background:#4F46E5;
+  }
+
+  .cal-evento-hora,
+  .cal-evento-titulo{
+    display:none;
+  }
+
+  .cal-evento-mais{
+    font-size:8px;
+  }
+
+  .clima-principal{
+    margin:12px 0;
+  }
+
+  .clima-icone{
+    width:58px;
+    height:58px;
+    border-radius:18px;
+    font-size:27px;
+  }
+
+  .clima-principal strong{
+    font-size:34px;
+  }
+
+  .clima-detalhes{
+    grid-template-columns:repeat(4,minmax(68px,1fr));
+    overflow-x:auto;
+    scrollbar-width:none;
+  }
+
+  .notas-layout{
+    display:block;
+    min-height:0;
+  }
+
+  .notas-paginas{
+    max-height:180px;
+    border-right:none;
+    border-bottom:1px solid var(--borda);
+  }
+
+  .notas-lista{
+    display:flex;
+    gap:6px;
+    overflow-x:auto;
+    padding:7px;
+    scrollbar-width:none;
+  }
+
+  .nota-pagina{
+    min-width:170px;
+    max-width:210px;
+    background:var(--card);
+  }
+
+  .nota-editor{
+    min-height:360px;
+  }
+
+  .nota-conteudo{
+    min-height:230px;
+  }
+
+  .home-ia{
+    min-height:465px;
+  }
+
+  .home-chat-mensagens{
+    max-height:300px;
+  }
+
+  .home-chat-sugestoes{
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    padding-bottom:3px;
+    scrollbar-width:none;
+  }
+
+  .home-chat-sugestoes::-webkit-scrollbar{
+    display:none;
+  }
+
+  .home-chat-sugestoes button{
+    flex:none;
+  }
+
+  .home-chat-caixa{
+    grid-template-columns:1fr;
+  }
+
+  .home-chat-caixa .btn-prim{
+    width:100%;
+  }
+
+  .evento-folha{
+    max-width:none;
+  }
+
+  .evento-tipos{
+    grid-template-columns:1fr;
+  }
+
+  .evento-grade-data{
+    grid-template-columns:1fr 1fr;
+  }
+
+  .evento-grade-opcoes{
+    grid-template-columns:1fr;
+  }
+
+  .evento-botoes{
+    flex-direction:column-reverse;
+  }
+
+  .evento-botoes .btn,
+  .evento-botoes .sair{
+    width:100%;
+    margin:0;
+  }
+
+  .home-lembretes{
+    right:14px;
+    bottom:88px;
+    width:calc(100vw - 28px);
+  }
+
+}
+
+/* =========================================================
+   CELULAR PEQUENO
+   ========================================================= */
+
+@media (max-width:380px){
+
+  .home-saudacao h1{
+    font-size:25px;
+  }
+
+  .home-cab-acoes .btn-prim{
+    padding:9px 11px;
+    font-size:12px;
+  }
+
+  .cal-semana span{
+    font-size:8px;
+  }
+
+  .cal-grade{
+    grid-auto-rows:minmax(53px,1fr);
+  }
+
+  .cal-dia{
+    min-height:53px;
+  }
+
+  .evento-grade-data{
+    grid-template-columns:1fr;
+  }
+
+  .evento-personalizado{
+    grid-template-columns:1fr;
+  }
+
+}
+
+/* ===== AJUSTES 17 - FIM ===== */

@@ -1,0 +1,70 @@
+/* ===== AJUSTES 58 - BOTÃO FLUTUANTE DO ASSISTENTE EM QUALQUER TELA ===== */
+(function () {
+  var raiz = document.getElementById('nfAssist');
+  if (!raiz || document.getElementById('nfFab')) return;
+  var origem = raiz.parentNode, depois = raiz.nextSibling;
+
+  var estilo = document.createElement('style');
+  estilo.textContent = [
+    '#nfFab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));z-index:9000;width:58px;height:58px;border:0;border-radius:50%;padding:0;display:none;align-items:center;justify-content:center;cursor:pointer;color:var(--on-acento,#fff);background:var(--grad-acento,linear-gradient(135deg,#4F46E5,#2F5BFF));box-shadow:0 12px 30px rgba(0,0,0,.4)}',
+    '#nfFab.on{display:inline-flex}',
+    '#nfFab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}',
+    '#nfFab:active{transform:scale(.94)}',
+    '#nfFabFundo{position:fixed;inset:0;z-index:100060;background:rgba(5,8,20,.55);display:flex;align-items:flex-end;justify-content:center}',
+    '@media (min-width:700px){#nfFabFundo{align-items:center}}',
+    '#nfFabFolha{width:100%;max-width:560px;max-height:88vh;display:flex;flex-direction:column;gap:10px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;color:var(--on-acento,#fff);background:var(--grad-acento,linear-gradient(135deg,#4F46E5,#2F5BFF));box-shadow:0 -10px 50px rgba(0,0,0,.45);overflow:auto}',
+    '@media (min-width:700px){#nfFabFolha{border-radius:24px;max-height:82vh}}',
+    '#nfFabFolha .nf-fab-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}',
+    '#nfFabFolha .nf-fab-topo b{font-size:17px}',
+    '#nfFabFolha .nf-fab-topo button{border:0;border-radius:10px;padding:7px 11px;background:rgba(255,255,255,.2);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}',
+    '#nfFabFolha .nf-as-msgs{max-height:42vh}'
+  ].join('\n');
+  document.head.appendChild(estilo);
+
+  var fab = document.createElement('button');
+  fab.type = 'button'; fab.id = 'nfFab';
+  fab.setAttribute('aria-label', 'Abrir o assistente');
+  fab.title = 'Assistente';
+  fab.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>';
+  document.body.appendChild(fab);
+
+  var fundo = null;
+  function visivel(id) { var e = document.getElementById(id); return !!e && !e.classList.contains('oculto') && e.offsetParent !== null; }
+  function logado() { return typeof tokenAtual === 'function' && !!tokenAtual(); }
+  function atualizar() {
+    var mostrar = logado() && !fundo && !visivel('view-entrada') && !visivel('view-hoje');
+    fab.classList.toggle('on', mostrar);
+  }
+  function abrir() {
+    if (fundo) return;
+    fundo = document.createElement('div'); fundo.id = 'nfFabFundo';
+    var folha = document.createElement('div'); folha.id = 'nfFabFolha';
+    folha.setAttribute('role', 'dialog'); folha.setAttribute('aria-label', 'Assistente');
+    var topo = document.createElement('div'); topo.className = 'nf-fab-topo';
+    var t = document.createElement('b'); t.textContent = 'Assistente'; topo.appendChild(t);
+    var dir = document.createElement('div'); dir.style.cssText = 'display:flex;gap:8px';
+    var lim = document.createElement('button'); lim.type = 'button'; lim.textContent = 'Limpar';
+    lim.onclick = function () { var o = document.querySelector('.nf-as-limpar'); if (o && !o.hidden) o.click(); };
+    var x = document.createElement('button'); x.type = 'button'; x.textContent = 'Fechar'; x.onclick = fechar;
+    dir.appendChild(lim); dir.appendChild(x); topo.appendChild(dir);
+    folha.appendChild(topo);
+    folha.appendChild(raiz);          /* o mesmo assistente (texto, voz, histórico) muda de lugar */
+    fundo.appendChild(folha);
+    fundo.addEventListener('click', function (e) { if (e.target === fundo) fechar(); });
+    document.body.appendChild(fundo);
+    atualizar();
+    setTimeout(function () { var c = document.getElementById('nfAssistCampo'); if (c) c.focus(); }, 80);
+  }
+  function fechar() {
+    if (!fundo) return;
+    if (origem) origem.insertBefore(raiz, depois && depois.parentNode === origem ? depois : null);
+    fundo.remove(); fundo = null;
+    atualizar();
+  }
+  fab.addEventListener('click', abrir);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fundo) { var g = document.querySelector('#nfAssist .nf-as-voz.ativo'); if (!g) fechar(); } });
+  setInterval(atualizar, 700);
+  atualizar();
+  window.NFAssistenteFlutuante = { abrir: abrir, fechar: fechar };
+})();
+/* ===== AJUSTES 58 - FIM ===== */

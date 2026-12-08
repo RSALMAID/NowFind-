@@ -1,0 +1,25 @@
+/* ===== AJUSTES 5 - INÍCIO ===== */
+
+/* Revisão semanal acompanha o fundo */
+body[class] .rev-card{background:color-mix(in srgb,var(--azul) 10%,var(--card));border-left:5px solid var(--azul)}
+body[class] .rev-card.alerta{background:color-mix(in srgb,var(--azul) 18%,var(--card));border-left-color:#FFD600}
+body[class] .rev-card small{color:var(--texto)}
+
+/* caixa de captura menor */
+.captura h3{font-size:19px}
+.captura p{font-size:13px;margin-bottom:12px}
+.opcoes{gap:10px}
+.opcoes button{font-size:30px;padding:14px 6px 10px;border-radius:16px}
+.opcoes span{font-size:13px;margin-top:5px}
+
+/* fundos grená e vinho, em tom mais claro */
+body.tema-grena{--bg:#7A1B2D;--coluna:#92293D;--card:#AD3E52;--borda:#C9667A}
+body.tema-vinho{--bg:#6B2D44;--coluna:#84405A;--card:#9D5571;--borda:#BB7893}
+
+/* fontes */
+body.fonte-arredondada{font-family:ui-rounded,"SF Pro Rounded","Nunito","Varela Round","Trebuchet MS",sans-serif}
+body.fonte-classica{font-family:Georgia,"Times New Roman",serif}
+body.fonte-tecnica{font-family:"SF Mono","Cascadia Code",Consolas,"Courier New",monospace}
+body.fonte-limpa{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+
+/* ===== AJUSTES 5 - FIM ===== */

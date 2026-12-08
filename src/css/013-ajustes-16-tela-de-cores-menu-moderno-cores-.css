@@ -1,0 +1,41 @@
+  /* ===== AJUSTES 16 - TELA DE CORES, MENU MODERNO, CORES IGUAIS ===== */
+
+/* tela de cores: quadradinhos em vez de lista com bolinhas */
+.paleta{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:14px 10px;margin:8px 0 6px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:7px;border:none;background:transparent;color:inherit;padding:0;cursor:pointer;min-width:0}
+.sw-cor{position:relative;display:block;width:100%;aspect-ratio:1/1;border-radius:20px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(128,128,150,.38),0 3px 8px rgba(0,0,0,.14);transition:transform .15s,box-shadow .15s}
+.sw-cor.cor::before{content:"";position:absolute;inset:0;background:linear-gradient(155deg,rgba(255,255,255,.38),rgba(255,255,255,0) 52%)}
+.sw-cor.fundo{background:var(--sw-bg)}
+.sw-cor.fundo::before{content:"";position:absolute;inset:15% 13%;border-radius:11px;background:var(--sw-col)}
+.sw-cor.fundo::after{content:"";position:absolute;left:25%;right:25%;top:31%;height:30%;border-radius:7px;background:var(--sw-card);border:1.5px solid var(--sw-borda)}
+.sw:hover .sw-cor{transform:translateY(-3px)}
+.sw.sel .sw-cor{box-shadow:0 0 0 3px var(--card,#fff),0 0 0 6px var(--azul),0 8px 18px rgba(0,0,0,.22)}
+.sw-ok{display:none;position:absolute;right:6px;bottom:6px;z-index:2;width:22px;height:22px;border-radius:50%;background:#fff;color:#111;font-size:12px;font-weight:800;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.sw.sel .sw-ok{display:grid}
+.sw-nome{font-size:11px;font-weight:600;line-height:1.2;text-align:center;color:var(--tx,#14172B);overflow-wrap:anywhere}
+
+/* menu: botões modernos */
+body[class] nav button.nav-item{display:flex;align-items:center;gap:12px;border:none;border-radius:16px;background:transparent;font-weight:600;transition:background .15s,transform .15s,box-shadow .15s}
+nav .nav-ico{display:grid;place-items:center;flex:none;transition:background .15s,transform .15s}
+nav .nav-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav .nav-ico .ico-ia{width:22px;height:22px;margin:0;vertical-align:0}
+nav .nav-rot{display:inline;margin:0;font-size:inherit}
+@media (min-width:900px){
+  body[class] nav button.nav-item{justify-content:flex-start;padding:8px 12px 8px 8px;font-size:15px;color:var(--nav-tx,#fff);opacity:1}
+  nav .nav-ico{width:36px;height:36px;border-radius:12px;background:color-mix(in srgb,var(--nav-tx,#fff) 15%,transparent)}
+  body[class] nav button.nav-item:hover{background:color-mix(in srgb,var(--nav-tx,#fff) 12%,transparent)}
+  nav button.nav-item:hover .nav-ico{transform:scale(1.07)}
+  body[class] nav button.nav-item.ativo{background:var(--nav-pill,#fff);color:var(--nav-pill-tx,#14110A);box-shadow:0 10px 24px rgba(0,0,0,.24)}
+  nav button.nav-item.ativo .nav-ico{background:var(--grad-acento,var(--azul));color:var(--on-acento,#fff);box-shadow:0 4px 10px color-mix(in srgb,var(--azul) 40%,transparent)}
+}
+@media (max-width:899px){
+  body[class] nav button.nav-item{flex-direction:column;gap:3px;padding:2px 6px;font-size:10px;color:var(--texto)}
+  nav .nav-ico{width:48px;height:30px;border-radius:15px;background:transparent}
+  body[class] nav button.nav-item.ativo{background:transparent;color:var(--tx);box-shadow:none}
+  nav button.nav-item.ativo .nav-ico{background:var(--grad-acento,var(--azul));color:var(--on-acento,#fff)}
+}
+
+/* Compartilhado: a mesma cor e letra no menu e nos cartões */
+.lat-proj i.lat-av{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;color:#fff;font-size:12px;font-weight:700;font-style:normal;box-shadow:none}
+.vazio-grade{grid-column:1/-1;text-align:left;padding:6px 2px}
+/* ===== AJUSTES 16 - FIM ===== */

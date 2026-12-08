@@ -1,0 +1,53 @@
+      /* ===== AJUSTES 27 - CHAT IA ===== */
+  .chat-balao{
+    overflow-wrap:anywhere;
+  }
+  .chat-balao .chat-item{
+    position:relative;
+    margin:3px 0;
+    padding-left:14px;
+  }
+  .chat-balao .chat-item::before{
+    content:"•";
+    position:absolute;
+    left:3px;
+  }
+  .chat-balao .chat-esp{
+    height:6px;
+  }
+  .chat-balao.chat-erro{
+    border-color:#E5202E;
+    color:#E5202E;
+  }
+  .chat-modelo{
+    margin-top:7px;
+    font-size:9px;
+    font-weight:700;
+    letter-spacing:.05em;
+    opacity:.55;
+  }
+  .chat-pensando span{
+    display:inline-block;
+    width:6px;
+    height:6px;
+    margin-right:4px;
+    border-radius:50%;
+    background:var(--texto);
+    animation:chatPulso 1s infinite ease-in-out;
+  }
+  .chat-pensando span:nth-child(2){
+    animation-delay:.15s;
+  }
+  .chat-pensando span:nth-child(3){
+    animation-delay:.3s;
+  }
+  @keyframes chatPulso{
+    0%,80%,100%{opacity:.25;transform:scale(.8);}
+    40%{opacity:1;transform:scale(1);}
+  }
+  @media (max-width:760px){
+    #homeChatEntrada{
+      font-size:16px;
+    }
+  }
+  /* ===== AJUSTES 27 - FIM ===== */

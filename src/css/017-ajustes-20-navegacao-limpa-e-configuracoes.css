@@ -1,0 +1,27 @@
+  /* ===== AJUSTES 20 - NAVEGAÇÃO LIMPA E CONFIGURAÇÕES ===== */
+  /* botões antigos da Home continuam removidos */
+  #navHomeGeral,
+  #navInicioComp,
+  nav button[data-view="home"]{
+    display:none !important;
+  }
+  /* logotipo da barra lateral volta para a Home */
+  .lateral-logo[data-home-ligada="1"]{
+    cursor:pointer;
+    border-radius:14px;
+    transition:background .16s ease,transform .16s ease;
+  }
+  .lateral-logo[data-home-ligada="1"]:hover{
+    background:color-mix(in srgb,var(--nav-tx,#fff) 12%,transparent);
+    transform:translateY(-1px);
+  }
+  /* seletores de ambiente: só existem na Home */
+  #seletorAmbiente,
+  nav .amb-lateral{
+    display:none !important;
+  }
+  /* sem o seletor, o botão "Tarefas sem projeto" não precisa de margem negativa */
+  body[class] .btn-semproj.semproj-topo{
+    margin:0 0 16px !important;
+  }
+  

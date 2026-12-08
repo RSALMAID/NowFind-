@@ -1,0 +1,8 @@
+  /* ===== AJUSTES 10 - CELULAR ===== */
+@media (max-width:899px){
+  nav .amb-lateral,
+  nav .so-desktop{
+    display:none !important;
+  }
+}
+/* ===== AJUSTES 10 - FIM ===== */

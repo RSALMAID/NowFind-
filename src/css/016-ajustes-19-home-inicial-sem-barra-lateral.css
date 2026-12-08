@@ -1,0 +1,44 @@
+ /* ===== AJUSTES 19 - HOME INICIAL SEM BARRA LATERAL ===== */
+
+body.home-aberta nav{
+  display:none !important;
+}
+
+body.home-aberta .app{
+  padding-left:0 !important;
+}
+
+body.home-aberta main{
+  width:100%;
+  max-width:none;
+  margin:0;
+  padding:24px clamp(16px,4vw,56px);
+}
+
+body.home-aberta #view-home{
+  max-width:1720px;
+  margin:0 auto;
+}
+
+body.home-aberta .oculto-home{
+  display:none !important;
+}
+
+/* espaço adicional no celular, pois a barra inferior não existe na Home */
+@media (max-width:899px){
+
+  body.home-aberta .app{
+    padding-bottom:0 !important;
+  }
+
+  body.home-aberta main{
+    padding:18px 14px 28px;
+  }
+
+  body.home-aberta #view-home{
+    padding-bottom:20px;
+  }
+
+}
+
+/* ===== AJUSTES 19 - FIM ===== */ 

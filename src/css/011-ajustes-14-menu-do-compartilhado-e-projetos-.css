@@ -1,0 +1,16 @@
+ /* ===== AJUSTES 14 - MENU DO COMPARTILHADO E PROJETOS NOS 3 AMBIENTES ===== */
+body[class] nav .so-comp{display:none !important}
+body[class] nav.nav-comp .so-comp{display:flex !important}
+body[class] nav.nav-comp button[data-view]{display:none !important}
+nav.nav-comp #btnNovoProjetoLateral{display:none !important}
+
+#view-espaco.local #btnVoltarHub,
+#view-espaco.local #btnPessoas,
+#view-espaco.local #btnSoMinhas,
+#view-espaco.local .esp-seta{display:none !important}
+#view-espaco.local .esp-troca{pointer-events:none}
+#view-espaco.local.proj-aberto .esp-barra,
+#view-espaco.local.proj-aberto .status-esp{display:none !important}
+
+.ce-titulo{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+/* ===== AJUSTES 14 - FIM ===== */ 

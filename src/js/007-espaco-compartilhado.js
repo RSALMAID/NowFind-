@@ -1,0 +1,1570 @@
+/* ===== ESPAÇO COMPARTILHADO ===== */
+
+var URL_ESP = URL_CONTA + '/espacos';
+var espacos = [];
+var espacoAtual = null;
+var espNaHub = true;
+var espMembros = [];
+var projEsp = {};
+var espCarregado = false;
+var projEspAberto = null;
+var abaProj = 'quadro';
+var tarefaProj = null;
+var tarefaEspEditando = null;
+var soMinhas = false;
+var espDoCache = null;
+var filaGravacao = {};
+var gravacoesPendentes = 0;
+var cbNome = null;
+var edDesc = null;
+var edObj = null;
+var compAberto = null;
+var rascunhoAdd = { pid: null, valor: '' };
+var menuAberto = null;
+
+var STATUS_ESP = [
+  ['afazer', 'A fazer', '#8E96B5'],
+  ['andamento', 'Em andamento', '#FFD600'],
+  ['aguardando', 'Aguardando', '#FF8A1F'],
+  ['realizado', 'Realizado', '#22B573'],
+  ['validado', 'Validado', '#2F5BFF']
+];
+
+var CORES_AV = ['#4F46E5', '#DB2777', '#D97706', '#059669', '#0891B2', '#DC2626', '#7C3AED', '#65A30D'];
+
+/* ---------- utilidades ---------- */
+
+function meuId(){
+  return (usuario && usuario.id) ? usuario.id : '';
+}
+
+function statusEsp(txt){
+  var s = $('statusEsp');
+  if (s) s.textContent = txt || '';
+}
+
+var toastTimer = null;
+function toast(texto, erro){
+  var t = document.getElementById('toastEsp');
+  if (!t){
+    t = document.createElement('div');
+    t.id = 'toastEsp';
+    document.body.appendChild(t);
+  }
+  t.className = 'toast' + (erro ? ' erro' : '');
+  t.textContent = texto;
+  t.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.style.display = 'none'; }, erro ? 6000 : 3500);
+}
+
+/* o aviso aparece na janela que está aberta; senão, no rodapé */
+function msgEspaco(texto, erro){
+  if (!texto) return;
+  var alvo = null;
+  if (!$('modalConvite').classList.contains('oculto')) alvo = $('msgConvite');
+  else if (!$('modalPessoas').classList.contains('oculto')) alvo = $('msgPessoas');
+  if (alvo){
+    alvo.textContent = texto;
+    alvo.classList.remove('oculto');
+    alvo.style.borderLeftColor = erro ? '#E5202E' : '#22B573';
+    return;
+  }
+  toast(texto, erro);
+}
+
+async function apiBruta(caminho, metodo, corpo){
+  var r = await fetch(URL_ESP + caminho, {
+    method: metodo || 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + tokenAtual()
+    },
+    body: corpo ? JSON.stringify(corpo) : undefined
+  });
+  var j = {};
+  try { j = await r.json(); } catch(e){}
+  return { status: r.status, j: j };
+}
+
+function novoId(prefixo){
+  return prefixo + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function ordemStatus(s){
+  for (var i = 0; i < STATUS_ESP.length; i++){
+    if (STATUS_ESP[i][0] === s) return i;
+  }
+  return 0;
+}
+
+function infoStatus(s){
+  return STATUS_ESP[ordemStatus(s)];
+}
+
+function prazoValido(p){
+  return /^\d{4}-\d{2}-\d{2}$/.test(p || '');
+}
+
+function prazoEsp(p){
+  if (!prazoValido(p)) return '';
+  var x = p.split('-');
+  return x[2] + '/' + x[1];
+}
+
+function atrasadaEsp(t){
+  if (!prazoValido(t.prazo) || t.status === 'validado') return false;
+  return new Date(t.prazo + 'T23:59:59') < new Date();
+}
+
+function normalizarProj(d){
+  d = d || {};
+  d.tarefas = Array.isArray(d.tarefas) ? d.tarefas : [];
+  d.removidas = Array.isArray(d.removidas) ? d.removidas : [];
+  d.tarefas.forEach(function(t){
+    t.responsaveis = Array.isArray(t.responsaveis) ? t.responsaveis : [];
+    t.descricao = t.descricao || '';
+    t.status = t.status || 'afazer';
+  });
+  return d;
+}
+
+function nomeProj(id, d){
+  return id === 'avulsas' ? 'Sem projeto' : (d.nome || 'Projeto');
+}
+
+function inicial(nome){
+  var n = String(nome || '?').trim();
+  return n ? n.charAt(0).toUpperCase() : '?';
+}
+
+function corDe(id){
+  var h = 0, s = String(id || '');
+  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997;
+  return CORES_AV[h % CORES_AV.length];
+}
+
+/* ---------- papéis e pessoas ---------- */
+
+function espacoSelecionado(){
+  for (var i = 0; i < espacos.length; i++){
+    if (espacos[i].id === espacoAtual) return espacos[i];
+  }
+  return null;
+}
+
+function meuPapel(){
+  var e = espacoSelecionado();
+  return e ? e.papel : null;
+}
+
+function souDono(){ return meuPapel() === 'dono'; }
+
+/* projeto avulso: um espaço de um único projeto, com convite só para ele */
+function ehAvulso(){
+  var e = espacoSelecionado();
+  return !!(e && e.tipo === 'projeto');
+}
+
+function membroPorId(id){
+  for (var i = 0; i < espMembros.length; i++){
+    if (espMembros[i].id === id) return espMembros[i];
+  }
+  return null;
+}
+
+function nomeCurto(id){
+  if (id === meuId()) return 'Eu';
+  var m = membroPorId(id);
+  return m ? m.nome.trim().split(' ')[0] : 'ex-membro';
+}
+
+function avatar(id){
+  var m = membroPorId(id);
+  var a = el('span', 'av', m ? inicial(m.nome) : '–');
+  a.style.background = m ? corDe(id) : '#8E96B5';
+  a.title = m ? m.nome + (id === meuId() ? ' (eu)' : '') : 'Ex-participante';
+  return a;
+}
+
+function pilhaAvatares(ids, max){
+  var p = el('span', 'pilha');
+  if (!ids.length){
+    var v = el('span', 'av sem', '+');
+    v.title = 'Sem responsável';
+    p.appendChild(v);
+    return p;
+  }
+  ids.slice(0, max).forEach(function(id){ p.appendChild(avatar(id)); });
+  if (ids.length > max){
+    var mais = el('span', 'av mais', '+' + (ids.length - max));
+    mais.title = ids.slice(max).map(nomeCurto).join(', ');
+    p.appendChild(mais);
+  }
+  return p;
+}
+
+/* projetos de verdade; "Sem projeto" só aparece se ainda tiver tarefas antigas */
+function idsOrdenados(){
+  var ids = Object.keys(projEsp).filter(function(i){ return i !== 'avulsas'; }).sort(function(a, b){
+    return String(projEsp[a].dados.nome || '').localeCompare(String(projEsp[b].dados.nome || ''));
+  });
+  if (projEsp.avulsas && projEsp.avulsas.dados.tarefas.length) ids.unshift('avulsas');
+  return ids;
+}
+
+function minha(t){
+  return t.responsaveis.indexOf(meuId()) >= 0;
+}
+
+function ordenarPorData(l){
+  return l.slice().sort(function(a, b){
+    return String(a.criadoEm || '').localeCompare(String(b.criadoEm || ''));
+  });
+}
+
+/* ---------- menus flutuantes ---------- */
+
+function fecharMenu(){
+  if (menuAberto){
+    menuAberto.remove();
+    menuAberto = null;
+  }
+}
+
+function abrirMenu(ancora, itens){
+  fecharMenu();
+  var m = document.createElement('div');
+  m.className = 'pop';
+  itens.forEach(function(it){
+    if (it.sep){ m.appendChild(document.createElement('hr')); return; }
+    var b = document.createElement('button');
+    b.type = 'button';
+    if (it.perigo) b.className = 'perigo';
+    if (it.cor){
+      var av = document.createElement('span');
+      av.className = 'pop-av';
+      av.style.background = it.cor;
+      av.textContent = it.inicial || '';
+      b.appendChild(av);
+    }
+    var t = document.createElement('span');
+    t.textContent = it.rot;
+    b.appendChild(t);
+    if (it.marcado){
+      var ok = document.createElement('span');
+      ok.className = 'pop-ok';
+      ok.textContent = '✓';
+      b.appendChild(ok);
+    }
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      fecharMenu();
+      it.aoClicar();
+    });
+    m.appendChild(b);
+  });
+  document.body.appendChild(m);
+
+  var r = ancora.getBoundingClientRect();
+  var larg = m.offsetWidth || 240;
+  var maxEsq = window.scrollX + document.documentElement.clientWidth - larg - 10;
+  m.style.top = (r.bottom + window.scrollY + 6) + 'px';
+  m.style.left = Math.max(10, Math.min(r.left + window.scrollX, maxEsq)) + 'px';
+  menuAberto = m;
+}
+
+document.addEventListener('click', function(e){
+  if (menuAberto && !menuAberto.contains(e.target)) fecharMenu();
+});
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape') fecharMenu();
+});
+
+/* ---------- texto formatado (negrito, itálico, listas...) ---------- */
+
+var TAGS_OK = { B:1, STRONG:1, I:1, EM:1, U:1, S:1, STRIKE:1, DEL:1, UL:1, OL:1, LI:1, BR:1, P:1, DIV:1 };
+var TAGS_FORA = { SCRIPT:1, STYLE:1, IFRAME:1, OBJECT:1, EMBED:1, LINK:1, META:1, SVG:1, MATH:1, TEMPLATE:1, NOSCRIPT:1 };
+
+/* só entram etiquetas de formatação; nenhum atributo passa */
+function limparHtml(html){
+  var doc = new DOMParser().parseFromString('<body>' + String(html || '') + '</body>', 'text/html');
+  var saida = document.createElement('div');
+  function copiar(origem, destino){
+    origem.childNodes.forEach(function(n){
+      if (n.nodeType === 3){
+        destino.appendChild(document.createTextNode(n.nodeValue));
+        return;
+      }
+      if (n.nodeType !== 1) return;
+      var tag = String(n.tagName).toUpperCase();
+      if (TAGS_FORA[tag]) return;
+      if (TAGS_OK[tag]){
+        var novo = document.createElement(tag.toLowerCase());
+        copiar(n, novo);
+        destino.appendChild(novo);
+      } else {
+        copiar(n, destino);
+      }
+    });
+  }
+  copiar(doc.body, saida);
+  return saida.innerHTML;
+}
+
+function paraHtml(v){
+  v = String(v || '');
+  if (v.indexOf('<') < 0){
+    return v.replace(/&/g, '&amp;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+  }
+  return limparHtml(v);
+}
+
+function textoDoHtml(h){
+  var d = document.createElement('div');
+  d.innerHTML = limparHtml(h);
+  return (d.textContent || '').trim();
+}
+
+function criarEditorRico(host, ph){
+  host.innerHTML = '';
+  host.classList.add('rico');
+
+  var barra = el('div', 'rico-barra');
+  var area = el('div', 'rico-area');
+  area.setAttribute('contenteditable', 'true');
+  area.setAttribute('data-ph', ph || '');
+
+  var defs = [
+    ['B', 'bold', 'Negrito'],
+    ['I', 'italic', 'Itálico'],
+    ['U', 'underline', 'Sublinhado'],
+    ['S', 'strikeThrough', 'Tachado'],
+    ['•', 'insertUnorderedList', 'Marcadores'],
+    ['1.', 'insertOrderedList', 'Numeração'],
+    ['⌫', 'removeFormat', 'Limpar formatação']
+  ];
+  var botoes = [];
+
+  function marcar(){
+    botoes.forEach(function(p){
+      var ativo = false;
+      try { ativo = document.queryCommandState(p[1]); } catch(e){}
+      if (p[1] === 'removeFormat') ativo = false;
+      p[0].classList.toggle('on', !!ativo);
+    });
+  }
+
+  defs.forEach(function(d){
+    var b = el('button', 'rico-btn', d[0]);
+    b.type = 'button';
+    b.title = d[2];
+    b.setAttribute('aria-label', d[2]);
+    if (d[1] === 'italic') b.style.fontStyle = 'italic';
+    if (d[1] === 'underline') b.style.textDecoration = 'underline';
+    if (d[1] === 'strikeThrough') b.style.textDecoration = 'line-through';
+    b.addEventListener('pointerdown', function(e){
+      e.preventDefault();
+      area.focus();
+      try { document.execCommand('styleWithCSS', false, false); } catch(x){}
+      document.execCommand(d[1], false, null);
+      marcar();
+    });
+    barra.appendChild(b);
+    botoes.push([b, d[1]]);
+  });
+
+  ['keyup', 'mouseup', 'touchend', 'focus'].forEach(function(ev){
+    area.addEventListener(ev, marcar);
+  });
+
+  /* colar sempre como texto simples */
+  area.addEventListener('paste', function(e){
+    e.preventDefault();
+    var t = (e.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, t);
+  });
+
+  host.appendChild(barra);
+  host.appendChild(area);
+
+  return {
+    definir: function(v){ area.innerHTML = paraHtml(v); marcar(); },
+    obter: function(){
+      var h = limparHtml(area.innerHTML);
+      return textoDoHtml(h) ? h : '';
+    },
+    foco: function(){ area.focus(); }
+  };
+}
+
+/* ---------- início do compartilhado, espaços e projetos avulsos ---------- */
+
+async function carregarEspacos(){
+  if (!$('espPainel')) return;
+  try {
+    var r = await apiBruta('');
+    if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível carregar o compartilhado.');
+    espacos = r.j.espacos || [];
+    if (espacoAtual && !espacoSelecionado()){
+      limparEstadoEspaco();
+    }
+    renderEsp();
+    if (!espNaHub && espacoAtual) await abrirEspaco();
+  } catch(e){
+    msgEspaco(e.message, true);
+  }
+}
+
+function limparEstadoEspaco(){
+  esconder('modalPessoas');
+  esconder('modalConvite');
+  esconder('modalTarefaEsp');
+  projEspAberto = null;
+  espacoAtual = null;
+  espNaHub = true;
+  projEsp = {};
+  espMembros = [];
+  espCarregado = false;
+  espDoCache = null;
+  compAberto = null;
+}
+
+function irHub(){
+  limparEstadoEspaco();
+  renderEsp();
+  carregarEspacos();
+}
+
+async function entrarEspaco(id){
+  espacoAtual = id;
+  espNaHub = false;
+  projEspAberto = null;
+  abaProj = 'quadro';
+  projEsp = {};
+  espMembros = [];
+  espCarregado = false;
+  espDoCache = null;
+  renderEsp();
+  await abrirEspaco();
+}
+
+async function abrirEspaco(){
+  var esp = espacoSelecionado();
+  if (!esp) return;
+  await carregarMembros();
+  await carregarProjetosEsp(true);
+}
+
+function cardEspaco(e){
+  var c = el('button', 'proj-card');
+  c.type = 'button';
+  var topo = el('div', 'pc-topo');
+  var av = el('span', 'pc-av', inicial(e.nome));
+  av.style.background = corDe(e.id);
+  topo.appendChild(av);
+  topo.appendChild(el('span', 'pc-nome', e.nome));
+  topo.appendChild(el('span', 'pc-selo', e.papel === 'dono' ? 'DONO' : 'CONVIDADO'));
+  c.appendChild(topo);
+  c.appendChild(el('div', 'dica', e.tipo === 'projeto'
+    ? 'Só os convidados para este projeto o veem'
+    : 'Todos os convidados veem todos os projetos'));
+  c.addEventListener('click', function(){ entrarEspaco(e.id); });
+  return c;
+}
+
+function cardNovo(texto, aoClicar){
+  var c = el('button', 'proj-card nova', texto);
+  c.type = 'button';
+  c.addEventListener('click', aoClicar);
+  return c;
+}
+
+function renderHub(){
+  var ge = $('hubEspacos');
+  var gp = $('hubProjetos');
+  ge.innerHTML = '';
+  gp.innerHTML = '';
+  espacos.filter(function(e){ return e.tipo !== 'projeto'; }).forEach(function(e){ ge.appendChild(cardEspaco(e)); });
+  espacos.filter(function(e){ return e.tipo === 'projeto'; }).forEach(function(e){ gp.appendChild(cardEspaco(e)); });
+  ge.appendChild(cardNovo('＋ Novo espaço', function(){ $('btnHubEsp').click(); }));
+  gp.appendChild(cardNovo('＋ Novo projeto avulso', function(){ $('btnHubProj').click(); }));
+}
+
+function renderCabecalho(){
+  var esp = espacoSelecionado();
+  if (!esp) return;
+  var avulso = esp.tipo === 'projeto';
+  $('espNomeAtual').textContent = esp.nome;
+  $('espAvatar').textContent = inicial(esp.nome);
+  $('espPapel').textContent = avulso ? 'PROJETO AVULSO' : (esp.papel === 'dono' ? 'ESPAÇO · DONO' : 'ESPAÇO · CONVIDADO');
+  $('btnNovoProjEsp').classList.toggle('oculto', avulso);
+}
+
+function menuEspacos(){
+  var itens = [];
+  var avulso = ehAvulso();
+  if (!avulso){
+    espacos.filter(function(e){ return e.tipo !== 'projeto'; }).forEach(function(e){
+      itens.push({
+        rot: e.nome + (e.papel === 'dono' ? '' : ' · convidado'),
+        cor: corDe(e.id),
+        inicial: inicial(e.nome),
+        marcado: e.id === espacoAtual,
+        aoClicar: function(){ if (e.id !== espacoAtual) entrarEspaco(e.id); }
+      });
+    });
+    itens.push({ sep: true });
+  }
+  itens.push({ rot: '⌂ Início do Compartilhado', aoClicar: irHub });
+  if (!avulso){
+    itens.push({
+      rot: '＋ Novo espaço',
+      aoClicar: function(){ $('btnHubEsp').click(); }
+    });
+  }
+  if (souDono()){
+    itens.push({ rot: avulso ? '🗑 Excluir este projeto' : '🗑 Excluir este espaço', perigo: true,
+      aoClicar: avulso ? excluirAvulso : excluirEspaco });
+  } else if (espacoSelecionado()){
+    itens.push({ rot: avulso ? 'Sair deste projeto' : 'Sair deste espaço', perigo: true, aoClicar: sairDoEspaco });
+  }
+  return itens;
+}
+
+async function criarEspaco(nome){
+  try {
+    var r = await apiBruta('', 'POST', { nome: nome });
+    if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível criar o espaço.');
+    toast('Espaço criado.', false);
+    await carregarEspacos();
+    await entrarEspaco(r.j.espaco.id);
+  } catch(e){
+    msgEspaco(e.message, true);
+  }
+}
+
+/* projeto avulso: um espaço de um único projeto, escondido atrás de um cartão */
+async function criarAvulso(nome){
+  try {
+    var r = await apiBruta('', 'POST', { nome: nome, tipo: 'projeto' });
+    if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível criar o projeto.');
+    var eid = r.j.espaco.id;
+    var pid = novoId('pj');
+    var d = { id: pid, nome: nome, objetivo: '', criadoPor: meuId(), atualizadoEm: agora(), tarefas: [], removidas: [] };
+    var r2 = await apiBruta('/projetos', 'POST', {
+      espaco_id: eid, projeto_id: pid, conteudo: JSON.stringify(d), versao: 0
+    });
+    if (!r2.j.ok){
+      await apiBruta('/excluir', 'POST', { espaco_id: eid });
+      throw new Error(r2.j.erro || 'Não foi possível criar o projeto.');
+    }
+    toast('Projeto criado.', false);
+    await carregarEspacos();
+    await entrarEspaco(eid);
+  } catch(e){
+    msgEspaco(e.message, true);
+  }
+}
+
+async function excluirEspaco(){
+  var esp = espacoSelecionado();
+  if (!esp || esp.papel !== 'dono') return;
+  var digitado = prompt(
+    'Isto apaga o espaço "' + esp.nome + '", todos os projetos e todas as tarefas, para TODOS os participantes.\n\n' +
+    'Para confirmar, digite o nome do espaço:'
+  );
+  if (digitado === null) return;
+  if (digitado.trim() !== esp.nome.trim()){
+    toast('O nome não confere. Nada foi excluído.', true);
+    return;
+  }
+  try {
+    var r = await apiBruta('/excluir', 'POST', { espaco_id: esp.id });
+    if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível excluir o espaço.');
+    limparEstadoEspaco();
+    toast('Espaço "' + esp.nome + '" excluído.', false);
+    await carregarEspacos();
+  } catch(e){
+    msgEspaco(e.message, true);
+  }
+}
+
+async function excluirAvulso(){
+  var esp = espacoSelecionado();
+  if (!esp || esp.papel !== 'dono') return;
+  if (!confirm('Excluir o projeto "' + esp.nome + '" e todas as tarefas dele, para todos os participantes?')) return;
+  try {
+    var r = await apiBruta('/excluir', 'POST', { espaco_id: esp.id });
+    if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível excluir o projeto.');
+    limparEstadoEspaco();
+    toast('Projeto "' + esp.nome + '" excluído.', false);
+    await carregarEspacos();
+  } catch(e){
+    msgEspaco(e.message, true);
+  }
+}
+
+async function sairDoEspaco(){
+  var esp = espacoSelecionado();
+  if (!esp || !confirm('Sair de "' + esp.nome + '"?')) return;
+  try {
+    var r = await apiBruta('/remover', 'POST', { espaco_id: esp.id });
+    if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível sair.');
+    limparEstadoEspaco();
+    await carregarEspacos();
+  } catch(e){
+    msgEspaco(e.message, true);
+  }
+}
+
+/* ---------- pessoas e convites ---------- */
+
+async function carregarMembros(){
+  var esp = espacoSelecionado();
+  if (!esp) return;
+  try {
+    var r = await apiBruta('/membros?id=' + encodeURIComponent(esp.id));
+    if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível carregar as pessoas.');
+    espMembros = r.j.membros || [];
+    renderEsp();
+  } catch(e){
+    msgEspaco(e.message, true);
+  }
+}
+
+function renderPilhaTopo(){
+  var p = $('espPilha');
+  p.innerHTML = '';
+  var ids = espMembros.map(function(m){ return m.id; });
+  $('qtdPessoas').textContent = ids.length;
+  ids.slice(0, 4).forEach(function(id){ p.appendChild(avatar(id)); });
+  if (ids.length > 4) p.appendChild(el('span', 'av mais', '+' + (ids.length - 4)));
+}
+
+function linhaPessoa(m, rotulo, acao){
+  var linha = el('div', 'arq');
+  var info = el('div', 'arq-info');
+  info.appendChild(el('b', null, m.nome + (rotulo ? ' · ' + rotulo : '') + (m.id === meuId() ? ' (eu)' : '')));
+  if (m.email) info.appendChild(el('small', null, m.email));
+  linha.appendChild(info);
+  if (acao) linha.appendChild(botao(acao[0], 'b-cinza', acao[1]));
+  return linha;
+}
+
+function abrirPessoas(){
+  $('msgPessoas').classList.add('oculto');
+  renderPessoas();
+  mostrar('modalPessoas');
+}
+
+function renderPessoas(){
+  var box = $('listaPessoas');
+  box.innerHTML = '';
+  var esp = espacoSelecionado();
+  if (!esp) return;
+  var avulso = esp.tipo === 'projeto';
+
+  $('pessoasRotulo').textContent = avulso ? 'PROJETO AVULSO' : 'ESPAÇO';
+  $('pessoasTitulo').textContent = esp.nome;
+  $('btnAbrirConvite').classList.toggle('oculto', !souDono());
+  $('btnSairEspaco').classList.toggle('oculto', souDono());
+  $('btnSairEspaco').textContent = avulso ? 'Sair deste projeto' : 'Sair deste espaço';
+
+  var cab = el('div', 'sec-pessoas');
+  cab.appendChild(document.createTextNode('Participantes '));
+  cab.appendChild(el('small', null, avulso ? '(veem só este projeto)' : '(veem todos os projetos do espaço)'));
+  box.appendChild(cab);
+
+  espMembros.forEach(function(m){
+    var acao = (souDono() && m.papel !== 'dono') ? ['Remover', function(){ removerPessoa(m); }] : null;
+    box.appendChild(linhaPessoa(m, m.papel === 'dono' ? 'dono' : '', acao));
+  });
+  if (!espMembros.length) box.appendChild(el('div', 'vazio', 'Ninguém além de você.'));
+}
+
+function abrirConvite(){
+  $('inConvite').value = '';
+  $('msgConvite').classList.add('oculto');
+  $('cvDica').textContent = ehAvulso()
+    ? 'A pessoa vê só este projeto. Os seus outros espaços e projetos continuam privados.'
+    : 'A pessoa vê todos os projetos do espaço, inclusive os que você criar depois.';
+  mostrar('modalConvite');
+  setTimeout(function(){ $('inConvite').focus(); }, 150);
+}
+
+async function enviarConvite(){
+  var esp = espacoSelecionado();
+  var email = $('inConvite').value.trim().toLowerCase();
+  if (!esp || !email){ msgEspaco('Digite o e-mail da pessoa.', true); return; }
+  try {
+    var r = await apiBruta('/convidar', 'POST', { espaco_id: esp.id, email: email });
+    if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível convidar.');
+    esconder('modalConvite');
+    await carregarMembros();
+    renderPessoas();
+    msgEspaco(r.j.membro.nome + ' entrou ' + (esp.tipo === 'projeto' ? 'no projeto.' : 'no espaço.'), false);
+  } catch(e){
+    msgEspaco(e.message, true);
+  }
+}
+
+async function removerPessoa(m){
+  var esp = espacoSelecionado();
+  if (!esp || !confirm('Remover ' + m.nome + '?')) return;
+  try {
+    var r = await apiBruta('/remover', 'POST', { espaco_id: esp.id, usuario_id: m.id });
+    if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível remover.');
+    await carregarMembros();
+    renderPessoas();
+  } catch(e){
+    msgEspaco(e.message, true);
+  }
+}
+  /* ---------- carregar e gravar projetos ---------- */
+
+async function carregarProjetosEsp(silencioso){
+  var esp = espacoSelecionado();
+  if (!esp || gravacoesPendentes > 0) return;
+  try {
+    var r = await apiBruta('/projetos?id=' + encodeURIComponent(esp.id));
+    if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível carregar os projetos.');
+    var novo = {};
+    (r.j.projetos || []).forEach(function(p){
+      try { novo[p.id] = { versao: p.versao, dados: normalizarProj(JSON.parse(p.conteudo)) }; } catch(e){}
+    });
+    projEsp = novo;
+    espDoCache = esp.id;
+    espCarregado = true;
+    if (projEspAberto && !projEsp[projEspAberto]) projEspAberto = null;
+    if (esp.tipo === 'projeto' && !projEspAberto){
+      var unico = idsOrdenados()[0];
+      if (unico) abrirProjEsp(unico, 'quadro');
+    }
+    renderEsp();
+    if (!silencioso) statusEsp('☁️ Atualizado');
+  } catch(e){
+    if (!silencioso) msgEspaco(e.message, true);
+  }
+}
+
+/* junta as alterações de duas pessoas, tarefa por tarefa */
+function mesclarProjEsp(a, b){
+  var base = ((a.atualizadoEm || '') >= (b.atualizadoEm || '')) ? a : b;
+  var rem = {};
+  (a.removidas || []).concat(b.removidas || []).forEach(function(id){ rem[id] = true; });
+  var mapa = {};
+  (b.tarefas || []).concat(a.tarefas || []).forEach(function(t){
+    if (rem[t.id]) return;
+    var atual = mapa[t.id];
+    if (!atual || (t.atualizadoEm || '') >= (atual.atualizadoEm || '')) mapa[t.id] = t;
+  });
+  return {
+    id: a.id,
+    nome: base.nome,
+    objetivo: base.objetivo,
+    criadoPor: a.criadoPor || b.criadoPor,
+    atualizadoEm: base.atualizadoEm,
+    removidas: Object.keys(rem),
+    tarefas: Object.keys(mapa).map(function(k){ return mapa[k]; })
+  };
+}
+
+async function salvarProjEsp(id, tentativa){
+  var reg = projEsp[id];
+  var esp = espacoSelecionado();
+  if (!reg || !esp) return;
+  var r = await apiBruta('/projetos', 'POST', {
+    espaco_id: esp.id,
+    projeto_id: id,
+    conteudo: JSON.stringify(reg.dados),
+    versao: reg.versao
+  });
+  if (r.j.ok){
+    reg.versao = r.j.versao;
+    return;
+  }
+  if (r.status === 409){
+    if (!r.j.conteudo){
+      delete projEsp[id];
+      throw new Error('Este projeto foi excluído por outra pessoa.');
+    }
+    if ((tentativa || 0) >= 3) throw new Error('Muitas alterações ao mesmo tempo. Tente de novo.');
+    reg.dados = mesclarProjEsp(reg.dados, normalizarProj(JSON.parse(r.j.conteudo)));
+    reg.versao = r.j.versao;
+    return salvarProjEsp(id, (tentativa || 0) + 1);
+  }
+  throw new Error(r.j.erro || 'Não foi possível salvar.');
+}
+
+function gravarProjEsp(id){
+  gravacoesPendentes++;
+  statusEsp('☁️ Salvando...');
+  filaGravacao[id] = (filaGravacao[id] || Promise.resolve())
+    .then(function(){ return salvarProjEsp(id, 0); })
+    .then(
+      function(){ statusEsp('☁️ Salvo'); },
+      function(e){ msgEspaco(e.message, true); statusEsp('⚠️ Não salvo'); }
+    )
+    .then(function(){
+      gravacoesPendentes--;
+      if (projEspAberto && !projEsp[projEspAberto]) projEspAberto = null;
+      renderEsp();
+    });
+}
+
+/* ---------- tela: início, lista de projetos OU um projeto aberto ---------- */
+
+function renderEsp(){
+  var hub = espNaHub;
+  $('espHub').classList.toggle('oculto', !hub);
+  $('espPainel').classList.toggle('oculto', hub);
+  if (hub){ renderHub(); return; }
+
+  renderCabecalho();
+  renderPilhaTopo();
+  var avulso = ehAvulso();
+  var aberto = !!(projEspAberto && projEsp[projEspAberto]);
+  $('espHome').classList.toggle('oculto', aberto || avulso);
+  $('espProjeto').classList.toggle('oculto', !aberto);
+  $('btnVoltarProj').classList.toggle('oculto', avulso);
+  statusEsp(!espCarregado ? 'Carregando...' : $('statusEsp').textContent);
+  if (aberto) renderProjeto();
+  else if (!avulso) renderHome();
+}
+
+function renderHome(){
+  var g = $('gradeProj');
+  g.innerHTML = '';
+  var mostrou = 0;
+
+  idsOrdenados().forEach(function(id){
+    var d = projEsp[id].dados;
+    var t = d.tarefas;
+    var minhas = t.filter(minha).length;
+    if (soMinhas && !minhas) return;
+    mostrou++;
+
+    var validadas = t.filter(function(x){ return x.status === 'validado'; }).length;
+    var pct = t.length ? Math.round(validadas / t.length * 100) : 0;
+
+    var c = el('button', 'proj-card');
+    c.type = 'button';
+    var topo = el('div', 'pc-topo');
+    topo.appendChild(el('i', 'col-pt'));
+    topo.appendChild(el('span', 'pc-nome', nomeProj(id, d)));
+    c.appendChild(topo);
+
+    var barra = el('div', 'pc-barra');
+    var prog = el('div');
+    prog.style.width = pct + '%';
+    barra.appendChild(prog);
+    c.appendChild(barra);
+
+    var leg = el('div', 'pc-leg');
+    leg.appendChild(el('span', null, validadas + ' de ' + t.length + ' validadas'));
+    leg.appendChild(el('span', null, pct + '%'));
+    c.appendChild(leg);
+
+    var resp = [];
+    t.forEach(function(x){ x.responsaveis.forEach(function(r){ if (resp.indexOf(r) < 0) resp.push(r); }); });
+    var rod = el('div', 'pc-pessoas');
+    rod.appendChild(pilhaAvatares(resp, 4));
+    rod.appendChild(el('span', 'dica', minhas ? '👤 ' + minhas + ' minha(s)' : ''));
+    c.appendChild(rod);
+
+    c.addEventListener('click', function(){ abrirProjEsp(id); });
+    g.appendChild(c);
+  });
+
+  if (!mostrou){
+    if (!espCarregado){
+      g.appendChild(el('div', 'vazio', 'Carregando...'));
+    } else if (soMinhas){
+      g.appendChild(el('div', 'vazio', 'Nenhuma tarefa atribuída a você neste espaço.'));
+    }
+  }
+
+  if (espCarregado && !soMinhas){
+    g.appendChild(cardNovo('＋ Novo projeto', function(){ $('btnNovoProjEsp').click(); }));
+  }
+}
+
+function abrirProjEsp(id, aba){
+  if (!projEsp[id]) return;
+  projEspAberto = id;
+  mostrarAba(aba || 'quadro');
+  window.scrollTo(0, 0);
+}
+
+function fecharProjEsp(){
+  projEspAberto = null;
+  renderEsp();
+}
+
+function mostrarAba(a){
+  abaProj = a;
+  ['quadro', 'lista', 'painel', 'detalhes'].forEach(function(x){
+    $('aba-' + x).classList.toggle('oculto', x !== a);
+  });
+  document.querySelectorAll('#abasProj button[data-aba]').forEach(function(b){
+    b.classList.toggle('sel', b.getAttribute('data-aba') === a);
+  });
+  if (a === 'detalhes') preencherDetalhes();
+  renderEsp();
+}
+
+function renderProjeto(){
+  var id = projEspAberto;
+  var reg = projEsp[id];
+  if (!reg) return;
+  var esp = espacoSelecionado();
+  $('projEspaco').textContent = esp ? (ehAvulso() ? 'PROJETO AVULSO' : esp.nome.toUpperCase()) : 'ESPAÇO';
+  $('projTitulo').textContent = nomeProj(id, reg.dados);
+  if (abaProj === 'quadro') renderKanban();
+  else if (abaProj === 'lista') renderListaProj();
+  else if (abaProj === 'painel') renderPainelProj();
+}
+
+/* ---------- cartões ---------- */
+
+function proximoStatus(s){
+  var i = ordemStatus(s);
+  return i < STATUS_ESP.length - 1 ? STATUS_ESP[i + 1] : null;
+}
+
+function cardTarefa(pid, t, mostrarStatus){
+  var atras = atrasadaEsp(t);
+  var si = infoStatus(t.status);
+  var c = el('div', 'card-esp' + (atras ? ' atrasada' : ''));
+  c.style.setProperty('--st', si[2]);
+  c.setAttribute('data-id', t.id);
+
+  var topo = el('div', 'ce-topo');
+  var chip = el('span', 'chip-status');
+  if (mostrarStatus){
+    var ponto = el('i', 'pt');
+    ponto.style.background = si[2];
+    chip.appendChild(ponto);
+    chip.appendChild(el('span', null, si[1]));
+  }
+  topo.appendChild(chip);
+  if (t.prioridade === 'urgente'){
+    var u = el('span', 'ce-prio', '🔴');
+    u.title = 'Urgente';
+    topo.appendChild(u);
+  } else if (t.prioridade === 'importante'){
+    var im = el('span', 'ce-prio', '⭐');
+    im.title = 'Importante';
+    topo.appendChild(im);
+  }
+  var prox = proximoStatus(t.status);
+  if (prox){
+    var av = el('button', 'ce-avancar', '▸');
+    av.type = 'button';
+    av.title = 'Mover para: ' + prox[1];
+    av.addEventListener('click', function(e){ e.stopPropagation(); moverTarefa(t.id, prox[0]); });
+    topo.appendChild(av);
+  }
+  c.appendChild(topo);
+
+  c.appendChild(el('div', 'ce-titulo', t.texto));
+
+  var rodape = el('div', 'ce-rodape');
+  if (prazoEsp(t.prazo)){
+    rodape.appendChild(el('span', 'chip-prazo' + (atras ? ' atraso' : ''), '📅 ' + prazoEsp(t.prazo)));
+  }
+  if (textoDoHtml(t.descricao)){
+    var nota = el('span', 'chip-nota', '📝');
+    nota.title = 'Tem descrição';
+    rodape.appendChild(nota);
+  }
+  rodape.appendChild(pilhaAvatares(t.responsaveis, 3));
+  c.appendChild(rodape);
+
+  c.addEventListener('click', function(){ abrirTarefaEsp(t.id, pid); });
+  return c;
+}
+
+/* campo de adicionar tarefa: botão visível, Enter também funciona */
+function compositor(pid){
+  var caixa = el('div', 'add-caixa');
+  var ghost = el('button', 'add-ghost', '＋ Adicionar tarefa');
+  ghost.type = 'button';
+  var form = el('div', 'add-form oculto');
+  var inp = el('input', 'add-input');
+  inp.type = 'text';
+  inp.placeholder = 'Título da tarefa';
+  inp.setAttribute('data-pid', pid);
+  var acoes = el('div', 'add-acoes');
+  var ok = el('button', 'add-ok', 'Adicionar');
+  ok.type = 'button';
+  var x = el('button', 'add-x', '✕');
+  x.type = 'button';
+  x.title = 'Cancelar';
+  acoes.appendChild(ok);
+  acoes.appendChild(x);
+  form.appendChild(inp);
+  form.appendChild(acoes);
+  caixa.appendChild(ghost);
+  caixa.appendChild(form);
+
+  function abrir(){
+    compAberto = pid;
+    ghost.classList.add('oculto');
+    form.classList.remove('oculto');
+    inp.focus();
+  }
+  function fechar(){
+    compAberto = null;
+    inp.value = '';
+    form.classList.add('oculto');
+    ghost.classList.remove('oculto');
+  }
+  function enviar(){
+    var v = inp.value.trim();
+    if (!v){ inp.focus(); return; }
+    inp.value = '';
+    compAberto = pid;
+    criarTarefaRapida(pid, v);
+  }
+
+  ghost.addEventListener('click', abrir);
+  ok.addEventListener('click', enviar);
+  x.addEventListener('click', fechar);
+  inp.addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); enviar(); }
+    if (e.key === 'Escape') fechar();
+  });
+
+  if (compAberto === pid){
+    abrir();
+    if (rascunhoAdd.pid === pid && rascunhoAdd.valor) inp.value = rascunhoAdd.valor;
+    try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch(e){}
+  }
+  return caixa;
+}
+
+function guardarRascunho(){
+  var at = document.activeElement;
+  if (at && at.classList && at.classList.contains('add-input')){
+    rascunhoAdd = { pid: at.getAttribute('data-pid'), valor: at.value };
+  }
+}
+
+function devolverFoco(raiz){
+  if (compAberto){
+    var novo = raiz.querySelector('.add-input[data-pid="' + compAberto + '"]');
+    if (novo){
+      try { novo.focus(); novo.setSelectionRange(novo.value.length, novo.value.length); } catch(e){}
+    }
+  }
+  rascunhoAdd = { pid: null, valor: '' };
+}
+
+/* quadro com uma coluna por status, como nos outros ambientes */
+function renderKanban(){
+  var box = $('aba-quadro');
+  var pid = projEspAberto;
+  var reg = projEsp[pid];
+  if (!box || !reg) return;
+  guardarRascunho();
+  box.innerHTML = '';
+  box.className = 'quadro-esp';
+
+  STATUS_ESP.forEach(function(s){
+    var tarefas = ordenarPorData(reg.dados.tarefas.filter(function(t){
+      return t.status === s[0] && (!soMinhas || minha(t));
+    }));
+    var col = el('div', 'col-esp');
+    var topo = el('div', 'col-topo');
+    var ponto = el('i', 'col-pt st');
+    ponto.style.background = s[2];
+    topo.appendChild(ponto);
+    topo.appendChild(el('span', 'col-nome', s[1]));
+    topo.appendChild(el('span', 'col-n', String(tarefas.length)));
+    col.appendChild(topo);
+
+    var area = el('div', 'cards-esp');
+    area.setAttribute('data-status', s[0]);
+    tarefas.forEach(function(t){ area.appendChild(cardTarefa(pid, t, false)); });
+    col.appendChild(area);
+
+    if (s[0] === 'afazer') col.appendChild(compositor(pid));
+    box.appendChild(col);
+  });
+
+  ativarArrastar();
+  devolverFoco(box);
+}
+
+/* arrastar entre colunas (usa a biblioteca que o app já carrega) */
+function ativarArrastar(){
+  if (!window.Sortable) return;
+  document.querySelectorAll('#aba-quadro .cards-esp').forEach(function(area){
+    Sortable.create(area, {
+      group: 'esp',
+      animation: 150,
+      delay: 180,
+      delayOnTouchOnly: true,
+      touchStartThreshold: 5,
+      filter: 'button,input',
+      preventOnFilter: false,
+      ghostClass: 'sortable-ghost',
+      onEnd: function(evt){
+        var id = evt.item.getAttribute('data-id');
+        var novo = evt.to.getAttribute('data-status');
+        if (!id || !novo || novo === evt.from.getAttribute('data-status')) return;
+        moverTarefa(id, novo);
+      }
+    });
+  });
+}
+
+function moverTarefa(tid, status){
+  var t = achaTarefa(projEspAberto, tid);
+  if (!t) return;
+  t.status = status;
+  t.atualizadoEm = agora();
+  renderEsp();
+  gravarProjEsp(projEspAberto);
+}
+
+function renderListaProj(){
+  var box = $('aba-lista');
+  var pid = projEspAberto;
+  var reg = projEsp[pid];
+  if (!box || !reg) return;
+  guardarRascunho();
+  box.innerHTML = '';
+  box.className = 'lista-esp';
+  var sec = el('div', 'sec-esp');
+
+  var tarefas = reg.dados.tarefas.filter(function(t){ return !soMinhas || minha(t); }).sort(function(a, b){
+    return (ordemStatus(a.status) - ordemStatus(b.status)) ||
+      String(a.criadoEm || '').localeCompare(String(b.criadoEm || ''));
+  });
+  if (!tarefas.length) sec.appendChild(el('div', 'col-vazia', soMinhas ? 'Nenhuma tarefa sua neste projeto.' : 'Nenhuma tarefa ainda.'));
+  tarefas.forEach(function(t){ sec.appendChild(cardTarefa(pid, t, true)); });
+  sec.appendChild(compositor(pid));
+  box.appendChild(sec);
+  devolverFoco(box);
+}
+
+function criarTarefaRapida(pid, titulo){
+  var reg = projEsp[pid];
+  if (!reg){ toast('O projeto ainda está carregando. Tente de novo.', true); return; }
+  reg.dados.tarefas.push({
+    id: novoId('t'), texto: titulo, descricao: '', status: 'afazer', prazo: null,
+    prioridade: 'geral', responsaveis: soMinhas ? [meuId()] : [],
+    criadoPor: meuId(), criadoEm: agora(), atualizadoEm: agora()
+  });
+  renderEsp();
+  gravarProjEsp(pid);
+}
+
+async function criarProjEsp(nome){
+  var esp = espacoSelecionado();
+  if (!esp) return;
+  var id = novoId('pj');
+  var d = { id: id, nome: nome, objetivo: '', criadoPor: meuId(), atualizadoEm: agora(), tarefas: [], removidas: [] };
+  try {
+    var r = await apiBruta('/projetos', 'POST', {
+      espaco_id: esp.id, projeto_id: id, conteudo: JSON.stringify(d), versao: 0
+    });
+    if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível criar o projeto.');
+    projEsp[id] = { versao: r.j.versao, dados: d };
+    toast('Projeto criado.', false);
+    abrirProjEsp(id, 'quadro');
+  } catch(e){
+    msgEspaco(e.message, true);
+  }
+}
+
+/* ---------- painel do projeto ---------- */
+
+function kpi(rotulo, valor, cor){
+  var k = el('div', 'kpi');
+  var s = el('strong', null, String(valor));
+  if (cor) s.style.color = cor;
+  k.appendChild(s);
+  k.appendChild(el('span', null, rotulo));
+  return k;
+}
+
+function barraH(rotulo, n, max, cor){
+  var l = el('div', 'barra-h');
+  l.appendChild(el('span', 'rot', rotulo));
+  var tr = el('div', 'trilho');
+  var pr = el('div', 'preen');
+  pr.style.width = (max ? Math.round(n / max * 100) : 0) + '%';
+  pr.style.background = cor;
+  tr.appendChild(pr);
+  l.appendChild(tr);
+  l.appendChild(el('span', 'n', String(n)));
+  return l;
+}
+
+function blocoPainel(titulo){
+  var b = el('div', 'painel-bloco');
+  b.appendChild(el('h4', null, titulo));
+  return b;
+}
+
+function renderPainelProj(){
+  var reg = projEsp[projEspAberto];
+  var box = $('aba-painel');
+  if (!reg || !box) return;
+  box.innerHTML = '';
+  var d = reg.dados;
+  var t = d.tarefas;
+
+  var porStatus = {};
+  STATUS_ESP.forEach(function(s){ porStatus[s[0]] = 0; });
+  t.forEach(function(x){ porStatus[x.status] = (porStatus[x.status] || 0) + 1; });
+  var atrasadas = t.filter(atrasadaEsp);
+  var pct = t.length ? Math.round(porStatus.validado / t.length * 100) : 0;
+
+  if (textoDoHtml(d.objetivo)){
+    var obj = blocoPainel('🎯 Objetivo');
+    var corpo = el('div', 'desc-html');
+    corpo.innerHTML = limparHtml(paraHtml(d.objetivo));
+    obj.appendChild(corpo);
+    box.appendChild(obj);
+  }
+
+  var kpis = el('div', 'kpis');
+  kpis.appendChild(kpi('Tarefas', t.length));
+  kpis.appendChild(kpi('Em andamento', porStatus.andamento, '#D9A400'));
+  kpis.appendChild(kpi('Aguardando', porStatus.aguardando, '#FF8A1F'));
+  kpis.appendChild(kpi('Atrasadas', atrasadas.length, atrasadas.length ? '#E5202E' : null));
+  kpis.appendChild(kpi('Validadas', porStatus.validado, '#2F5BFF'));
+  box.appendChild(kpis);
+
+  var grade = el('div', 'painel-grade');
+
+  var bProg = blocoPainel('Progresso');
+  var donut = el('div', 'donut');
+  donut.style.setProperty('--p', pct);
+  donut.appendChild(el('span', null, pct + '%'));
+  bProg.appendChild(donut);
+  bProg.appendChild(el('div', 'dica', porStatus.validado + ' de ' + t.length + ' tarefas validadas'));
+  grade.appendChild(bProg);
+
+  var bSt = blocoPainel('Tarefas por status');
+  STATUS_ESP.forEach(function(s){ bSt.appendChild(barraH(s[1], porStatus[s[0]], t.length, s[2])); });
+  grade.appendChild(bSt);
+
+  var carga = {};
+  t.forEach(function(x){
+    if (x.status === 'validado') return;
+    if (!x.responsaveis.length){ carga.sem = (carga.sem || 0) + 1; return; }
+    x.responsaveis.forEach(function(rid){ carga[rid] = (carga[rid] || 0) + 1; });
+  });
+  var chaves = Object.keys(carga).sort(function(a, b){ return carga[b] - carga[a]; });
+  var maximo = chaves.length ? carga[chaves[0]] : 0;
+  var bCarga = blocoPainel('Carga por pessoa (em aberto)');
+  if (!chaves.length) bCarga.appendChild(el('div', 'vazio', 'Nenhuma tarefa em aberto.'));
+  chaves.forEach(function(k){
+    bCarga.appendChild(barraH(k === 'sem' ? 'Sem responsável' : nomeCurto(k), carga[k], maximo, k === 'sem' ? '#8E96B5' : 'var(--azul)'));
+  });
+  grade.appendChild(bCarga);
+
+  var proximos = t.filter(function(x){ return prazoValido(x.prazo) && x.status !== 'validado'; })
+    .sort(function(a, b){ return a.prazo.localeCompare(b.prazo); }).slice(0, 5);
+  var bPrazo = blocoPainel('Próximos prazos');
+  if (!proximos.length) bPrazo.appendChild(el('div', 'vazio', 'Nenhum prazo definido.'));
+  proximos.forEach(function(x){
+    var l = el('div', 'prazo-linha' + (atrasadaEsp(x) ? ' atraso' : ''));
+    l.appendChild(el('b', null, prazoEsp(x.prazo)));
+    l.appendChild(el('span', null, x.texto));
+    l.addEventListener('click', function(){ abrirTarefaEsp(x.id, projEspAberto); });
+    bPrazo.appendChild(l);
+  });
+  grade.appendChild(bPrazo);
+
+  box.appendChild(grade);
+}
+
+/* ---------- detalhes e exclusão do projeto ---------- */
+
+function preencherDetalhes(){
+  var reg = projEsp[projEspAberto];
+  if (!reg) return;
+  var avul = projEspAberto === 'avulsas';
+  $('peInNome').value = nomeProj(projEspAberto, reg.dados);
+  $('peInNome').disabled = avul;
+  edObj.definir(reg.dados.objetivo || '');
+  $('btnExcluirProjEsp').classList.toggle('oculto', avul || !souDono());
+}
+
+function salvarDetalhes(){
+  var reg = projEsp[projEspAberto];
+  if (!reg) return;
+  if (projEspAberto !== 'avulsas'){
+    var nome = $('peInNome').value.trim();
+    if (!nome){ alert('Dê um nome ao projeto.'); return; }
+    reg.dados.nome = nome;
+    var esp = espacoSelecionado();
+    if (esp && esp.tipo === 'projeto' && esp.papel === 'dono' && esp.nome !== nome){
+      esp.nome = nome;
+      apiBruta('/renomear', 'POST', { espaco_id: esp.id, nome: nome }).then(function(r){
+        if (!r.j.ok) msgEspaco(r.j.erro || 'Não foi possível renomear.', true);
+      });
+    }
+  }
+  reg.dados.objetivo = edObj.obter();
+  reg.dados.atualizadoEm = agora();
+  gravarProjEsp(projEspAberto);
+  mostrarAba('painel');
+}
+
+async function excluirProjEsp(id){
+  if (ehAvulso()){ excluirAvulso(); return; }
+  var esp = espacoSelecionado();
+  var reg = projEsp[id];
+  if (!esp || !reg || id === 'avulsas') return;
+  if (!confirm('Excluir o projeto "' + reg.dados.nome + '" e todas as tarefas dele, para todos os participantes?')) return;
+  try {
+    var r = await apiBruta('/projetos/excluir', 'POST', { espaco_id: esp.id, projeto_id: id });
+    if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível excluir.');
+    delete projEsp[id];
+    if (projEspAberto === id) projEspAberto = null;
+    renderEsp();
+    toast('Projeto excluído.', false);
+  } catch(e){
+    msgEspaco(e.message, true);
+  }
+}
+
+/* ---------- tarefa: criar, editar, mover e excluir ---------- */
+
+function achaTarefa(pid, tid){
+  var reg = projEsp[pid];
+  var achada = null;
+  if (reg) reg.dados.tarefas.forEach(function(x){ if (x.id === tid) achada = x; });
+  return achada;
+}
+
+function montarResp(pid, marcados){
+  var box = $('teResp');
+  box.innerHTML = '';
+  var lista = espMembros;
+  if (!lista.length) box.appendChild(el('div', 'vazio', 'Carregando as pessoas...'));
+  lista.forEach(function(m){
+    var rot = el('label', 'resp-opcao');
+    var cb = el('input');
+    cb.type = 'checkbox';
+    cb.value = m.id;
+    cb.checked = marcados.indexOf(m.id) >= 0;
+    rot.appendChild(cb);
+    rot.appendChild(el('span', null, m.nome + (m.id === meuId() ? ' (eu)' : '')));
+    box.appendChild(rot);
+  });
+}
+
+function respMarcados(){
+  var r = [];
+  $('teResp').querySelectorAll('input[type="checkbox"]').forEach(function(cb){
+    if (cb.checked) r.push(cb.value);
+  });
+  return r;
+}
+
+function abrirTarefaEsp(tid, pid){
+  var reg = projEsp[pid];
+  if (!reg) return;
+  tarefaProj = pid;
+  var t = tid ? achaTarefa(pid, tid) : null;
+  tarefaEspEditando = t ? t.id : null;
+
+  $('teTitulo').textContent = t ? 'Editar tarefa' : 'Nova tarefa';
+  $('teNome').value = t ? t.texto : '';
+  edDesc.definir(t ? t.descricao : '');
+  $('teStatus').value = t ? t.status : 'afazer';
+  $('tePrio').value = t ? (t.prioridade || 'geral') : 'geral';
+  $('tePrazo').value = (t && prazoValido(t.prazo)) ? t.prazo : '';
+
+  var sel = $('teProjeto');
+  sel.innerHTML = '';
+  idsOrdenados().forEach(function(id){
+    var o = el('option', null, nomeProj(id, projEsp[id].dados));
+    o.value = id;
+    sel.appendChild(o);
+  });
+  sel.value = pid;
+
+  montarResp(pid, t ? t.responsaveis : []);
+  $('btnExcluirTarefaEsp').classList.toggle('oculto', !t);
+  mostrar('modalTarefaEsp');
+  if (!t) setTimeout(function(){ $('teNome').focus(); }, 150);
+}
+
+function salvarTarefaEsp(){
+  var titulo = $('teNome').value.trim();
+  if (!titulo){ alert('Escreva o título da tarefa.'); return; }
+
+  var origem = projEsp[tarefaProj];
+  var destinoId = $('teProjeto').value || tarefaProj;
+  var destino = projEsp[destinoId];
+  if (!origem || !destino) return;
+
+  var campos = {
+    texto: titulo,
+    descricao: edDesc.obter(),
+    status: $('teStatus').value,
+    prazo: $('tePrazo').value || null,
+    prioridade: $('tePrio').value,
+    responsaveis: respMarcados(),
+    atualizadoEm: agora()
+  };
+
+  var existente = tarefaEspEditando ? achaTarefa(tarefaProj, tarefaEspEditando) : null;
+
+  if (existente && destinoId === tarefaProj){
+    Object.keys(campos).forEach(function(k){ existente[k] = campos[k]; });
+    gravarProjEsp(tarefaProj);
+  } else if (existente){
+    /* mudou de projeto: entra no novo e sai do antigo */
+    var copia = Object.assign({}, existente, campos);
+    copia.id = novoId('t');
+    destino.dados.tarefas.push(copia);
+    origem.dados.tarefas = origem.dados.tarefas.filter(function(x){ return x.id !== existente.id; });
+    origem.dados.removidas.push(existente.id);
+    gravarProjEsp(destinoId);
+    gravarProjEsp(tarefaProj);
+  } else {
+    campos.id = novoId('t');
+    campos.criadoPor = meuId();
+    campos.criadoEm = agora();
+    destino.dados.tarefas.push(campos);
+    gravarProjEsp(destinoId);
+  }
+
+  esconder('modalTarefaEsp');
+  renderEsp();
+}
+
+function excluirTarefaEsp(){
+  var reg = projEsp[tarefaProj];
+  if (!reg || !tarefaEspEditando) return;
+  if (!confirm('Excluir esta tarefa?')) return;
+  var id = tarefaEspEditando;
+  reg.dados.tarefas = reg.dados.tarefas.filter(function(t){ return t.id !== id; });
+  reg.dados.removidas.push(id);
+  esconder('modalTarefaEsp');
+  renderEsp();
+  gravarProjEsp(tarefaProj);
+}
+
+/* ---------- pedir um nome (novo espaço ou novo projeto) ---------- */
+
+function pedirNome(rotulo, titulo, dica, botaoTxt, cb){
+  $('nomeRotulo').textContent = rotulo;
+  $('nomeTitulo').textContent = titulo;
+  $('inNomeEsp').value = '';
+  $('inNomeEsp').placeholder = dica;
+  $('btnOkNome').textContent = botaoTxt;
+  cbNome = cb;
+  mostrar('modalNome');
+  setTimeout(function(){ $('inNomeEsp').focus(); }, 150);
+}
+
+/* ---------- ligações ---------- */
+
+edDesc = criarEditorRico($('teDescHost'), 'Detalhes, passos, observações...');
+edObj = criarEditorRico($('peObjHost'), 'Objetivo, escopo, observações...');
+
+$('btnHubEsp').addEventListener('click', function(){
+  pedirNome('NOVO ESPAÇO', 'Dê um nome ao espaço', 'Ex.: EHS Manutenção Central', 'Criar espaço', criarEspaco);
+});
+$('btnHubProj').addEventListener('click', function(){
+  pedirNome('NOVO PROJETO AVULSO', 'Nome do projeto', 'Ex.: Parada de manutenção', 'Criar projeto', criarAvulso);
+});
+$('btnVoltarHub').addEventListener('click', irHub);
+
+$('btnTrocaEspaco').addEventListener('click', function(e){
+  e.stopPropagation();
+  abrirMenu($('btnTrocaEspaco'), menuEspacos());
+});
+
+$('btnNovoProjEsp').addEventListener('click', function(){
+  pedirNome('NOVO PROJETO', 'Nome do projeto', 'Ex.: Parada de manutenção', 'Criar projeto', criarProjEsp);
+});
+
+$('btnOkNome').addEventListener('click', function(){
+  var v = $('inNomeEsp').value.trim();
+  if (!v) return;
+  esconder('modalNome');
+  var f = cbNome;
+  cbNome = null;
+  if (f) f(v);
+});
+$('inNomeEsp').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('btnOkNome').click(); });
+$('btnFecharNome').addEventListener('click', function(){ esconder('modalNome'); });
+
+$('btnPessoas').addEventListener('click', abrirPessoas);
+$('btnFecharPessoas').addEventListener('click', function(){ esconder('modalPessoas'); });
+$('btnSairEspaco').addEventListener('click', sairDoEspaco);
+$('btnAbrirConvite').addEventListener('click', abrirConvite);
+$('btnFecharConvite').addEventListener('click', function(){ esconder('modalConvite'); });
+$('btnEnviarConvite').addEventListener('click', enviarConvite);
+$('inConvite').addEventListener('keydown', function(e){ if (e.key === 'Enter') enviarConvite(); });
+
+$('btnSoMinhas').addEventListener('click', function(){
+  soMinhas = !soMinhas;
+  $('btnSoMinhas').classList.toggle('sel', soMinhas);
+  $('btnSoMinhas').textContent = soMinhas ? '✓ Só as minhas' : 'Só as minhas';
+  renderEsp();
+});
+
+$('btnVoltarProj').addEventListener('click', fecharProjEsp);
+$('btnNovaTarefaProj').addEventListener('click', function(){ abrirTarefaEsp(null, projEspAberto); });
+document.querySelectorAll('#abasProj button[data-aba]').forEach(function(b){
+  b.addEventListener('click', function(){ mostrarAba(b.getAttribute('data-aba')); });
+});
+$('btnSalvarDetalhes').addEventListener('click', salvarDetalhes);
+$('btnExcluirProjEsp').addEventListener('click', function(){ excluirProjEsp(projEspAberto); });
+
+$('btnFecharTarefaEsp').addEventListener('click', function(){ esconder('modalTarefaEsp'); });
+$('btnSalvarTarefaEsp').addEventListener('click', salvarTarefaEsp);
+$('btnExcluirTarefaEsp').addEventListener('click', excluirTarefaEsp);
+
+/* o botão + do menu: dentro de um projeto cria tarefa; dentro de um espaço cria projeto */
+var abrirCapturaEsp = abrirCaptura;
+abrirCaptura = function(id, pid){
+  if (ambiente === 'compartilhado' && !id){
+    trocarTela('espaco');
+    if (espNaHub || !espacoSelecionado() || !espCarregado){
+      toast('Abra um espaço ou um projeto primeiro.', true);
+    } else if (projEspAberto){
+      abrirTarefaEsp(null, projEspAberto);
+    } else if (!ehAvulso()){
+      $('btnNovoProjEsp').click();
+    }
+    return;
+  }
+  abrirCapturaEsp(id, pid);
+};
+
+/* ao abrir o app já no ambiente compartilhado */
+var abrirAppEspBase = abrirApp;
+abrirApp = function(u){
+  abrirAppEspBase(u);
+  if (ambiente === 'compartilhado'){
+    trocarTela('espaco');
+    carregarEspacos();
+  }
+};
+
+/* atualiza sozinho o que outras pessoas alteraram, sem atrapalhar quem está digitando */
+function atualizarEspacoAberto(){
+  if (ambiente !== 'compartilhado' || document.visibilityState !== 'visible') return;
+  var at = document.activeElement;
+  if (at && at.classList && at.classList.contains('add-input') && at.value) return;
+  if (espNaHub) carregarEspacos();
+  else if (espacoSelecionado()) carregarProjetosEsp(true);
+}
+setInterval(atualizarEspacoAberto, 30000);
+document.addEventListener('visibilitychange', atualizarEspacoAberto);
+  

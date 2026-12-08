@@ -1,0 +1,6 @@
+  /* ===== AJUSTES 8 - AMBIENTES ===== */
+.amb-switch{display:flex;gap:6px;background:var(--coluna,#F4F6FB);padding:5px;border-radius:16px;margin-bottom:16px;width:100%;max-width:420px}
+.amb-switch button{flex:1;border:none;background:transparent;color:var(--tx,#14172B);padding:11px 14px;border-radius:12px;font-weight:600;font-size:14px;cursor:pointer}
+.amb-switch button.sel{background:var(--grad-acento,linear-gradient(135deg,#0000ff,#333399));color:var(--on-acento,#fff)}
+#filtros{display:none}
+/* ===== AJUSTES 8 - FIM ===== */

@@ -1,0 +1,14 @@
+      /* ===== AJUSTES 25 - INÍCIO COM TEMA PRÓPRIO ===== */
+  body.home-aberta #btnConfig{
+    display:none !important;
+  }
+  body:has(#view-home:not(.oculto)) #btnConfig{
+    display:none !important;
+  }
+  body.home-aberta .btn-voltar-home-topo{
+    display:none !important;
+  }
+  body:has(#view-home:not(.oculto)) .btn-voltar-home-topo{
+    display:none !important;
+  }
+  /* ===== AJUSTES 25 - FIM ===== */
