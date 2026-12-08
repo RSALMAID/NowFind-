@@ -19,7 +19,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid 
 <div class="topo"><span class="logo">N</span><span>NowFind</span></div>
 <div id="configuracao" class="aviso"><b>Atenção (só você vê isto até configurar):</b> abra o arquivo <code>contato.js</code> e preencha seu e-mail e nome. Depois desse passo este aviso some.</div>
 <h1>Termos de Uso</h1>
-<p class="mut">Atualizados em novembro de 2026</p>
+<p class="mut">Atualizados em dezembro de 2026</p>
 
 <p>Ao criar uma conta ou usar o NowFind, você concorda com estes termos. Se não concordar, não use o serviço.</p>
 
@@ -45,6 +45,10 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid 
 <h2>6. Disponibilidade</h2>
 <p>Trabalhamos para manter o serviço no ar, mas ele é oferecido no estado em que se encontra, sem garantia de funcionamento ininterrupto. Podemos alterar ou encerrar recursos, avisando com antecedência quando possível. Recomendamos exportar os seus dados de tempos em tempos.</p>
 
+<h2>6-A. Planos e pagamento</h2>
+<p>O NowFind tem um plano gratuito e pode ter planos pagos, com os preços, o que cada plano inclui e a forma de cobrança mostrados antes de você contratar. Se você contratar um plano pago, a cobrança é feita por um provedor de pagamento, que recebe os dados necessários para isso; nós não guardamos o número do seu cartão. Você pode cancelar quando quiser, e o plano segue até o fim do período já pago. Em compras feitas pela internet, você pode desistir em até 7 dias, com devolução do valor, conforme o Código de Defesa do Consumidor. Mudanças de preço valem só para as próximas cobranças e são avisadas com antecedência.</p>
+<p id="idFornecedor" style="display:none"><b>Fornecedor:</b> <span data-c="responsavel"></span>, CPF <span data-opt="cpf"></span>, <span data-opt="endereco"></span>.</p>
+
 <h2>7. Encerramento</h2>
 <p>Você pode excluir a conta a qualquer momento em Configurações &gt; Conta e privacidade. Podemos suspender contas que violem estes termos.</p>
 
@@ -65,6 +69,12 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid 
   var faltando = !c.email || /COLOQUE/.test(c.email) || !c.responsavel || /COLOQUE/.test(c.responsavel);
   var aviso = document.getElementById("configuracao");
   if (aviso && faltando) aviso.style.display = "block";
+  var temId = !!(c.cpf && c.endereco && !/COLOQUE/.test(c.cpf + c.endereco));
+  var idf = document.getElementById("idFornecedor");
+  if (idf && temId) {
+    idf.style.display = "block";
+    document.querySelectorAll("[data-opt]").forEach(function(e){ e.textContent = c[e.getAttribute("data-opt")]; });
+  }
   document.querySelectorAll("[data-c]").forEach(function(e){
     var v = c[e.getAttribute("data-c")] || "[preencher em contato.js]";
     e.textContent = v;

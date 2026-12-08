@@ -1638,7 +1638,125 @@ if (url.pathname.startsWith("/api/conta/")) {
     ).bind(token, new Date().toISOString()).first();
   }
 
+  /* ---- apoio: hash de token, limite por chave, envio de e-mail ---- */
+  async function sha256Hex(texto) {
+    return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto)));
+  }
+
+  /* conta uma ocorrência na chave; devolve true se ainda está dentro do limite.
+     Usa a tabela tentativas_login que já existe (chave, falhas, desde). */
+  async function dentroDoLimite(chave, max, janelaMs) {
+    try {
+      const t = await env.DB.prepare(
+        "SELECT falhas, desde FROM tentativas_login WHERE chave = ?"
+      ).bind(chave).first();
+      const agora = new Date().toISOString();
+      if (!t || (Date.now() - Date.parse(t.desde)) >= janelaMs) {
+        await env.DB.prepare(
+          "INSERT INTO tentativas_login (chave, falhas, desde) VALUES (?, 1, ?) " +
+          "ON CONFLICT(chave) DO UPDATE SET falhas = 1, desde = excluded.desde"
+        ).bind(chave, agora).run();
+        return true;
+      }
+      if (t.falhas >= max) return false;
+      await env.DB.prepare(
+        "UPDATE tentativas_login SET falhas = falhas + 1 WHERE chave = ?"
+      ).bind(chave).run();
+      return true;
+    } catch (e) {
+      return true; /* se o controle falhar, não bloqueia a pessoa */
+    }
+  }
+
+  const ipDoPedido = request.headers.get("CF-Connecting-IP") || "";
+  const URL_SITE = String(env.URL_SITE || "https://nowfind.dev").replace(/\/+$/, "");
+
+  async function enviarEmail(para, assunto, texto, html) {
+    if (!env.RESEND_API_KEY) return false;
+    try {
+      const r = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + env.RESEND_API_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          from: env.EMAIL_REMETENTE || "NowFind <nao-responda@nowfind.dev>",
+          to: [para],
+          reply_to: env.EMAIL_CONTATO || undefined,
+          subject: assunto,
+          text: texto,
+          html: html
+        })
+      });
+      return r.ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
   try {
+
+    /* ESQUECI A SENHA: sempre responde igual (não revela se o e-mail existe) */
+    if (request.method === "POST" && url.pathname === "/api/conta/esqueci") {
+      const b = await request.json().catch(() => ({}));
+      const email = String(b.email || "").trim().toLowerCase();
+      const resposta = { ok: true, mensagem: "Se este e-mail tiver conta, enviamos um link para criar uma nova senha. O link vale por 1 hora." };
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) return json(resposta);
+      if (!(await dentroDoLimite("esqueci-ip|" + ipDoPedido, 8, 3600000))) {
+        return json({ ok: false, erro: "Muitos pedidos. Aguarde um pouco e tente de novo." }, 429);
+      }
+      if (!(await dentroDoLimite("esqueci-email|" + email, 3, 3600000))) return json(resposta);
+      const usr = await env.DB.prepare("SELECT id, nome FROM usuarios WHERE email = ?").bind(email).first();
+      if (usr) {
+        const token = aleatorio(32);
+        const agora = new Date();
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM redefinicoes_senha WHERE usuario_id = ?").bind(usr.id),
+          env.DB.prepare(
+            "INSERT INTO redefinicoes_senha (token_hash, usuario_id, expira_em, criado_em) VALUES (?, ?, ?, ?)"
+          ).bind(await sha256Hex(token), usr.id, new Date(agora.getTime() + 3600000).toISOString(), agora.toISOString())
+        ]);
+        const link = URL_SITE + "/?redefinir=" + token;
+        const nomeCurto = String(usr.nome || "").split(" ")[0] || "";
+        await enviarEmail(
+          email,
+          "Criar nova senha no NowFind",
+          "Olá" + (nomeCurto ? ", " + nomeCurto : "") + "!\n\nPara criar uma nova senha, abra este link (vale por 1 hora):\n" + link +
+          "\n\nSe você não pediu isso, ignore este e-mail: sua senha continua a mesma.\n\nNowFind",
+          "<p>Olá" + (nomeCurto ? ", " + nomeCurto.replace(/[<>&]/g, "") : "") + "!</p>" +
+          "<p>Para criar uma nova senha, <a href=\"" + link + "\">clique aqui</a>. O link vale por 1 hora.</p>" +
+          "<p>Se você não pediu isso, ignore este e-mail: sua senha continua a mesma.</p><p>NowFind</p>"
+        );
+      }
+      return json(resposta);
+    }
+
+    /* REDEFINIR A SENHA com o link recebido por e-mail */
+    if (request.method === "POST" && url.pathname === "/api/conta/redefinir") {
+      const b = await request.json().catch(() => ({}));
+      const token = String(b.token || "").trim();
+      const senha = String(b.senha || "");
+      if (!(await dentroDoLimite("redefinir-ip|" + ipDoPedido, 10, 15 * 60000))) {
+        return json({ ok: false, erro: "Muitas tentativas. Aguarde 15 minutos e tente de novo." }, 429);
+      }
+      if (!/^[0-9a-f]{64}$/.test(token)) return json({ ok: false, erro: "Link inválido ou vencido. Peça um novo." }, 400);
+      if (senha.length < 8) return json({ ok: false, erro: "A senha precisa ter pelo menos 8 caracteres." }, 400);
+      if (senha !== String(b.confirmar || "")) return json({ ok: false, erro: "As senhas não conferem." }, 400);
+      const hashToken = await sha256Hex(token);
+      const red = await env.DB.prepare(
+        "SELECT usuario_id FROM redefinicoes_senha WHERE token_hash = ? AND expira_em > ?"
+      ).bind(hashToken, new Date().toISOString()).first();
+      if (!red) return json({ ok: false, erro: "Link inválido ou vencido. Peça um novo." }, 400);
+      const salt = aleatorio(16);
+      const hash = await hashSenha(senha, salt);
+      await env.DB.batch([
+        env.DB.prepare("UPDATE usuarios SET senha_hash = ?, senha_salt = ? WHERE id = ?").bind(hash, salt, red.usuario_id),
+        env.DB.prepare("DELETE FROM redefinicoes_senha WHERE usuario_id = ?").bind(red.usuario_id),
+        env.DB.prepare("DELETE FROM sessoes WHERE usuario_id = ?").bind(red.usuario_id)
+      ]);
+      return json({ ok: true, mensagem: "Senha alterada. Entre com a nova senha." });
+    }
 
     /* CADASTRO */
     if (request.method === "POST" && url.pathname === "/api/conta/cadastro") {
@@ -1681,6 +1799,10 @@ if (url.pathname.startsWith("/api/conta/")) {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, erro: "E-mail inválido." }, 400);
       if (senha.length < 8) return json({ ok: false, erro: "A senha precisa ter pelo menos 8 caracteres." }, 400);
       if (senha !== confirmar) return json({ ok: false, erro: "As senhas não conferem." }, 400);
+      if (b.aceite !== true) return json({ ok: false, erro: "Para criar a conta, aceite os Termos de Uso e a Política de Privacidade." }, 400);
+      if (!(await dentroDoLimite("cadastro-ip|" + ipDoPedido, 6, 3600000))) {
+        return json({ ok: false, erro: "Muitos cadastros deste aparelho. Tente de novo mais tarde." }, 429);
+      }
 
       const existe = await env.DB.prepare("SELECT id FROM usuarios WHERE email = ?").bind(email).first();
       if (existe) return json({ ok: false, erro: "Este e-mail já tem conta. Use Entrar." }, 409);
@@ -1692,6 +1814,11 @@ if (url.pathname.startsWith("/api/conta/")) {
       await env.DB.prepare(
         "INSERT INTO usuarios (id, email, nome, senha_hash, senha_salt, criado_em) VALUES (?, ?, ?, ?, ?, ?)"
       ).bind(id, email, nome, hash, salt, new Date().toISOString()).run();
+      try {
+        await env.DB.prepare(
+          "INSERT INTO aceites (usuario_id, versao, aceito_em) VALUES (?, ?, ?)"
+        ).bind(id, String(env.VERSAO_TERMOS || "2026-12"), new Date().toISOString()).run();
+      } catch (e) {}
 
       const token = await criarSessao(id);
       return json({ ok: true, token: token, usuario: { id: id, nome: nome, email: email } });
@@ -1836,6 +1963,11 @@ if (url.pathname.startsWith("/api/conta/")) {
             "UPDATE membros SET papel = 'dono' WHERE espaco_id = ? AND usuario_id = ?"
           ).bind(e.id, outro.usuario_id));
         } else {
+          passos.push(env.DB.prepare("DELETE FROM agenda_espaco WHERE espaco_id = ?").bind(e.id));
+          passos.push(env.DB.prepare("DELETE FROM chat_anexos WHERE espaco_id = ?").bind(e.id));
+          passos.push(env.DB.prepare("DELETE FROM diag_tarefas WHERE espaco_id = ?").bind(e.id));
+          passos.push(env.DB.prepare("DELETE FROM diag_registros WHERE espaco_id = ?").bind(e.id));
+          passos.push(env.DB.prepare("DELETE FROM diag_hist WHERE espaco_id = ?").bind(e.id));
           passos.push(env.DB.prepare("DELETE FROM projetos_espaco WHERE espaco_id = ?").bind(e.id));
           passos.push(env.DB.prepare("DELETE FROM mensagens_espaco WHERE espaco_id = ?").bind(e.id));
           passos.push(env.DB.prepare("DELETE FROM chat_leitura WHERE espaco_id = ?").bind(e.id));
@@ -1853,12 +1985,27 @@ if (url.pathname.startsWith("/api/conta/")) {
         "UPDATE mensagens_espaco SET usuario_id = 'excluido' WHERE usuario_id = ?"
       ).bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM lembretes_eventos WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM evento_convidados WHERE evento_id IN (SELECT id FROM eventos WHERE usuario_id = ?)").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM eventos WHERE usuario_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM referencias WHERE usuario_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM dados_usuario WHERE usuario_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM redefinicoes WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM redefinicoes_senha WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM aceites WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM agenda_feed WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM agenda_externa WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM push_inscricoes WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM push_prefs WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM push_log WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM push_testes WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM evento_projeto WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM evento_convidados WHERE email = ?").bind(String(u.email || "").toLowerCase()));
+      /* em espaços que continuam com outras pessoas, o autor passa a "excluido" */
+      passos.push(env.DB.prepare("UPDATE diag_registros SET criado_por = 'excluido' WHERE criado_por = ?").bind(u.id));
+      passos.push(env.DB.prepare("UPDATE diag_tarefas SET criado_por = 'excluido' WHERE criado_por = ?").bind(u.id));
+      passos.push(env.DB.prepare("UPDATE diag_tarefas SET responsavel_id = NULL WHERE responsavel_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM uso_ia WHERE usuario_id = ?").bind(u.id));
-      passos.push(env.DB.prepare("DELETE FROM tentativas_login WHERE chave LIKE ?").bind(u.email + "|%"));
+      passos.push(env.DB.prepare("DELETE FROM tentativas_login WHERE chave LIKE ? OR chave = ?").bind(u.email + "|%", "esqueci-email|" + String(u.email || "").toLowerCase()));
       passos.push(env.DB.prepare("DELETE FROM sessoes WHERE usuario_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM usuarios WHERE id = ?").bind(u.id));
       await env.DB.batch(passos);
