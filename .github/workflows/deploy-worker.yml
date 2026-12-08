@@ -1,0 +1,22 @@
+name: Deploy do Worker
+# Só roda quando você clicar em "Run workflow" na aba Actions.
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confere se o wrangler.jsonc foi preenchido
+        run: |
+          if grep -q PREENCHER wrangler.jsonc; then echo "wrangler.jsonc ainda tem PREENCHER"; exit 1; fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes wrangler@4 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

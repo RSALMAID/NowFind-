@@ -1,0 +1,24 @@
+// Configuração do Worker "nowfind-ia" (o back-end do NowFind).
+// ATENÇÃO: os campos marcados com PREENCHER precisam vir do seu painel do Cloudflare.
+// Enquanto estiverem assim, NÃO faça deploy: o nome abaixo é o do Worker que já está no ar.
+{
+  "name": "nowfind-ia",
+  "main": "src/index.js",
+  // PREENCHER: copie a data em Workers > nowfind-ia > Settings > Runtime > Compatibility date
+  "compatibility_date": "PREENCHER-AAAA-MM-DD",
+
+  // Banco D1 (no código é env.DB)
+  "d1_databases": [
+    { "binding": "DB", "database_name": "PREENCHER", "database_id": "PREENCHER" }
+  ],
+
+  // Workers AI (no código é env.AI)
+  "ai": { "binding": "AI" },
+
+  // Verificador de lembretes: o código tem scheduled() e diz que roda a cada minuto.
+  // PREENCHER: confirme em Settings > Trigger Events > Cron Triggers.
+  "triggers": { "crons": ["* * * * *"] }
+
+  // Segredos (não ficam aqui): CODIGO_CONVITE, se você usa cadastro por convite.
+  // Para definir:  npx wrangler secret put CODIGO_CONVITE
+}
