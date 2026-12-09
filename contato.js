@@ -6,6 +6,6 @@ window.NOWFIND_CONTATO = {
   email: 'contato@nowfind.dev',
   responsavel: 'Raul Almeida Siqueira da Silva',
   cidade: 'Mangaratiba-RJ',
-  cpf: '',
-  endereco: ''
+  cpf: '119.565.687-43',
+  endereco: 'Rua João Cândido,número 20, Itcuruça, mangaratiba-RJ'
 };
