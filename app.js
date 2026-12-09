@@ -3803,11 +3803,11 @@ var rascunhoAdd = { pid: null, valor: '' };
 var menuAberto = null;
 
 var STATUS_ESP = [
-  ['afazer', 'A fazer', '#8E96B5'],
-  ['andamento', 'Em andamento', '#FFD600'],
-  ['aguardando', 'Aguardando', '#FF8A1F'],
-  ['realizado', 'Realizado', '#22B573'],
-  ['validado', 'Validado', '#2F5BFF']
+  ['afazer', 'A fazer', '#8A96A3'],
+  ['andamento', 'Em andamento', '#00638E'],
+  ['aguardando', 'Aguardando', '#F59E0B'],
+  ['realizado', 'Realizado', '#153A4C'],
+  ['validado', 'Validado', '#00065F']
 ];
 
 var CORES_AV = ['#4F46E5', '#DB2777', '#D97706', '#059669', '#0891B2', '#DC2626', '#7C3AED', '#65A30D'];
@@ -4645,6 +4645,18 @@ function renderHome(){
     leg.appendChild(el('span', null, validadas + ' de ' + t.length + ' validadas'));
     leg.appendChild(el('span', null, pct + '%'));
     c.appendChild(leg);
+
+    /* resumo por situação, com texto (a cor não é o único sinal) */
+    var nAf = t.filter(function(x){ return x.status === 'afazer'; }).length;
+    var nAnd = t.filter(function(x){ return x.status === 'andamento'; }).length;
+    var nFeitas = t.filter(function(x){ return x.status === 'realizado' || x.status === 'validado'; }).length;
+    var nAtr = t.filter(function(x){ return atrasadaEsp(x); }).length;
+    var chips = el('div', 'pc-chips');
+    chips.appendChild(el('span', 'pc-chip', nAf + ' a fazer'));
+    chips.appendChild(el('span', 'pc-chip pc-chip-and', nAnd + ' em andamento'));
+    chips.appendChild(el('span', 'pc-chip pc-chip-ok', nFeitas + ' feitas'));
+    if (nAtr) chips.appendChild(el('span', 'pc-chip pc-chip-atr', nAtr + (nAtr === 1 ? ' atrasada' : ' atrasadas')));
+    c.appendChild(chips);
 
     var resp = [];
     t.forEach(function(x){ x.responsaveis.forEach(function(r){ if (resp.indexOf(r) < 0) resp.push(r); }); });

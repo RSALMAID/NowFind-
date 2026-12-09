@@ -67,6 +67,26 @@ body.tema-nowfind[class] #view-hoje .saudacao h2{color:#153A4C}
   body.tema-nowfind[class] nav .lat-proj:hover{background:#EFEFEF}
   body.tema-nowfind[class] nav .lateral-avatar{background:#153A4C;color:#fff}
 }
+
+/* projetos: cartões maiores, resumo por situação e quadro nas cores da marca */
+body.tema-nowfind[class] .proj-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr)) !important;gap:16px}
+body.tema-nowfind[class] .proj-card{background:#fff;border:1px solid #D3D9DE;border-radius:20px;padding:18px;box-shadow:0 1px 2px rgba(21,58,76,.06);color:#153A4C}
+body.tema-nowfind[class] .proj-card:hover{border-color:#00638E;box-shadow:0 10px 24px rgba(21,58,76,.14);transform:translateY(-2px)}
+body.tema-nowfind[class] .proj-card .pc-nome{font-family:Poppins,Inter,sans-serif;font-size:17px;color:#153A4C}
+body.tema-nowfind[class] .proj-card .pc-barra{background:#E3E8EC;height:8px}
+body.tema-nowfind[class] .proj-card .pc-barra div{background:#00638E}
+body.tema-nowfind[class] .proj-card .pc-leg{color:#494949}
+body.tema-nowfind[class] .pc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+body.tema-nowfind[class] .pc-chip{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:#EFEFEF;color:#494949}
+body.tema-nowfind[class] .pc-chip-and{background:#DCEBF3;color:#00638E}
+body.tema-nowfind[class] .pc-chip-ok{background:#153A4C;color:#fff}
+body.tema-nowfind[class] .pc-chip-atr{background:#F59E0B;color:#153A4C}
+body.tema-nowfind[class] .proj-card.nova{border:2px dashed #9FB3C0;background:transparent;box-shadow:none;color:#00638E}
+/* quadro: colunas claras, cartões brancos, busca e botões na marca */
+body.tema-nowfind[class] #espHome .coluna,body.tema-nowfind[class] #view-espaco .coluna{background:#E6EAED}
+body.tema-nowfind[class] #nfConhecimentoProj .nf-con-linha button{background:#153A4C !important;color:#fff !important;border:0}
+body.tema-nowfind[class] #nfConhecimentoProj .nf-con-linha input:focus{border-color:#00638E !important}
+body.tema-nowfind[class] .chip-prazo.atraso{background:#F59E0B;color:#153A4C;border-color:#F59E0B}
 /* celular: barra de baixo clara, item ativo em azul-escuro */
 @media (max-width:899px){
   body.tema-nowfind[class] nav{background:#fff;border-top:1px solid #D3D9DE}
