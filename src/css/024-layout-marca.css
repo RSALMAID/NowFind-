@@ -149,5 +149,18 @@ body.tema-nowfind[class] .nf-pill{font-size:12px;font-weight:700;padding:3px 10p
   body.tema-nowfind[class] nav{background:#fff;border-top:1px solid #D3D9DE}
   body.tema-nowfind[class] nav button{color:#494949}
   body.tema-nowfind[class] nav button.ativo{color:#fff}
+  body.tema-nowfind[class] nav #navCalendario{display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px !important;font-weight:600;background:transparent;border:0;color:#494949;padding:6px 10px;min-width:60px}
+  body.tema-nowfind[class] nav #navCalendario .nav-ico{width:32px;height:32px}
+  body.tema-nowfind[class] nav .nav-item,body.tema-nowfind[class] nav #navCalendario{font-size:11px}
+  body.tema-nowfind[class] nav .nav-item .nav-rot{display:block;font-size:11px}
+  body.tema-nowfind[class] nav #btnMais{background:#F59E0B;color:#153A4C}
+  body.tema-nowfind[class] #btnAssistente,body.tema-nowfind[class] .fab-ia{bottom:92px !important}
 }
+/* revisão semanal e matriz de Eisenhower nas cores da marca */
+body.tema-nowfind[class] #view-revisao .stats div,body.tema-nowfind[class] #view-revisao .rev-stats div{border-top:1px solid #D3D9DE !important;background:#fff}
+body.tema-nowfind[class] #view-revisao .quad{background:#fff !important;border:1px solid #D3D9DE;border-left:5px solid #00638E}
+body.tema-nowfind[class] #view-revisao .quad:nth-of-type(1){border-left-color:#F59E0B}
+body.tema-nowfind[class] #view-revisao .quad:nth-of-type(3){border-left-color:#9AA7B0}
+body.tema-nowfind[class] #view-revisao .quad:nth-of-type(4){border-left-color:#494949}
+body.tema-nowfind[class] #view-revisao .quad .quad-topo span,body.tema-nowfind[class] #view-revisao .quad .quad-topo .qn{background:#153A4C !important;color:#fff !important}
 /* ===== FIM LAYOUT NOWFIND ===== */
