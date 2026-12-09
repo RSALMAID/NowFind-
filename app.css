@@ -3518,4 +3518,11 @@ body.tema-nowfind[class] #view-projetos button.principal,body.tema-nowfind[class
 #painelHoje .stats div.nf-txt::before{display:none !important}
 .nf-anel{display:none}
 body.tema-nowfind[class] .nf-anel{display:block}
+/* início: sem menu lateral, sem reservar o espaço dele */
+@media (min-width:900px){
+  body.tema-nowfind[class].home-aberta #app.app,body.tema-nowfind[class].na-home #app.app{padding-left:0 !important}
+}
 /* ===== FIM LAYOUT NOWFIND ===== */
+body.tema-nowfind[class] .home-ambiente.profissional .home-amb-icone{background:#00638E !important;color:#fff}
+body.tema-nowfind[class] .home-ambiente.compartilhado .home-amb-icone{background:#153A4C !important;color:#fff}
+body.tema-nowfind[class] .home-ambiente.pessoal .home-amb-icone{background:#F59E0B !important;color:#153A4C}

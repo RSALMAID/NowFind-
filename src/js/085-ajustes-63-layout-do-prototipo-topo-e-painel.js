@@ -1,6 +1,6 @@
 /* AJUSTES 63 - layout do protótipo: barra superior com busca e blocos do painel */
 (function(){
-  var NOMES_TELA = { hoje:'Hoje', projetos:'Projetos', espaco:'Projetos', ia:'IA', revisao:'Revisão semanal', entrada:'Entrada' };
+  var NOMES_TELA = { hoje:'Painel', projetos:'Projetos', espaco:'Projetos', ia:'IA', revisao:'Revisão semanal', entrada:'Entrada' };
   var SVG = 'http://www.w3.org/2000/svg';
 
   function svgEl(tag, attrs){
@@ -100,9 +100,10 @@
     var amb = (typeof ambiente !== 'undefined' && ambiente) ? ambiente : 'pessoal';
     var nomeAmb = { pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Espaços' }[amb] || 'NowFind';
     trilha.innerHTML = '';
-    trilha.appendChild(el('span', null, nomeAmb));
+    var noInicio = document.body.classList.contains('home-aberta') || document.body.classList.contains('na-home');
+    trilha.appendChild(el('span', null, noInicio ? 'NowFind' : nomeAmb));
     trilha.appendChild(el('i', null, '/'));
-    trilha.appendChild(el('b', null, NOMES_TELA[telaAtual] || 'Hoje'));
+    trilha.appendChild(el('b', null, noInicio ? 'Início' : (NOMES_TELA[telaAtual] || 'Painel')));
     var atrasadas = (dados.itens || []).filter(function(i){
       return !ehFeita(i) && prazoEhData(i.prazo) && i.prazo < new Date().toISOString().slice(0, 10);
     }).length;
@@ -245,6 +246,17 @@
     renderAntes.apply(this, arguments);
     try { montarExtras(); atualizarTopo(); } catch (e) {}
   };
+
+  /* o menu chama a tela de hoje de Painel, como no protótipo */
+  function renomearMenu(){
+    document.querySelectorAll('nav button[data-view="hoje"]').forEach(function(b){
+      var r = b.querySelector('.nav-rot'); if (r && r.textContent !== 'Painel') r.textContent = 'Painel';
+      b.setAttribute('data-tip', 'Painel');
+    });
+    var ativo = document.body.classList.contains('home-aberta') || document.body.classList.contains('na-home');
+    if (ativo !== renomearMenu.antes){ renomearMenu.antes = ativo; atualizarTopo(); }
+  }
+  setInterval(renomearMenu, 600);
 
   /* o topo aparece já na primeira tela que o app mostrar */
   var tenta = setInterval(function(){
