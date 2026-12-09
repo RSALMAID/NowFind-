@@ -21637,6 +21637,131 @@ restaurarSessao();
     }
   }, 400);
 })();
+/* AJUSTES 66 - "Meu plano" nas Configurações: ver o plano, assinar e cancelar */
+(function(){
+  var NOME = { gratis: 'Grátis', equipe: 'Time', pro: 'Pro' };
+  var caixa = null, estado = null, ocupado = false;
+
+  function api(caminho, metodo, corpo){
+    return fetch(URL_CONTA + caminho, {
+      method: metodo || 'GET',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokenAtual() },
+      body: corpo ? JSON.stringify(corpo) : undefined
+    }).then(function(r){ return r.json().catch(function(){ return {}; }); });
+  }
+  function dinheiro(n){ return 'R$ ' + String(n).replace('.', ','); }
+  function dataBR(iso){ var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR'); }
+
+  function montar(){
+    if (caixa) return true;
+    var topo = document.querySelector('#modalConfig .folha-topo');
+    if (!topo) return false;
+    caixa = el('section', 'nf-plano');
+    topo.parentNode.insertBefore(caixa, topo.nextSibling);
+    return true;
+  }
+
+  function msg(texto, erro){
+    var m = caixa.querySelector('.nf-plano-msg');
+    if (!m){ m = el('p', 'nf-plano-msg'); caixa.appendChild(m); }
+    m.textContent = texto || '';
+    m.className = 'nf-plano-msg' + (erro ? ' erro' : '');
+  }
+
+  function formulario(plano, ciclo, rotulo){
+    var f = el('form', 'nf-plano-form');
+    f.appendChild(el('b', null, 'Assinar ' + NOME[plano] + ' · ' + rotulo));
+    var lab = el('label', null, 'Seu CPF (exigido para emitir a cobrança)');
+    var inp = el('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.placeholder = '000.000.000-00'; inp.maxLength = 14;
+    inp.autocomplete = 'off';
+    inp.addEventListener('input', function(){
+      var d = inp.value.replace(/\D/g, '').slice(0, 11);
+      inp.value = d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+    });
+    lab.appendChild(inp); f.appendChild(lab);
+    var bt = el('button', 'nf-plano-btn', 'Ir para o pagamento'); bt.type = 'submit';
+    var vo = el('button', 'nf-plano-link', 'Voltar'); vo.type = 'button';
+    vo.addEventListener('click', function(){ desenhar(); });
+    f.appendChild(bt); f.appendChild(vo);
+    f.addEventListener('submit', function(e){
+      e.preventDefault();
+      if (ocupado) return;
+      ocupado = true; bt.disabled = true; bt.textContent = 'Abrindo...';
+      api('/assinar', 'POST', { plano: plano, ciclo: ciclo, cpf: inp.value }).then(function(r){
+        ocupado = false;
+        if (r.ok && r.url){ window.location.href = r.url; return; }
+        bt.disabled = false; bt.textContent = 'Ir para o pagamento';
+        msg(r.erro || 'Não foi possível abrir o pagamento agora.', true);
+      }).catch(function(){ ocupado = false; bt.disabled = false; bt.textContent = 'Ir para o pagamento'; msg('Sem conexão. Tente de novo.', true); });
+    });
+    return f;
+  }
+
+  function opcao(plano, ciclo, titulo, preco, extra){
+    var o = el('div', 'nf-plano-op');
+    o.appendChild(el('b', null, titulo));
+    o.appendChild(el('strong', null, dinheiro(preco) + (ciclo === 'anual' ? '/ano' : '/mês')));
+    if (extra) o.appendChild(el('small', null, extra));
+    var bt = el('button', 'nf-plano-btn', 'Assinar'); bt.type = 'button';
+    if (!estado.pagamento_ligado){ bt.disabled = true; bt.textContent = 'Em breve'; }
+    bt.addEventListener('click', function(){
+      caixa.innerHTML = '';
+      caixa.appendChild(el('h3', null, 'Meu plano'));
+      caixa.appendChild(formulario(plano, ciclo, dinheiro(preco) + (ciclo === 'anual' ? ' por ano' : ' por mês')));
+    });
+    o.appendChild(bt);
+    return o;
+  }
+
+  function desenhar(){
+    if (!caixa) return;
+    caixa.innerHTML = '';
+    caixa.appendChild(el('h3', null, 'Meu plano'));
+    if (!estado){ caixa.appendChild(el('p', 'dica', 'Carregando...')); return; }
+    var topo = el('div', 'nf-plano-atual');
+    topo.appendChild(el('strong', null, NOME[estado.plano] || estado.plano));
+    var st = estado.assinatura && estado.assinatura.status;
+    var linha = estado.valido_ate ? ('válido até ' + dataBR(estado.valido_ate)) : (estado.plano === 'gratis' ? 'sem IA e sem Espaços' : 'sem data de vencimento');
+    if (st === 'cancelada' && estado.valido_ate) linha += ' · renovação cancelada';
+    if (st === 'aguardando') linha = 'aguardando a confirmação do pagamento';
+    if (st === 'atrasada') linha += ' · pagamento em atraso';
+    topo.appendChild(el('span', null, linha));
+    caixa.appendChild(topo);
+
+    var opcoes = el('div', 'nf-plano-ops');
+    if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'mensal', 'Time', estado.precos.equipe.mensal, 'IA limitada e 1 Espaço'));
+    if (estado.plano !== 'pro'){
+      opcoes.appendChild(opcao('pro', 'mensal', 'Pro', estado.precos.pro.mensal, 'IA ampliada e Espaços ilimitados'));
+      opcoes.appendChild(opcao('pro', 'anual', 'Pro anual', estado.precos.pro.anual, 'Sai a R$ 29,17/mês'));
+    }
+    if (opcoes.children.length) caixa.appendChild(opcoes);
+
+    if (st === 'ativa' || st === 'atrasada'){
+      var c = el('button', 'nf-plano-link', 'Cancelar renovação'); c.type = 'button';
+      c.addEventListener('click', function(){
+        if (!window.confirm('Cancelar a renovação? Seu plano continua valendo até a data acima.')) return;
+        api('/cancelar-assinatura', 'POST', {}).then(function(r){
+          if (r.ok){ carregar(); } else msg(r.erro || 'Não foi possível cancelar agora.', true);
+        });
+      });
+      caixa.appendChild(c);
+    }
+    if (!estado.pagamento_ligado) caixa.appendChild(el('p', 'dica', 'O pagamento online chega em breve.'));
+    caixa.appendChild(el('p', 'dica', 'Você paga por cartão, Pix ou boleto, em página segura do Asaas. O NowFind não guarda dados do seu cartão.'));
+  }
+
+  function carregar(){
+    if (!montar()) return;
+    desenhar();
+    api('/assinatura').then(function(r){
+      if (r && r.ok){ estado = r; desenhar(); }
+      else if (caixa) { caixa.innerHTML = ''; }
+    }).catch(function(){ if (caixa) caixa.innerHTML = ''; });
+  }
+
+  var abrir = document.getElementById('btnConfig');
+  if (abrir) abrir.addEventListener('click', carregar);
+})();
 /* AJUSTES 64 - o app terminou de montar a primeira tela: tira a tela de espera */
 (function(){
   function liberar(){ document.documentElement.classList.add('nf-pronto'); }

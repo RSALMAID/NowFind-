@@ -19,6 +19,8 @@
   // PREENCHER: confirme em Settings > Trigger Events > Cron Triggers.
   "triggers": { "crons": ["* * * * *"] }
 
-  // Segredos (não ficam aqui): CODIGO_CONVITE, se você usa cadastro por convite.
+  // Segredos e variáveis (não ficam aqui; defina no painel: Worker > Settings > Variables and Secrets):
+  //   ASAAS_API_KEY (segredo), ASAAS_WEBHOOK_TOKEN (segredo), ASAAS_URL (texto; para testes: https://api-sandbox.asaas.com/v3)
+  //   CODIGO_CONVITE, se você usa cadastro por convite.
   // Para definir:  npx wrangler secret put CODIGO_CONVITE
 }
