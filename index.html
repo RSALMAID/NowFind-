@@ -3,6 +3,8 @@
 
 <head>
     <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <meta name="description" content="NowFind: tarefas, projetos, agenda e equipe em um só lugar. Comece grátis.">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -17,7 +19,7 @@
 
 <meta
   name="theme-color"
-  content="#0000FF"
+  content="#153A4C"
 >
 
 <title>NowFind</title>
@@ -77,12 +79,143 @@
 >
 
 
-<link rel="stylesheet" href="/app.css?v=fbed04ae">
+<link rel="stylesheet" href="/app.css?v=44671b74">
 </head>
 <body>
+<script>try{if(!localStorage.getItem("nowfind_token")&&!/[?&](redefinir|entrar)=/.test(location.search)&&location.hash!=="#entrar")document.documentElement.classList.add("nf-land")}catch(e){}</script>
+<!-- PÁGINA DE VENDAS (aparece antes do login) -->
+<div id="landing">
+  <div class="lp-topo" role="banner">
+    <div class="lp-wrap lp-topo-in">
+      <a class="lp-marca" href="/" aria-label="NowFind"><span class="lp-ico"></span><span class="lp-nome">Now<b>Find</b></span></a>
+      <div class="lp-menu" role="navigation" aria-label="Seções">
+        <a href="#lpRecursos">Recursos</a>
+        <a href="#lpPlanos">Planos</a>
+      </div>
+      <div class="lp-topo-btns">
+        <button type="button" class="lp-btn lp-btn-fantasma" data-lp="entrar">Entrar</button>
+        <button type="button" class="lp-btn lp-btn-cheio lp-esconde-cel" data-lp="cadastro">Começar grátis</button>
+      </div>
+    </div>
+  </div>
+
+  <div role="main">
+    <section class="lp-hero">
+      <div class="lp-wrap lp-hero-in">
+        <div class="lp-hero-txt">
+          <span class="lp-selo">Encontre o caminho. Faça acontecer.</span>
+          <h1>Tire da cabeça.<br>Coloque em movimento.</h1>
+          <p>O NowFind junta tarefas, projetos, agenda e equipe em um só lugar. Anote o que importa, veja o que é para hoje e acompanhe cada projeto sem planilhas espalhadas.</p>
+          <div class="lp-hero-btns">
+            <button type="button" class="lp-btn lp-btn-cheio lp-grande" data-lp="cadastro">Criar conta grátis</button>
+            <button type="button" class="lp-btn lp-btn-borda lp-grande" data-lp="entrar">Já tenho conta</button>
+          </div>
+          <ul class="lp-pontos">
+            <li>Funciona no navegador, no computador e no celular</li>
+            <li>Plano grátis para sempre, sem cartão</li>
+            <li>Seus dados são seus: exclua a conta quando quiser</li>
+          </ul>
+        </div>
+        <div class="lp-vitrine" aria-hidden="true">
+          <div class="lp-cartao-demo">
+            <div class="lp-demo-topo"><b>Foco do dia</b><span>2 de 4 feitas</span></div>
+            <div class="lp-demo-lin feito"><i>✓</i><span>Fechar orçamento com a Ana</span><em>hoje</em></div>
+            <div class="lp-demo-lin"><i></i><span>Aprovar cores do ícone</span><em>16:30</em></div>
+            <div class="lp-demo-lin"><i></i><span>Enviar proposta ao cliente</span><em class="atraso">atrasada</em></div>
+            <div class="lp-demo-lin"><i></i><span>Revisar plano do projeto</span><em>amanhã</em></div>
+            <div class="lp-demo-prox"><b>14:00</b><span>Próximo compromisso<br><strong>Alinhamento do lançamento</strong></span></div>
+          </div>
+          <div class="lp-cartao-demo lp-demo-quadro">
+            <div class="lp-demo-col"><small>A FAZER</small><div>Integração</div><div>Textos do site</div></div>
+            <div class="lp-demo-col"><small>EM ANDAMENTO</small><div class="dest">Painel do app</div></div>
+            <div class="lp-demo-col"><small>FEITO</small><div>Cadastro</div><div>Design v1</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lpRecursos" class="lp-sec">
+      <div class="lp-wrap">
+        <h2>Tudo o que você precisa para tocar o dia</h2>
+        <p class="lp-sub">Comece simples e cresça no seu ritmo: do que é só seu até o trabalho em equipe.</p>
+        <div class="lp-grade">
+          <article class="lp-rec"><span class="lp-rec-ico">＋</span><h3>Captura rápida</h3><p>Jogue a ideia ou a tarefa no app em segundos. Organize depois, sem perder nada.</p></article>
+          <article class="lp-rec"><span class="lp-rec-ico">▦</span><h3>Quadro, lista e linha do tempo</h3><p>Veja o mesmo projeto como quadro, planilha, Gantt com dependências ou calendário.</p></article>
+          <article class="lp-rec"><span class="lp-rec-ico">◷</span><h3>Agenda e lembretes</h3><p>Compromissos, repetições e avisos no horário certo, com a agenda do celular ao lado.</p></article>
+          <article class="lp-rec"><span class="lp-rec-ico">✦</span><h3>Assistente com IA</h3><p>Peça ajuda para organizar tarefas, resumir notas e achar o que você já guardou.</p></article>
+          <article class="lp-rec"><span class="lp-rec-ico">⚑</span><h3>Riscos e impactos</h3><p>Diagnóstico do projeto com ferramentas prontas e relatório para compartilhar.</p></article>
+          <article class="lp-rec"><span class="lp-rec-ico">☺</span><h3>Espaços compartilhados</h3><p>Convide a equipe, divida responsáveis e converse dentro de cada projeto.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-sec lp-sec-claro">
+      <div class="lp-wrap">
+        <h2>Como funciona</h2>
+        <ol class="lp-passos">
+          <li><b>1</b><div><h3>Crie sua conta</h3><p>Leva menos de um minuto. O plano grátis já vem pronto para usar.</p></div></li>
+          <li><b>2</b><div><h3>Capture e organize</h3><p>Anote tarefas e ideias, agrupe em projetos e escolha como quer ver.</p></div></li>
+          <li><b>3</b><div><h3>Acompanhe e entregue</h3><p>Use o painel do dia e o do projeto para ver o que fazer agora e o que está atrasado.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="lpPlanos" class="lp-sec">
+      <div class="lp-wrap">
+        <h2>Planos simples</h2>
+        <p class="lp-sub">Comece de graça. Os planos pagos abrem em breve; quem criar conta agora é avisado primeiro.</p>
+        <div class="lp-planos">
+          <article class="lp-plano">
+            <h3>Grátis</h3>
+            <div class="lp-preco"><b>R$ 0</b><span>para sempre</span></div>
+            <ul><li>Projetos e tarefas pessoais</li><li>Quadro, lista e calendário</li><li>Notas, listas e lembretes</li><li>Sem IA e sem espaço compartilhado</li></ul>
+            <button type="button" class="lp-btn lp-btn-borda lp-cheia" data-lp="cadastro">Começar grátis</button>
+          </article>
+          <article class="lp-plano lp-plano-dest">
+            <span class="lp-etq">Para equipes pequenas</span>
+            <h3>Equipe</h3>
+            <div class="lp-preco"><b>R$ 15</b><span>por mês</span></div>
+            <ul><li>Tudo do plano Grátis</li><li>IA com uso limitado</li><li>1 espaço de equipe compartilhado</li><li>Responsáveis, chat e agenda do grupo</li></ul>
+            <button type="button" class="lp-btn lp-btn-cheio lp-cheia" data-lp="cadastro">Criar conta e avisar</button>
+            <small>Pagamento em breve</small>
+          </article>
+          <article class="lp-plano">
+            <h3>Pro</h3>
+            <div class="lp-preco"><b>R$ 40</b><span>por mês</span></div>
+            <p class="lp-anual">ou <strong>R$ 350 por ano</strong> (economize R$ 130)</p>
+            <ul><li>Tudo do plano Equipe</li><li>Equipes e espaços ilimitados</li><li>IA ampliada</li><li>Relatórios e diagnóstico completos</li></ul>
+            <button type="button" class="lp-btn lp-btn-borda lp-cheia" data-lp="cadastro">Criar conta e avisar</button>
+            <small>Pagamento em breve</small>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-final">
+      <div class="lp-wrap">
+        <h2>Pronto para colocar tudo em movimento?</h2>
+        <button type="button" class="lp-btn lp-btn-ambar lp-grande" data-lp="cadastro">Criar conta grátis</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="lp-rodape" role="contentinfo">
+    <div class="lp-wrap lp-rodape-in">
+      <div><a class="lp-marca" href="/" aria-label="NowFind"><span class="lp-ico"></span><span class="lp-nome">Now<b>Find</b></span></a>
+        <p id="lpResp">Encontre o caminho. Faça acontecer.</p></div>
+      <div class="lp-nav-leg" role="navigation" aria-label="Informações legais">
+        <a href="/privacidade.html">Privacidade</a>
+        <a href="/termos.html">Termos de uso</a>
+        <a href="/excluir-conta.html">Excluir conta</a>
+      </div>
+    </div>
+  </div>
+</div>
+
 
 <!-- LOGIN / CADASTRO -->
 <section id="auth" class="auth">
+  <button type="button" id="lpVoltar" class="link lp-voltar">← Voltar ao início</button>
   <div class="auth-marca">
     <div class="logo-grande">N</div>
     <h1>NowFind</h1>
@@ -1734,6 +1867,7 @@
   </div>
 </div>
 
-<script src="/app.js?v=fbed04ae"></script>
+<script src="/contato.js"></script>
+<script src="/app.js?v=44671b74"></script>
 </body>
 </html>

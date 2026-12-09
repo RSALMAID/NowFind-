@@ -20,8 +20,8 @@
         dados.configs = dados.configs || {};
         if (!dados.configs.home){
           dados.configs.home = {
-            acento: 'azul',
-            tema: 'fosco',
+            acento: 'nowfind',
+            tema: 'nowfind',
             estilo: 'cartao',
             acabamento: 'liso',
             fonte: 'padrao'
@@ -33,7 +33,7 @@
       document.body.classList.toggle('home-aberta', noInicio);
       /* barra do app instalado continua preta */
       var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', '#0E0E10');
+      if (meta) meta.setAttribute('content', '#153A4C');
     };
 
     /* ao entrar ou sair do Início, aplica o tema certo */

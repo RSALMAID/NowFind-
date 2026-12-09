@@ -2131,6 +2131,7 @@ async function organizarArquivoComIA(arquivo){
 
 /* uma paleta só: as mesmas cores servem para "Cor principal" e para "Fundo" */
 var PALETA = {
+  nowfind: { n:"NowFind", a:"#153A4C", b:"#00638E", bg:"#EFEFEF", col:"#F6F7F8", card:"#FFFFFF", borda:"#D3D9DE", esc:0, texto:"#494949" },
   branco: { n:"Branco", a:null, b:null, bg:"#FFFFFF", col:"#F4F6FB", card:"#FFFFFF", borda:"#E6E9F2", esc:0, texto:"#696B77" },
   fosco: { n:"Preto fosco", a:"#2B2B2B", b:"#151515", bg:"#121212", col:"#1B1B1B", card:"#262626", borda:"#3C3C3C", esc:1, texto:"#8E8F93" },
   preto: { n:"Preto fechado", a:"#111114", b:"#000000", bg:"#000000", col:"#0A0A0A", card:"#141414", borda:"#2B2B2B", esc:1, texto:"#7D7E81" },
@@ -2158,7 +2159,7 @@ var PALETA = {
   roxoescuro: { n:"Roxo escuro", a:"#4A1D96", b:"#2A0F5C", bg:"#1E0B33", col:"#2B1049", card:"#3C1A66", borda:"#5C2F96", esc:1, texto:"#A092B8" }
 };
 
-var ORDEM_PALETA = ['branco','fosco','preto','grafite','celeste','azul','indigo','marinho','petroleo','verdefluor','verdevivo','verde','militar','amarelo','laranja','vermelhoclaro','vermelho','grena','vinho','pink','rosa','rosachoque','uva','roxo','roxoescuro'];
+var ORDEM_PALETA = ['nowfind','branco','fosco','preto','grafite','celeste','azul','indigo','marinho','petroleo','verdefluor','verdevivo','verde','militar','amarelo','laranja','vermelhoclaro','vermelho','grena','vinho','pink','rosa','rosachoque','uva','roxo','roxoescuro'];
 
 var ACENTOS = {};
 var CLAROS = [];
@@ -2228,7 +2229,7 @@ var GRUPOS_CFG = [
 ];
 
 function configPadrao(){
-  return { acento:'azul', tema:'branco', estilo:'cartao', acabamento:'liso', fonte:'padrao' };
+  return { acento:'nowfind', tema:'nowfind', estilo:'cartao', acabamento:'liso', fonte:'padrao' };
 }
 
 function ambienteAtual(){
@@ -2241,7 +2242,7 @@ function lerConfig(){
   dados.configs = dados.configs || {};
   if(!dados.configs[amb]){
     var base = Object.assign({}, padrao, dados.config || {});
-    if(amb === 'profissional'){ base.tema = 'marinho'; base.acento = 'azul'; }
+    if(amb === 'profissional'){ base.tema = 'marinho'; base.acento = 'nowfind'; }
     if(amb === 'compartilhado'){ base.tema = 'petroleo'; base.acento = 'amarelo'; }
     dados.configs[amb] = base;
   }
