@@ -2,24 +2,22 @@
 
 Este documento é um guia prático, não é parecer jurídico nem contábil.
 
-## 1. O que é grátis e o que é pago (proposta)
+## 1. Planos definidos
 
-A regra: o que roda no aparelho e custa quase nada é grátis; o que gera custo por uso (IA, armazenamento, e-mail, push) ou valor de equipe é pago.
+| Recurso | Grátis | Equipe (R$ 15/mês) | Pro (R$ 40/mês ou R$ 350/ano) |
+|---|---|---|---|
+| Tarefas, projetos, notas, agenda, sincronização | sim | sim | sim |
+| Exportar dados e excluir conta | sim (sempre, por lei) | sim | sim |
+| Assistente de IA | não | limitada (sugestão: 30 pedidos/dia) | ampliada (sugestão: 100 pedidos/dia, com áudio e arquivos) |
+| Espaços compartilhados | não | 1 equipe | equipes ilimitadas |
+| Lembretes no celular e agenda externa | a definir | sim | sim |
+| Linha do tempo e diagnóstico completos, anexos no chat | não | não | sim |
 
-| Recurso | Grátis | Pro (pago) |
-|---|---|---|
-| Tarefas, projetos, notas, agenda, sincronização entre aparelhos | sim | sim |
-| Exportar dados e excluir conta | sim (sempre, por lei) | sim |
-| IA (organizar, chat, áudio, arquivos) | 15 pedidos/dia, sem áudio | 100 pedidos/dia, com áudio e arquivos |
-| Espaços compartilhados | 1 espaço, até 3 pessoas | ilimitados, até 15 pessoas |
-| Anexos no chat | não | sim |
-| Lembretes com a tela fechada (push) | não | sim |
-| Agenda externa (.ics) e feed no celular | não | sim |
-| Diagnóstico de projetos | resumo | completo |
+O plano anual do Pro (R$ 350) equivale a R$ 29,17 por mês e economiza R$ 130 por ano em relação a pagar 12 meses de R$ 40.
 
-Pontos de decisão que dependem de você: valor do Pro (sugestão para começar: R$ 19/mês ou R$ 190/ano; ajuste depois de medir o custo real da IA), e se haverá teste grátis (sugestão: 14 dias do Pro, sem cartão).
+Decisões ainda em aberto: os limites diários de IA (30 e 100 são sugestões, o código atual usa 100 para todos), se push e agenda externa ficam no Grátis, e se haverá teste grátis.
 
-Como encaixar no código: o Worker já tem a cota diária `uso_ia` (`LIMITE_IA_DIA = 100`). Basta uma coluna `plano` em `usuarios` e trocar o limite por `plano === 'pro' ? 100 : 15`. Os outros limites entram nas rotas de espaços, anexos, push e agenda.
+Como encaixar no código: o Worker já tem a cota diária `uso_ia` (`LIMITE_IA_DIA = 100`). Falta uma coluna `plano` em `usuarios` (`gratis`, `equipe`, `pro`), trocar o limite por um valor por plano (0, 30, 100) e bloquear a criação de espaços compartilhados no Grátis e acima de 1 no Equipe.
 
 ## 2. Como cobrar sem CNPJ
 
