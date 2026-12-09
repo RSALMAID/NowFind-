@@ -1337,8 +1337,8 @@
       ja[id] = true;
       itens.push({ id: id, rotulo: rotuloProj('', p.nome, p.tipo), cor: corProjeto(p.id), grupo: p.tipo === 'profissional' ? 'Projetos profissionais' : 'Projetos pessoais' });
     });
-    Object.keys(fontesVistas).forEach(function (id) { if (!ja[id]) itens.push(Object.assign({ grupo: 'Espaços compartilhados' }, fontesVistas[id])); });
-    var ordem = { 'Principal': 0, 'Projetos pessoais': 1, 'Projetos profissionais': 2, 'Espaços compartilhados': 3 };
+    Object.keys(fontesVistas).forEach(function (id) { if (!ja[id]) itens.push(Object.assign({ grupo: 'Espaços' }, fontesVistas[id])); });
+    var ordem = { 'Principal': 0, 'Projetos pessoais': 1, 'Projetos profissionais': 2, 'Espaços': 3 };
     itens.sort(function (a, b) { return (ordem[a.grupo] - ordem[b.grupo]) || String(a.rotulo).localeCompare(String(b.rotulo), 'pt-BR'); });
     return itens;
   }

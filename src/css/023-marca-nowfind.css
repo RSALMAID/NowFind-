@@ -127,3 +127,6 @@ html.nf-land,html.nf-land body{background:#EFEFEF}
 }
 @media (prefers-reduced-motion:reduce){.lp-btn{transition:none}}
 /* ===== FIM MARCA NOWFIND ===== */
+
+.auth-moldura{display:block;width:min(380px,86vw);height:auto;margin:0 auto 6px;border-radius:22px;box-shadow:0 14px 34px rgba(21,58,76,.28)}
+.lp-moldura{display:block;width:min(420px,100%);height:auto;margin:0 0 22px;border-radius:22px;box-shadow:0 14px 34px rgba(21,58,76,.28)}

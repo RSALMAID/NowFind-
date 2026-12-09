@@ -1387,7 +1387,7 @@ document.querySelectorAll('.amb-switch button').forEach(function(b){
 var abrirCapturaBase = abrirCaptura;
 abrirCaptura = function(id, pid){
   if (ambiente === 'compartilhado' && !id){
-    alert('Os projetos e as tarefas do espaço compartilhado chegam na próxima etapa. Por enquanto, crie o espaço e convide as pessoas.');
+    alert('Os projetos e as tarefas do Espaço chegam na próxima etapa. Por enquanto, crie o espaço e convide as pessoas.');
     return;
   }
   abrirCapturaBase(id, pid);
@@ -1397,7 +1397,7 @@ abrirCaptura = function(id, pid){
 var abrirAudioBase = abrirAudio;
 abrirAudio = function(){
   if (ambiente === 'compartilhado'){
-    alert('O áudio no espaço compartilhado chega na próxima etapa.');
+    alert('O áudio no Espaço chega na próxima etapa.');
     return;
   }
   abrirAudioBase();
@@ -3501,7 +3501,120 @@ var PALETA = {
   roxoescuro: { n:"Roxo escuro", a:"#4A1D96", b:"#2A0F5C", bg:"#1E0B33", col:"#2B1049", card:"#3C1A66", borda:"#5C2F96", esc:1, texto:"#A092B8" }
 };
 
+/* cores extras: cada uma serve para fundo e para destaque */
+var CORES_EXTRAS = [
+  ['#0B0F0D','Preto esverdeado','Tons escuros e neutros'],
+  ['#00010D','Preto azulado','Tons escuros e neutros'],
+  ['#291C0E','Marrom muito escuro','Tons escuros e neutros'],
+  ['#6E473B','Marrom médio','Tons escuros e neutros'],
+  ['#A78D78','Marrom claro / Nude','Tons escuros e neutros'],
+  ['#BEB5A9','Cinza bege','Tons escuros e neutros'],
+  ['#E1D4C2','Bege claro','Tons escuros e neutros'],
+  ['#D4C4A8','Bege areia','Tons escuros e neutros'],
+  ['#F4F1DE','Off-white / Creme','Tons escuros e neutros'],
+  ['#E7DBEF','Cinza lilás claro','Tons escuros e neutros'],
+  ['#F5EBFA','Branco lilás','Tons escuros e neutros'],
+  ['#F1F7F7','Branco gelo','Tons escuros e neutros'],
+  ['#D5E5E5','Cinza azulado claro','Tons escuros e neutros'],
+  ['#DDD3D3','Cinza rosado','Tons escuros e neutros'],
+  ['#F7CBCA','Rosa pálido / Nude','Tons escuros e neutros'],
+  ['#5D6B6B','Cinza esverdeado escuro','Tons escuros e neutros'],
+  ['#FFD400','Amarelo ouro','Tons escuros e neutros'],
+  ['#0D1B2A','Azul marinho muito escuro','Tons de azul'],
+  ['#1B263B','Azul marinho escuro','Tons de azul'],
+  ['#415A77','Azul acinzentado','Tons de azul'],
+  ['#0B132B','Azul noite','Tons de azul'],
+  ['#1C2541','Azul escuro','Tons de azul'],
+  ['#3A506B','Azul petróleo','Tons de azul'],
+  ['#5BC0DE','Azul claro','Tons de azul'],
+  ['#16002B','Azul marinho profundo','Tons de azul'],
+  ['#3E2853','Azul arroxeado escuro','Tons de azul'],
+  ['#B14EFF','Azul royal','Tons de azul'],
+  ['#D976FF','Azul celeste','Tons de azul'],
+  ['#FF9CEB','Azul muito claro','Tons de azul'],
+  ['#FFC4FF','Azul quase branco','Tons de azul'],
+  ['#EAFFFF','Branco azulado','Tons de azul'],
+  ['#C2E8FF','Azul bebê','Tons de azul'],
+  ['#7298AF','Azul acinzentado médio','Tons de azul'],
+  ['#365C73','Azul petróleo 2','Tons de azul'],
+  ['#042A41','Azul escuro 2','Tons de azul'],
+  ['#004671','Azul oceano','Tons de azul'],
+  ['#2078CF','Azul vibrante','Tons de azul'],
+  ['#0E4EB2','Azul cobalto','Tons de azul'],
+  ['#011F65','Azul marinho 2','Tons de azul'],
+  ['#020C47','Azul meia-noite','Tons de azul'],
+  ['#000521','Azul quase preto','Tons de azul'],
+  ['#010326','Azul marinho quase preto','Tons de azul'],
+  ['#BDD7D8','Azul pastel','Tons de azul'],
+  ['#1F2A1F','Verde floresta escuro','Tons de verde'],
+  ['#3E5A3F','Verde musgo','Tons de verde'],
+  ['#8CA98C','Verde sálvia','Tons de verde'],
+  ['#D9C7A3','Verde areia','Tons de verde'],
+  ['#647C68','Verde sálvia escuro','Tons de verde'],
+  ['#8FA995','Verde sálvia médio','Tons de verde'],
+  ['#B8CDBB','Verde sálvia claro','Tons de verde'],
+  ['#E1EBDD','Verde menta muito claro','Tons de verde'],
+  ['#1A0A2F','Roxo muito escuro','Tons de roxo e magenta'],
+  ['#3B1F44','Roxo escuro 2','Tons de roxo e magenta'],
+  ['#603A4B','Ameixa','Tons de roxo e magenta'],
+  ['#9E807E','Malva','Tons de roxo e magenta'],
+  ['#D2C4BE','Rosa queimado / Nude','Tons de roxo e magenta'],
+  ['#49225B','Roxo profundo','Tons de roxo e magenta'],
+  ['#6E3482','Roxo médio','Tons de roxo e magenta'],
+  ['#A56ABD','Roxo claro','Tons de roxo e magenta'],
+  ['#34117E','Roxo índigo','Tons de roxo e magenta'],
+  ['#491AB1','Roxo vibrante','Tons de roxo e magenta'],
+  ['#6631DB','Roxo elétrico','Tons de roxo e magenta'],
+  ['#7B45F0','Violeta','Tons de roxo e magenta'],
+  ['#A981FF','Lilás','Tons de roxo e magenta'],
+  ['#B796FE','Lilás claro','Tons de roxo e magenta'],
+  ['#D0BCFC','Lilás pastel','Tons de roxo e magenta'],
+  ['#7B027A','Roxo magenta escuro','Tons de roxo e magenta'],
+  ['#C41A8A','Magenta','Tons de roxo e magenta'],
+  ['#F767A0','Rosa pink','Tons de roxo e magenta'],
+  ['#FA9FB5','Rosa claro','Tons de roxo e magenta'],
+  ['#FDC5C0','Rosa pêssego','Tons de roxo e magenta'],
+  ['#FFECE4','Rosa quase branco','Tons de roxo e magenta'],
+  ['#2D0140','Roxo muito escuro 2','Tons de roxo e magenta'],
+  ['#660273','Roxo escuro 3','Tons de roxo e magenta'],
+  ['#A305A6','Magenta vibrante','Tons de roxo e magenta'],
+  ['#AD2831','Vermelho escuro','Tons de vermelho e laranja'],
+  ['#800E13','Vermelho vinho','Tons de vermelho e laranja'],
+  ['#620000','Vermelho sangue','Tons de vermelho e laranja'],
+  ['#38040E','Vermelho quase preto','Tons de vermelho e laranja'],
+  ['#2E0004','Vermelho muito escuro','Tons de vermelho e laranja'],
+  ['#240000','Vermelho enegrecido','Tons de vermelho e laranja'],
+  ['#B08D57','Dourado / Mostarda','Tons de vermelho e laranja'],
+  ['#F4D6B0','Pêssego claro / Areia','Tons de vermelho e laranja'],
+  ['#D97706','Laranja queimado','Tons de vermelho e laranja']
+];
+function misturar(h, alvo, t){
+  var a = parseInt(h.slice(1), 16), b = parseInt(alvo.slice(1), 16), o = '#';
+  [16, 8, 0].forEach(function(s){
+    var x = Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
+    o += (x < 16 ? '0' : '') + x.toString(16);
+  });
+  return o.toUpperCase();
+}
+function luminancia(h){
+  var v = [16, 8, 0].map(function(s){
+    var c = ((parseInt(h.slice(1), 16) >> s) & 255) / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+}
+var GRUPOS_PALETA = {};
+CORES_EXTRAS.forEach(function(c){
+  var h = c[0], id = 'c' + h.slice(1).toLowerCase();
+  var esc = (1.05 / (luminancia(h) + 0.05)) >= 4 ? 1 : 0;
+  PALETA[id] = esc
+    ? { n:c[1], a:h, b:misturar(h, '#000000', 0.25), bg:h, col:misturar(h, '#FFFFFF', 0.06), card:misturar(h, '#FFFFFF', 0.12), borda:misturar(h, '#FFFFFF', 0.24), esc:1, texto:misturar(h, '#FFFFFF', 0.68), g:c[2] }
+    : { n:c[1], a:h, b:misturar(h, '#000000', 0.22), bg:h, col:misturar(h, '#000000', 0.05), card:misturar(h, '#FFFFFF', 0.55), borda:misturar(h, '#000000', 0.14), esc:0, texto:'#4E5262', g:c[2] };
+  GRUPOS_PALETA[id] = c[2];
+});
+
 var ORDEM_PALETA = ['nowfind','branco','fosco','preto','grafite','celeste','azul','indigo','marinho','petroleo','verdefluor','verdevivo','verde','militar','amarelo','laranja','vermelhoclaro','vermelho','grena','vinho','pink','rosa','rosachoque','uva','roxo','roxoescuro'];
+CORES_EXTRAS.forEach(function(c){ ORDEM_PALETA.push('c' + c[0].slice(1).toLowerCase()); });
 
 var ACENTOS = {};
 var CLAROS = [];
@@ -3543,6 +3656,27 @@ var FONTES = [
   ['lora','Lora','"Lora",Georgia,serif','Lora:wght@400;500;600;700'],
   ['merriweather','Merriweather','"Merriweather",Georgia,serif','Merriweather:wght@400;700'],
   ['jetbrains','JetBrains Mono','"JetBrains Mono",Consolas,monospace','JetBrains Mono:wght@400;500;600;700'],
+  ['lato','Lato','"Lato",ui-sans-serif,sans-serif','Lato:wght@400;700'],
+  ['opensans','Open Sans','"Open Sans",ui-sans-serif,sans-serif','Open Sans:wght@400;600;700'],
+  ['roboto','Roboto','"Roboto",ui-sans-serif,sans-serif','Roboto:wght@400;500;700'],
+  ['robotocond','Roboto Condensed','"Roboto Condensed",ui-sans-serif,sans-serif','Roboto Condensed:wght@400;700'],
+  ['josefin','Josefin Sans','"Josefin Sans",ui-sans-serif,sans-serif','Josefin Sans:wght@400;600;700'],
+  ['jost','Jost','"Jost",ui-sans-serif,sans-serif','Jost:wght@400;500;600;700'],
+  ['nunitosans','Nunito Sans','"Nunito Sans",ui-sans-serif,sans-serif','Nunito Sans:wght@400;600;700'],
+  ['mulish','Mulish','"Mulish",ui-sans-serif,sans-serif','Mulish:wght@400;600;700'],
+  ['exo2','Exo 2','"Exo 2",ui-sans-serif,sans-serif','Exo 2:wght@400;600;700'],
+  ['dosis','Dosis','"Dosis",ui-sans-serif,sans-serif','Dosis:wght@400;600;700'],
+  ['sourcesans','Source Sans 3','"Source Sans 3",ui-sans-serif,sans-serif','Source Sans 3:wght@400;600;700'],
+  ['librebask','Libre Baskerville','"Libre Baskerville",ui-serif,serif','Libre Baskerville:wght@400;700'],
+  ['ebgaramond','EB Garamond','"EB Garamond",ui-serif,serif','EB Garamond:wght@400;600;700'],
+  ['cormorant','Cormorant Garamond','"Cormorant Garamond",ui-serif,serif','Cormorant Garamond:wght@400;600;700'],
+  ['bodoni','Bodoni Moda','"Bodoni Moda",ui-serif,serif','Bodoni Moda:wght@400;600;700'],
+  ['crimson','Crimson Pro','"Crimson Pro",ui-serif,serif','Crimson Pro:wght@400;600;700'],
+  ['oswald','Oswald','"Oswald",ui-sans-serif,sans-serif','Oswald:wght@400;500;700'],
+  ['bebas','Bebas Neue','"Bebas Neue",ui-sans-serif,sans-serif','Bebas Neue'],
+  ['cinzel','Cinzel','"Cinzel",ui-serif,serif','Cinzel:wght@400;600;700'],
+  ['fraunces','Fraunces','"Fraunces",ui-serif,serif','Fraunces:wght@400;600;700'],
+  ['leaguespartan','League Spartan','"League Spartan",ui-sans-serif,sans-serif','League Spartan:wght@400;600;700'],
   ['caveat','Caveat (manuscrita)','"Caveat","Segoe Print",cursive','Caveat:wght@400;700']
 ];
 var FONTES_MAP = {};
@@ -3634,9 +3768,18 @@ function montarPaletas(){
     if(!caixa) return;
     caixa.className = 'paleta';
     caixa.innerHTML = '';
+    var grupoAtual = '';
     ORDEM_PALETA.forEach(function(k){
       var p = PALETA[k];
       if(par[1] === 'cor' && !p.a) return;
+      var gr = p.g || 'Básicas';
+      if(gr !== grupoAtual){
+        grupoAtual = gr;
+        var h = document.createElement('div');
+        h.className = 'sw-grupo';
+        h.textContent = gr;
+        caixa.appendChild(h);
+      }
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'sw';
@@ -4296,7 +4439,7 @@ function menuEspacos(){
     });
     itens.push({ sep: true });
   }
-  itens.push({ rot: '⌂ Início do Compartilhado', aoClicar: irHub });
+  itens.push({ rot: '⌂ Início dos Espaços', aoClicar: irHub });
   if (!avulso){
     itens.push({
       rot: '＋ Novo espaço',
@@ -16723,8 +16866,8 @@ function escreverTexto(alvo, texto){
       ja[id] = true;
       itens.push({ id: id, rotulo: rotuloProj('', p.nome, p.tipo), cor: corProjeto(p.id), grupo: p.tipo === 'profissional' ? 'Projetos profissionais' : 'Projetos pessoais' });
     });
-    Object.keys(fontesVistas).forEach(function (id) { if (!ja[id]) itens.push(Object.assign({ grupo: 'Espaços compartilhados' }, fontesVistas[id])); });
-    var ordem = { 'Principal': 0, 'Projetos pessoais': 1, 'Projetos profissionais': 2, 'Espaços compartilhados': 3 };
+    Object.keys(fontesVistas).forEach(function (id) { if (!ja[id]) itens.push(Object.assign({ grupo: 'Espaços' }, fontesVistas[id])); });
+    var ordem = { 'Principal': 0, 'Projetos pessoais': 1, 'Projetos profissionais': 2, 'Espaços': 3 };
     itens.sort(function (a, b) { return (ordem[a.grupo] - ordem[b.grupo]) || String(a.rotulo).localeCompare(String(b.rotulo), 'pt-BR'); });
     return itens;
   }
@@ -17058,7 +17201,7 @@ function escreverTexto(alvo, texto){
       caixa.textContent = '';
       var cal;
       var nuvem = inf.kind === 'espaco';
-      var modos = [['mes', 'Mês'], ['semana', 'Semana']].concat(nuvem ? [['equipe', 'Equipe']] : []);
+      var modos = [['mes', 'Mês'], ['semana', 'Semana']].concat(nuvem ? [['equipe', 'Time']] : []);
       var membros = function () { return NFV.membros(); };
       cal = NFV.criarCalendario({
         modos: modos, modo: 'mes', lateral: true, embutido: true,
@@ -17211,7 +17354,7 @@ function escreverTexto(alvo, texto){
       corpo.textContent = '';
       var membros = function () { return NFV.membros(); };
       calEsp = NFV.criarCalendario({
-        modos: [['semana', 'Semana'], ['mes', 'Mês'], ['equipe', 'Equipe']], modo: 'semana', lateral: true,
+        modos: [['semana', 'Semana'], ['mes', 'Mês'], ['equipe', 'Time']], modo: 'semana', lateral: true,
         carregar: carregarEspaco, legenda: legendaEspaco,
         aoCriar: function (o) {
           var destinos = destinosDoEspaco();
@@ -17272,7 +17415,7 @@ function escreverTexto(alvo, texto){
     botaoAg = h('button', 'chip-filtro nf-ae-btn');
     botaoAg.type = 'button';
     botaoAg.id = 'btnAgendaEsp';
-    botaoAg.title = 'Agenda do espaço: eventos, prazos e disponibilidade da equipe';
+    botaoAg.title = 'Agenda do espaço: eventos, prazos e disponibilidade do Time';
     var ic = h('span', 'nf-ico');
     ic.innerHTML = ICO.cal;
     botaoAg.appendChild(ic);
@@ -19473,7 +19616,7 @@ function escreverTexto(alvo, texto){
       var ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = !!prefs.eventos; ck.setAttribute('aria-label', 'Avisar dos meus eventos'); ck.addEventListener('change', function () { salvarPref({ eventos: ck.checked }); });
       prefsBox.appendChild(linhaPref('Meus eventos (usa o lembrete de cada evento)', ck));
       prefsBox.appendChild(linhaPref('Evento sem lembrete próprio', sel(ant, prefs.padrao_min, function (v) { salvarPref({ padrao_min: v }); }, 'Evento sem lembrete'), 'Avisar mesmo assim, com esta antecedência'));
-      prefsBox.appendChild(linhaPref('Eventos dos espaços compartilhados', sel(ant.map(function (a) { return a[0] === '' ? ['0', 'Não avisar'] : a; }).filter(function (a, i) { return !(a[0] === '0' && a[1] === 'Na hora'); }), prefs.espaco_min, function (v) { salvarPref({ espaco_min: v }); }, 'Eventos dos espaços'), 'Só os que você participa'));
+      prefsBox.appendChild(linhaPref('Eventos dos Espaços', sel(ant.map(function (a) { return a[0] === '' ? ['0', 'Não avisar'] : a; }).filter(function (a, i) { return !(a[0] === '0' && a[1] === 'Na hora'); }), prefs.espaco_min, function (v) { salvarPref({ espaco_min: v }); }, 'Eventos dos espaços'), 'Só os que você participa'));
       var horas = [['', 'Desligado']]; for (var i = 6; i <= 11; i++) horas.push([('0' + i).slice(-2) + ':00', ('0' + i).slice(-2) + ':00']);
       prefsBox.appendChild(linhaPref('Resumo do dia', sel(horas, prefs.resumo_hora, function (v) { salvarPref({ resumo_hora: v || null, tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo') }); }, 'Resumo do dia'), 'Compromissos, prazos de hoje e atrasadas'));
     }
@@ -21083,7 +21226,7 @@ restaurarSessao();
   function atualizarTopo(){
     if (!topo) return;
     var amb = (typeof ambiente !== 'undefined' && ambiente) ? ambiente : 'pessoal';
-    var nomeAmb = { pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Compartilhado' }[amb] || 'NowFind';
+    var nomeAmb = { pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Espaços' }[amb] || 'NowFind';
     trilha.innerHTML = '';
     trilha.appendChild(el('span', null, nomeAmb));
     trilha.appendChild(el('i', null, '/'));

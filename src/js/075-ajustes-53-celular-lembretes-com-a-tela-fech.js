@@ -246,7 +246,7 @@
       var ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = !!prefs.eventos; ck.setAttribute('aria-label', 'Avisar dos meus eventos'); ck.addEventListener('change', function () { salvarPref({ eventos: ck.checked }); });
       prefsBox.appendChild(linhaPref('Meus eventos (usa o lembrete de cada evento)', ck));
       prefsBox.appendChild(linhaPref('Evento sem lembrete próprio', sel(ant, prefs.padrao_min, function (v) { salvarPref({ padrao_min: v }); }, 'Evento sem lembrete'), 'Avisar mesmo assim, com esta antecedência'));
-      prefsBox.appendChild(linhaPref('Eventos dos espaços compartilhados', sel(ant.map(function (a) { return a[0] === '' ? ['0', 'Não avisar'] : a; }).filter(function (a, i) { return !(a[0] === '0' && a[1] === 'Na hora'); }), prefs.espaco_min, function (v) { salvarPref({ espaco_min: v }); }, 'Eventos dos espaços'), 'Só os que você participa'));
+      prefsBox.appendChild(linhaPref('Eventos dos Espaços', sel(ant.map(function (a) { return a[0] === '' ? ['0', 'Não avisar'] : a; }).filter(function (a, i) { return !(a[0] === '0' && a[1] === 'Na hora'); }), prefs.espaco_min, function (v) { salvarPref({ espaco_min: v }); }, 'Eventos dos espaços'), 'Só os que você participa'));
       var horas = [['', 'Desligado']]; for (var i = 6; i <= 11; i++) horas.push([('0' + i).slice(-2) + ':00', ('0' + i).slice(-2) + ':00']);
       prefsBox.appendChild(linhaPref('Resumo do dia', sel(horas, prefs.resumo_hora, function (v) { salvarPref({ resumo_hora: v || null, tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo') }); }, 'Resumo do dia'), 'Compromissos, prazos de hoje e atrasadas'));
     }

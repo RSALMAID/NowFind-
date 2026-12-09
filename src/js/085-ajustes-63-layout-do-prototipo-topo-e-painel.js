@@ -98,7 +98,7 @@
   function atualizarTopo(){
     if (!topo) return;
     var amb = (typeof ambiente !== 'undefined' && ambiente) ? ambiente : 'pessoal';
-    var nomeAmb = { pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Compartilhado' }[amb] || 'NowFind';
+    var nomeAmb = { pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Espaços' }[amb] || 'NowFind';
     trilha.innerHTML = '';
     trilha.appendChild(el('span', null, nomeAmb));
     trilha.appendChild(el('i', null, '/'));

@@ -516,7 +516,7 @@ function menuEspacos(){
     });
     itens.push({ sep: true });
   }
-  itens.push({ rot: '⌂ Início do Compartilhado', aoClicar: irHub });
+  itens.push({ rot: '⌂ Início dos Espaços', aoClicar: irHub });
   if (!avulso){
     itens.push({
       rot: '＋ Novo espaço',

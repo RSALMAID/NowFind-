@@ -3341,6 +3341,9 @@ html.nf-land,html.nf-land body{background:#EFEFEF}
 }
 @media (prefers-reduced-motion:reduce){.lp-btn{transition:none}}
 /* ===== FIM MARCA NOWFIND ===== */
+
+.auth-moldura{display:block;width:min(380px,86vw);height:auto;margin:0 auto 6px;border-radius:22px;box-shadow:0 14px 34px rgba(21,58,76,.28)}
+.lp-moldura{display:block;width:min(420px,100%);height:auto;margin:0 0 22px;border-radius:22px;box-shadow:0 14px 34px rgba(21,58,76,.28)}
 /* ===== LAYOUT NOWFIND (tema padrão "NowFind"): menu lateral com rótulos, indicadores e cartões ===== */
 body.tema-nowfind{--tx:#153A4C;--texto:#494949;--card:#FFFFFF;--borda:#D3D9DE;--linha:#D3D9DE;--on-acento:#fff;
   --grad-acento:linear-gradient(135deg,#153A4C,#00638E);--nf-ambar:#F59E0B}
@@ -3509,4 +3512,10 @@ body.tema-nowfind[class] #view-revisao .quad .quad-topo span,body.tema-nowfind[c
 /* abas e botões principais do projeto */
 body.tema-nowfind[class] .abas-proj button.ativo,body.tema-nowfind[class] [data-aba].ativo{color:#153A4C;border-bottom:3px solid #153A4C;font-weight:700}
 body.tema-nowfind[class] #view-projetos button.principal,body.tema-nowfind[class] #view-projetos .btn-salvar,body.tema-nowfind[class] button.primario{background:#153A4C !important;background-image:none !important;color:#fff;box-shadow:none}
+.paleta .sw-grupo{grid-column:1/-1;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;opacity:.7;margin:10px 0 0}
+/* nos outros temas o texto do cartão volta ao normal e o anel some */
+#painelHoje .stats div.nf-txt{display:block !important;border:0 !important;background:transparent !important;box-shadow:none !important;padding:0 !important;margin:0 !important;min-height:0 !important;border-radius:0 !important;width:auto !important;height:auto !important;transform:none !important;text-align:center}
+#painelHoje .stats div.nf-txt::before{display:none !important}
+.nf-anel{display:none}
+body.tema-nowfind[class] .nf-anel{display:block}
 /* ===== FIM LAYOUT NOWFIND ===== */

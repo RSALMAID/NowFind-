@@ -1,6 +1,6 @@
 /* NowFind - service worker
    Abre o app mesmo sem internet (guarda a "casca" do app) e mantém os lembretes. */
-var CACHE = 'nowfind-shell-v3';
+var CACHE = 'nowfind-shell-v4';
 var CASCA = [
   '/',
   '/index.html',
@@ -8,7 +8,8 @@ var CASCA = [
   '/icon-192.png',
   '/icon-512.png',
   '/apple-touch-icon.png',
-  '/logo-icone.png'
+  '/logo-icone.png',
+  '/logo-moldura.png'
 ];
  
 self.addEventListener('install', function(event){

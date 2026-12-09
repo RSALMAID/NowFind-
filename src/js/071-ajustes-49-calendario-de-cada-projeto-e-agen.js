@@ -78,7 +78,7 @@
       caixa.textContent = '';
       var cal;
       var nuvem = inf.kind === 'espaco';
-      var modos = [['mes', 'Mês'], ['semana', 'Semana']].concat(nuvem ? [['equipe', 'Equipe']] : []);
+      var modos = [['mes', 'Mês'], ['semana', 'Semana']].concat(nuvem ? [['equipe', 'Time']] : []);
       var membros = function () { return NFV.membros(); };
       cal = NFV.criarCalendario({
         modos: modos, modo: 'mes', lateral: true, embutido: true,
@@ -231,7 +231,7 @@
       corpo.textContent = '';
       var membros = function () { return NFV.membros(); };
       calEsp = NFV.criarCalendario({
-        modos: [['semana', 'Semana'], ['mes', 'Mês'], ['equipe', 'Equipe']], modo: 'semana', lateral: true,
+        modos: [['semana', 'Semana'], ['mes', 'Mês'], ['equipe', 'Time']], modo: 'semana', lateral: true,
         carregar: carregarEspaco, legenda: legendaEspaco,
         aoCriar: function (o) {
           var destinos = destinosDoEspaco();
@@ -292,7 +292,7 @@
     botaoAg = h('button', 'chip-filtro nf-ae-btn');
     botaoAg.type = 'button';
     botaoAg.id = 'btnAgendaEsp';
-    botaoAg.title = 'Agenda do espaço: eventos, prazos e disponibilidade da equipe';
+    botaoAg.title = 'Agenda do espaço: eventos, prazos e disponibilidade do Time';
     var ic = h('span', 'nf-ico');
     ic.innerHTML = ICO.cal;
     botaoAg.appendChild(ic);

@@ -166,4 +166,10 @@ body.tema-nowfind[class] #view-revisao .quad .quad-topo span,body.tema-nowfind[c
 /* abas e botões principais do projeto */
 body.tema-nowfind[class] .abas-proj button.ativo,body.tema-nowfind[class] [data-aba].ativo{color:#153A4C;border-bottom:3px solid #153A4C;font-weight:700}
 body.tema-nowfind[class] #view-projetos button.principal,body.tema-nowfind[class] #view-projetos .btn-salvar,body.tema-nowfind[class] button.primario{background:#153A4C !important;background-image:none !important;color:#fff;box-shadow:none}
+.paleta .sw-grupo{grid-column:1/-1;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;opacity:.7;margin:10px 0 0}
+/* nos outros temas o texto do cartão volta ao normal e o anel some */
+#painelHoje .stats div.nf-txt{display:block !important;border:0 !important;background:transparent !important;box-shadow:none !important;padding:0 !important;margin:0 !important;min-height:0 !important;border-radius:0 !important;width:auto !important;height:auto !important;transform:none !important;text-align:center}
+#painelHoje .stats div.nf-txt::before{display:none !important}
+.nf-anel{display:none}
+body.tema-nowfind[class] .nf-anel{display:block}
 /* ===== FIM LAYOUT NOWFIND ===== */

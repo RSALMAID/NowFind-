@@ -4,7 +4,7 @@ Este documento é um guia prático, não é parecer jurídico nem contábil.
 
 ## 1. Planos definidos
 
-| Recurso | Grátis | Equipe (R$ 15/mês) | Pro (R$ 40/mês ou R$ 350/ano) |
+| Recurso | Grátis | Time (R$ 15/mês) | Pro (R$ 40/mês ou R$ 350/ano) |
 |---|---|---|---|
 | Tarefas, projetos, notas, agenda, sincronização | sim | sim | sim |
 | Exportar dados e excluir conta | sim (sempre, por lei) | sim | sim |
