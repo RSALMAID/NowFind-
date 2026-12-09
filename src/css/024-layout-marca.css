@@ -1,0 +1,76 @@
+/* ===== LAYOUT NOWFIND (tema padrão "NowFind"): menu lateral com rótulos, indicadores e cartões ===== */
+body.tema-nowfind{--tx:#153A4C;--texto:#494949;--card:#FFFFFF;--borda:#D3D9DE;--linha:#D3D9DE;--on-acento:#fff;
+  --grad-acento:linear-gradient(135deg,#153A4C,#00638E);--nf-ambar:#F59E0B}
+body.tema-nowfind,body.tema-nowfind #app{background:#EFEFEF}
+
+/* indicadores do painel: cartão branco, número grande; a cor da marca só na barra de cima */
+body.tema-nowfind[class] #painelHoje .stats{gap:12px}
+body.tema-nowfind[class] #painelHoje .stats div{background:#fff;border:1px solid #D3D9DE;border-top:4px solid var(--c);border-radius:16px;box-shadow:0 1px 2px rgba(21,58,76,.06)}
+body.tema-nowfind[class] #painelHoje .stats div[data-alvo="afazer"]{--c:#494949}
+body.tema-nowfind[class] #painelHoje .stats div[data-alvo="andamento"]{--c:#00638E}
+body.tema-nowfind[class] #painelHoje .stats div[data-alvo="aguardando"]{--c:#F59E0B}
+body.tema-nowfind[class] #painelHoje .stats div[data-alvo="realizado"]{--c:#153A4C}
+body.tema-nowfind[class] #painelHoje .stats div[data-alvo="validado"]{--c:#00065F}
+body.tema-nowfind[class] #painelHoje .stats strong{color:#153A4C}
+body.tema-nowfind[class] #painelHoje .stats span{color:#494949;font-weight:600}
+body.tema-nowfind[class] #view-hoje .bloco-hoje,body.tema-nowfind[class] #view-hoje .rev-card{background:#fff;border:1px solid #D3D9DE;box-shadow:0 1px 2px rgba(21,58,76,.06)}
+body.tema-nowfind[class] #view-hoje .rev-card{border-left:4px solid #F59E0B}
+body.tema-nowfind[class] #view-hoje .saudacao small{color:#00638E;letter-spacing:.14em}
+body.tema-nowfind[class] #view-hoje .saudacao h2{color:#153A4C}
+
+/* menu lateral no computador: claro, com rótulos */
+@media (min-width:900px){
+  body.tema-nowfind[class] #app.app{padding-left:240px !important}
+  body.tema-nowfind[class] nav{width:240px;align-items:stretch;padding:18px 14px;gap:4px;overflow-y:auto;overflow-x:hidden;
+    background:#fff;border:0;border-right:1px solid #D3D9DE;border-radius:0;box-shadow:none}
+  body.tema-nowfind[class] nav .lateral-logo{display:flex !important;margin:0 4px 14px;padding:6px;border-radius:14px}
+  body.tema-nowfind[class] nav .lateral-logo b{color:#00065F;font-size:20px;letter-spacing:-.02em}
+  body.tema-nowfind[class] nav .lateral-logo small{display:none}
+  body.tema-nowfind[class] nav .lateral-logo:hover{background:#EFEFEF}
+  body.tema-nowfind[class] nav button,
+  body.tema-nowfind[class] nav button.nav-item,
+  body.tema-nowfind[class] nav .btn-semproj{display:flex !important;flex-direction:row !important;align-items:center !important;justify-content:flex-start !important;gap:12px;
+    width:100% !important;height:auto !important;min-height:44px;padding:0 12px 0 8px !important;border-radius:12px;background:transparent;color:#153A4C;opacity:1;font-size:14px;font-weight:600;box-shadow:none}
+  body.tema-nowfind[class] nav button.nav-item:hover,
+  body.tema-nowfind[class] nav button:hover,
+  body.tema-nowfind[class] nav .btn-semproj:hover{background:#EFEFEF;opacity:1}
+  body.tema-nowfind[class] nav button.nav-item.ativo,body.tema-nowfind[class] nav button.ativo{background:#153A4C;color:#fff;box-shadow:none;transform:none;margin:0}
+  body.tema-nowfind[class] nav .nav-ico{width:32px;height:32px;border-radius:10px;background:#EFEFEF;color:#153A4C}
+  body.tema-nowfind[class] nav button.nav-item.ativo .nav-ico{background:rgba(255,255,255,.16);color:#fff;box-shadow:none}
+  body.tema-nowfind[class] nav button.nav-item:hover .nav-ico{transform:none}
+  body.tema-nowfind[class] nav .nav-rot,
+  body.tema-nowfind[class] nav .voltar-rot,
+  body.tema-nowfind[class] nav .sp-rot{display:inline !important;color:inherit;font-size:14px;margin:0}
+  body.tema-nowfind[class] nav .nav-ico svg,
+  body.tema-nowfind[class] nav .voltar-ico svg{stroke:currentColor}
+  body.tema-nowfind[class] nav button[data-tip]::after,
+  body.tema-nowfind[class] nav button[data-tip]::before{display:none !important}
+  body.tema-nowfind[class] nav .lateral-logo{justify-content:flex-start !important;gap:10px}
+  body.tema-nowfind[class] nav .lateral-logo .logo{width:40px;height:40px;box-shadow:none;border:1px solid #D3D9DE;flex:none}
+  body.tema-nowfind[class] nav .lateral-logo > div:not(.logo){display:block !important}
+  body.tema-nowfind[class] nav .lateral-logo b{display:block !important;font-family:Poppins,Inter,sans-serif;font-weight:700}
+  body.tema-nowfind[class] nav #btnVoltarHome{background:#EFEFEF !important;color:#153A4C !important;box-shadow:none !important;border:0 !important;margin-bottom:6px}
+  body.tema-nowfind[class] nav #btnVoltarHome .voltar-ico{background:transparent !important;box-shadow:none !important;width:32px;height:32px;display:grid;place-items:center}
+  body.tema-nowfind[class] nav #btnVoltarHome .voltar-rot{display:inline !important;font-size:14px !important;color:#153A4C !important}
+  body.tema-nowfind[class] nav .btn-semproj .sp-rot{display:flex !important;align-items:center;gap:12px;font-size:14px !important;color:#153A4C !important}
+  body.tema-nowfind[class] nav #btnMais{order:-1;background:#F59E0B !important;color:#153A4C !important;font-weight:700;margin:4px 0 8px;box-shadow:none !important}
+  body.tema-nowfind[class] nav #btnMais:hover{background:#E08E00 !important}
+  body.tema-nowfind[class] nav .btn-semproj .nf-rot{display:inline !important;color:#153A4C}
+  body.tema-nowfind[class] nav .btn-semproj .nf-emo{width:32px;height:32px;border-radius:10px;background:#EFEFEF;color:#153A4C}
+  body.tema-nowfind[class] nav #btnVoltarHome svg{stroke:#153A4C !important}
+  body.tema-nowfind[class] nav .lateral-link{color:#153A4C}
+  body.tema-nowfind[class] nav .lateral-rodape,
+  body.tema-nowfind[class] nav .lateral-projetos{border-top:1px solid #D3D9DE}
+  body.tema-nowfind[class] nav .lateral-titulo{color:#494949;opacity:1}
+  body.tema-nowfind[class] nav .lat-proj{color:#153A4C}
+  body.tema-nowfind[class] nav .lat-proj small{color:#494949;opacity:1}
+  body.tema-nowfind[class] nav .lat-proj:hover{background:#EFEFEF}
+  body.tema-nowfind[class] nav .lateral-avatar{background:#153A4C;color:#fff}
+}
+/* celular: barra de baixo clara, item ativo em azul-escuro */
+@media (max-width:899px){
+  body.tema-nowfind[class] nav{background:#fff;border-top:1px solid #D3D9DE}
+  body.tema-nowfind[class] nav button{color:#494949}
+  body.tema-nowfind[class] nav button.ativo{color:#fff}
+}
+/* ===== FIM LAYOUT NOWFIND ===== */
