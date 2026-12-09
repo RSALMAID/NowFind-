@@ -3473,6 +3473,7 @@ async function organizarArquivoComIA(arquivo){
 
 /* uma paleta só: as mesmas cores servem para "Cor principal" e para "Fundo" */
 var PALETA = {
+  nowfind: { n:"NowFind", a:"#153A4C", b:"#00638E", bg:"#EFEFEF", col:"#F6F7F8", card:"#FFFFFF", borda:"#D3D9DE", esc:0, texto:"#494949" },
   branco: { n:"Branco", a:null, b:null, bg:"#FFFFFF", col:"#F4F6FB", card:"#FFFFFF", borda:"#E6E9F2", esc:0, texto:"#696B77" },
   fosco: { n:"Preto fosco", a:"#2B2B2B", b:"#151515", bg:"#121212", col:"#1B1B1B", card:"#262626", borda:"#3C3C3C", esc:1, texto:"#8E8F93" },
   preto: { n:"Preto fechado", a:"#111114", b:"#000000", bg:"#000000", col:"#0A0A0A", card:"#141414", borda:"#2B2B2B", esc:1, texto:"#7D7E81" },
@@ -3500,7 +3501,7 @@ var PALETA = {
   roxoescuro: { n:"Roxo escuro", a:"#4A1D96", b:"#2A0F5C", bg:"#1E0B33", col:"#2B1049", card:"#3C1A66", borda:"#5C2F96", esc:1, texto:"#A092B8" }
 };
 
-var ORDEM_PALETA = ['branco','fosco','preto','grafite','celeste','azul','indigo','marinho','petroleo','verdefluor','verdevivo','verde','militar','amarelo','laranja','vermelhoclaro','vermelho','grena','vinho','pink','rosa','rosachoque','uva','roxo','roxoescuro'];
+var ORDEM_PALETA = ['nowfind','branco','fosco','preto','grafite','celeste','azul','indigo','marinho','petroleo','verdefluor','verdevivo','verde','militar','amarelo','laranja','vermelhoclaro','vermelho','grena','vinho','pink','rosa','rosachoque','uva','roxo','roxoescuro'];
 
 var ACENTOS = {};
 var CLAROS = [];
@@ -3570,7 +3571,7 @@ var GRUPOS_CFG = [
 ];
 
 function configPadrao(){
-  return { acento:'azul', tema:'branco', estilo:'cartao', acabamento:'liso', fonte:'padrao' };
+  return { acento:'nowfind', tema:'nowfind', estilo:'cartao', acabamento:'liso', fonte:'padrao' };
 }
 
 function ambienteAtual(){
@@ -3583,7 +3584,7 @@ function lerConfig(){
   dados.configs = dados.configs || {};
   if(!dados.configs[amb]){
     var base = Object.assign({}, padrao, dados.config || {});
-    if(amb === 'profissional'){ base.tema = 'marinho'; base.acento = 'azul'; }
+    if(amb === 'profissional'){ base.tema = 'marinho'; base.acento = 'nowfind'; }
     if(amb === 'compartilhado'){ base.tema = 'petroleo'; base.acento = 'amarelo'; }
     dados.configs[amb] = base;
   }
@@ -9010,7 +9011,7 @@ $('btnSair').addEventListener('click', sairDaConta);
       meta.setAttribute('name', 'theme-color');
       document.head.appendChild(meta);
     }
-    meta.setAttribute('content', '#0E0E10');
+    meta.setAttribute('content', '#153A4C');
   })();
   /* ===== AJUSTES 24 - FIM ===== */
       /* ===== AJUSTES 25 - TEMA PRÓPRIO DO INÍCIO ===== */
@@ -9035,8 +9036,8 @@ $('btnSair').addEventListener('click', sairDaConta);
         dados.configs = dados.configs || {};
         if (!dados.configs.home){
           dados.configs.home = {
-            acento: 'azul',
-            tema: 'fosco',
+            acento: 'nowfind',
+            tema: 'nowfind',
             estilo: 'cartao',
             acabamento: 'liso',
             fonte: 'padrao'
@@ -9048,7 +9049,7 @@ $('btnSair').addEventListener('click', sairDaConta);
       document.body.classList.toggle('home-aberta', noInicio);
       /* barra do app instalado continua preta */
       var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', '#0E0E10');
+      if (meta) meta.setAttribute('content', '#153A4C');
     };
 
     /* ao entrar ou sair do Início, aplica o tema certo */
@@ -11222,12 +11223,12 @@ function escreverTexto(alvo, texto){
   var s = document.createElement('style');
   s.id = 'nfEstiloAuth';
   s.textContent = [
-    '#auth{--azul:rgb(0,0,255);--azul2:rgb(51,51,153);--on-acento:#fff;',
-    '--grad-acento:linear-gradient(135deg,rgb(0,0,255),rgb(51,51,153));',
-    '--tx:#14172B;--texto:#737789;--card:#fff;--borda:#DDDDE8;--linha:#E7E7EE;color:#14172B}',
-    '#auth .cartao,#auth .cartao h2,#auth .cartao label{color:#14172B}',
-    '#auth .cartao p,#auth .cartao .troca{color:#5B6078}',
-    '#auth .cartao input{background:#fff;color:#14172B;border-color:#DDDDE8}',
+    '#auth{--azul:#153A4C;--azul2:#00638E;--on-acento:#fff;',
+    '--grad-acento:linear-gradient(135deg,#153A4C,#00638E);',
+    '--tx:#153A4C;--texto:#494949;--card:#fff;--borda:#DDDDE8;--linha:#E7E7EE;color:#153A4C}',
+    '#auth .cartao,#auth .cartao h2,#auth .cartao label{color:#153A4C}',
+    '#auth .cartao p,#auth .cartao .troca{color:#494949}',
+    '#auth .cartao input{background:#fff;color:#153A4C;border-color:#C9D0D5}',
     '#auth .cartao input::placeholder{color:#8A8FA8}'
   ].join('\n');
   document.head.appendChild(s);
@@ -20943,4 +20944,31 @@ restaurarSessao();
   });
 })();
 /* ===== AJUSTES 61 - FIM ===== */
+/* ===== AJUSTES 62 - PÁGINA DE VENDAS ANTES DO LOGIN ===== */
+(function () {
+  var corpo = document.documentElement;
+  function ir(modo) {
+    corpo.classList.remove('nf-land');
+    window.scrollTo(0, 0);
+    var t = document.getElementById('authTitulo');
+    var emEntrar = !!t && t.textContent.trim() === 'Entrar';
+    var troca = document.getElementById('btnTroca');
+    if (troca && ((modo === 'cadastro' && emEntrar) || (modo === 'entrar' && !emEntrar))) troca.click();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-lp]'), function (b) {
+    b.addEventListener('click', function () { ir(b.getAttribute('data-lp')); });
+  });
+  var voltar = document.getElementById('lpVoltar');
+  if (voltar) voltar.addEventListener('click', function () {
+    corpo.classList.add('nf-land');
+    window.scrollTo(0, 0);
+  });
+  /* identificação de quem mantém o serviço (rodapé), vinda de contato.js */
+  var c = window.NOWFIND_CONTATO, r = document.getElementById('lpResp');
+  if (c && r && c.responsavel && c.responsavel.indexOf('COLOQUE') < 0) {
+    r.textContent = 'NowFind é mantido por ' + c.responsavel + (c.cidade && c.cidade.indexOf('COLOQUE') < 0 ? ', ' + c.cidade : '') +
+      (c.email && c.email.indexOf('COLOQUE') < 0 ? ' · ' + c.email : '') + '.';
+  }
+})();
+/* ===== AJUSTES 62 - FIM ===== */
 })();

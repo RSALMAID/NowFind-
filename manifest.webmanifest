@@ -5,8 +5,8 @@
   "scope": "/",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
-  "background_color": "#0E0E10",
-  "theme_color": "#0E0E10",
+  "background_color": "#EFEFEF",
+  "theme_color": "#153A4C",
   "lang": "pt-BR",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

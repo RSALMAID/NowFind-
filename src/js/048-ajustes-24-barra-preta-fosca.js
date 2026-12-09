@@ -26,7 +26,7 @@
       meta.setAttribute('name', 'theme-color');
       document.head.appendChild(meta);
     }
-    meta.setAttribute('content', '#0E0E10');
+    meta.setAttribute('content', '#153A4C');
   })();
   /* ===== AJUSTES 24 - FIM ===== */
       
