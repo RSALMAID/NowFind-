@@ -1,11 +1,10 @@
 // Configuração do Worker "nowfind-ia" (o back-end do NowFind).
-// ATENÇÃO: os campos marcados com PREENCHER precisam vir do seu painel do Cloudflare.
-// Enquanto estiverem assim, NÃO faça deploy: o nome abaixo é o do Worker que já está no ar.
+// Configuração conferida com o painel do Cloudflare (banco, data e cron).
 {
   "name": "nowfind-ia",
   "main": "src/index.js",
-  // PREENCHER: copie a data em Workers > nowfind-ia > Settings > Runtime > Compatibility date
-  "compatibility_date": "PREENCHER-AAAA-MM-DD",
+  // Data de compatibilidade igual à do painel do Cloudflare.
+  "compatibility_date": "2026-10-23",
 
   // Banco D1 (no código é env.DB)
   "d1_databases": [
@@ -15,8 +14,7 @@
   // Workers AI (no código é env.AI)
   "ai": { "binding": "AI" },
 
-  // Verificador de lembretes: o código tem scheduled() e diz que roda a cada minuto.
-  // PREENCHER: confirme em Settings > Trigger Events > Cron Triggers.
+  // Lembretes: o código tem scheduled() e roda a cada minuto (confirmado no painel).
   "triggers": { "crons": ["* * * * *"] }
 
   // Segredos e variáveis (não ficam aqui; defina no painel: Worker > Settings > Variables and Secrets):
