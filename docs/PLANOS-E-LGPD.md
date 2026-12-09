@@ -17,7 +17,12 @@ O plano anual do Pro (R$ 350) equivale a R$ 29,17 por mês e economiza R$ 130 po
 
 Decisões ainda em aberto: os limites diários de IA (30 e 100 são sugestões, o código atual usa 100 para todos), se push e agenda externa ficam no Grátis, e se haverá teste grátis.
 
-Como encaixar no código: o Worker já tem a cota diária `uso_ia` (`LIMITE_IA_DIA = 100`). Falta uma coluna `plano` em `usuarios` (`gratis`, `equipe`, `pro`), trocar o limite por um valor por plano (0, 30, 100) e bloquear a criação de espaços compartilhados no Grátis e acima de 1 no Equipe.
+Como está no código (Worker): cada conta tem a coluna `plano` em `usuarios` (`gratis`, `equipe`, `pro`). A IA tem cota diária por plano (Grátis 0, Equipe 30, Pro 100). Espaços e projetos compartilhados: Grátis 0, Equipe 1 (contando espaços e projetos avulsos juntos), Pro ilimitado. Quem é convidado para um espaço de outra pessoa pode participar mesmo no Grátis. Contas já existentes viram Pro pela migração `0002`; contas novas começam no Grátis.
+
+Enquanto a cobrança não existe, o plano de uma conta é trocado à mão no banco:
+`npx wrangler d1 execute NOME_DO_BANCO --remote --command "UPDATE usuarios SET plano='equipe' WHERE email='pessoa@email.com'"`
+
+Ordem para publicar: primeiro rodar a migração `api/migrations/0002_plano_do_usuario.sql`, depois fazer o deploy do Worker.
 
 ## 2. Como cobrar sem CNPJ
 

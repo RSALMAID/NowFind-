@@ -700,7 +700,9 @@ function ajustarAnalise(bruto, textoOriginal) {
       new URL(request.url);
     /* ===== PROTEÇÃO DA IA: exige login e limita o uso por dia ===== */
     const LIMITE_IA_DIA = 100; /* pedidos de IA por pessoa, por dia */
-    const msgLimiteIA =
+    /* limite de IA por plano: Grátis não tem IA; Equipe é limitada; Pro é ampliado */
+    const LIMITE_IA_PLANO = { gratis: 0, equipe: 30, pro: 100 };
+    let msgLimiteIA =
       "Você atingiu o limite diário de uso da IA (" + LIMITE_IA_DIA +
       " pedidos). Ele volta amanhã.";
     const usuarioLogadoIA = async () => {
@@ -714,13 +716,28 @@ function ajustarAnalise(bruto, textoOriginal) {
     };
     /* soma 1 no contador do dia (horário de Brasília) e devolve o total */
     const gastarCotaIA = async (usuarioId) => {
+      /* plano do usuário; se a coluna ainda não existir, vale o limite antigo (100) */
+      let limitePlano = LIMITE_IA_DIA;
+      try {
+        const pl = await env.DB.prepare("SELECT plano FROM usuarios WHERE id = ?").bind(usuarioId).first();
+        const nome = pl && pl.plano ? String(pl.plano) : "gratis";
+        if (Object.prototype.hasOwnProperty.call(LIMITE_IA_PLANO, nome)) limitePlano = LIMITE_IA_PLANO[nome];
+      } catch (e) { limitePlano = LIMITE_IA_DIA; }
+      if (limitePlano <= 0) {
+        msgLimiteIA = "O assistente de IA faz parte dos planos Equipe e Pro. No plano Grátis ele fica desligado.";
+        return 1000000;
+      }
+      if (limitePlano < LIMITE_IA_DIA) {
+        msgLimiteIA = "Você atingiu o limite diário de IA do seu plano (" + limitePlano + " pedidos). Ele volta amanhã.";
+      }
       try {
         const dia = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
         const r = await env.DB.prepare(
           "INSERT INTO uso_ia (usuario_id, dia, usos) VALUES (?, ?, 1) " +
           "ON CONFLICT(usuario_id, dia) DO UPDATE SET usos = usos + 1 RETURNING usos"
         ).bind(usuarioId, dia).first();
-        return r ? Number(r.usos) : 1;
+        /* soma a diferença para o teste "> LIMITE_IA_DIA" valer o limite do plano */
+        return (r ? Number(r.usos) : 1) + (LIMITE_IA_DIA - limitePlano);
       } catch (e) {
         return 0; /* tabela ainda não criada: não trava o app */
       }
@@ -1884,7 +1901,12 @@ if (url.pathname.startsWith("/api/conta/")) {
     if (request.method === "GET" && url.pathname === "/api/conta/eu") {
       const u = await usuarioDaSessao();
       if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
-      return json({ ok: true, usuario: u });
+      let plano = "pro";
+      try {
+        const pl = await env.DB.prepare("SELECT plano FROM usuarios WHERE id = ?").bind(u.id).first();
+        plano = pl && pl.plano ? String(pl.plano) : "gratis";
+      } catch (e) { /* coluna ainda não criada */ }
+      return json({ ok: true, usuario: Object.assign({}, u, { plano: plano }) });
     }
 
     /* SAIR */
@@ -4513,6 +4535,20 @@ return json({
         const nome = String(b.nome || "").trim();
         const tipo = b.tipo === "projeto" ? "projeto" : "espaco";
         if (!nome) return json({ ok: false, erro: "Dê um nome." }, 400);
+        /* limite de compartilhados por plano: Grátis 0, Equipe 1, Pro ilimitado */
+        try {
+          const pl = await env.DB.prepare("SELECT plano FROM usuarios WHERE id = ?").bind(u.id).first();
+          const plano = pl && pl.plano ? String(pl.plano) : "gratis";
+          if (plano === "gratis") {
+            return json({ ok: false, erro: "Espaços compartilhados fazem parte dos planos Equipe e Pro." }, 403);
+          }
+          if (plano === "equipe") {
+            const qtd = await env.DB.prepare("SELECT COUNT(*) AS n FROM espacos WHERE dono_id = ?").bind(u.id).first();
+            if (qtd && Number(qtd.n) >= 1) {
+              return json({ ok: false, erro: "O plano Equipe inclui 1 espaço compartilhado. Para mais, use o plano Pro." }, 403);
+            }
+          }
+        } catch (e) { /* coluna ainda não criada: segue sem limite */ }
         const id = "e" + aleatorio(8);
         const quando = new Date().toISOString();
         await env.DB.batch([
