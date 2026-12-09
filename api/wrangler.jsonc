@@ -9,7 +9,7 @@
 
   // Banco D1 (no código é env.DB)
   "d1_databases": [
-    { "binding": "DB", "database_name": "PREENCHER", "database_id": "PREENCHER" }
+    { "binding": "DB", "database_name": "nowfind-db", "database_id": "321f5678-bd96-42b2-ab81-fe7c030718b9" }
   ],
 
   // Workers AI (no código é env.AI)
