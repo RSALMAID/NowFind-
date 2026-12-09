@@ -1,6 +1,50 @@
 // @ts-nocheck
 /* ===== LEMBRETES COM A TELA FECHADA (push) E AGENDA NO CELULAR (.ics): funções ===== */
 const NF_ENC = new TextEncoder();
+/* plano vigente da pessoa: se a data de validade passou, volta para o Grátis.
+   Contas sem data (testadores) não vencem. Se as colunas ainda não existem, cai no que der. */
+async function nfPlanoDe(env, usuarioId) {
+  try {
+    const r = await env.DB.prepare("SELECT plano, plano_ate FROM usuarios WHERE id = ?").bind(usuarioId).first();
+    const nome = r && r.plano ? String(r.plano) : "gratis";
+    if (r && r.plano_ate && Date.parse(r.plano_ate) < Date.now()) return "gratis";
+    return nome;
+  } catch (e) {
+    try {
+      const r2 = await env.DB.prepare("SELECT plano FROM usuarios WHERE id = ?").bind(usuarioId).first();
+      return r2 && r2.plano ? String(r2.plano) : "gratis";
+    } catch (e2) { return null; }
+  }
+}
+const NF_PRECOS = { equipe: { mensal: 15 }, pro: { mensal: 40, anual: 350 } };
+const NF_NOMES_PLANO = { equipe: "Time", pro: "Pro" };
+async function nfAsaas(env, caminho, metodo, corpo) {
+  const base = String(env.ASAAS_URL || "https://api.asaas.com/v3").replace(/\/+$/, "");
+  const r = await fetch(base + caminho, {
+    method: metodo || "GET",
+    headers: {
+      "Content-Type": "application/json",
+      "access_token": env.ASAAS_API_KEY || "",
+      "User-Agent": "NowFind/1.0"
+    },
+    body: corpo ? JSON.stringify(corpo) : undefined
+  });
+  let j = {};
+  try { j = await r.json(); } catch (e) {}
+  return { status: r.status, j: j };
+}
+function nfCpfValido(c) {
+  c = String(c || "").replace(/\D/g, "");
+  if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+  for (let t = 9; t < 11; t++) {
+    let soma = 0;
+    for (let i = 0; i < t; i++) soma += parseInt(c[i], 10) * (t + 1 - i);
+    const d = ((soma * 10) % 11) % 10;
+    if (d !== parseInt(c[t], 10)) return false;
+  }
+  return true;
+}
+
 function nfB64uParaBytes(s) {
   s = String(s || "").replace(/-/g, "+").replace(/_/g, "/");
   while (s.length % 4) s += "=";
@@ -719,9 +763,8 @@ function ajustarAnalise(bruto, textoOriginal) {
       /* plano do usuário; se a coluna ainda não existir, vale o limite antigo (100) */
       let limitePlano = LIMITE_IA_DIA;
       try {
-        const pl = await env.DB.prepare("SELECT plano FROM usuarios WHERE id = ?").bind(usuarioId).first();
-        const nome = pl && pl.plano ? String(pl.plano) : "gratis";
-        if (Object.prototype.hasOwnProperty.call(LIMITE_IA_PLANO, nome)) limitePlano = LIMITE_IA_PLANO[nome];
+        const nome = await nfPlanoDe(env, usuarioId);
+        if (nome && Object.prototype.hasOwnProperty.call(LIMITE_IA_PLANO, nome)) limitePlano = LIMITE_IA_PLANO[nome];
       } catch (e) { limitePlano = LIMITE_IA_DIA; }
       if (limitePlano <= 0) {
         msgLimiteIA = "O assistente de IA faz parte dos planos Equipe e Pro. No plano Grátis ele fica desligado.";
@@ -1897,15 +1940,152 @@ if (url.pathname.startsWith("/api/conta/")) {
       return json({ ok: true, token: token, usuario: { id: u.id, nome: u.nome, email: u.email } });
     }
 
+    /* ===== ASSINATURA (Asaas) ===== */
+    const hojeBR = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+
+    /* o Asaas avisa aqui quando um pagamento é confirmado, sem login: confere o token combinado */
+    if (request.method === "POST" && url.pathname === "/api/conta/webhook-asaas") {
+      const tokenEnviado = request.headers.get("asaas-access-token") || "";
+      const esperado = String(env.ASAAS_WEBHOOK_TOKEN || "");
+      if (!esperado || tokenEnviado.length !== esperado.length ||
+          (await sha256Hex(tokenEnviado)) !== (await sha256Hex(esperado))) {
+        return json({ ok: false }, 401);
+      }
+      let ev = {};
+      try { ev = await request.json(); } catch (e) { return json({ ok: true }); }
+      const tipo = String(ev.event || "");
+      const pg = ev.payment || {};
+      const idAssin = pg.subscription || (ev.subscription && ev.subscription.id) || "";
+      if (!idAssin) return json({ ok: true });
+      const ass = await env.DB.prepare(
+        "SELECT usuario_id, plano, ciclo FROM assinaturas WHERE assinatura_asaas = ?"
+      ).bind(idAssin).first();
+      if (!ass) return json({ ok: true });
+      const agoraISO = new Date().toISOString();
+
+      if (tipo === "PAYMENT_CONFIRMED" || tipo === "PAYMENT_RECEIVED") {
+        /* cada pagamento conta uma vez só (o Asaas manda CONFIRMED e depois RECEIVED) */
+        const jaVisto = await env.DB.prepare("SELECT 1 AS x FROM pagamentos_asaas WHERE id = ?").bind(String(pg.id || "")).first();
+        if (jaVisto) return json({ ok: true });
+        await env.DB.prepare(
+          "INSERT OR IGNORE INTO pagamentos_asaas (id, usuario_id, evento, recebido_em) VALUES (?, ?, ?, ?)"
+        ).bind(String(pg.id || ""), ass.usuario_id, tipo, agoraISO).run();
+        const atual = await env.DB.prepare("SELECT plano_ate FROM usuarios WHERE id = ?").bind(ass.usuario_id).first();
+        const base = Math.max(Date.now(), atual && atual.plano_ate ? Date.parse(atual.plano_ate) || 0 : 0);
+        const dias = (ass.ciclo === "anual" ? 365 : 31) + 3; /* 3 dias de folga */
+        const ate = new Date(base + dias * 86400000).toISOString();
+        await env.DB.batch([
+          env.DB.prepare("UPDATE usuarios SET plano = ?, plano_ate = ? WHERE id = ?").bind(ass.plano, ate, ass.usuario_id),
+          env.DB.prepare("UPDATE assinaturas SET status = 'ativa', atualizado_em = ? WHERE usuario_id = ?").bind(agoraISO, ass.usuario_id)
+        ]);
+      } else if (tipo === "PAYMENT_REFUNDED" || tipo === "PAYMENT_CHARGEBACK_REQUESTED") {
+        await env.DB.batch([
+          env.DB.prepare("UPDATE usuarios SET plano_ate = ? WHERE id = ?").bind(agoraISO, ass.usuario_id),
+          env.DB.prepare("UPDATE assinaturas SET status = 'estornada', atualizado_em = ? WHERE usuario_id = ?").bind(agoraISO, ass.usuario_id)
+        ]);
+      } else if (tipo === "SUBSCRIPTION_DELETED" || tipo === "SUBSCRIPTION_INACTIVATED") {
+        await env.DB.prepare("UPDATE assinaturas SET status = 'cancelada', atualizado_em = ? WHERE usuario_id = ?").bind(agoraISO, ass.usuario_id).run();
+      } else if (tipo === "PAYMENT_OVERDUE") {
+        await env.DB.prepare("UPDATE assinaturas SET status = 'atrasada', atualizado_em = ? WHERE usuario_id = ?").bind(agoraISO, ass.usuario_id).run();
+      }
+      return json({ ok: true });
+    }
+
+    /* situação do plano da pessoa */
+    if (request.method === "GET" && url.pathname === "/api/conta/assinatura") {
+      const u = await usuarioDaSessao();
+      if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
+      const plano = (await nfPlanoDe(env, u.id)) || "pro";
+      let ate = null, ass = null;
+      try {
+        const r = await env.DB.prepare("SELECT plano_ate FROM usuarios WHERE id = ?").bind(u.id).first();
+        ate = r && r.plano_ate ? r.plano_ate : null;
+        ass = await env.DB.prepare("SELECT plano, ciclo, status FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
+      } catch (e) {}
+      return json({ ok: true, plano: plano, valido_ate: ate, assinatura: ass || null, precos: NF_PRECOS, pagamento_ligado: !!env.ASAAS_API_KEY });
+    }
+
+    /* começa uma assinatura: cria o cliente e a cobrança recorrente e devolve o link para pagar */
+    if (request.method === "POST" && url.pathname === "/api/conta/assinar") {
+      const u = await usuarioDaSessao();
+      if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
+      if (!env.ASAAS_API_KEY) return json({ ok: false, erro: "O pagamento ainda não está ligado." }, 503);
+      if (!(await dentroDoLimite("assinar:" + u.id, 8, 3600000))) {
+        return json({ ok: false, erro: "Muitas tentativas. Tente de novo em uma hora." }, 429);
+      }
+      let corpo = {};
+      try { corpo = await request.json(); } catch (e) {}
+      const plano = String(corpo.plano || "");
+      const ciclo = String(corpo.ciclo || "mensal");
+      const preco = NF_PRECOS[plano] && NF_PRECOS[plano][ciclo];
+      if (!preco) return json({ ok: false, erro: "Plano ou periodicidade inválidos." }, 400);
+      const cpf = String(corpo.cpf || "").replace(/\D/g, "");
+      if (!nfCpfValido(cpf)) return json({ ok: false, erro: "Informe um CPF válido." }, 400);
+
+      try {
+        let reg = await env.DB.prepare("SELECT cliente_asaas, assinatura_asaas FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
+        let cliente = reg && reg.cliente_asaas;
+        if (!cliente) {
+          const c = await nfAsaas(env, "/customers", "POST", {
+            name: u.nome, email: u.email, cpfCnpj: cpf, externalReference: String(u.id), notificationDisabled: false
+          });
+          if (!c.j.id) return json({ ok: false, erro: "Não foi possível cadastrar você no meio de pagamento." }, 502);
+          cliente = c.j.id;
+        }
+        /* se já havia uma assinatura em aberto, cancela antes de criar a nova */
+        if (reg && reg.assinatura_asaas) {
+          try { await nfAsaas(env, "/subscriptions/" + encodeURIComponent(reg.assinatura_asaas), "DELETE"); } catch (e) {}
+        }
+        const sub = await nfAsaas(env, "/subscriptions", "POST", {
+          customer: cliente,
+          billingType: "UNDEFINED",
+          value: preco,
+          nextDueDate: hojeBR(),
+          cycle: ciclo === "anual" ? "YEARLY" : "MONTHLY",
+          description: "NowFind " + NF_NOMES_PLANO[plano] + " (" + ciclo + ")",
+          externalReference: u.id + ":" + plano + ":" + ciclo
+        });
+        if (!sub.j.id) return json({ ok: false, erro: "Não foi possível criar a assinatura." }, 502);
+        await env.DB.prepare(
+          "INSERT INTO assinaturas (usuario_id, cliente_asaas, assinatura_asaas, plano, ciclo, status, atualizado_em) " +
+          "VALUES (?, ?, ?, ?, ?, 'aguardando', ?) " +
+          "ON CONFLICT(usuario_id) DO UPDATE SET cliente_asaas = excluded.cliente_asaas, assinatura_asaas = excluded.assinatura_asaas, " +
+          "plano = excluded.plano, ciclo = excluded.ciclo, status = 'aguardando', atualizado_em = excluded.atualizado_em"
+        ).bind(u.id, cliente, sub.j.id, plano, ciclo, new Date().toISOString()).run();
+
+        /* a primeira cobrança já vem com o link de pagamento (cartão, Pix ou boleto) */
+        let link = "";
+        for (let t = 0; t < 3 && !link; t++) {
+          const pgs = await nfAsaas(env, "/subscriptions/" + encodeURIComponent(sub.j.id) + "/payments", "GET");
+          const primeira = pgs.j && pgs.j.data && pgs.j.data[0];
+          if (primeira && primeira.invoiceUrl) link = primeira.invoiceUrl;
+          else await new Promise(r => setTimeout(r, 600));
+        }
+        if (!link) return json({ ok: false, erro: "A cobrança foi criada, mas o link ainda não ficou pronto. Tente de novo em instantes." }, 502);
+        return json({ ok: true, url: link });
+      } catch (e) {
+        return json({ ok: false, erro: "Não foi possível falar com o meio de pagamento agora." }, 502);
+      }
+    }
+
+    /* cancela a renovação; o plano continua valendo até a data já paga */
+    if (request.method === "POST" && url.pathname === "/api/conta/cancelar-assinatura") {
+      const u = await usuarioDaSessao();
+      if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
+      const reg = await env.DB.prepare("SELECT assinatura_asaas FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
+      if (!reg || !reg.assinatura_asaas) return json({ ok: false, erro: "Você não tem assinatura ativa." }, 404);
+      try { await nfAsaas(env, "/subscriptions/" + encodeURIComponent(reg.assinatura_asaas), "DELETE"); } catch (e) {
+        return json({ ok: false, erro: "Não foi possível cancelar agora. Tente de novo." }, 502);
+      }
+      await env.DB.prepare("UPDATE assinaturas SET status = 'cancelada', atualizado_em = ? WHERE usuario_id = ?").bind(new Date().toISOString(), u.id).run();
+      return json({ ok: true });
+    }
+
     /* QUEM SOU EU */
     if (request.method === "GET" && url.pathname === "/api/conta/eu") {
       const u = await usuarioDaSessao();
       if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
-      let plano = "pro";
-      try {
-        const pl = await env.DB.prepare("SELECT plano FROM usuarios WHERE id = ?").bind(u.id).first();
-        plano = pl && pl.plano ? String(pl.plano) : "gratis";
-      } catch (e) { /* coluna ainda não criada */ }
+      let plano = (await nfPlanoDe(env, u.id)) || "pro";
       return json({ ok: true, usuario: Object.assign({}, u, { plano: plano }) });
     }
 
@@ -4537,8 +4717,7 @@ return json({
         if (!nome) return json({ ok: false, erro: "Dê um nome." }, 400);
         /* limite de compartilhados por plano: Grátis 0, Equipe 1, Pro ilimitado */
         try {
-          const pl = await env.DB.prepare("SELECT plano FROM usuarios WHERE id = ?").bind(u.id).first();
-          const plano = pl && pl.plano ? String(pl.plano) : "gratis";
+          const plano = (await nfPlanoDe(env, u.id)) || "pro";
           if (plano === "gratis") {
             return json({ ok: false, erro: "Espaços compartilhados fazem parte dos planos Equipe e Pro." }, 403);
           }
