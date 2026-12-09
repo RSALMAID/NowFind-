@@ -21384,12 +21384,19 @@ restaurarSessao();
     var ativo = document.body.classList.contains('home-aberta') || document.body.classList.contains('na-home');
     if (ativo !== renomearMenu.antes){ renomearMenu.antes = ativo; atualizarTopo(); }
   }
-  setInterval(renomearMenu, 600);
+  setInterval(renomearMenu, 150);
+
+  try { montarTopo(); atualizarTopo(); } catch (e) {}
 
   /* o topo aparece já na primeira tela que o app mostrar */
   var tenta = setInterval(function(){
     var app = $('app');
     if (app && !app.classList.contains('oculto')){ montarTopo(); atualizarTopo(); clearInterval(tenta); }
   }, 400);
+})();
+/* AJUSTES 64 - o app terminou de montar a primeira tela: tira a tela de espera */
+(function(){
+  function liberar(){ document.documentElement.classList.add('nf-pronto'); }
+  liberar();
 })();
 })();
