@@ -3716,6 +3716,18 @@ function lerConfig(){
   var padrao = configPadrao();
   var amb = ambienteAtual();
   dados.configs = dados.configs || {};
+  /* uma única vez: troca as cores antigas salvas pelo visual NowFind (a fonte escolhida é mantida) */
+  if(dados.visualVersao !== 3){
+    var fontes = {};
+    Object.keys(dados.configs).forEach(function(k){
+      if(dados.configs[k] && dados.configs[k].fonte) fontes[k] = dados.configs[k].fonte;
+    });
+    dados.configs = {};
+    Object.keys(fontes).forEach(function(k){ dados.configs[k] = Object.assign(configPadrao(), { fonte: fontes[k] }); });
+    dados.config = null;
+    dados.visualVersao = 3;
+    try { salvarDados(); } catch(e){}
+  }
   if(!dados.configs[amb]){
     var base = Object.assign({}, padrao, dados.config || {});
     base.tema = 'nowfind'; base.acento = 'nowfind';
