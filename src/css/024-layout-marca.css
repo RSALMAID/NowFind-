@@ -180,3 +180,37 @@ body.tema-nowfind[class] .nf-anel{display:block}
 body.tema-nowfind[class] .home-ambiente.profissional .home-amb-icone{background:#00638E !important;color:#fff}
 body.tema-nowfind[class] .home-ambiente.compartilhado .home-amb-icone{background:#153A4C !important;color:#fff}
 body.tema-nowfind[class] .home-ambiente.pessoal .home-amb-icone{background:#F59E0B !important;color:#153A4C}
+/* relatórios e time */
+body.tema-nowfind[class] #view-relatorios .rel-cab small{font-size:11px;font-weight:700;letter-spacing:.6px;color:#00638E}
+body.tema-nowfind[class] #view-relatorios .rel-cab h2{margin:2px 0 14px;font-family:Poppins,Inter,sans-serif;color:#153A4C;font-size:26px}
+body.tema-nowfind[class] .rel-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+body.tema-nowfind[class] .rel-kpi{background:#fff;border:1px solid #D3D9DE;border-top:4px solid var(--c,#00638E);border-radius:16px;padding:14px 16px}
+body.tema-nowfind[class] .rel-kpi strong{display:block;font-family:Poppins,Inter,sans-serif;font-size:30px;color:#153A4C;line-height:1.1}
+body.tema-nowfind[class] .rel-kpi span{font-size:13px;font-weight:600;color:#494949}
+body.tema-nowfind[class] .rel-grade{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-bottom:14px}
+body.tema-nowfind[class] #view-relatorios .nf-card{margin-bottom:14px}
+body.tema-nowfind[class] #view-relatorios .rel-grade .nf-card{margin-bottom:0}
+body.tema-nowfind[class] .rel-barras{height:130px}
+body.tema-nowfind[class] .rel-val{font-size:11px;font-weight:700;color:#153A4C}
+body.tema-nowfind[class] .rel-linha{display:grid;grid-template-columns:minmax(80px,150px) 1fr auto;gap:10px;align-items:center;margin-top:8px}
+body.tema-nowfind[class] .rel-rot{font-size:13px;color:#494949;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.tema-nowfind[class] .rel-trilho{height:10px;border-radius:6px;background:#E3E8EC;overflow:hidden}
+body.tema-nowfind[class] .rel-trilho i{display:block;height:100%;border-radius:6px;background:#00638E}
+body.tema-nowfind[class] .rel-n{font-size:12px;color:#153A4C;min-width:28px;text-align:right;white-space:nowrap}
+body.tema-nowfind[class] .rel-atraso{padding:8px 0;border-top:1px solid #E3E8EC;display:flex;flex-direction:column;gap:2px;color:#153A4C}
+body.tema-nowfind[class] .rel-atraso small{color:#494949}
+body.tema-nowfind[class] .time-linha{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #E3E8EC}
+body.tema-nowfind[class] .time-av{width:40px;height:40px;border-radius:50%;background:#153A4C;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+body.tema-nowfind[class] .time-meio b{color:#153A4C;font-size:14px}
+body.tema-nowfind[class] .time-barra{display:flex;height:10px;border-radius:6px;background:#E3E8EC;overflow:hidden;margin-top:6px}
+body.tema-nowfind[class] .time-barra .ab{background:#00638E}
+body.tema-nowfind[class] .time-barra .ok{background:#153A4C;opacity:.55}
+body.tema-nowfind[class] .time-n{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;color:#494949}
+body.tema-nowfind[class] .time-n em{font-style:normal;font-weight:700;color:#153A4C;background:#F59E0B;border-radius:8px;padding:1px 8px;margin-top:3px}
+@media (max-width:900px){
+  body.tema-nowfind[class] .rel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.tema-nowfind[class] .rel-grade{grid-template-columns:1fr}
+  body.tema-nowfind[class] nav [data-view="relatorios"],body.tema-nowfind[class] nav [data-view="time"]{display:none !important}
+}
+nav .nf-fora{display:none !important}
+#app.app nav button.nav-item.nf-fora,#app nav .nf-fora{display:none !important}

@@ -2376,8 +2376,7 @@ function lerConfig(){
   dados.configs = dados.configs || {};
   if(!dados.configs[amb]){
     var base = Object.assign({}, padrao, dados.config || {});
-    if(amb === 'profissional'){ base.tema = 'marinho'; base.acento = 'nowfind'; }
-    if(amb === 'compartilhado'){ base.tema = 'petroleo'; base.acento = 'amarelo'; }
+    base.tema = 'nowfind'; base.acento = 'nowfind';
     dados.configs[amb] = base;
   }
   var c = dados.configs[amb];
