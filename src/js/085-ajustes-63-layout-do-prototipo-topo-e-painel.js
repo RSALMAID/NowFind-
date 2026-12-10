@@ -50,7 +50,12 @@
     sino = el('button', 'nf-sino');
     sino.type = 'button';
     sino.setAttribute('aria-label', 'Tarefas atrasadas');
-    sino.addEventListener('click', function(){ trocarTela('hoje'); });
+    sino.addEventListener('click', function(){
+      if (document.body.classList.contains('home-aberta')){
+        try { abrirAmbientePelaHome('pessoal'); } catch (e) {}
+        setTimeout(function(){ try { trocarTela('hoje'); } catch (e) {} }, 250);
+      } else trocarTela('hoje');
+    });
     topo.appendChild(sino);
 
     main.insertBefore(topo, main.firstChild);

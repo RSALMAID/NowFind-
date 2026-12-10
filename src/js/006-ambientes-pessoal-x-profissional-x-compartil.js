@@ -2131,8 +2131,8 @@ async function organizarArquivoComIA(arquivo){
 
 /* uma paleta só: as mesmas cores servem para "Cor principal" e para "Fundo" */
 var PALETA = {
-  nowfind: { n:"NowFind", a:"#153A4C", b:"#00638E", bg:"#EFEFEF", col:"#F6F7F8", card:"#FFFFFF", borda:"#D3D9DE", esc:0, texto:"#494949" },
-  noite: { n:"NowFind Noite", a:"#4F5FFF", b:"#3340D8", bg:"#0A1020", col:"#0F1730", card:"#131D3A", borda:"#222F55", esc:1, texto:"#9AA8CC" },
+  nowfind: { n:"Claro", a:"#153A4C", b:"#00638E", bg:"#EFEFEF", col:"#F6F7F8", card:"#FFFFFF", borda:"#D3D9DE", esc:0, texto:"#494949" },
+  noite: { n:"Noite", a:"#4F5FFF", b:"#3340D8", bg:"#0A1020", col:"#0F1730", card:"#131D3A", borda:"#222F55", esc:1, texto:"#9AA8CC" },
   branco: { n:"Branco", a:null, b:null, bg:"#FFFFFF", col:"#F4F6FB", card:"#FFFFFF", borda:"#E6E9F2", esc:0, texto:"#696B77" },
   fosco: { n:"Preto fosco", a:"#2B2B2B", b:"#151515", bg:"#121212", col:"#1B1B1B", card:"#262626", borda:"#3C3C3C", esc:1, texto:"#8E8F93" },
   preto: { n:"Preto fechado", a:"#111114", b:"#000000", bg:"#000000", col:"#0A0A0A", card:"#141414", borda:"#2B2B2B", esc:1, texto:"#7D7E81" },
@@ -2275,7 +2275,25 @@ CORES_EXTRAS.forEach(function(c){
 var ORDEM_PALETA = ['nowfind','noite','branco','fosco','preto','grafite','celeste','azul','indigo','marinho','petroleo','verdefluor','verdevivo','verde','militar','amarelo','laranja','vermelhoclaro','vermelho','grena','vinho','pink','rosa','rosachoque','uva','roxo','roxoescuro'];
 CORES_EXTRAS.forEach(function(c){ ORDEM_PALETA.push('c' + c[0].slice(1).toLowerCase()); });
 
+/* lista curada: poucas opções, bem diferentes entre si */
+var LISTA_FUNDOS = ['nowfind','noite'];
+var LISTA_CORES = [
+  ['noite','Azul','#4F5FFF','#3340D8'],
+  ['ac_violeta','Violeta','#7C3AED','#5B21B6'],
+  ['ac_rosa','Rosa','#DB2777','#9D174D'],
+  ['ac_vermelho','Vermelho','#DC2626','#991B1B'],
+  ['ac_laranja','Laranja','#EA580C','#9A3412'],
+  ['ac_verde','Verde','#16A34A','#166534'],
+  ['ac_turquesa','Turquesa','#0891B2','#155E75']
+];
+LISTA_CORES.forEach(function(c){
+  if(c[0] === 'noite') return;
+  PALETA[c[0]] = Object.assign({}, PALETA.noite, { n:c[1], a:c[2], b:c[3] });
+});
+var LISTA_FONTES = ['padrao','arredondada','classica','tecnica','inter','poppins','outfit','dmsans','nunito','montserrat','lora','jetbrains'];
+
 var ACENTOS = {};
+LISTA_CORES.forEach(function(c){ ACENTOS[c[0]] = { a:c[2], b:c[3] }; });
 var CLAROS = [];
 var ESCUROS = [];
 ORDEM_PALETA.forEach(function(k){
@@ -2352,7 +2370,7 @@ function carregarFonte(f){
 }
 
 function carregarTodasFontes(){
-  FONTES.forEach(function(f){ carregarFonte(FONTES_MAP[f[0]]); });
+  LISTA_FONTES.forEach(function(id){ carregarFonte(FONTES_MAP[id]); });
 }
 
 var GRUPOS_CFG = [
@@ -2400,7 +2418,8 @@ function lerConfig(){
   if(c.tema === 'royal') c.tema = 'azul';
   if(!PALETA[c.tema]) c.tema = 'branco';
   if(!ACENTOS[c.acento]) c.acento = 'azul';
-  if(c.tema === 'noite' && c.acento === 'nowfind') c.acento = 'noite';
+  if(LISTA_FUNDOS.indexOf(c.tema) < 0) c.tema = 'noite';
+  if(!LISTA_CORES.some(function(x){ return x[0] === c.acento; })) c.acento = 'noite';
   if(!FONTES_MAP[c.fonte]) c.fonte = 'padrao';
   return c;
 }
@@ -2434,59 +2453,62 @@ function aplicarFonte(id){
 
 /* tela de escolha: quadradinhos coloridos, em vez de lista com bolinhas */
 function montarPaletas(){
-  [['cfgAcento','cor'],['cfgTema','fundo']].forEach(function(par){
-    var caixa = $(par[0]);
-    if(!caixa) return;
-    caixa.className = 'paleta';
-    caixa.innerHTML = '';
-    var grupoAtual = '';
-    ORDEM_PALETA.forEach(function(k){
-      var p = PALETA[k];
-      if(par[1] === 'cor' && !p.a) return;
-      var gr = p.g || 'Básicas';
-      if(gr !== grupoAtual){
-        grupoAtual = gr;
-        var h = document.createElement('div');
-        h.className = 'sw-grupo';
-        h.textContent = gr;
-        caixa.appendChild(h);
-      }
+  var cor = $('cfgAcento');
+  if(cor){
+    cor.className = 'cfg-cores';
+    cor.innerHTML = '';
+    LISTA_CORES.forEach(function(c){
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'sw';
-      b.setAttribute('data-v', k);
-      b.title = p.n;
-      var cor = document.createElement('span');
-      cor.className = 'sw-cor ' + par[1];
-      if(par[1] === 'cor'){
-        cor.style.background = 'linear-gradient(135deg,' + p.a + ',' + p.b + ')';
-      } else {
-        cor.style.setProperty('--sw-bg', p.bg);
-        cor.style.setProperty('--sw-col', p.col);
-        cor.style.setProperty('--sw-card', p.card);
-        cor.style.setProperty('--sw-borda', p.borda);
-      }
-      var ok = document.createElement('b');
-      ok.className = 'sw-ok';
-      ok.textContent = '✓';
-      cor.appendChild(ok);
+      b.className = 'cfg-cor';
+      b.setAttribute('data-v', c[0]);
+      b.title = c[1];
+      var bola = document.createElement('span');
+      bola.className = 'cfg-bola';
+      bola.style.background = 'linear-gradient(135deg,' + c[2] + ',' + c[3] + ')';
+      bola.innerHTML = '<b>✓</b>';
       var nome = document.createElement('span');
-      nome.className = 'sw-nome';
-      nome.textContent = p.n;
-      b.appendChild(cor);
-      b.appendChild(nome);
-      caixa.appendChild(b);
+      nome.textContent = c[1];
+      b.appendChild(bola); b.appendChild(nome);
+      cor.appendChild(b);
     });
-  });
+  }
+  var fu = $('cfgTema');
+  if(fu){
+    fu.className = 'cfg-fundos';
+    fu.innerHTML = '';
+    LISTA_FUNDOS.forEach(function(k){
+      var p = PALETA[k];
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cfg-fundo';
+      b.setAttribute('data-v', k);
+      var pre = document.createElement('span');
+      pre.className = 'cfg-prev';
+      pre.style.background = p.bg;
+      pre.innerHTML = '<i style="background:' + p.card + ';border-color:' + p.borda + '"></i><i style="background:' + p.card + ';border-color:' + p.borda + '"></i>';
+      var nome = document.createElement('span');
+      nome.className = 'cfg-nome';
+      nome.textContent = p.n;
+      b.appendChild(pre); b.appendChild(nome);
+      fu.appendChild(b);
+    });
+  }
   var cf = $('cfgFonte');
   if(cf){
+    cf.className = 'cfg-fontes';
     cf.innerHTML = '';
-    FONTES.forEach(function(f){
+    LISTA_FONTES.forEach(function(id){
+      var f = FONTES_MAP[id];
       var b = document.createElement('button');
       b.type = 'button';
-      b.setAttribute('data-v', f[0]);
-      b.textContent = f[1];
-      if(f[2]) b.style.fontFamily = f[2];
+      b.setAttribute('data-v', id);
+      var aa = document.createElement('b');
+      aa.textContent = 'Aa';
+      var nm = document.createElement('span');
+      nm.textContent = f.nome;
+      if(f.stack){ aa.style.fontFamily = f.stack; nm.style.fontFamily = f.stack; }
+      b.appendChild(aa); b.appendChild(nm);
       cf.appendChild(b);
     });
   }

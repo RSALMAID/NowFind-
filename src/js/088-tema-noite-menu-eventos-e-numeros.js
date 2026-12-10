@@ -27,6 +27,25 @@
     if (tela) setTimeout(function(){ try { trocarTela(tela); } catch (e) {} }, 250);
   }
 
+  function fecharEscolha(){ var o = document.getElementById('nnEscolha'); if (o) o.remove(); }
+  function escolher(botao, tela){
+    var aberto = document.getElementById('nnEscolha');
+    fecharEscolha();
+    if (aberto && aberto.getAttribute('data-tela') === tela) return;
+    var box = mk('div', null); box.id = 'nnEscolha'; box.setAttribute('data-tela', tela);
+    box.appendChild(mk('small', null, 'Em qual ambiente?'));
+    [['pessoal', 'Pessoal', '#8B5CF6'], ['profissional', 'Profissional', '#2F7DF6']].forEach(function(a){
+      var b = mk('button', null); b.type = 'button';
+      var d = mk('i'); d.style.background = a[2]; b.appendChild(d); b.appendChild(document.createTextNode(a[1]));
+      b.addEventListener('click', function(){ fecharEscolha(); entrar(a[0], tela); });
+      box.appendChild(b);
+    });
+    var r = botao.getBoundingClientRect();
+    box.style.top = Math.round(r.top) + 'px'; box.style.left = Math.round(r.right + 8) + 'px';
+    document.body.appendChild(box);
+    setTimeout(function(){ document.addEventListener('click', function f(ev){ if (!box.contains(ev.target)){ fecharEscolha(); document.removeEventListener('click', f); } }); }, 0);
+  }
+
   function montarMenu(){
     if (menu) return;
     menu = mk('div', null); menu.id = 'nnMenu'; menu.setAttribute('role', 'navigation'); menu.setAttribute('aria-label', 'Menu principal');
@@ -35,8 +54,8 @@
     menu.appendChild(logo);
     var itens = [
       ['cal', 'Calendário', function(){ var c = document.querySelector('.home-calendario-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, true],
-      ['tar', 'Tarefas', function(){ entrar('pessoal', 'hoje'); }],
-      ['proj', 'Projetos', function(){ entrar('pessoal', 'projetos'); }],
+      ['tar', 'Tarefas', function(e){ escolher(e.currentTarget, 'hoje'); }],
+      ['proj', 'Projetos', function(e){ escolher(e.currentTarget, 'projetos'); }],
       ['esp', 'Espaços', function(){ entrar('compartilhado'); }],
       ['busca', 'Busca', function(){ var i = document.querySelector('.nf-busca input'); if (i) i.focus(); }],
       ['cfg', 'Configurações', function(){ var b = document.getElementById('btnConfigHome'); if (b) b.click(); }]
