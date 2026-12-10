@@ -2132,6 +2132,7 @@ async function organizarArquivoComIA(arquivo){
 /* uma paleta só: as mesmas cores servem para "Cor principal" e para "Fundo" */
 var PALETA = {
   nowfind: { n:"NowFind", a:"#153A4C", b:"#00638E", bg:"#EFEFEF", col:"#F6F7F8", card:"#FFFFFF", borda:"#D3D9DE", esc:0, texto:"#494949" },
+  noite: { n:"NowFind Noite", a:"#4F5FFF", b:"#3340D8", bg:"#0A1020", col:"#0F1730", card:"#131D3A", borda:"#222F55", esc:1, texto:"#9AA8CC" },
   branco: { n:"Branco", a:null, b:null, bg:"#FFFFFF", col:"#F4F6FB", card:"#FFFFFF", borda:"#E6E9F2", esc:0, texto:"#696B77" },
   fosco: { n:"Preto fosco", a:"#2B2B2B", b:"#151515", bg:"#121212", col:"#1B1B1B", card:"#262626", borda:"#3C3C3C", esc:1, texto:"#8E8F93" },
   preto: { n:"Preto fechado", a:"#111114", b:"#000000", bg:"#000000", col:"#0A0A0A", card:"#141414", borda:"#2B2B2B", esc:1, texto:"#7D7E81" },
@@ -2271,7 +2272,7 @@ CORES_EXTRAS.forEach(function(c){
   GRUPOS_PALETA[id] = c[2];
 });
 
-var ORDEM_PALETA = ['nowfind','branco','fosco','preto','grafite','celeste','azul','indigo','marinho','petroleo','verdefluor','verdevivo','verde','militar','amarelo','laranja','vermelhoclaro','vermelho','grena','vinho','pink','rosa','rosachoque','uva','roxo','roxoescuro'];
+var ORDEM_PALETA = ['nowfind','noite','branco','fosco','preto','grafite','celeste','azul','indigo','marinho','petroleo','verdefluor','verdevivo','verde','militar','amarelo','laranja','vermelhoclaro','vermelho','grena','vinho','pink','rosa','rosachoque','uva','roxo','roxoescuro'];
 CORES_EXTRAS.forEach(function(c){ ORDEM_PALETA.push('c' + c[0].slice(1).toLowerCase()); });
 
 var ACENTOS = {};
@@ -2399,6 +2400,7 @@ function lerConfig(){
   if(c.tema === 'royal') c.tema = 'azul';
   if(!PALETA[c.tema]) c.tema = 'branco';
   if(!ACENTOS[c.acento]) c.acento = 'azul';
+  if(c.tema === 'noite' && c.acento === 'nowfind') c.acento = 'noite';
   if(!FONTES_MAP[c.fonte]) c.fonte = 'padrao';
   return c;
 }

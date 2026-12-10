@@ -3474,6 +3474,7 @@ async function organizarArquivoComIA(arquivo){
 /* uma paleta só: as mesmas cores servem para "Cor principal" e para "Fundo" */
 var PALETA = {
   nowfind: { n:"NowFind", a:"#153A4C", b:"#00638E", bg:"#EFEFEF", col:"#F6F7F8", card:"#FFFFFF", borda:"#D3D9DE", esc:0, texto:"#494949" },
+  noite: { n:"NowFind Noite", a:"#4F5FFF", b:"#3340D8", bg:"#0A1020", col:"#0F1730", card:"#131D3A", borda:"#222F55", esc:1, texto:"#9AA8CC" },
   branco: { n:"Branco", a:null, b:null, bg:"#FFFFFF", col:"#F4F6FB", card:"#FFFFFF", borda:"#E6E9F2", esc:0, texto:"#696B77" },
   fosco: { n:"Preto fosco", a:"#2B2B2B", b:"#151515", bg:"#121212", col:"#1B1B1B", card:"#262626", borda:"#3C3C3C", esc:1, texto:"#8E8F93" },
   preto: { n:"Preto fechado", a:"#111114", b:"#000000", bg:"#000000", col:"#0A0A0A", card:"#141414", borda:"#2B2B2B", esc:1, texto:"#7D7E81" },
@@ -3613,7 +3614,7 @@ CORES_EXTRAS.forEach(function(c){
   GRUPOS_PALETA[id] = c[2];
 });
 
-var ORDEM_PALETA = ['nowfind','branco','fosco','preto','grafite','celeste','azul','indigo','marinho','petroleo','verdefluor','verdevivo','verde','militar','amarelo','laranja','vermelhoclaro','vermelho','grena','vinho','pink','rosa','rosachoque','uva','roxo','roxoescuro'];
+var ORDEM_PALETA = ['nowfind','noite','branco','fosco','preto','grafite','celeste','azul','indigo','marinho','petroleo','verdefluor','verdevivo','verde','militar','amarelo','laranja','vermelhoclaro','vermelho','grena','vinho','pink','rosa','rosachoque','uva','roxo','roxoescuro'];
 CORES_EXTRAS.forEach(function(c){ ORDEM_PALETA.push('c' + c[0].slice(1).toLowerCase()); });
 
 var ACENTOS = {};
@@ -3741,6 +3742,7 @@ function lerConfig(){
   if(c.tema === 'royal') c.tema = 'azul';
   if(!PALETA[c.tema]) c.tema = 'branco';
   if(!ACENTOS[c.acento]) c.acento = 'azul';
+  if(c.tema === 'noite' && c.acento === 'nowfind') c.acento = 'noite';
   if(!FONTES_MAP[c.fonte]) c.fonte = 'padrao';
   return c;
 }
@@ -21761,6 +21763,146 @@ restaurarSessao();
 
   var abrir = document.getElementById('btnConfig');
   if (abrir) abrir.addEventListener('click', carregar);
+})();
+/* AJUSTES 66 - tema NowFind Noite: menu lateral, próximos eventos e cartões de números na tela inicial */
+(function(){
+  var SVG = 'http://www.w3.org/2000/svg';
+  var ICONES = {
+    cal: '<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 3v3M16 3v3M3 10h18"/>',
+    tar: '<rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+    proj: '<rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M9 4v16M15 4v9"/>',
+    esp: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+    busca: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    cfg: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    alvo: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>'
+  };
+  function ico(k){
+    var s = document.createElementNS(SVG, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = ICONES[k];
+    return s;
+  }
+  function mk(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  var CORES = ['#4F5FFF', '#8B5CF6', '#22C55E', '#F59E0B', '#06B6D4'];
+
+  var menu = null, proximos = null, stats = null;
+
+  function entrar(tipo, tela){
+    try { abrirAmbientePelaHome(tipo); } catch (e) { return; }
+    if (tela) setTimeout(function(){ try { trocarTela(tela); } catch (e) {} }, 250);
+  }
+
+  function montarMenu(){
+    if (menu) return;
+    menu = mk('div', null); menu.id = 'nnMenu'; menu.setAttribute('role', 'navigation'); menu.setAttribute('aria-label', 'Menu principal');
+    var logo = mk('div', 'nn-logo');
+    var im = document.createElement('img'); im.src = '/logo-icone.png'; im.alt = ''; logo.appendChild(im);
+    logo.appendChild(mk('span', null, 'NowFind'));
+    menu.appendChild(logo);
+    var itens = [
+      ['cal', 'Calendário', function(){ var c = document.querySelector('.home-calendario-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, true],
+      ['tar', 'Tarefas', function(){ entrar('pessoal', 'hoje'); }],
+      ['proj', 'Projetos', function(){ entrar('pessoal', 'projetos'); }],
+      ['esp', 'Espaços', function(){ entrar('compartilhado'); }],
+      ['busca', 'Busca', function(){ var i = document.querySelector('.nf-busca input'); if (i) i.focus(); }],
+      ['cfg', 'Configurações', function(){ var b = document.getElementById('btnConfigHome'); if (b) b.click(); }]
+    ];
+    itens.forEach(function(it){
+      var b = mk('button', 'nn-item' + (it[3] ? ' on' : '')); b.type = 'button';
+      b.appendChild(ico(it[0])); b.appendChild(mk('span', null, it[1]));
+      b.addEventListener('click', it[2]);
+      menu.appendChild(b);
+    });
+    var promo = mk('div', 'nn-promo');
+    promo.appendChild(mk('b', null, 'Seu foco, nossa missão.'));
+    promo.appendChild(mk('span', null, 'Encontre. Organize. Conquiste mais.'));
+    var pb = mk('button', null, 'Saiba mais →'); pb.type = 'button';
+    pb.addEventListener('click', function(){ var b = document.getElementById('btnConfigHome'); if (b) b.click(); });
+    promo.appendChild(pb);
+    menu.appendChild(promo);
+    var u = mk('div', 'nn-user'); u.id = 'nnUser';
+    u.appendChild(mk('span', 'nn-av', 'R'));
+    var tx = mk('div'); tx.appendChild(mk('b', null, 'Você')); tx.appendChild(mk('small', null, 'nowfind.dev'));
+    u.appendChild(tx);
+    menu.appendChild(u);
+    document.body.appendChild(menu);
+  }
+
+  function nomeUsuario(){
+    try { var n = (typeof homePrimeiroNome === 'function') ? homePrimeiroNome() : ''; return n || ''; } catch (e) { return ''; }
+  }
+
+  function montarCards(){
+    var lateral = document.querySelector('#view-home .home-coluna-lateral');
+    if (lateral && !proximos){
+      proximos = mk('section', 'home-card'); proximos.id = 'nnProximos';
+      var agenda = lateral.querySelector('.home-agenda');
+      if (agenda) lateral.insertBefore(proximos, agenda); else lateral.appendChild(proximos);
+    }
+    var grade = document.querySelector('#view-home .home-grade-principal');
+    if (grade && !stats){
+      stats = mk('div', null); stats.id = 'nnStats';
+      grade.parentNode.insertBefore(stats, grade.nextSibling);
+    }
+  }
+
+  function dataCurta(d){
+    var s = d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '').replace(',', '');
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  function pintar(){
+    var noite = document.body.classList.contains('tema-noite');
+    if (!noite) return;
+    montarMenu(); montarCards();
+    var nome = nomeUsuario();
+    var us = document.getElementById('nnUser');
+    if (us && nome){ us.querySelector('b').textContent = nome; us.querySelector('.nn-av').textContent = nome.charAt(0).toUpperCase(); }
+
+    var evs = (typeof homeEventos !== 'undefined' ? homeEventos : []).filter(function(e){ return !isNaN(new Date(e.inicio).getTime()); });
+    var zero = new Date(); zero.setHours(0, 0, 0, 0);
+    if (proximos){
+      var lista = evs.filter(function(e){ return new Date(e.fim || e.inicio) >= new Date() || new Date(e.inicio) >= zero; })
+        .sort(function(a, b){ return new Date(a.inicio) - new Date(b.inicio); }).slice(0, 3);
+      var chave = lista.map(function(e){ return (e.id || '') + e.inicio + (e.titulo || ''); }).join('|');
+      if (proximos.getAttribute('data-k') !== chave){
+        proximos.setAttribute('data-k', chave);
+        proximos.textContent = '';
+        proximos.appendChild(mk('h2', null, 'Próximos Eventos'));
+        if (!lista.length) proximos.appendChild(mk('div', 'nn-vazio', 'Nenhum evento à vista. Use "+ Evento" para marcar.'));
+        lista.forEach(function(e, k){
+          var d = new Date(e.inicio), linha = mk('div', 'nn-ev');
+          var cor = mk('i', 'nn-cor'); cor.style.setProperty('--c', CORES[k % CORES.length]); linha.appendChild(cor);
+          var tx = mk('div');
+          var quando = Number(e.dia_inteiro) ? 'Dia todo' : d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+          tx.appendChild(mk('small', null, dataCurta(d) + ' • ' + quando));
+          tx.appendChild(mk('b', null, e.titulo || e.title || 'Evento'));
+          linha.appendChild(tx);
+          proximos.appendChild(linha);
+        });
+      }
+    }
+    if (stats){
+      var itens = (typeof dados !== 'undefined' && dados.itens) ? dados.itens.length : 0;
+      var projs = (typeof dados !== 'undefined' && dados.projetos) ? dados.projetos.filter(function(p){ return !p.arquivado; }).length : 0;
+      var mes = new Date();
+      var doMes = evs.filter(function(e){ var d = new Date(e.inicio); return d.getMonth() === mes.getMonth() && d.getFullYear() === mes.getFullYear(); }).length;
+      var k = [itens, doMes, projs].join(',');
+      if (stats.getAttribute('data-k') !== k){
+        stats.setAttribute('data-k', k);
+        stats.textContent = '';
+        [['check', '#6C5CE7', itens, 'Tarefas no total'], ['cal', '#2563EB', doMes, 'Eventos este mês'], ['alvo', '#10B981', projs, 'Projetos ativos']].forEach(function(c){
+          var card = mk('div', 'nn-st');
+          var ic = mk('span', 'nn-ic'); ic.style.setProperty('--c', c[1]); ic.appendChild(ico(c[0])); card.appendChild(ic);
+          var tx = mk('div'); tx.appendChild(mk('strong', null, String(c[2]))); tx.appendChild(mk('span', null, c[3]));
+          card.appendChild(tx);
+          stats.appendChild(card);
+        });
+      }
+    }
+  }
+  setInterval(function(){ try { pintar(); } catch (e) {} }, 700);
 })();
 /* AJUSTES 64 - o app terminou de montar a primeira tela: tira a tela de espera */
 (function(){

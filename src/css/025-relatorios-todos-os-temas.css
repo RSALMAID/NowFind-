@@ -1,0 +1,36 @@
+/* Relatórios e Time em qualquer tema: usa as cores do tema escolhido (baixa especificidade; o tema NowFind claro tem as suas regras próprias) */
+#view-relatorios{padding:4px 2px 24px;color:var(--tx)}
+#view-relatorios .rel-cab small{font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--azul)}
+#view-relatorios .rel-cab h2{margin:2px 0 14px;font-size:26px;color:var(--tx)}
+#view-relatorios .nf-card{background:var(--card);border:1px solid var(--borda);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px;min-width:0;margin-bottom:14px;color:var(--tx)}
+#view-relatorios .nf-card h3{margin:0;font-size:16px;color:var(--tx)}
+#view-relatorios .nf-card-nota{font-size:12px;font-weight:700;color:var(--azul)}
+#view-relatorios .dica{font-size:12.5px;color:var(--texto);margin:4px 0}
+.rel-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.rel-kpi{background:var(--card);border:1px solid var(--borda);border-top:4px solid var(--c,var(--azul));border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rel-kpi strong{display:block;font-size:30px;line-height:1.1;color:var(--tx)}
+.rel-kpi span{font-size:13px;font-weight:600;color:var(--texto)}
+.rel-grade{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-bottom:14px}
+.rel-grade .nf-card{margin-bottom:0}
+#view-relatorios .nf-barras{display:flex;gap:8px;align-items:flex-end;height:130px;margin-top:6px}
+#view-relatorios .nf-barra-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+#view-relatorios .nf-barra{width:100%;border-radius:6px 6px 3px 3px;background:var(--borda);min-height:6px}
+#view-relatorios .nf-barra.hoje{background:var(--azul)}
+#view-relatorios .nf-barra-col small{font-size:11px;color:var(--texto);flex:none}
+#view-relatorios .rel-val{font-size:11px;font-weight:700;color:var(--tx)}
+.rel-linha{display:grid;grid-template-columns:minmax(80px,150px) 1fr auto;gap:10px;align-items:center;margin-top:8px}
+.rel-rot{font-size:13px;color:var(--texto);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rel-trilho{height:10px;border-radius:6px;background:var(--borda);overflow:hidden}
+.rel-trilho i{display:block;height:100%;border-radius:6px;background:var(--azul)}
+.rel-n{font-size:12px;color:var(--tx);min-width:28px;text-align:right;white-space:nowrap}
+.rel-atraso{padding:8px 0;border-top:1px solid var(--borda);display:flex;flex-direction:column;gap:2px;color:var(--tx)}
+.rel-atraso small{color:var(--texto)}
+.time-linha{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--borda)}
+.time-av{width:40px;height:40px;border-radius:50%;background:var(--azul);color:var(--on-acento,#fff);display:flex;align-items:center;justify-content:center;font-weight:700}
+.time-meio b{color:var(--tx);font-size:14px}
+.time-barra{display:flex;height:10px;border-radius:6px;background:var(--borda);overflow:hidden;margin-top:6px}
+.time-barra .ab{background:var(--azul)}
+.time-barra .ok{background:var(--azul);opacity:.5}
+.time-n{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;color:var(--texto)}
+.time-n em{font-style:normal;font-weight:700;color:#1b1b1b;background:#F59E0B;border-radius:8px;padding:1px 8px;margin-top:3px}
+@media(max-width:780px){.rel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rel-grade{grid-template-columns:1fr}}
