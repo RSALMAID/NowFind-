@@ -21,6 +21,9 @@ jobs:
           # Remove espaços e quebras de linha que às vezes vêm junto ao colar os secrets.
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW_TOKEN" | tr -d '[:space:]')"
           export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$RAW_ACCOUNT" | tr -d '[:space:]')"
+          # Diagnóstico seguro: mostra só o tamanho e se o formato parece certo, nunca o valor.
+          echo "Token: ${#CLOUDFLARE_API_TOKEN} caracteres; formato válido? $(printf '%s' "$CLOUDFLARE_API_TOKEN" | grep -Eq '^[A-Za-z0-9_-]{30,80}$' && echo sim || echo NAO)"
+          echo "ID da conta: ${#CLOUDFLARE_ACCOUNT_ID} caracteres (esperado: 32)"
           npx --yes wrangler@4 deploy --keep-vars
         env:
           RAW_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
