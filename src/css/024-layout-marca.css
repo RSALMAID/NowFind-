@@ -1,92 +1,42 @@
 /* ===== LAYOUT NOWFIND (tema padrão "NowFind"): menu lateral com rótulos, indicadores e cartões ===== */
 body.tema-nowfind{--tx:#153A4C;--texto:#494949;--card:#FFFFFF;--borda:#D3D9DE;--linha:#D3D9DE;--on-acento:#fff;
-  --grad-acento:linear-gradient(135deg,#153A4C,#00638E);--nf-ambar:#F59E0B}
+  --grad-acento:linear-gradient(135deg,#153A4C,#4F5FFF);--nf-ambar:#4F5FFF}
 body.tema-nowfind,body.tema-nowfind #app{background:#EFEFEF}
 
 /* indicadores do painel: cartão branco, número grande; a cor da marca só na barra de cima */
 body.tema-nowfind[class] #painelHoje .stats{gap:12px}
 body.tema-nowfind[class] #painelHoje .stats div{background:#fff;border:1px solid #D3D9DE;border-top:4px solid var(--c);border-radius:16px;box-shadow:0 1px 2px rgba(21,58,76,.06)}
 body.tema-nowfind[class] #painelHoje .stats div[data-alvo="afazer"]{--c:#494949}
-body.tema-nowfind[class] #painelHoje .stats div[data-alvo="andamento"]{--c:#00638E}
-body.tema-nowfind[class] #painelHoje .stats div[data-alvo="aguardando"]{--c:#F59E0B}
+body.tema-nowfind[class] #painelHoje .stats div[data-alvo="andamento"]{--c:#4F5FFF}
+body.tema-nowfind[class] #painelHoje .stats div[data-alvo="aguardando"]{--c:#4F5FFF}
 body.tema-nowfind[class] #painelHoje .stats div[data-alvo="realizado"]{--c:#153A4C}
 body.tema-nowfind[class] #painelHoje .stats div[data-alvo="validado"]{--c:#00065F}
 body.tema-nowfind[class] #painelHoje .stats strong{color:#153A4C}
 body.tema-nowfind[class] #painelHoje .stats span{color:#494949;font-weight:600}
 body.tema-nowfind[class] #view-hoje .bloco-hoje,body.tema-nowfind[class] #view-hoje .rev-card{background:#fff;border:1px solid #D3D9DE;box-shadow:0 1px 2px rgba(21,58,76,.06)}
-body.tema-nowfind[class] #view-hoje .rev-card{border-left:4px solid #F59E0B}
-body.tema-nowfind[class] #view-hoje .saudacao small{color:#00638E;letter-spacing:.14em}
+body.tema-nowfind[class] #view-hoje .rev-card{border-left:4px solid #4F5FFF}
+body.tema-nowfind[class] #view-hoje .saudacao small{color:#4F5FFF;letter-spacing:.14em}
 body.tema-nowfind[class] #view-hoje .saudacao h2{color:#153A4C}
-
-/* menu lateral no computador: claro, com rótulos */
-@media (min-width:900px){
-  body.tema-nowfind[class] #app.app{padding-left:240px !important}
-  body.tema-nowfind[class] nav{width:240px;align-items:stretch;padding:18px 14px;gap:4px;overflow-y:auto;overflow-x:hidden;
-    background:#fff;border:0;border-right:1px solid #D3D9DE;border-radius:0;box-shadow:none}
-  body.tema-nowfind[class] nav .lateral-logo{display:flex !important;margin:0 4px 14px;padding:6px;border-radius:14px}
-  body.tema-nowfind[class] nav .lateral-logo b{color:#00065F;font-size:20px;letter-spacing:-.02em}
-  body.tema-nowfind[class] nav .lateral-logo small{display:none}
-  body.tema-nowfind[class] nav .lateral-logo:hover{background:#EFEFEF}
-  body.tema-nowfind[class] nav button,
-  body.tema-nowfind[class] nav button.nav-item,
-  body.tema-nowfind[class] nav .btn-semproj{display:flex !important;flex-direction:row !important;align-items:center !important;justify-content:flex-start !important;gap:12px;
-    width:100% !important;height:auto !important;min-height:44px;padding:0 12px 0 8px !important;border-radius:12px;background:transparent;color:#153A4C;opacity:1;font-size:14px;font-weight:600;box-shadow:none}
-  body.tema-nowfind[class] nav button.nav-item:hover,
-  body.tema-nowfind[class] nav button:hover,
-  body.tema-nowfind[class] nav .btn-semproj:hover{background:#EFEFEF;opacity:1}
-  body.tema-nowfind[class] nav button.nav-item.ativo,body.tema-nowfind[class] nav button.ativo{background:#153A4C;color:#fff;box-shadow:none;transform:none;margin:0}
-  body.tema-nowfind[class] nav .nav-ico{width:32px;height:32px;border-radius:10px;background:#EFEFEF;color:#153A4C}
-  body.tema-nowfind[class] nav button.nav-item.ativo .nav-ico{background:rgba(255,255,255,.16);color:#fff;box-shadow:none}
-  body.tema-nowfind[class] nav button.nav-item:hover .nav-ico{transform:none}
-  body.tema-nowfind[class] nav .nav-rot,
-  body.tema-nowfind[class] nav .voltar-rot,
-  body.tema-nowfind[class] nav .sp-rot{display:inline !important;color:inherit;font-size:14px;margin:0}
-  body.tema-nowfind[class] nav .nav-ico svg,
-  body.tema-nowfind[class] nav .voltar-ico svg{stroke:currentColor}
-  body.tema-nowfind[class] nav button[data-tip]::after,
-  body.tema-nowfind[class] nav button[data-tip]::before{display:none !important}
-  body.tema-nowfind[class] nav .lateral-logo{justify-content:flex-start !important;gap:10px}
-  body.tema-nowfind[class] nav .lateral-logo .logo{width:40px;height:40px;box-shadow:none;border:1px solid #D3D9DE;flex:none}
-  body.tema-nowfind[class] nav .lateral-logo > div:not(.logo){display:block !important}
-  body.tema-nowfind[class] nav .lateral-logo b{display:block !important;font-family:Poppins,Inter,sans-serif;font-weight:700}
-  body.tema-nowfind[class] nav #btnVoltarHome{background:#EFEFEF !important;color:#153A4C !important;box-shadow:none !important;border:0 !important;margin-bottom:6px}
-  body.tema-nowfind[class] nav #btnVoltarHome .voltar-ico{background:transparent !important;box-shadow:none !important;width:32px;height:32px;display:grid;place-items:center}
-  body.tema-nowfind[class] nav #btnVoltarHome .voltar-rot{display:inline !important;font-size:14px !important;color:#153A4C !important}
-  body.tema-nowfind[class] nav .btn-semproj .sp-rot{display:flex !important;align-items:center;gap:12px;font-size:14px !important;color:#153A4C !important}
-  body.tema-nowfind[class] nav #btnMais{order:-1;background:#F59E0B !important;color:#153A4C !important;font-weight:700;margin:4px 0 8px;box-shadow:none !important}
-  body.tema-nowfind[class] nav #btnMais:hover{background:#E08E00 !important}
-  body.tema-nowfind[class] nav .btn-semproj .nf-rot{display:inline !important;color:#153A4C}
-  body.tema-nowfind[class] nav .btn-semproj .nf-emo{width:32px;height:32px;border-radius:10px;background:#EFEFEF;color:#153A4C}
-  body.tema-nowfind[class] nav #btnVoltarHome svg{stroke:#153A4C !important}
-  body.tema-nowfind[class] nav .lateral-link{color:#153A4C}
-  body.tema-nowfind[class] nav .lateral-rodape,
-  body.tema-nowfind[class] nav .lateral-projetos{border-top:1px solid #D3D9DE}
-  body.tema-nowfind[class] nav .lateral-titulo{color:#494949;opacity:1}
-  body.tema-nowfind[class] nav .lat-proj{color:#153A4C}
-  body.tema-nowfind[class] nav .lat-proj small{color:#494949;opacity:1}
-  body.tema-nowfind[class] nav .lat-proj:hover{background:#EFEFEF}
-  body.tema-nowfind[class] nav .lateral-avatar{background:#153A4C;color:#fff}
-}
 
 /* projetos: cartões maiores, resumo por situação e quadro nas cores da marca */
 body.tema-nowfind[class] .proj-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr)) !important;gap:16px}
 body.tema-nowfind[class] .proj-card{background:#fff;border:1px solid #D3D9DE;border-radius:20px;padding:18px;box-shadow:0 1px 2px rgba(21,58,76,.06);color:#153A4C}
-body.tema-nowfind[class] .proj-card:hover{border-color:#00638E;box-shadow:0 10px 24px rgba(21,58,76,.14);transform:translateY(-2px)}
+body.tema-nowfind[class] .proj-card:hover{border-color:#4F5FFF;box-shadow:0 10px 24px rgba(21,58,76,.14);transform:translateY(-2px)}
 body.tema-nowfind[class] .proj-card .pc-nome{font-family:Poppins,Inter,sans-serif;font-size:17px;color:#153A4C}
 body.tema-nowfind[class] .proj-card .pc-barra{background:#E3E8EC;height:8px}
-body.tema-nowfind[class] .proj-card .pc-barra div{background:#00638E}
+body.tema-nowfind[class] .proj-card .pc-barra div{background:#4F5FFF}
 body.tema-nowfind[class] .proj-card .pc-leg{color:#494949}
 body.tema-nowfind[class] .pc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 body.tema-nowfind[class] .pc-chip{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:#EFEFEF;color:#494949}
-body.tema-nowfind[class] .pc-chip-and{background:#DCEBF3;color:#00638E}
+body.tema-nowfind[class] .pc-chip-and{background:#DCEBF3;color:#4F5FFF}
 body.tema-nowfind[class] .pc-chip-ok{background:#153A4C;color:#fff}
-body.tema-nowfind[class] .pc-chip-atr{background:#F59E0B;color:#153A4C}
-body.tema-nowfind[class] .proj-card.nova{border:2px dashed #9FB3C0;background:transparent;box-shadow:none;color:#00638E}
+body.tema-nowfind[class] .pc-chip-atr{background:#E5484D;color:#fff}
+body.tema-nowfind[class] .proj-card.nova{border:2px dashed #9FB3C0;background:transparent;box-shadow:none;color:#4F5FFF}
 /* quadro: colunas claras, cartões brancos, busca e botões na marca */
 body.tema-nowfind[class] #espHome .coluna,body.tema-nowfind[class] #view-espaco .coluna{background:#E6EAED}
 body.tema-nowfind[class] #nfConhecimentoProj .nf-con-linha button{background:#153A4C !important;color:#fff !important;border:0}
-body.tema-nowfind[class] #nfConhecimentoProj .nf-con-linha input:focus{border-color:#00638E !important}
-body.tema-nowfind[class] .chip-prazo.atraso{background:#F59E0B;color:#153A4C;border-color:#F59E0B}
+body.tema-nowfind[class] #nfConhecimentoProj .nf-con-linha input:focus{border-color:#4F5FFF !important}
+body.tema-nowfind[class] .chip-prazo.atraso{background:#E5484D;color:#fff;border-color:#E5484D}
 
 /* ===== protótipo: barra superior, anéis e blocos do painel ===== */
 .nf-topo,.nf-extras{display:none}
@@ -96,7 +46,7 @@ body.tema-nowfind[class] .nf-trilha i{font-style:normal;color:#9AA7B0}
 body.tema-nowfind[class] .nf-trilha b{color:#153A4C;font-family:Poppins,Inter,sans-serif}
 body.tema-nowfind[class] .nf-busca{position:relative;flex:1;max-width:400px;margin-left:auto}
 body.tema-nowfind[class] .nf-busca input{width:100%;box-sizing:border-box;height:40px;padding:0 14px 0 38px;border-radius:12px;border:1px solid #D3D9DE;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23494949' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center;color:#153A4C;font-size:14px}
-body.tema-nowfind[class] .nf-busca input:focus{outline:2px solid #00638E;outline-offset:1px;border-color:#00638E}
+body.tema-nowfind[class] .nf-busca input:focus{outline:2px solid #4F5FFF;outline-offset:1px;border-color:#4F5FFF}
 body.tema-nowfind[class] .nf-busca-res{position:absolute;top:46px;left:0;right:0;background:#fff;border:1px solid #D3D9DE;border-radius:14px;box-shadow:0 16px 36px rgba(21,58,76,.18);overflow:hidden;z-index:40}
 body.tema-nowfind[class] .nf-busca-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:10px 14px;border:0;background:#fff;text-align:left;cursor:pointer;color:#153A4C}
 body.tema-nowfind[class] .nf-busca-item:hover{background:#EFEFEF}
@@ -105,7 +55,7 @@ body.tema-nowfind[class] .nf-busca-vazio{padding:12px 14px}
 body.tema-nowfind[class] .nf-topo-nova{flex:none;height:40px;padding:0 16px;border:0;border-radius:12px;background:#153A4C;color:#fff;font-weight:700;font-size:14px;cursor:pointer;box-shadow:none}
 body.tema-nowfind[class] .nf-sino{position:relative;flex:none;width:40px;height:40px;border:0;border-radius:12px;background:transparent;color:#494949;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 body.tema-nowfind[class] .nf-sino:hover{background:#E1E6EA}
-body.tema-nowfind[class] .nf-sino-n{position:absolute;top:2px;right:0;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#F59E0B;color:#153A4C;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+body.tema-nowfind[class] .nf-sino-n{position:absolute;top:2px;right:0;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#E5484D;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
 /* números com anel */
 body.tema-nowfind[class] #painelHoje .stats div[data-alvo]{display:flex !important;flex-direction:row !important;align-items:center;justify-content:space-between;text-align:left;border-top:1px solid #D3D9DE !important;border-radius:16px;padding:14px 16px;gap:10px}
 body.tema-nowfind[class] #painelHoje .stats div[data-alvo]::before{display:none !important}
@@ -117,12 +67,12 @@ body.tema-nowfind[class] #painelHoje .stats div.nf-txt{min-width:0;display:block
 body.tema-nowfind[class] #painelHoje .stats div.nf-txt::before{display:none !important}
 body.tema-nowfind[class] .nf-card svg[role=img]{max-height:112px}
 body.tema-nowfind[class] .nf-anel-fundo{stroke:#E1E6EA}
-body.tema-nowfind[class] .nf-anel-valor{stroke:var(--c,#00638E)}
+body.tema-nowfind[class] .nf-anel-valor{stroke:var(--c,#4F5FFF)}
 /* blocos novos */
 body.tema-nowfind[class] .nf-extras{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:14px;margin:14px 0;align-items:stretch}
 body.tema-nowfind[class] .nf-card{background:#fff;border:1px solid #D3D9DE;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px;min-width:0}
 body.tema-nowfind[class] .nf-card h3{margin:0;font-family:Poppins,Inter,sans-serif;font-size:16px;color:#153A4C}
-body.tema-nowfind[class] .nf-card-nota{font-size:12px;font-weight:700;color:#00638E}
+body.tema-nowfind[class] .nf-card-nota{font-size:12px;font-weight:700;color:#4F5FFF}
 body.tema-nowfind[class] .nf-prox{background:#153A4C;border-color:#153A4C;color:#fff;justify-content:center;cursor:pointer}
 body.tema-nowfind[class] .nf-prox small{font-size:11px;font-weight:700;letter-spacing:.6px;color:#C9DCE6}
 body.tema-nowfind[class] .nf-prox strong{font-family:Poppins,Inter,sans-serif;font-size:34px;line-height:1.1;color:#fff}
@@ -130,14 +80,14 @@ body.tema-nowfind[class] .nf-prox span{font-size:15px;font-weight:600;color:#fff
 body.tema-nowfind[class] .nf-barras{display:flex;gap:8px;align-items:flex-end;height:90px;margin-top:6px}
 body.tema-nowfind[class] .nf-barra-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
 body.tema-nowfind[class] .nf-barra{width:100%;border-radius:6px 6px 3px 3px;background:#C9DCE6;min-height:6px}
-body.tema-nowfind[class] .nf-barra.hoje{background:#00638E}
+body.tema-nowfind[class] .nf-barra.hoje{background:#4F5FFF}
 body.tema-nowfind[class] .nf-barra-col small{font-size:11px;color:#494949;flex:none}
-body.tema-nowfind[class] .nf-vel-area{fill:#00638E;opacity:.18}
-body.tema-nowfind[class] .nf-vel-linha{stroke:#00638E;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+body.tema-nowfind[class] .nf-vel-area{fill:#4F5FFF;opacity:.18}
+body.tema-nowfind[class] .nf-vel-linha{stroke:#4F5FFF;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
 body.tema-nowfind[class] .nf-vel-ponto{fill:#153A4C}
 body.tema-nowfind[class] .nf-vel-rot{fill:#494949;font-size:10px}
 body.tema-nowfind[class] #painelHoje .secao{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-body.tema-nowfind[class] .nf-pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:#DCEBF3;color:#00638E}
+body.tema-nowfind[class] .nf-pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:#DCEBF3;color:#4F5FFF}
 @media (max-width:900px){
   body.tema-nowfind[class] .nf-extras{grid-template-columns:1fr}
   body.tema-nowfind[class] .nf-trilha span,body.tema-nowfind[class] .nf-trilha i{display:none}
@@ -153,13 +103,13 @@ body.tema-nowfind[class] .nf-pill{font-size:12px;font-weight:700;padding:3px 10p
   body.tema-nowfind[class] nav #navCalendario .nav-ico{width:32px;height:32px}
   body.tema-nowfind[class] nav .nav-item,body.tema-nowfind[class] nav #navCalendario{font-size:11px}
   body.tema-nowfind[class] nav .nav-item .nav-rot{display:block;font-size:11px}
-  body.tema-nowfind[class] nav #btnMais{background:#F59E0B;color:#153A4C}
+  body.tema-nowfind[class] nav #btnMais{background:#4F5FFF;color:#153A4C}
   body.tema-nowfind[class] #btnAssistente,body.tema-nowfind[class] .fab-ia{bottom:92px !important}
 }
 /* revisão semanal e matriz de Eisenhower nas cores da marca */
 body.tema-nowfind[class] #view-revisao .stats div,body.tema-nowfind[class] #view-revisao .rev-stats div{border-top:1px solid #D3D9DE !important;background:#fff}
-body.tema-nowfind[class] #view-revisao .quad{background:#fff !important;border:1px solid #D3D9DE;border-left:5px solid #00638E}
-body.tema-nowfind[class] #view-revisao .quad:nth-of-type(1){border-left-color:#F59E0B}
+body.tema-nowfind[class] #view-revisao .quad{background:#fff !important;border:1px solid #D3D9DE;border-left:5px solid #4F5FFF}
+body.tema-nowfind[class] #view-revisao .quad:nth-of-type(1){border-left-color:#4F5FFF}
 body.tema-nowfind[class] #view-revisao .quad:nth-of-type(3){border-left-color:#9AA7B0}
 body.tema-nowfind[class] #view-revisao .quad:nth-of-type(4){border-left-color:#494949}
 body.tema-nowfind[class] #view-revisao .quad .quad-topo span,body.tema-nowfind[class] #view-revisao .quad .quad-topo .qn{background:#153A4C !important;color:#fff !important}
@@ -174,17 +124,16 @@ body.tema-nowfind[class] #view-projetos button.principal,body.tema-nowfind[class
 body.tema-nowfind[class] .nf-anel{display:block}
 /* início: sem menu lateral, sem reservar o espaço dele */
 @media (min-width:900px){
-  body.tema-nowfind[class].home-aberta #app.app,body.tema-nowfind[class].na-home #app.app{padding-left:0 !important}
 }
 /* ===== FIM LAYOUT NOWFIND ===== */
-body.tema-nowfind[class] .home-ambiente.profissional .home-amb-icone{background:#00638E !important;color:#fff}
+body.tema-nowfind[class] .home-ambiente.profissional .home-amb-icone{background:#4F5FFF !important;color:#fff}
 body.tema-nowfind[class] .home-ambiente.compartilhado .home-amb-icone{background:#153A4C !important;color:#fff}
-body.tema-nowfind[class] .home-ambiente.pessoal .home-amb-icone{background:#F59E0B !important;color:#153A4C}
+body.tema-nowfind[class] .home-ambiente.pessoal .home-amb-icone{background:#4F5FFF !important;color:#fff}
 /* relatórios e time */
-body.tema-nowfind[class] #view-relatorios .rel-cab small{font-size:11px;font-weight:700;letter-spacing:.6px;color:#00638E}
+body.tema-nowfind[class] #view-relatorios .rel-cab small{font-size:11px;font-weight:700;letter-spacing:.6px;color:#4F5FFF}
 body.tema-nowfind[class] #view-relatorios .rel-cab h2{margin:2px 0 14px;font-family:Poppins,Inter,sans-serif;color:#153A4C;font-size:26px}
 body.tema-nowfind[class] .rel-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
-body.tema-nowfind[class] .rel-kpi{background:#fff;border:1px solid #D3D9DE;border-top:4px solid var(--c,#00638E);border-radius:16px;padding:14px 16px}
+body.tema-nowfind[class] .rel-kpi{background:#fff;border:1px solid #D3D9DE;border-top:4px solid var(--c,#4F5FFF);border-radius:16px;padding:14px 16px}
 body.tema-nowfind[class] .rel-kpi strong{display:block;font-family:Poppins,Inter,sans-serif;font-size:30px;color:#153A4C;line-height:1.1}
 body.tema-nowfind[class] .rel-kpi span{font-size:13px;font-weight:600;color:#494949}
 body.tema-nowfind[class] .rel-grade{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-bottom:14px}
@@ -195,7 +144,7 @@ body.tema-nowfind[class] .rel-val{font-size:11px;font-weight:700;color:#153A4C}
 body.tema-nowfind[class] .rel-linha{display:grid;grid-template-columns:minmax(80px,150px) 1fr auto;gap:10px;align-items:center;margin-top:8px}
 body.tema-nowfind[class] .rel-rot{font-size:13px;color:#494949;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.tema-nowfind[class] .rel-trilho{height:10px;border-radius:6px;background:#E3E8EC;overflow:hidden}
-body.tema-nowfind[class] .rel-trilho i{display:block;height:100%;border-radius:6px;background:#00638E}
+body.tema-nowfind[class] .rel-trilho i{display:block;height:100%;border-radius:6px;background:#4F5FFF}
 body.tema-nowfind[class] .rel-n{font-size:12px;color:#153A4C;min-width:28px;text-align:right;white-space:nowrap}
 body.tema-nowfind[class] .rel-atraso{padding:8px 0;border-top:1px solid #E3E8EC;display:flex;flex-direction:column;gap:2px;color:#153A4C}
 body.tema-nowfind[class] .rel-atraso small{color:#494949}
@@ -203,10 +152,10 @@ body.tema-nowfind[class] .time-linha{display:grid;grid-template-columns:40px 1fr
 body.tema-nowfind[class] .time-av{width:40px;height:40px;border-radius:50%;background:#153A4C;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
 body.tema-nowfind[class] .time-meio b{color:#153A4C;font-size:14px}
 body.tema-nowfind[class] .time-barra{display:flex;height:10px;border-radius:6px;background:#E3E8EC;overflow:hidden;margin-top:6px}
-body.tema-nowfind[class] .time-barra .ab{background:#00638E}
+body.tema-nowfind[class] .time-barra .ab{background:#4F5FFF}
 body.tema-nowfind[class] .time-barra .ok{background:#153A4C;opacity:.55}
 body.tema-nowfind[class] .time-n{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;color:#494949}
-body.tema-nowfind[class] .time-n em{font-style:normal;font-weight:700;color:#153A4C;background:#F59E0B;border-radius:8px;padding:1px 8px;margin-top:3px}
+body.tema-nowfind[class] .time-n em{font-style:normal;font-weight:700;color:#fff;background:#E5484D;border-radius:8px;padding:1px 8px;margin-top:3px}
 @media (max-width:900px){
   body.tema-nowfind[class] .rel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   body.tema-nowfind[class] .rel-grade{grid-template-columns:1fr}
@@ -230,18 +179,3 @@ nav .nf-fora{display:none !important}
 .nf-plano-form label{display:flex;flex-direction:column;gap:4px;font-size:13px}
 .nf-plano-form input{height:42px;border-radius:12px;border:1px solid var(--borda,#D3D9DE);padding:0 12px;font-size:16px}
 .nf-plano-msg.erro{color:#B42318;font-size:13px;font-weight:600}
-/* início no padrão do protótipo: cabeçalho claro e cartões de ambiente maiores */
-body.tema-nowfind[class] #view-home .home-cabecalho{background:#fff !important;background-image:none !important;border:1px solid #D3D9DE !important;border-left:6px solid #F59E0B !important;border-radius:20px !important;box-shadow:0 1px 2px rgba(21,58,76,.06) !important;color:#153A4C !important;padding:22px 26px !important}
-body.tema-nowfind[class] #view-home .home-cabecalho::before,body.tema-nowfind[class] #view-home .home-cabecalho::after{display:none !important}
-body.tema-nowfind[class] #view-home .home-saudacao small{color:#00638E !important;letter-spacing:.7px}
-body.tema-nowfind[class] #view-home .home-saudacao h1{color:#153A4C !important;font-family:Poppins,Inter,sans-serif !important;font-size:30px !important}
-body.tema-nowfind[class] #view-home .home-saudacao p{color:#494949 !important}
-body.tema-nowfind[class] #view-home .home-cabecalho .chip-filtro{background:#EFEFEF !important;color:#153A4C !important;border:1px solid #D3D9DE !important}
-body.tema-nowfind[class] #view-home .home-cabecalho .btn-prim{background:#153A4C !important;color:#fff !important;box-shadow:none !important}
-body.tema-nowfind[class] #view-home .home-cabecalho [class*="resumo"] *,body.tema-nowfind[class] #view-home .home-cabecalho [id*="Resumo"] *{color:#153A4C}
-body.tema-nowfind[class] #view-home .home-ambientes{gap:14px !important}
-body.tema-nowfind[class] #view-home .home-ambiente{background:#fff !important;border:1px solid #D3D9DE !important;border-radius:18px !important;padding:18px !important;min-height:96px;box-shadow:0 1px 2px rgba(21,58,76,.06) !important;align-items:center}
-body.tema-nowfind[class] #view-home .home-ambiente:hover{border-color:#00638E !important;transform:translateY(-2px);box-shadow:0 10px 24px rgba(21,58,76,.14) !important}
-body.tema-nowfind[class] #view-home .home-amb-texto strong{font-family:Poppins,Inter,sans-serif;font-size:17px;color:#153A4C}
-body.tema-nowfind[class] #view-home .home-amb-texto span{display:block !important;font-size:12.5px;color:#494949;font-weight:500}
-body.tema-nowfind[class] #view-home .home-amb-icone{width:46px !important;height:46px !important;border-radius:14px !important;font-size:18px}

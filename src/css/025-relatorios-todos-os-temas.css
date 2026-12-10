@@ -32,5 +32,5 @@
 .time-barra .ab{background:var(--azul)}
 .time-barra .ok{background:var(--azul);opacity:.5}
 .time-n{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;color:var(--texto)}
-.time-n em{font-style:normal;font-weight:700;color:#1b1b1b;background:#F59E0B;border-radius:8px;padding:1px 8px;margin-top:3px}
+.time-n em{font-style:normal;font-weight:700;color:#fff;background:#E5484D;border-radius:8px;padding:1px 8px;margin-top:3px}
 @media(max-width:780px){.rel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rel-grade{grid-template-columns:1fr}}

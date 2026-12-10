@@ -1040,7 +1040,7 @@
     ac.appendChild(bAdd); ac.appendChild(bAgora); ac.appendChild(bCriar);
     folha.appendChild(er); folha.appendChild(ac);
   }
-  var STAT = [['afazer', 'A fazer', '#8E96B5'], ['andamento', 'Em andamento', '#FFD600'], ['feita', 'Feita', '#22B573']];
+  var STAT = [['afazer', 'A fazer', '#8E96B5'], ['andamento', 'Em andamento', '#4F8CFF'], ['feita', 'Feita', '#22B573']];
   function renderTarefas() {
     var sec = h('div', 'nf-dg-secao'); sec.appendChild(h('h3', null, 'Tarefas dos diagnósticos'));
     var fil = document.createElement('select'); fil.className = 'nf-dg-sel'; fil.setAttribute('aria-label', 'Filtrar por responsável');

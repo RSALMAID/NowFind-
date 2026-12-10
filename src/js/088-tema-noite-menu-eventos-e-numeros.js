@@ -18,7 +18,7 @@
     return s;
   }
   function mk(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-  var CORES = ['#4F5FFF', '#8B5CF6', '#22C55E', '#F59E0B', '#06B6D4'];
+  var CORES = ['#4F5FFF', '#8B5CF6', '#22C55E', '#8B5CF6', '#06B6D4'];
 
   var menu = null, proximos = null, stats = null;
 
@@ -31,8 +31,7 @@
     if (menu) return;
     menu = mk('div', null); menu.id = 'nnMenu'; menu.setAttribute('role', 'navigation'); menu.setAttribute('aria-label', 'Menu principal');
     var logo = mk('div', 'nn-logo');
-    var im = document.createElement('img'); im.src = '/logo-icone.png'; im.alt = ''; logo.appendChild(im);
-    logo.appendChild(mk('span', null, 'NowFind'));
+    var im = document.createElement('img'); im.src = '/logo-moldura.png?v=2'; im.alt = 'NowFind'; logo.appendChild(im);
     menu.appendChild(logo);
     var itens = [
       ['cal', 'Calendário', function(){ var c = document.querySelector('.home-calendario-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, true],
@@ -87,8 +86,8 @@
   }
 
   function pintar(){
-    var noite = document.body.classList.contains('tema-noite');
-    if (!noite) return;
+    var familia = document.body.classList.contains('tema-noite') || document.body.classList.contains('tema-nowfind');
+    if (!familia) return;
     montarMenu(); montarCards();
     var nome = nomeUsuario();
     var us = document.getElementById('nnUser');

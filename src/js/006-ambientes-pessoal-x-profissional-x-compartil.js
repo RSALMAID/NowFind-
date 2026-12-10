@@ -2364,7 +2364,7 @@ var GRUPOS_CFG = [
 ];
 
 function configPadrao(){
-  return { acento:'nowfind', tema:'nowfind', estilo:'cartao', acabamento:'liso', fonte:'padrao' };
+  return { acento:'noite', tema:'noite', estilo:'cartao', acabamento:'liso', fonte:'padrao' };
 }
 
 function ambienteAtual(){
@@ -2373,23 +2373,23 @@ function ambienteAtual(){
 
 function lerConfig(){
   var padrao = configPadrao();
-  var amb = ambienteAtual();
+  /* uma configuração visual só, igual em todos os ambientes (Início, Pessoal, Profissional e Espaços) */
+  var amb = 'home';
   dados.configs = dados.configs || {};
   /* uma única vez: troca as cores antigas salvas pelo visual NowFind (a fonte escolhida é mantida) */
-  if(dados.visualVersao !== 3){
-    var fontes = {};
+  if(dados.visualVersao !== 4){
+    var fonteGlobal = 'padrao';
     Object.keys(dados.configs).forEach(function(k){
-      if(dados.configs[k] && dados.configs[k].fonte) fontes[k] = dados.configs[k].fonte;
+      if(k === 'home' && dados.configs[k] && dados.configs[k].fonte) fonteGlobal = dados.configs[k].fonte;
     });
-    dados.configs = {};
-    Object.keys(fontes).forEach(function(k){ dados.configs[k] = Object.assign(configPadrao(), { fonte: fontes[k] }); });
+    dados.configs = { home: Object.assign(configPadrao(), { fonte: fonteGlobal }) };
     dados.config = null;
-    dados.visualVersao = 3;
+    dados.visualVersao = 4;
     try { salvarDados(); } catch(e){}
   }
   if(!dados.configs[amb]){
     var base = Object.assign({}, padrao, dados.config || {});
-    base.tema = 'nowfind'; base.acento = 'nowfind';
+    base.tema = 'noite'; base.acento = 'noite';
     dados.configs[amb] = base;
   }
   var c = dados.configs[amb];
@@ -2564,7 +2564,7 @@ $('btnFecharConfig').addEventListener('click', function(){
 
 $('btnRestaurarConfig').addEventListener('click', function(){
   lerConfig();
-  dados.configs[ambienteAtual()] = configPadrao();
+  dados.configs['home'] = configPadrao();
   salvarDados();
   aplicarConfig();
 });

@@ -20,8 +20,8 @@
         dados.configs = dados.configs || {};
         if (!dados.configs.home){
           dados.configs.home = {
-            acento: 'nowfind',
-            tema: 'nowfind',
+            acento: 'noite',
+            tema: 'noite',
             estilo: 'cartao',
             acabamento: 'liso',
             fonte: 'padrao'

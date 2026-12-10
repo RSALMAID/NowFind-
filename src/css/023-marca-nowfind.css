@@ -1,12 +1,12 @@
 /* ===== MARCA NOWFIND: logo, cores padrão e página de vendas ===== */
-:root{--azul:#153A4C;--azul2:#00638E;--amarelo:#F59E0B;--cinza:#EFEFEF;--texto:#494949;--linha:#D3D9DE}
+:root{--azul:#153A4C;--azul2:#4F5FFF;--amarelo:#4F5FFF;--cinza:#EFEFEF;--texto:#494949;--linha:#D3D9DE}
 
 /* logo oficial no lugar do "N" */
-.logo,.logo-grande{background:#fff url(/logo-icone.png) center/76% no-repeat;color:transparent;font-size:0;border:1px solid rgba(21,58,76,.15)}
+.logo,.logo-grande{background:#0B132B url(/logo-icone.png?v=2) center/cover no-repeat;color:transparent;font-size:0;border:0}
 .logo-grande{width:72px;height:72px;border-radius:20px;border:0}
-.auth{background:linear-gradient(145deg,#153A4C,#00638E)}
+.auth{background:linear-gradient(145deg,#153A4C,#4F5FFF)}
 .auth-marca p{color:#E3EBF0}
-.aviso{background:#FDF1D6;border-left-color:#F59E0B}
+.aviso{background:#FDF1D6;border-left-color:#4F5FFF}
 .auth{align-items:center}
 .auth>*{width:100%;max-width:440px}
 .lp-voltar{align-self:flex-start;color:#fff;margin-bottom:18px;font-size:14px;padding:6px 0}
@@ -16,7 +16,7 @@
 html.nf-land #landing{display:block}
 html.nf-land #auth{display:none}
 html.nf-land,html.nf-land body{background:#EFEFEF}
-#landing{--lp-tx:#153A4C;--lp-tx2:#494949;--lp-ac:#00638E;--lp-bg:#EFEFEF;--lp-ln:#D3D9DE;--lp-am:#F59E0B;
+#landing{--lp-tx:#153A4C;--lp-tx2:#494949;--lp-ac:#4F5FFF;--lp-bg:#EFEFEF;--lp-ln:#D3D9DE;--lp-am:#4F5FFF;
   background:var(--lp-bg);color:var(--lp-tx);font-family:Inter,"Plus Jakarta Sans",-apple-system,Arial,sans-serif;line-height:1.5}
 #landing *{box-sizing:border-box}
 #landing h1,#landing h2,#landing h3{font-family:Poppins,Inter,-apple-system,Arial,sans-serif;color:var(--lp-tx);line-height:1.15;letter-spacing:-.02em}
@@ -26,8 +26,8 @@ html.nf-land,html.nf-land body{background:#EFEFEF}
 .lp-topo{position:sticky;top:0;z-index:20;background:rgba(239,239,239,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--lp-ln)}
 .lp-topo-in{display:flex;align-items:center;gap:20px;min-height:68px;padding-top:env(safe-area-inset-top)}
 .lp-marca{display:inline-flex;align-items:center;gap:10px}
-.lp-ico{width:38px;height:40px;background:url(/logo-icone.png) center/contain no-repeat;flex:none}
-.lp-nome{font-family:Poppins,Inter,Arial,sans-serif;font-weight:700;font-size:22px;letter-spacing:-.03em;color:#00638E}
+.lp-ico{width:38px;height:40px;background:url(/logo-icone.png?v=2) center/contain no-repeat;flex:none}
+.lp-nome{font-family:Poppins,Inter,Arial,sans-serif;font-weight:700;font-size:22px;letter-spacing:-.03em;color:#4F5FFF}
 .lp-nome b{color:#00065F;font-weight:700}
 .lp-menu{display:flex;gap:6px;margin-left:12px}
 .lp-menu a{padding:10px 14px;border-radius:10px;font-weight:600;font-size:15px;color:var(--lp-tx2)}
@@ -41,7 +41,7 @@ html.nf-land,html.nf-land body{background:#EFEFEF}
 .lp-btn-borda{background:#fff;color:#153A4C;border-color:#153A4C}
 .lp-btn-fantasma{background:transparent;color:#153A4C}
 .lp-btn-fantasma:hover{background:#fff}
-.lp-btn-ambar{background:#F59E0B;color:#153A4C}
+.lp-btn-ambar{background:#4F5FFF;color:#fff}
 .lp-btn-ambar:hover{box-shadow:0 6px 18px rgba(245,158,11,.4)}
 .lp-grande{padding:15px 28px;font-size:17px;min-height:54px}
 .lp-cheia{width:100%}
@@ -62,12 +62,12 @@ html.nf-land,html.nf-land body{background:#EFEFEF}
 .lp-demo-topo b{font-family:Poppins,Inter,Arial,sans-serif;font-size:18px}
 .lp-demo-topo span{background:#EFEFEF;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:#153A4C}
 .lp-demo-lin{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--lp-ln);font-size:15px;font-weight:600}
-.lp-demo-lin i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #00638E;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;color:#fff}
-.lp-demo-lin.feito i{background:#00638E}
+.lp-demo-lin i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #4F5FFF;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;color:#fff}
+.lp-demo-lin.feito i{background:#4F5FFF}
 .lp-demo-lin.feito span{text-decoration:line-through;color:var(--lp-tx2)}
 .lp-demo-lin span{flex:1}
-.lp-demo-lin em{font-style:normal;font-size:13px;font-weight:700;color:#00638E}
-.lp-demo-lin em.atraso{background:#F59E0B;color:#153A4C;border-radius:999px;padding:2px 9px;font-size:12px}
+.lp-demo-lin em{font-style:normal;font-size:13px;font-weight:700;color:#4F5FFF}
+.lp-demo-lin em.atraso{background:#E5484D;color:#fff;border-radius:999px;padding:2px 9px;font-size:12px}
 .lp-demo-prox{margin-top:8px;display:flex;gap:14px;align-items:center;background:#153A4C;color:#fff;border-radius:14px;padding:12px 14px}
 .lp-demo-prox b{font-family:Poppins,Inter,Arial,sans-serif;font-size:26px;color:#fff}
 .lp-demo-prox span{font-size:11px;font-weight:700;letter-spacing:.4px;color:#D8E1FB}
@@ -75,7 +75,7 @@ html.nf-land,html.nf-land body{background:#EFEFEF}
 .lp-demo-quadro{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px}
 .lp-demo-col small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.5px;color:var(--lp-tx2);margin-bottom:6px}
 .lp-demo-col div{background:#EFEFEF;border-radius:10px;padding:9px 10px;font-size:13px;font-weight:600;margin-bottom:6px}
-.lp-demo-col div.dest{background:#00638E;color:#fff}
+.lp-demo-col div.dest{background:#4F5FFF;color:#fff}
 
 .lp-sec{padding:72px 0}
 .lp-sec-claro{background:#fff;border-top:1px solid var(--lp-ln);border-bottom:1px solid var(--lp-ln)}
@@ -88,12 +88,12 @@ html.nf-land,html.nf-land body{background:#EFEFEF}
 .lp-rec p{font-size:15px}
 .lp-passos{list-style:none;margin:36px auto 0;padding:0;max-width:760px;display:grid;gap:18px}
 .lp-passos li{display:flex;gap:18px;align-items:flex-start}
-.lp-passos li>b{flex:none;width:44px;height:44px;border-radius:50%;background:#00638E;color:#fff;display:grid;place-items:center;font-family:Poppins,Inter,Arial,sans-serif;font-size:19px}
+.lp-passos li>b{flex:none;width:44px;height:44px;border-radius:50%;background:#4F5FFF;color:#fff;display:grid;place-items:center;font-family:Poppins,Inter,Arial,sans-serif;font-size:19px}
 .lp-passos h3{font-size:19px;margin-bottom:4px}
 .lp-planos{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px;align-items:stretch}
 .lp-plano{background:#fff;border:1px solid var(--lp-ln);border-radius:22px;padding:26px;display:flex;flex-direction:column;gap:12px;position:relative}
 .lp-plano-dest{border:2px solid #153A4C;box-shadow:0 18px 40px rgba(21,58,76,.16)}
-.lp-etq{position:absolute;top:-13px;left:22px;background:#F59E0B;color:#153A4C;font-size:12px;font-weight:800;border-radius:999px;padding:4px 12px}
+.lp-etq{position:absolute;top:-13px;left:22px;background:#4F5FFF;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:4px 12px}
 .lp-plano h3{font-size:22px}
 .lp-preco{display:flex;align-items:baseline;gap:8px}
 .lp-preco b{font-family:Poppins,Inter,Arial,sans-serif;font-size:38px;color:#153A4C}
@@ -101,7 +101,7 @@ html.nf-land,html.nf-land body{background:#EFEFEF}
 .lp-anual{font-size:14px}
 .lp-plano ul{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:9px;flex:1;font-size:15px;color:var(--lp-tx2)}
 .lp-plano li{padding-left:24px;position:relative}
-.lp-plano li::before{content:"✓";position:absolute;left:0;color:#00638E;font-weight:800}
+.lp-plano li::before{content:"✓";position:absolute;left:0;color:#4F5FFF;font-weight:800}
 .lp-plano small{text-align:center;color:var(--lp-tx2);font-size:12.5px}
 .lp-final{background:#153A4C;padding:64px 0;text-align:center}
 .lp-final h2{color:#fff!important;font-size:clamp(24px,3.4vw,34px);margin-bottom:22px}
@@ -128,5 +128,5 @@ html.nf-land,html.nf-land body{background:#EFEFEF}
 @media (prefers-reduced-motion:reduce){.lp-btn{transition:none}}
 /* ===== FIM MARCA NOWFIND ===== */
 
-.auth-moldura{display:block;width:min(380px,86vw);height:auto;margin:0 auto 6px;border-radius:22px;box-shadow:0 14px 34px rgba(21,58,76,.28)}
-.lp-moldura{display:block;width:min(420px,100%);height:auto;margin:0 0 22px;border-radius:22px;box-shadow:0 14px 34px rgba(21,58,76,.28)}
+.auth-moldura{display:block;width:min(380px,86vw);height:auto;margin:0 auto 6px;filter:drop-shadow(0 12px 26px rgba(8,14,36,.35))}
+.lp-moldura{display:block;width:min(420px,100%);height:auto;margin:0 0 22px;filter:drop-shadow(0 12px 26px rgba(8,14,36,.35))}

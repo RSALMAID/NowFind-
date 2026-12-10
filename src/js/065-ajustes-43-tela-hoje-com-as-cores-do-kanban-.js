@@ -8,7 +8,7 @@
     '#painelHoje .stats{grid-template-columns:repeat(5,minmax(0,1fr))}',
     '#painelHoje .stats div{--c:#8E96B5;border-top:4px solid var(--c);background:color-mix(in srgb,var(--c) 9%,var(--card,#fff))}',
     '#painelHoje .stats div[data-alvo="afazer"]{--c:#8E96B5}',
-    '#painelHoje .stats div[data-alvo="andamento"]{--c:#FFD600}',
+    '#painelHoje .stats div[data-alvo="andamento"]{--c:#4F8CFF}',
     '#painelHoje .stats div[data-alvo="aguardando"]{--c:#FF8A1F}',
     '#painelHoje .stats div[data-alvo="realizado"]{--c:#22B573}',
     '#painelHoje .stats div[data-alvo="validado"]{--c:#2F5BFF}',

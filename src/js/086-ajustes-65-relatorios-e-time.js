@@ -117,7 +117,7 @@
     var kp = el('div', 'rel-kpis');
     kp.appendChild(kpi(abertas.length, 'Tarefas abertas', '#00638E'));
     kp.appendChild(kpi(feitas30.length, 'Feitas em 30 dias', '#153A4C'));
-    kp.appendChild(kpi(atras.length, 'Atrasadas', '#F59E0B'));
+    kp.appendChild(kpi(atras.length, 'Atrasadas', '#E5484D'));
     kp.appendChild(kpi(pctFeitas + '%', 'Do total concluído', '#00065F'));
     view.appendChild(kp);
 
@@ -146,7 +146,7 @@
 
     /* por situação */
     var st = card('Por situação');
-    var cores = { afazer: '#9AA7B0', andamento: '#00638E', aguardando: '#F59E0B', realizado: '#153A4C', validado: '#00065F' };
+    var cores = { afazer: '#9AA7B0', andamento: '#4F8CFF', aguardando: '#8B5CF6', realizado: '#22B573', validado: '#4F5FFF' };
     var cont = {}; d.tarefas.forEach(function(x){ cont[x.t.status] = (cont[x.t.status] || 0) + 1; });
     var mxs = Math.max.apply(null, Object.keys(cores).map(function(k){ return cont[k] || 0; }).concat([1]));
     Object.keys(cores).forEach(function(k){ st.appendChild(barraH(NOMES[k] || k, cont[k] || 0, mxs, cores[k])); });

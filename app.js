@@ -3706,7 +3706,7 @@ var GRUPOS_CFG = [
 ];
 
 function configPadrao(){
-  return { acento:'nowfind', tema:'nowfind', estilo:'cartao', acabamento:'liso', fonte:'padrao' };
+  return { acento:'noite', tema:'noite', estilo:'cartao', acabamento:'liso', fonte:'padrao' };
 }
 
 function ambienteAtual(){
@@ -3715,23 +3715,23 @@ function ambienteAtual(){
 
 function lerConfig(){
   var padrao = configPadrao();
-  var amb = ambienteAtual();
+  /* uma configuração visual só, igual em todos os ambientes (Início, Pessoal, Profissional e Espaços) */
+  var amb = 'home';
   dados.configs = dados.configs || {};
   /* uma única vez: troca as cores antigas salvas pelo visual NowFind (a fonte escolhida é mantida) */
-  if(dados.visualVersao !== 3){
-    var fontes = {};
+  if(dados.visualVersao !== 4){
+    var fonteGlobal = 'padrao';
     Object.keys(dados.configs).forEach(function(k){
-      if(dados.configs[k] && dados.configs[k].fonte) fontes[k] = dados.configs[k].fonte;
+      if(k === 'home' && dados.configs[k] && dados.configs[k].fonte) fonteGlobal = dados.configs[k].fonte;
     });
-    dados.configs = {};
-    Object.keys(fontes).forEach(function(k){ dados.configs[k] = Object.assign(configPadrao(), { fonte: fontes[k] }); });
+    dados.configs = { home: Object.assign(configPadrao(), { fonte: fonteGlobal }) };
     dados.config = null;
-    dados.visualVersao = 3;
+    dados.visualVersao = 4;
     try { salvarDados(); } catch(e){}
   }
   if(!dados.configs[amb]){
     var base = Object.assign({}, padrao, dados.config || {});
-    base.tema = 'nowfind'; base.acento = 'nowfind';
+    base.tema = 'noite'; base.acento = 'noite';
     dados.configs[amb] = base;
   }
   var c = dados.configs[amb];
@@ -3906,7 +3906,7 @@ $('btnFecharConfig').addEventListener('click', function(){
 
 $('btnRestaurarConfig').addEventListener('click', function(){
   lerConfig();
-  dados.configs[ambienteAtual()] = configPadrao();
+  dados.configs['home'] = configPadrao();
   salvarDados();
   aplicarConfig();
 });
@@ -3961,7 +3961,7 @@ var menuAberto = null;
 var STATUS_ESP = [
   ['afazer', 'A fazer', '#8A96A3'],
   ['andamento', 'Em andamento', '#00638E'],
-  ['aguardando', 'Aguardando', '#F59E0B'],
+  ['aguardando', 'Aguardando', '#8B5CF6'],
   ['realizado', 'Realizado', '#153A4C'],
   ['validado', 'Validado', '#00065F']
 ];
@@ -9204,8 +9204,8 @@ $('btnSair').addEventListener('click', sairDaConta);
         dados.configs = dados.configs || {};
         if (!dados.configs.home){
           dados.configs.home = {
-            acento: 'nowfind',
-            tema: 'nowfind',
+            acento: 'noite',
+            tema: 'noite',
             estilo: 'cartao',
             acabamento: 'liso',
             fonte: 'padrao'
@@ -12683,7 +12683,7 @@ function escreverTexto(alvo, texto){
     '#painelHoje .stats{grid-template-columns:repeat(5,minmax(0,1fr))}',
     '#painelHoje .stats div{--c:#8E96B5;border-top:4px solid var(--c);background:color-mix(in srgb,var(--c) 9%,var(--card,#fff))}',
     '#painelHoje .stats div[data-alvo="afazer"]{--c:#8E96B5}',
-    '#painelHoje .stats div[data-alvo="andamento"]{--c:#FFD600}',
+    '#painelHoje .stats div[data-alvo="andamento"]{--c:#4F8CFF}',
     '#painelHoje .stats div[data-alvo="aguardando"]{--c:#FF8A1F}',
     '#painelHoje .stats div[data-alvo="realizado"]{--c:#22B573}',
     '#painelHoje .stats div[data-alvo="validado"]{--c:#2F5BFF}',
@@ -18481,7 +18481,7 @@ function escreverTexto(alvo, texto){
     ac.appendChild(bAdd); ac.appendChild(bAgora); ac.appendChild(bCriar);
     folha.appendChild(er); folha.appendChild(ac);
   }
-  var STAT = [['afazer', 'A fazer', '#8E96B5'], ['andamento', 'Em andamento', '#FFD600'], ['feita', 'Feita', '#22B573']];
+  var STAT = [['afazer', 'A fazer', '#8E96B5'], ['andamento', 'Em andamento', '#4F8CFF'], ['feita', 'Feita', '#22B573']];
   function renderTarefas() {
     var sec = h('div', 'nf-dg-secao'); sec.appendChild(h('h3', null, 'Tarefas dos diagnósticos'));
     var fil = document.createElement('select'); fil.className = 'nf-dg-sel'; fil.setAttribute('aria-label', 'Filtrar por responsável');
@@ -21526,7 +21526,7 @@ restaurarSessao();
     var kp = el('div', 'rel-kpis');
     kp.appendChild(kpi(abertas.length, 'Tarefas abertas', '#00638E'));
     kp.appendChild(kpi(feitas30.length, 'Feitas em 30 dias', '#153A4C'));
-    kp.appendChild(kpi(atras.length, 'Atrasadas', '#F59E0B'));
+    kp.appendChild(kpi(atras.length, 'Atrasadas', '#E5484D'));
     kp.appendChild(kpi(pctFeitas + '%', 'Do total concluído', '#00065F'));
     view.appendChild(kp);
 
@@ -21555,7 +21555,7 @@ restaurarSessao();
 
     /* por situação */
     var st = card('Por situação');
-    var cores = { afazer: '#9AA7B0', andamento: '#00638E', aguardando: '#F59E0B', realizado: '#153A4C', validado: '#00065F' };
+    var cores = { afazer: '#9AA7B0', andamento: '#4F8CFF', aguardando: '#8B5CF6', realizado: '#22B573', validado: '#4F5FFF' };
     var cont = {}; d.tarefas.forEach(function(x){ cont[x.t.status] = (cont[x.t.status] || 0) + 1; });
     var mxs = Math.max.apply(null, Object.keys(cores).map(function(k){ return cont[k] || 0; }).concat([1]));
     Object.keys(cores).forEach(function(k){ st.appendChild(barraH(NOMES[k] || k, cont[k] || 0, mxs, cores[k])); });
@@ -21784,7 +21784,7 @@ restaurarSessao();
     return s;
   }
   function mk(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-  var CORES = ['#4F5FFF', '#8B5CF6', '#22C55E', '#F59E0B', '#06B6D4'];
+  var CORES = ['#4F5FFF', '#8B5CF6', '#22C55E', '#8B5CF6', '#06B6D4'];
 
   var menu = null, proximos = null, stats = null;
 
@@ -21797,8 +21797,7 @@ restaurarSessao();
     if (menu) return;
     menu = mk('div', null); menu.id = 'nnMenu'; menu.setAttribute('role', 'navigation'); menu.setAttribute('aria-label', 'Menu principal');
     var logo = mk('div', 'nn-logo');
-    var im = document.createElement('img'); im.src = '/logo-icone.png'; im.alt = ''; logo.appendChild(im);
-    logo.appendChild(mk('span', null, 'NowFind'));
+    var im = document.createElement('img'); im.src = '/logo-moldura.png?v=2'; im.alt = 'NowFind'; logo.appendChild(im);
     menu.appendChild(logo);
     var itens = [
       ['cal', 'Calendário', function(){ var c = document.querySelector('.home-calendario-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, true],
@@ -21853,8 +21852,8 @@ restaurarSessao();
   }
 
   function pintar(){
-    var noite = document.body.classList.contains('tema-noite');
-    if (!noite) return;
+    var familia = document.body.classList.contains('tema-noite') || document.body.classList.contains('tema-nowfind');
+    if (!familia) return;
     montarMenu(); montarCards();
     var nome = nomeUsuario();
     var us = document.getElementById('nnUser');

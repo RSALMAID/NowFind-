@@ -25,7 +25,7 @@ var menuAberto = null;
 var STATUS_ESP = [
   ['afazer', 'A fazer', '#8A96A3'],
   ['andamento', 'Em andamento', '#00638E'],
-  ['aguardando', 'Aguardando', '#F59E0B'],
+  ['aguardando', 'Aguardando', '#8B5CF6'],
   ['realizado', 'Realizado', '#153A4C'],
   ['validado', 'Validado', '#00065F']
 ];
