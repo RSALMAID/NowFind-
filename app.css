@@ -3505,7 +3505,6 @@ body.tema-nowfind[class] .time-n em{font-style:normal;font-weight:700;color:#fff
 @media (max-width:900px){
   body.tema-nowfind[class] .rel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   body.tema-nowfind[class] .rel-grade{grid-template-columns:1fr}
-  body.tema-nowfind[class] nav [data-view="relatorios"],body.tema-nowfind[class] nav [data-view="time"]{display:none !important}
 }
 nav .nf-fora{display:none !important}
 #app.app nav button.nav-item.nf-fora,#app nav .nf-fora{display:none !important}
@@ -3793,3 +3792,16 @@ body[class] .nf-topo{border-bottom:0 !important;box-shadow:none !important}
 #modalConfig .cfg-restaurar{display:block;width:100%;margin-top:14px;padding:12px;border-radius:12px;border:1px solid var(--borda,#D9DFEA);background:transparent;color:inherit;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}
 #modalConfig .cfg-restaurar:hover{background:rgba(127,127,127,.1)}
 #modalConfig .folha>.nf-conta-box,#modalConfig .folha>section:not(.cfg-sec),#modalConfig .folha>div[id^="nf"]{margin:0 0 14px;padding:16px;border-radius:18px;background:var(--card,#fff);border:1px solid var(--borda,#D9DFEA)}
+/* celular: botão da IA acima do menu de baixo, sem cobrir o último item */
+@media (max-width:899px){ #nfFab{bottom:calc(84px + env(safe-area-inset-bottom,0px)) !important;right:14px !important;width:52px !important;height:52px !important} }
+/* chips dos cartões de projeto, iguais nos dois temas */
+body:is(.tema-noite,.tema-nowfind)[class] .pc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+body:is(.tema-noite,.tema-nowfind)[class] .pc-chip{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--n-card2);color:var(--n-item)}
+body:is(.tema-noite,.tema-nowfind)[class] .pc-chip-and{background:color-mix(in srgb,var(--n-az) 18%,transparent);color:var(--n-az)}
+body:is(.tema-noite,.tema-nowfind)[class] .pc-chip-ok{background:#16A34A;color:#fff}
+body:is(.tema-noite,.tema-nowfind)[class] .pc-chip-atr{background:#E5484D;color:#fff}
+/* celular: rótulo do item ativo visível nos dois temas */
+@media (max-width:899px){
+  body:is(.tema-noite,.tema-nowfind)[class] nav button.ativo,body:is(.tema-noite,.tema-nowfind)[class] nav button.ativo .nav-rot{color:var(--n-tx) !important}
+}
+body.tema-noite[class] .pc-chip-and{color:#B3BCFF}

@@ -159,7 +159,6 @@ body.tema-nowfind[class] .time-n em{font-style:normal;font-weight:700;color:#fff
 @media (max-width:900px){
   body.tema-nowfind[class] .rel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   body.tema-nowfind[class] .rel-grade{grid-template-columns:1fr}
-  body.tema-nowfind[class] nav [data-view="relatorios"],body.tema-nowfind[class] nav [data-view="time"]{display:none !important}
 }
 nav .nf-fora{display:none !important}
 #app.app nav button.nav-item.nf-fora,#app nav .nf-fora{display:none !important}
