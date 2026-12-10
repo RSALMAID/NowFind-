@@ -2530,12 +2530,13 @@ function aplicarConfig(){
   raiz.setProperty('--nav-pill', txNav);
   raiz.setProperty('--nav-pill-tx', txNav === '#ffffff' ? cor.b : '#ffffff');
 
-  document.body.className =
-    'tema-' + (c.tema === 'azul' ? 'royal' : c.tema) +
-    (fundo.esc ? ' tema-escuro' : '') +
-    ' acab-' + c.acabamento +
-    ' fonte-' + c.fonte +
-    ' estilo-' + c.estilo;
+  /* troca só as classes de aparência; as outras (home-aberta, na-home...) ficam, sem piscar */
+  var novas = ['tema-' + (c.tema === 'azul' ? 'royal' : c.tema)];
+  if (fundo.esc) novas.push('tema-escuro');
+  novas.push('acab-' + c.acabamento, 'fonte-' + c.fonte, 'estilo-' + c.estilo);
+  var manter = document.body.className.split(/\s+/).filter(function(x){ return x && !/^(tema-|acab-|fonte-|estilo-)/.test(x); });
+  var final = novas.concat(manter).join(' ');
+  if (document.body.className !== final) document.body.className = final;
 
   var st = document.body.style;
   st.setProperty('--bg', fundo.bg);

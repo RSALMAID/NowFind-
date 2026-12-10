@@ -256,7 +256,7 @@
   function renomearMenu(){
     document.querySelectorAll('nav button[data-view="hoje"]').forEach(function(b){
       var r = b.querySelector('.nav-rot'); if (r && r.textContent !== 'Painel') r.textContent = 'Painel';
-      b.setAttribute('data-tip', 'Painel');
+      if (b.getAttribute('data-tip') !== 'Painel') b.setAttribute('data-tip', 'Painel');
     });
     var ativo = document.body.classList.contains('home-aberta') || document.body.classList.contains('na-home');
     if (ativo !== renomearMenu.antes){ renomearMenu.antes = ativo; atualizarTopo(); }

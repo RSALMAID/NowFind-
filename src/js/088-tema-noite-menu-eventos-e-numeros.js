@@ -110,7 +110,7 @@
     montarMenu(); montarCards();
     var nome = nomeUsuario();
     var us = document.getElementById('nnUser');
-    if (us && nome){ us.querySelector('b').textContent = nome; us.querySelector('.nn-av').textContent = nome.charAt(0).toUpperCase(); }
+    if (us && nome && us.getAttribute('data-n') !== nome){ us.setAttribute('data-n', nome); us.querySelector('b').textContent = nome; us.querySelector('.nn-av').textContent = nome.charAt(0).toUpperCase(); }
 
     var evs = (typeof homeEventos !== 'undefined' ? homeEventos : []).filter(function(e){ return !isNaN(new Date(e.inicio).getTime()); });
     var zero = new Date(); zero.setHours(0, 0, 0, 0);

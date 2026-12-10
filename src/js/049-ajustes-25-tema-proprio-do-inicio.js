@@ -30,7 +30,8 @@
       }
       aplicarConfigBase();
       /* aplicarConfig reescreve body.className: devolve a marca do Início */
-      document.body.classList.toggle('home-aberta', noInicio);
+      if (document.body.classList.contains('home-aberta') !== noInicio) document.body.classList.toggle('home-aberta', noInicio);
+      if (document.body.classList.contains('na-home') !== noInicio) document.body.classList.toggle('na-home', noInicio);
       /* barra do app instalado continua preta */
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute('content', '#153A4C');

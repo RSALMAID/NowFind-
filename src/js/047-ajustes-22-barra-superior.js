@@ -13,7 +13,7 @@
     function ajustarTopo(){
       var home = document.getElementById('view-home');
       var naHome = Boolean(home && home.offsetParent !== null);
-      document.body.classList.toggle('na-home', naHome);
+      if (document.body.classList.contains('na-home') !== naHome) document.body.classList.toggle('na-home', naHome);
 
       var botoes = Array.prototype.slice.call(
         document.querySelectorAll('header button')
@@ -29,13 +29,13 @@
           (b.title || '') + ' ' +
           (b.getAttribute('aria-label') || '');
         if (rotulo.indexOf('⚙') > -1 || /config/i.test(rotulo)){
-          b.classList.add('btn-cfg-topo');
+          if (!b.classList.contains('btn-cfg-topo')) b.classList.add('btn-cfg-topo');
           achou = true;
         }
       });
       if (!achou){
         botoes.forEach(function(b){
-          b.classList.add('btn-cfg-topo');
+          if (!b.classList.contains('btn-cfg-topo')) b.classList.add('btn-cfg-topo');
         });
       }
     }

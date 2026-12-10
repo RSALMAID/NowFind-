@@ -3872,12 +3872,13 @@ function aplicarConfig(){
   raiz.setProperty('--nav-pill', txNav);
   raiz.setProperty('--nav-pill-tx', txNav === '#ffffff' ? cor.b : '#ffffff');
 
-  document.body.className =
-    'tema-' + (c.tema === 'azul' ? 'royal' : c.tema) +
-    (fundo.esc ? ' tema-escuro' : '') +
-    ' acab-' + c.acabamento +
-    ' fonte-' + c.fonte +
-    ' estilo-' + c.estilo;
+  /* troca só as classes de aparência; as outras (home-aberta, na-home...) ficam, sem piscar */
+  var novas = ['tema-' + (c.tema === 'azul' ? 'royal' : c.tema)];
+  if (fundo.esc) novas.push('tema-escuro');
+  novas.push('acab-' + c.acabamento, 'fonte-' + c.fonte, 'estilo-' + c.estilo);
+  var manter = document.body.className.split(/\s+/).filter(function(x){ return x && !/^(tema-|acab-|fonte-|estilo-)/.test(x); });
+  var final = novas.concat(manter).join(' ');
+  if (document.body.className !== final) document.body.className = final;
 
   var st = document.body.style;
   st.setProperty('--bg', fundo.bg);
@@ -9142,7 +9143,7 @@ $('btnSair').addEventListener('click', sairDaConta);
     function ajustarTopo(){
       var home = document.getElementById('view-home');
       var naHome = Boolean(home && home.offsetParent !== null);
-      document.body.classList.toggle('na-home', naHome);
+      if (document.body.classList.contains('na-home') !== naHome) document.body.classList.toggle('na-home', naHome);
 
       var botoes = Array.prototype.slice.call(
         document.querySelectorAll('header button')
@@ -9158,13 +9159,13 @@ $('btnSair').addEventListener('click', sairDaConta);
           (b.title || '') + ' ' +
           (b.getAttribute('aria-label') || '');
         if (rotulo.indexOf('⚙') > -1 || /config/i.test(rotulo)){
-          b.classList.add('btn-cfg-topo');
+          if (!b.classList.contains('btn-cfg-topo')) b.classList.add('btn-cfg-topo');
           achou = true;
         }
       });
       if (!achou){
         botoes.forEach(function(b){
-          b.classList.add('btn-cfg-topo');
+          if (!b.classList.contains('btn-cfg-topo')) b.classList.add('btn-cfg-topo');
         });
       }
     }
@@ -9236,7 +9237,8 @@ $('btnSair').addEventListener('click', sairDaConta);
       }
       aplicarConfigBase();
       /* aplicarConfig reescreve body.className: devolve a marca do Início */
-      document.body.classList.toggle('home-aberta', noInicio);
+      if (document.body.classList.contains('home-aberta') !== noInicio) document.body.classList.toggle('home-aberta', noInicio);
+      if (document.body.classList.contains('na-home') !== noInicio) document.body.classList.toggle('na-home', noInicio);
       /* barra do app instalado continua preta */
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute('content', '#153A4C');
@@ -21419,7 +21421,7 @@ restaurarSessao();
   function renomearMenu(){
     document.querySelectorAll('nav button[data-view="hoje"]').forEach(function(b){
       var r = b.querySelector('.nav-rot'); if (r && r.textContent !== 'Painel') r.textContent = 'Painel';
-      b.setAttribute('data-tip', 'Painel');
+      if (b.getAttribute('data-tip') !== 'Painel') b.setAttribute('data-tip', 'Painel');
     });
     var ativo = document.body.classList.contains('home-aberta') || document.body.classList.contains('na-home');
     if (ativo !== renomearMenu.antes){ renomearMenu.antes = ativo; atualizarTopo(); }
@@ -21903,7 +21905,7 @@ restaurarSessao();
     montarMenu(); montarCards();
     var nome = nomeUsuario();
     var us = document.getElementById('nnUser');
-    if (us && nome){ us.querySelector('b').textContent = nome; us.querySelector('.nn-av').textContent = nome.charAt(0).toUpperCase(); }
+    if (us && nome && us.getAttribute('data-n') !== nome){ us.setAttribute('data-n', nome); us.querySelector('b').textContent = nome; us.querySelector('.nn-av').textContent = nome.charAt(0).toUpperCase(); }
 
     var evs = (typeof homeEventos !== 'undefined' ? homeEventos : []).filter(function(e){ return !isNaN(new Date(e.inicio).getTime()); });
     var zero = new Date(); zero.setHours(0, 0, 0, 0);
