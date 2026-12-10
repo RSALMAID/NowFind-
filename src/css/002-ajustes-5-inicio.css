@@ -2,7 +2,7 @@
 
 /* Revisão semanal acompanha o fundo */
 body[class] .rev-card{background:color-mix(in srgb,var(--azul) 10%,var(--card));border-left:5px solid var(--azul)}
-body[class] .rev-card.alerta{background:color-mix(in srgb,var(--azul) 18%,var(--card));border-left-color:#FFD600}
+body[class] .rev-card.alerta{background:color-mix(in srgb,var(--azul) 18%,var(--card));border-left-color:#4F5FFF}
 body[class] .rev-card small{color:var(--texto)}
 
 /* caixa de captura menor */

@@ -179,3 +179,9 @@ body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home #nfProximo smal
 }
 body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .cal-evento{background:rgba(79,95,255,.16) !important;color:var(--n-tx) !important;border-radius:6px}
 body:is(.tema-noite,.tema-nowfind)[class] nav button.mais,body:is(.tema-noite,.tema-nowfind)[class] nav #btnMais{background:linear-gradient(135deg,#4F5FFF,#8B5CF6) !important;color:#fff !important}
+.marca .logo,.lateral-logo .logo{background:none !important;padding:0 !important;box-shadow:none !important;overflow:hidden;border-radius:10px;display:block}
+.marca .logo img,.lateral-logo .logo img{width:100%;height:100%;object-fit:cover;display:block}
+@media (max-width:899px){
+  body:is(.tema-noite,.tema-nowfind)[class] nav button,body:is(.tema-noite,.tema-nowfind)[class] nav button span{font-size:11px !important}
+  body:is(.tema-noite,.tema-nowfind)[class] nav button.mais{font-size:0 !important}
+}

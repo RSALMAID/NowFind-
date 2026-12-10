@@ -2246,7 +2246,7 @@ function mostrarResultadoIA(analise){
 
     blocoOriginal.style.cssText =
       'background:white;' +
-      'border-left:4px solid #FFD600;' +
+      'border-left:4px solid #4F5FFF;' +
       'padding:12px;' +
       'border-radius:10px;' +
       'margin-top:14px;';
@@ -2593,7 +2593,7 @@ function mostrarResultadoIA(analise){
 
     conselho.style.cssText =
       'background:#FFF7CC;' +
-      'border-left:4px solid #FFD600;' +
+      'border-left:4px solid #4F5FFF;' +
       'padding:12px;' +
       'border-radius:10px;' +
       'margin-top:14px;' +
