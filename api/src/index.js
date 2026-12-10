@@ -1945,8 +1945,8 @@ if (url.pathname.startsWith("/api/conta/")) {
 
     /* o Asaas avisa aqui quando um pagamento é confirmado, sem login: confere o token combinado */
     if (request.method === "POST" && url.pathname === "/api/conta/webhook-asaas") {
-      const tokenEnviado = request.headers.get("asaas-access-token") || "";
-      const esperado = String(env.ASAAS_WEBHOOK_TOKEN || "");
+      const tokenEnviado = (request.headers.get("asaas-access-token") || "").trim();
+      const esperado = String(env.ASAAS_WEBHOOK_TOKEN || "").trim();
       if (!esperado || tokenEnviado.length !== esperado.length ||
           (await sha256Hex(tokenEnviado)) !== (await sha256Hex(esperado))) {
         return json({ ok: false }, 401);
