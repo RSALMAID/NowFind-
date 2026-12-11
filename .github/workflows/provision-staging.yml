@@ -28,7 +28,7 @@ jobs:
           npm install --no-save --no-package-lock wrangler@4.173.1 miniflare@5.20261208.1
           node --test tests/*.test.mjs
           node scripts/staging-config.mjs fdc43af1-873b-4973-8ec6-0bda10c07c24
-          node --input-type=module -e 'import fs from "node:fs"; const p="wrangler.staging.generated.json"; const c=JSON.parse(fs.readFileSync(p)); if(c.name!=="nowfind-ia-staging"||c.d1_databases[0].database_id!=="fdc43af1-873b-4973-8ec6-0bda10c07c24") throw Error("unsafe"); c.main="src/staging.js"; fs.writeFileSync(p,JSON.stringify(c));'
+          node --input-type=module -e 'import fs from "node:fs"; const p="wrangler.staging.generated.json"; const c=JSON.parse(fs.readFileSync(p)); if(c.name!=="nowfind-ia-staging"||c.d1_databases[0].database_id!=="fdc43af1-873b-4973-8ec6-0bda10c07c24") throw Error("unsafe"); c.main="src/staging.js"; c.vars.STAGING_ASAAS_ENABLED="false"; fs.writeFileSync(p,JSON.stringify(c));'
           npx --no-install wrangler deploy --dry-run --config wrangler.staging.generated.json
       - name: Publicar somente staging e testar proteção
         env:
@@ -39,7 +39,7 @@ jobs:
           set -eu
           test -n "$CLOUDFLARE_API_TOKEN"
           test "$CLOUDFLARE_ACCOUNT_ID" = 6a4a600944d6019f3577c07359185e94
-          # Schema upgraded by administrator; runtime smoke fails if missing.
+          # Schema upgraded by administrator; ordinary CI never activates real Sandbox payments.
           KEY="$(openssl rand -hex 32)"
           echo "::add-mask::$KEY"
           FILE="$(mktemp)"
