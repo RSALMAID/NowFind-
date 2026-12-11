@@ -1922,7 +1922,7 @@ async function salvarAudio(){
     $('btnOrganizarAudioIA').disabled = true;
 
     $('btnOrganizarAudioIA').innerHTML =
-  '<i class="ico-ia"></i> Entendendo seu áudio...';
+  '<i class="ico-ia nf-robo-pensando"></i> Entendendo seu áudio...';
 
     var respostaAudio =
       await fetch(
@@ -2057,7 +2057,7 @@ async function organizarComIA(){
   area.classList.remove('oculto');
 
   area.innerHTML =
-    '<b><i class="ico-ia"></i> NowFind IA</b><p style="margin-top:8px;color:#737789">Analisando e organizando...</p>';
+    '<b><i class="ico-ia nf-robo-pensando"></i> NowFind IA</b><p style="margin-top:8px;color:#737789">Analisando e organizando...</p>';
 
   $('btnOrganizarIA').disabled = true;
 
@@ -9461,7 +9461,8 @@ function escreverTexto(alvo, texto){
         ? String(
             (typeof usuario !== 'undefined' && usuario && usuario.nome) || 'U'
           ).charAt(0).toUpperCase()
-        : 'N';
+        : '';
+      if (papel !== 'usuario') { avatar.classList.add('nf-robo', erro ? 'nf-robo-parado' : 'nf-robo-encontrei'); avatar.setAttribute('aria-hidden','true'); }
       var balao = document.createElement('div');
       balao.className = 'chat-balao' + (erro ? ' chat-erro' : '');
       escreverTexto(balao, texto);
@@ -9483,7 +9484,8 @@ function escreverTexto(alvo, texto){
       msg.className = 'chat-msg ia';
       var avatar = document.createElement('span');
       avatar.className = 'chat-avatar';
-      avatar.textContent = 'N';
+      avatar.classList.add('nf-robo','nf-robo-pensando');
+      avatar.setAttribute('aria-hidden','true');
       var balao = document.createElement('div');
       balao.className = 'chat-balao chat-pensando';
       balao.innerHTML = '<span></span><span></span><span></span>';
@@ -12454,7 +12456,7 @@ function escreverTexto(alvo, texto){
   btnCorrigir.className = 'nf-ia';
   btnCorrigir.disabled = true;
   btnCorrigir.title = 'Corrigir ortografia e pontuação da página com IA';
-  btnCorrigir.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>Corrigir';
+  btnCorrigir.innerHTML = '<span class="nf-robo nf-robo-parado" aria-hidden="true"></span>Corrigir';
   var btnDesfazer = document.createElement('button');
   btnDesfazer.type = 'button';
   btnDesfazer.id = 'btnNotaDesfazer';
@@ -12844,7 +12846,7 @@ function escreverTexto(alvo, texto){
     ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
     aviso: svg('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5h.01"/>'),
     voltar: svg('<path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" transform="translate(0 -4)"/>'),
-    faisca: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>')
+    faisca: '<span class="nf-robo nf-robo-parado" aria-hidden="true"></span>'
   };
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function iso16(d) {
@@ -13027,6 +13029,11 @@ function escreverTexto(alvo, texto){
   }
   function mensagem(classe, texto) {
     var m = h('div', 'nf-as-msg ' + classe, texto);
+    if (classe.indexOf('ia') === 0) {
+      var robo = h('span', 'nf-robo nf-robo-' + (classe.indexOf('pensando') >= 0 ? 'pensando' : classe.indexOf('encontrei') >= 0 ? 'encontrei' : 'parado'));
+      robo.setAttribute('aria-hidden','true');
+      m.insertBefore(robo,m.firstChild);
+    }
     msgs.appendChild(m);
     chips.hidden = true;
     btnLimpar.hidden = false;
@@ -13591,7 +13598,7 @@ function escreverTexto(alvo, texto){
         return;
       }
       var fala = [j.resposta, j.pergunta].filter(Boolean).join(' ');
-      if (fala) mensagem('ia', fala);
+      if (fala) mensagem('ia encontrei', fala);
       as.historico.push({ r: 'u', t: texto });
       as.historico.push({ r: 'a', t: fala || 'Ok.' });
       var acoes = j.acoes || [];
@@ -20648,7 +20655,7 @@ function escreverTexto(alvo, texto){
   fab.type = 'button'; fab.id = 'nfFab';
   fab.setAttribute('aria-label', 'Abrir o assistente');
   fab.title = 'Assistente';
-  fab.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>';
+  fab.innerHTML = '<span class="nf-robo nf-robo-parado" aria-hidden="true"></span>';
   document.body.appendChild(fab);
 
   var fundo = null;
@@ -21845,7 +21852,7 @@ restaurarSessao();
     if (menu) return;
     menu = mk('div', null); menu.id = 'nnMenu'; menu.setAttribute('role', 'navigation'); menu.setAttribute('aria-label', 'Menu principal');
     var logo = mk('div', 'nn-logo');
-    var im = document.createElement('img'); im.src = '/logo-moldura.png?v=2'; im.alt = 'NowFind'; logo.appendChild(im);
+    var im = document.createElement('img'); im.src = '/assets/brand/nowfind-wordmark.svg'; im.alt = 'NowFind'; logo.appendChild(im);
     menu.appendChild(logo);
     var itens = [
       ['cal', 'Calendário', function(){ var c = document.querySelector('.home-calendario-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, true],

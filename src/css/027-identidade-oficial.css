@@ -1,0 +1,15 @@
+
+/* Identidade oficial: robô decorativo e estados de interação. A marca não depende da cor de destaque. */
+.nf-robo,.ico-ia{display:inline-block;flex:none;width:1.65em;height:1.65em;vertical-align:middle;background-color:transparent!important;background-image:url(/assets/brand/robo-parado.svg)!important;background-repeat:no-repeat!important;background-position:center!important;background-size:contain!important;-webkit-mask:none!important;mask:none!important}
+.nf-robo-pensando{background-image:url(/assets/brand/robo-pensando.svg)!important}
+.nf-robo-encontrei{background-image:url(/assets/brand/robo-encontrei.svg)!important}
+.chat-msg.ia .chat-avatar.nf-robo{width:38px;height:38px;border-radius:9px;background-color:#0B1120!important}
+.nf-as-msg.ia .nf-robo{float:left;margin-right:7px;width:27px;height:27px}
+.nf-as-topo h3 .nf-robo,.home-ia h2 .nf-robo{width:32px;height:32px}
+#nfFab .nf-robo{width:40px;height:40px;background-color:#0B1120!important;border-radius:13px}
+.lp-rec-ico .nf-robo{width:30px;height:30px}
+@media(prefers-reduced-motion:reduce){
+.nf-robo,.ico-ia{background-image:url(/assets/brand/robo-parado-estatico.svg)!important}
+.nf-robo-pensando{background-image:url(/assets/brand/robo-pensando-estatico.svg)!important}
+.nf-robo-encontrei{background-image:url(/assets/brand/robo-encontrei-estatico.svg)!important}
+}

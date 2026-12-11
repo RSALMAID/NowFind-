@@ -3216,7 +3216,7 @@ body.home-aberta .oculto-home{
 :root{--azul:#153A4C;--azul2:#4F5FFF;--amarelo:#4F5FFF;--cinza:#EFEFEF;--texto:#494949;--linha:#D3D9DE}
 
 /* logo oficial no lugar do "N" */
-.logo,.logo-grande{background:#0B132B url(/logo-icone.png?v=2) center/cover no-repeat;color:transparent;font-size:0;border:0}
+.logo,.logo-grande{background:#0B132B url(/assets/brand/nowfind-logo.svg) center/cover no-repeat;color:transparent;font-size:0;border:0}
 .logo-grande{width:72px;height:72px;border-radius:20px;border:0}
 .auth{background:linear-gradient(145deg,#153A4C,#4F5FFF)}
 .auth-marca p{color:#E3EBF0}
@@ -3240,7 +3240,7 @@ html.nf-land,html.nf-land body{background:#EFEFEF}
 .lp-topo{position:sticky;top:0;z-index:20;background:rgba(239,239,239,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--lp-ln)}
 .lp-topo-in{display:flex;align-items:center;gap:20px;min-height:68px;padding-top:env(safe-area-inset-top)}
 .lp-marca{display:inline-flex;align-items:center;gap:10px}
-.lp-ico{width:38px;height:40px;background:url(/logo-icone.png?v=2) center/contain no-repeat;flex:none}
+.lp-ico{width:38px;height:40px;background:url(/assets/brand/nowfind-logo.svg) center/contain no-repeat;flex:none}
 .lp-nome{font-family:Poppins,Inter,Arial,sans-serif;font-weight:700;font-size:22px;letter-spacing:-.03em;color:#4F5FFF}
 .lp-nome b{color:#00065F;font-weight:700}
 .lp-menu{display:flex;gap:6px;margin-left:12px}
@@ -3677,7 +3677,7 @@ body:is(.tema-noite,.tema-nowfind).home-aberta[class] .home-coluna-lateral>*{wid
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] #app.app{padding-left:240px !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav{width:240px;align-items:stretch;padding:16px 14px;gap:4px;overflow-y:auto;overflow-x:hidden;
     background:linear-gradient(180deg,var(--n-side1),var(--n-side2)) !important;border:0 !important;border-right:1px solid var(--n-linha) !important;border-radius:0;box-shadow:none}
-  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo{display:block !important;height:76px;margin:0 0 12px;padding:0;border-radius:0;background:url(/logo-moldura.png?v=2) center/contain no-repeat !important}
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo{display:block !important;height:76px;margin:0 0 12px;padding:0;border-radius:0;background:url(/assets/brand/nowfind-wordmark.svg) center/contain no-repeat !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo > *{display:none !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button,
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button.nav-item,
@@ -3805,3 +3805,18 @@ body:is(.tema-noite,.tema-nowfind)[class] .pc-chip-atr{background:#E5484D;color:
   body:is(.tema-noite,.tema-nowfind)[class] nav button.ativo,body:is(.tema-noite,.tema-nowfind)[class] nav button.ativo .nav-rot{color:var(--n-tx) !important}
 }
 body.tema-noite[class] .pc-chip-and{color:#B3BCFF}
+
+/* Identidade oficial: robô decorativo e estados de interação. A marca não depende da cor de destaque. */
+.nf-robo,.ico-ia{display:inline-block;flex:none;width:1.65em;height:1.65em;vertical-align:middle;background-color:transparent!important;background-image:url(/assets/brand/robo-parado.svg)!important;background-repeat:no-repeat!important;background-position:center!important;background-size:contain!important;-webkit-mask:none!important;mask:none!important}
+.nf-robo-pensando{background-image:url(/assets/brand/robo-pensando.svg)!important}
+.nf-robo-encontrei{background-image:url(/assets/brand/robo-encontrei.svg)!important}
+.chat-msg.ia .chat-avatar.nf-robo{width:38px;height:38px;border-radius:9px;background-color:#0B1120!important}
+.nf-as-msg.ia .nf-robo{float:left;margin-right:7px;width:27px;height:27px}
+.nf-as-topo h3 .nf-robo,.home-ia h2 .nf-robo{width:32px;height:32px}
+#nfFab .nf-robo{width:40px;height:40px;background-color:#0B1120!important;border-radius:13px}
+.lp-rec-ico .nf-robo{width:30px;height:30px}
+@media(prefers-reduced-motion:reduce){
+.nf-robo,.ico-ia{background-image:url(/assets/brand/robo-parado-estatico.svg)!important}
+.nf-robo-pensando{background-image:url(/assets/brand/robo-pensando-estatico.svg)!important}
+.nf-robo-encontrei{background-image:url(/assets/brand/robo-encontrei-estatico.svg)!important}
+}
