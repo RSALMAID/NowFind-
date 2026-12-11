@@ -1,0 +1,72 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { createHash } from 'node:crypto';
+import worker from '../src/index.js';
+
+function fixture() {
+  const sql = new DatabaseSync(':memory:');
+  sql.exec(`CREATE TABLE usuarios(id TEXT PRIMARY KEY,nome TEXT,email TEXT,plano TEXT,plano_ate TEXT,senha_hash TEXT,senha_salt TEXT);
+    CREATE TABLE sessoes(token TEXT PRIMARY KEY,usuario_id TEXT,expira_em TEXT);
+    CREATE TABLE uso_ia(usuario_id TEXT,dia TEXT,usos INTEGER,PRIMARY KEY(usuario_id,dia));
+    CREATE TABLE tentativas_login(chave TEXT PRIMARY KEY,falhas INTEGER,desde TEXT);
+    CREATE TABLE redefinicoes_senha(token_hash TEXT PRIMARY KEY,usuario_id TEXT,expira_em TEXT);
+    CREATE TABLE assinaturas(usuario_id TEXT PRIMARY KEY,assinatura_asaas TEXT,plano TEXT,ciclo TEXT,cliente_asaas TEXT,status TEXT,atualizado_em TEXT);
+    CREATE TABLE pagamentos_asaas(id TEXT PRIMARY KEY,usuario_id TEXT,evento TEXT,recebido_em TEXT);
+    INSERT INTO usuarios VALUES('u','Teste','test@example.invalid','equipe',NULL,'old','old');
+    INSERT INTO sessoes VALUES('session','u','2099-01-01');
+    INSERT INTO assinaturas VALUES('u','sub','equipe','mensal','cus','aguardando',NULL);`);
+  const DB = {
+    prepare(query) {
+      const bind = (...params) => ({
+        first: async () => sql.prepare(query).get(...params) ?? null,
+        run: async () => ({meta: {changes: Number(sql.prepare(query).run(...params).changes)}}),
+      });
+      return {...bind(),bind};
+    },
+    async batch(statements) {
+      sql.exec('BEGIN');
+      try {
+        const result = [];
+        for (const st of statements) result.push(await st.run());
+        sql.exec('COMMIT'); return result;
+      } catch (err) { sql.exec('ROLLBACK'); throw err; }
+    }
+  };
+  const env = {DB,ASAAS_API_KEY:'synthetic',ASAAS_WEBHOOK_TOKEN:'synthetic',ASAAS_URL:'https://api-sandbox.asaas.com/v3',ASAAS_AMBIENTE:'sandbox-isolado',NF_AMBIENTE:'staging'};
+  const call = (path, body, extra={}) => worker.fetch(new Request('https://test.invalid'+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer session','asaas-access-token':'synthetic',...extra},body:JSON.stringify(body)}),env);
+  return {sql,env,call};
+}
+test('cota indisponível e plano inválido não chegam à IA',async()=>{
+  const {sql,call}=fixture();
+  sql.exec('DROP TABLE uso_ia');
+  assert.equal((await call('/api/organizar',{})).status,429);
+  sql.exec("UPDATE usuarios SET plano='invalido'");
+  assert.equal((await call('/api/organizar',{})).status,429);
+});
+test('webhook bloqueado sem ambiente explícito',async()=>{
+  const {env,call}=fixture(); delete env.NF_AMBIENTE;
+  assert.equal((await call('/api/conta/webhook-asaas',{})).status,503);
+});
+test('valor inválido não libera plano; confirmação repetida não estende validade',async(t)=>{
+  const {sql,call}=fixture();
+  let value=1;
+  t.mock.method(globalThis,'fetch',async()=>Response.json({id:'pay',subscription:'sub',customer:'cus',value,status:'RECEIVED'}));
+  const event={event:'PAYMENT_RECEIVED',payment:{id:'pay',subscription:'sub'}};
+  assert.equal((await call('/api/conta/webhook-asaas',event)).status,409);
+  value=15;
+  assert.equal((await call('/api/conta/webhook-asaas',event)).status,200);
+  const date=sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate;
+  assert.ok(date);
+  assert.equal((await call('/api/conta/webhook-asaas',event)).status,200);
+  assert.equal(sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate,date);
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM pagamentos_asaas').get().n,1);
+});
+test('token de redefinição só pode ser usado uma vez',async()=>{
+  const {sql,call}=fixture(),token='a'.repeat(64);
+  sql.prepare('INSERT INTO redefinicoes_senha VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),'u','2099-01-01');
+  const body={token,senha:'sintetica123',confirmar:'sintetica123'};
+  assert.equal((await call('/api/conta/redefinir',body)).status,200);
+  assert.equal((await call('/api/conta/redefinir',body)).status,400);
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM sessoes').get().n,0);
+});
