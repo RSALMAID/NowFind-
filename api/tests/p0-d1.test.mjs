@@ -14,14 +14,14 @@ test('D1 local: pagamentos concorrentes e token de recuperação',async(t)=>{
     "CREATE TABLE tentativas_login(chave TEXT PRIMARY KEY,falhas INTEGER,desde TEXT)",
     "CREATE TABLE redefinicoes_senha(token_hash TEXT PRIMARY KEY,usuario_id TEXT,expira_em TEXT)",
     "CREATE TABLE assinaturas(usuario_id TEXT PRIMARY KEY,assinatura_asaas TEXT,plano TEXT,ciclo TEXT,cliente_asaas TEXT,status TEXT,atualizado_em TEXT)",
-    "CREATE TABLE pagamentos_asaas(id TEXT PRIMARY KEY,usuario_id TEXT,evento TEXT,recebido_em TEXT)",
+    "CREATE TABLE pagamentos_asaas(id TEXT PRIMARY KEY,usuario_id TEXT,evento TEXT,recebido_em TEXT,assinatura_asaas TEXT,vencimento TEXT)",
     "INSERT INTO usuarios VALUES('u','Teste','test@example.invalid','equipe',NULL,'old','old')",
     "INSERT INTO sessoes VALUES('session','u','2099-01-01')",
     "INSERT INTO assinaturas VALUES('u','sub','equipe','mensal','cus','aguardando',NULL)"
   ]) await DB.prepare(statement).run();
   const env={DB,ASAAS_API_KEY:'synthetic',ASAAS_WEBHOOK_TOKEN:'synthetic',ASAAS_URL:'https://api-sandbox.asaas.com/v3',ASAAS_AMBIENTE:'sandbox-isolado',NF_AMBIENTE:'staging'};
   const call=(path,body)=>worker.fetch(new Request('https://test.invalid'+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer session','asaas-access-token':'synthetic'},body:JSON.stringify(body)}),env);
-  t.mock.method(globalThis,'fetch',async()=>Response.json({id:'pay',subscription:'sub',customer:'cus',value:15,status:'RECEIVED'}));
+  t.mock.method(globalThis,'fetch',async()=>Response.json({id:'pay',subscription:'sub',customer:'cus',value:15,status:'RECEIVED',dueDate:'2026-12-09'}));
   const results=await Promise.all(Array.from({length:5},()=>call('/api/conta/webhook-asaas',{event:'PAYMENT_RECEIVED',payment:{id:'pay',subscription:'sub'}})));
   assert.deepEqual(results.map(r=>r.status),[200,200,200,200,200]);
   assert.equal((await DB.prepare('SELECT count(*) AS n FROM pagamentos_asaas').first()).n,1);
