@@ -70,3 +70,31 @@ test('token de redefinição só pode ser usado uma vez',async()=>{
   assert.equal((await call('/api/conta/redefinir',body)).status,400);
   assert.equal(sql.prepare('SELECT count(*) AS n FROM sessoes').get().n,0);
 });
+test('evento de atraso superado não altera assinatura',async(t)=>{
+  const {sql,call}=fixture();
+  sql.exec("UPDATE assinaturas SET status='ativa'");
+  t.mock.method(globalThis,'fetch',async()=>Response.json({id:'pay',subscription:'sub',customer:'cus',status:'RECEIVED'}));
+  assert.equal((await call('/api/conta/webhook-asaas',{event:'PAYMENT_OVERDUE',payment:{id:'pay',subscription:'sub'}})).status,200);
+  assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'ativa');
+});
+test('cancelamento recusado não marca assinatura cancelada',async(t)=>{
+  const {sql,call}=fixture();
+  t.mock.method(globalThis,'fetch',async()=>Response.json({error:'test'},{status:403}));
+  assert.equal((await call('/api/conta/cancelar-assinatura',{})).status,502);
+  assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'aguardando');
+});
+test('cancelamento confirmado atualiza assinatura',async(t)=>{
+  const {sql,call}=fixture();
+  t.mock.method(globalThis,'fetch',async()=>Response.json({id:'sub',deleted:true}));
+  assert.equal((await call('/api/conta/cancelar-assinatura',{})).status,200);
+  assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'cancelada');
+});
+test('exclusão preserva conta se cancelamento falhar',async(t)=>{
+  const {sql,call}=fixture();
+  const {pbkdf2Sync}=await import('node:crypto');
+  const hash=pbkdf2Sync('sintetica123','old',100000,32,'sha256').toString('hex');
+  sql.prepare('UPDATE usuarios SET senha_hash=?').run(hash);
+  t.mock.method(globalThis,'fetch',async()=>Response.json({error:'test'},{status:503}));
+  assert.equal((await call('/api/conta/excluir-conta',{senha:'sintetica123'})).status,502);
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM usuarios').get().n,1);
+});
