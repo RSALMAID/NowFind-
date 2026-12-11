@@ -34,6 +34,19 @@ async function nfAsaas(env, caminho, metodo, corpo) {
   try { j = await r.json(); } catch (e) {}
   return { status: r.status, j: j };
 }
+/* Nunca presumir que uma resposta de erro encerrou a recorrência. */
+async function nfCancelarAssinatura(env, id) {
+  const base = String(env.ASAAS_URL || "").replace(/\/+$/, "");
+  if (!env.ASAAS_API_KEY || !["https://api.asaas.com/v3", "https://api-sandbox.asaas.com/v3"].includes(base)) return false;
+  const caminho = "/subscriptions/" + encodeURIComponent(id);
+  const r = await nfAsaas(env, caminho, "DELETE");
+  if (r.status >= 200 && r.status < 300 && r.j.deleted === true && r.j.id === id) return true;
+  if (r.status === 404) {
+    const atual = await nfAsaas(env, caminho, "GET");
+    return atual.status === 404;
+  }
+  return false;
+}
 function nfCpfValido(c) {
   c = String(c || "").replace(/\D/g, "");
   if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
@@ -1976,15 +1989,28 @@ if (url.pathname.startsWith("/api/conta/")) {
           const duplicado = await env.DB.prepare("SELECT 1 FROM pagamentos_asaas WHERE id = ?").bind(idPagamento).first();
           if (!duplicado) return json({ ok: false }, 409);
         }
-      } else if (tipo === "PAYMENT_REFUNDED" || tipo === "PAYMENT_CHARGEBACK_REQUESTED") {
-        await env.DB.batch([
-          env.DB.prepare("UPDATE usuarios SET plano_ate = ? WHERE id = ?").bind(agoraISO, ass.usuario_id),
-          env.DB.prepare("UPDATE assinaturas SET status = 'estornada', atualizado_em = ? WHERE usuario_id = ?").bind(agoraISO, ass.usuario_id)
-        ]);
+      } else if (["PAYMENT_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED", "PAYMENT_OVERDUE"].includes(tipo)) {
+        if (!pg.id) return json({ ok: false }, 400);
+        const remoto = await nfAsaas(env, "/payments/" + encodeURIComponent(pg.id), "GET");
+        if (remoto.status !== 200) return json({ ok: false }, 503);
+        const atual = remoto.j;
+        if (atual.id !== pg.id || atual.subscription !== idAssin || atual.customer !== ass.cliente_asaas) return json({ ok: false }, 409);
+        const estados = { PAYMENT_REFUNDED: ["REFUNDED"], PAYMENT_CHARGEBACK_REQUESTED: ["CHARGEBACK_REQUESTED", "CHARGEBACK_DISPUTE"], PAYMENT_OVERDUE: ["OVERDUE"] };
+        if (!estados[tipo].includes(atual.status)) return json({ ok: true }); /* evento superado */
+        if (tipo === "PAYMENT_OVERDUE") {
+          await env.DB.prepare("UPDATE assinaturas SET status = 'atrasada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ? AND status NOT IN ('cancelada','estornada')").bind(agoraISO, ass.usuario_id, idAssin).run();
+        } else {
+          await env.DB.batch([
+            env.DB.prepare("UPDATE usuarios SET plano_ate = CASE WHEN plano_ate IS NULL OR plano_ate > ? THEN ? ELSE plano_ate END WHERE id = ? AND EXISTS (SELECT 1 FROM assinaturas WHERE usuario_id = ? AND assinatura_asaas = ?)").bind(agoraISO, agoraISO, ass.usuario_id, ass.usuario_id, idAssin),
+            env.DB.prepare("UPDATE assinaturas SET status = 'estornada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ?").bind(agoraISO, ass.usuario_id, idAssin)
+          ]);
+        }
       } else if (tipo === "SUBSCRIPTION_DELETED" || tipo === "SUBSCRIPTION_INACTIVATED") {
-        await env.DB.prepare("UPDATE assinaturas SET status = 'cancelada', atualizado_em = ? WHERE usuario_id = ?").bind(agoraISO, ass.usuario_id).run();
-      } else if (tipo === "PAYMENT_OVERDUE") {
-        await env.DB.prepare("UPDATE assinaturas SET status = 'atrasada', atualizado_em = ? WHERE usuario_id = ?").bind(agoraISO, ass.usuario_id).run();
+        const remoto = await nfAsaas(env, "/subscriptions/" + encodeURIComponent(idAssin), "GET");
+        if (remoto.status !== 404 && remoto.status !== 200) return json({ ok: false }, 503);
+        if (remoto.status === 200 && remoto.j.id !== idAssin) return json({ ok: false }, 409);
+        if (remoto.status === 200 && remoto.j.deleted !== true && remoto.j.status !== "INACTIVE" && remoto.j.status !== "EXPIRED") return json({ ok: true });
+        await env.DB.prepare("UPDATE assinaturas SET status = 'cancelada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ?").bind(agoraISO, ass.usuario_id, idAssin).run();
       }
       return json({ ok: true });
     }
@@ -2032,8 +2058,7 @@ if (url.pathname.startsWith("/api/conta/")) {
         }
         /* se já havia uma assinatura em aberto, cancela antes de criar a nova */
         if (reg && reg.assinatura_asaas) {
-          const cancelamento = await nfAsaas(env, "/subscriptions/" + encodeURIComponent(reg.assinatura_asaas), "DELETE");
-          if (cancelamento.status < 200 || cancelamento.status >= 300) return json({ ok: false, erro: "Não foi possível cancelar a assinatura anterior." }, 502);
+          if (!(await nfCancelarAssinatura(env, reg.assinatura_asaas))) return json({ ok: false, erro: "Não foi possível cancelar a assinatura anterior." }, 502);
         }
         const sub = await nfAsaas(env, "/subscriptions", "POST", {
           customer: cliente,
@@ -2073,10 +2098,10 @@ if (url.pathname.startsWith("/api/conta/")) {
       if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
       const reg = await env.DB.prepare("SELECT assinatura_asaas FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
       if (!reg || !reg.assinatura_asaas) return json({ ok: false, erro: "Você não tem assinatura ativa." }, 404);
-      try { const cancelamento = await nfAsaas(env, "/subscriptions/" + encodeURIComponent(reg.assinatura_asaas), "DELETE"); if (cancelamento.status < 200 || cancelamento.status >= 300) throw new Error("cancelamento recusado"); } catch (e) {
+      try { if (!(await nfCancelarAssinatura(env, reg.assinatura_asaas))) throw new Error("cancelamento recusado"); } catch (e) {
         return json({ ok: false, erro: "Não foi possível cancelar agora. Tente de novo." }, 502);
       }
-      await env.DB.prepare("UPDATE assinaturas SET status = 'cancelada', atualizado_em = ? WHERE usuario_id = ?").bind(new Date().toISOString(), u.id).run();
+      await env.DB.prepare("UPDATE assinaturas SET status = 'cancelada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ?").bind(new Date().toISOString(), u.id, reg.assinatura_asaas).run();
       return json({ ok: true });
     }
 
@@ -2146,6 +2171,15 @@ if (url.pathname.startsWith("/api/conta/")) {
       ).bind(u.id).first();
       if (!reg || !senha || (await hashSenha(senha, reg.senha_salt)) !== reg.senha_hash) {
         return json({ ok: false, erro: "Senha incorreta." }, 403);
+      }
+      const assinatura = await env.DB.prepare("SELECT assinatura_asaas FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
+      if (assinatura?.assinatura_asaas) {
+        try {
+          if (!(await nfCancelarAssinatura(env, assinatura.assinatura_asaas))) throw new Error("cancelamento não confirmado");
+          await env.DB.prepare("UPDATE assinaturas SET status = 'cancelada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ?").bind(new Date().toISOString(), u.id, assinatura.assinatura_asaas).run();
+        } catch (e) {
+          return json({ ok: false, erro: "Não foi possível confirmar o cancelamento da assinatura. Sua conta foi preservada; tente novamente." }, 502);
+        }
       }
       const passos = [];
       /* espaços e projetos avulsos criados pela pessoa:
