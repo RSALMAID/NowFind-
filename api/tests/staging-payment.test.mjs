@@ -6,7 +6,7 @@ const env = {NF_AMBIENTE:'staging',STAGING_ACCESS_KEY:'synthetic',STAGING_ASAAS_
 const hook={url:STAGING_WEBHOOK,enabled:true,interrupted:false,apiVersion:3,events:REQUIRED_EVENTS};
 const page=(data,hasMore=false)=>Response.json({data,hasMore});
 test('Sandbox requires distinct opt-in test credentials and fixed endpoint',()=>{
-  for(const invalid of [{...env,STAGING_ASAAS_ENABLED:'false'},{...env,NF_AMBIENTE:'production'},{...env,STAGING_ASAAS_API_KEY:'',ASAAS_API_KEY:'production'},{...env,STAGING_ASAAS_WEBHOOK_TOKEN:'short'},{...env,STAGING_ACCESS_KEY:env.STAGING_ASAAS_WEBHOOK_TOKEN}])
+  for(const invalid of [{...env,STAGING_ASAAS_ENABLED:'false'},{...env,NF_AMBIENTE:'production'},{...env,STAGING_ASAAS_API_KEY:'',ASAAS_API_KEY:'production'},{...env,STAGING_ASAAS_WEBHOOK_TOKEN:'short'},{...env,STAGING_ACCESS_KEY:env.STAGING_ASAAS_WEBHOOK_TOKEN},{...env,STAGING_ASAAS_API_KEY:env.STAGING_ASAAS_WEBHOOK_TOKEN}])
     assert.equal(sandboxCredentials(invalid),null);
   assert.equal(sandboxCredentials({...env,ASAAS_URL:'https://api.asaas.com/v3'}).ASAAS_URL,'https://api-sandbox.asaas.com/v3');
 });
@@ -32,4 +32,11 @@ test('Unknown webhook caller never reaches database or provider; unverified topo
   assert.equal(requests,1);
   assert.equal((await app.fetch(req(env.STAGING_ASAAS_WEBHOOK_TOKEN),{...env,DB:db,STAGING_ASAAS_ENABLED:'false'})).status,404);
   assert.equal(requests,1);
+});
+
+test('A fake bearer session cannot reach Asaas in the enabled staging mode',async(t)=>{
+  const DB={prepare:()=>({all:async()=>({results:[]}),bind:()=>({first:async()=>null})})};
+  t.mock.method(globalThis,'fetch',async()=>{assert.fail('external call');});
+  const req=new Request('https://test.invalid/api/conta/assinar',{method:'POST',headers:{'X-Staging-Key':'synthetic',Authorization:'Bearer fake'}});
+  assert.equal((await app.fetch(req,{...env,DB})).status,401);
 });
