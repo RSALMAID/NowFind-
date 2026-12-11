@@ -1,0 +1,16 @@
+# Validação P0 e ambientes
+
+## Testes isolados
+Na pasta api, instale `miniflare@5.20261208.1` sem credenciais e execute `node --test tests/*.test.mjs` em Node 24. O CI faz isso automaticamente. O emulador cria um banco sintético em memória; não substitui a validação do esquema completo de produção. `wrangler.local.jsonc` usa um ID fictício, sem cron e sem AI; utilize exclusivamente com `wrangler dev --local --config wrangler.local.jsonc`. Nunca execute deploy com esse arquivo.
+
+## Pagamentos
+O código exige ASAAS_AMBIENTE=producao com URL de produção, ou ASAAS_AMBIENTE=sandbox-isolado com NF_AMBIENTE=staging e URL Sandbox. Essas variáveis não garantem por si mesmas isolamento: o operador deve verificar bindings, chave, webhook e D1 distintos antes de habilitar. Na configuração atual (Sandbox ligado ao D1 publicado), a nova versão bloqueia novas assinaturas e webhooks; não publicar sem plano de transição e comunicação. Não habilitar o Sandbox no banco de produção.
+
+## Conciliação
+ASAAS_CONCILIACAO=diagnostico é opcional e desativado por padrão. O cron existente inicia a rotina às 06:00 UTC (03:00 Brasília). A rotina consulta até 20 assinaturas locais ordenadas por ID e verifica dados remotos em leitura; registra somente totais agregados. Se houver mais de 20, é uma amostra fixa e coberturaCompleta=false. Não realiza cobranças, não altera planos, não corrige divergências automaticamente. Conciliação completa paginada e resolução de registros órfãos ainda pendentes.
+
+## Bloqueios antes de publicar
+- Preparar D1 de staging com esquema sanitizado completo, sem dados reais, e configurar Worker separado.
+- Validar contratos reais do Asaas em Sandbox isolado, cancelamento e exclusão completos, concorrência entre criação de assinaturas e exclusão, e tratamento de eventos tardios de pagamentos distintos.
+- Estabelecer backup e rollback verificáveis. Alinhar configuração financeira com o proprietário; não reutilizar credenciais Sandbox em produção nem iniciar cobranças reais automaticamente.
+- Revisar privacidade de logs e alerta de divergências. Não tratar a amostra diagnóstica como conciliação financeira completa.
