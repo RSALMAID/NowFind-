@@ -8549,9 +8549,15 @@ function mesclarDados(local, remoto){
       if (!reg || !reg.id) return;
       usados[reg.id] = true;
       var outro = doRemoto[reg.id];
-      lista.push(
-        outro && dataRegistro(outro) > dataRegistro(reg) ? outro : reg
-      );
+      var escolhido = outro && dataRegistro(outro) > dataRegistro(reg) ? outro : reg;
+      // As observações diárias são independentes dos demais metadados do projeto.
+      if (nome === 'projetos' && outro && window.NFHistoricoPainel &&
+          (Array.isArray(reg.historicoPainel) || Array.isArray(outro.historicoPainel))) {
+        escolhido = Object.assign({}, escolhido, {
+          historicoPainel: window.NFHistoricoPainel.mesclar(reg.historicoPainel, outro.historicoPainel)
+        });
+      }
+      lista.push(escolhido);
     });
     var novos = (remoto[nome] || []).filter(function(reg){
       return reg && reg.id && !usados[reg.id];
@@ -20387,6 +20393,54 @@ function escreverTexto(alvo, texto){
   }
   root.NFRiscosPainel=Object.freeze({consolidar:consolidar,montar:montar});
 })(typeof window==='undefined'?globalThis:window);
+/* Histórico de observações agregadas, sem nomes, IDs de tarefas ou conteúdo. */
+(function(root){
+  'use strict';
+  var LIMITE=180;
+  var campos=['total','concluido','validado','atrasadas','semPrazo','vencimentos','vencimentosConcluidos'];
+  function diaBrasilia(instante){
+    var d=new Date(instante);
+    if(!Number.isFinite(d.getTime()))throw new Error('Instante inválido.');
+    var p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+    function v(t){return p.find(function(x){return x.type===t;}).value;}
+    return v('year')+'-'+v('month')+'-'+v('day');
+  }
+  function validar(r){
+    if(!r||r.v!==1||typeof r.em!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(r.em))return null;
+    var d=new Date(r.em);
+    if(!Number.isFinite(d.getTime())||d.toISOString()!==r.em||diaBrasilia(d)!==r.dia)return null;
+    if(campos.some(function(k){return !Number.isSafeInteger(r[k])||r[k]<0||r[k]>r.total;}))return null;
+    if(r.validado>r.concluido||r.atrasadas>r.total-r.concluido||r.vencimentosConcluidos>r.vencimentos||r.vencimentosConcluidos>r.concluido||r.atrasadas>r.vencimentos-r.vencimentosConcluidos)return null;
+    var out={v:1,em:r.em,dia:r.dia};
+    campos.forEach(function(k){out[k]=r[k];});
+    return out;
+  }
+  function mesclar(a,b){
+    var mapa=new Map();
+    [a,b].forEach(function(lista){
+      (Array.isArray(lista)?lista:[]).forEach(function(r){
+        var novo=validar(r);if(!novo)return;
+        var velho=mapa.get(novo.dia);
+        if(!velho||novo.em>velho.em||(novo.em===velho.em&&JSON.stringify(novo)>JSON.stringify(velho)))mapa.set(novo.dia,novo);
+      });
+    });
+    return Array.from(mapa.values()).sort(function(a,b){return a.dia.localeCompare(b.dia);}).slice(-LIMITE);
+  }
+  function registrar(lista,tarefas,instante){
+    var d=new Date(instante), dia=diaBrasilia(d);
+    var m=root.NFMetricasPainel.visao(tarefas,dia);
+    var r={v:1,em:d.toISOString(),dia:dia,total:m.total,concluido:m.concluido,validado:m.validado,atrasadas:m.atrasadas.length,semPrazo:m.semPrazo,vencimentos:m.vencimentos,vencimentosConcluidos:m.vencimentosConcluidos};
+    return mesclar(lista,[r]);
+  }
+  function percentual(r){return r.total?Math.round(100*r.concluido/r.total):null;}
+  function comparar(lista){
+    var h=mesclar(lista,[]), atual=h[h.length-1], anterior=h[h.length-2];
+    if(!anterior)return null;
+    var p=percentual(atual), a=percentual(anterior);
+    return {de:anterior.dia,ate:atual.dia,escopo:atual.total-anterior.total,concluido:atual.concluido-anterior.concluido,atrasadas:atual.atrasadas-anterior.atrasadas,pp:p===null||a===null?null:p-a};
+  }
+  root.NFHistoricoPainel=Object.freeze({mesclar:mesclar,registrar:registrar,comparar:comparar,percentual:percentual,diaBrasilia:diaBrasilia,limite:LIMITE});
+})(typeof window==='undefined'?globalThis:window);
 /* ===== AJUSTES 57 - PAINEL DO PROJETO COMPLETO (Burnup/Burndown, Controle, Fluxo, Marcos, Pareto) ===== */
 (function () {
   if (window.NFPainel || typeof renderPainelProj !== 'function' || !document.getElementById('aba-painel') || typeof STATUS_ESP === 'undefined') return;
@@ -20788,8 +20842,63 @@ function escreverTexto(alvo, texto){
       bullet.appendChild(linha);bullet.appendChild(el('p','nf-exec-detalhe',m.vencimentosConcluidos+' de '+m.vencimentos+' · '+m.percentualVencimentos+'% | Meta: 100%'));
     }
     box.appendChild(bullet);
-    box.appendChild(el('p','nf-pn-nota','SPI e CPI: sem dados consolidados. Riscos registrados: consulte a matriz abaixo. Tendência e variação dependem de snapshots confiáveis. Nenhum valor estimado é apresentado como indicador confirmado.'));
+    box.appendChild(el('p','nf-pn-nota','SPI e CPI: sem dados consolidados. Riscos registrados: consulte a matriz abaixo. Tendência e variação: consulte os registros de evolução. Nenhum valor estimado é apresentado como indicador confirmado.'));
     return box;
+  }
+  /* Observações explícitas do estado disponível neste aparelho. Sem retroatividade. */
+  function historicoExec(reg) {
+    var c=cartao('Evolução registrada','Fotografia dos totais do projeto, sem nomes ou conteúdo de tarefas. Horário de Brasília.',true);
+    var H=window.NFHistoricoPainel;
+    var id=projEspAberto, amb=ambiente, sessao=tokenAtual();
+    if(!H||!modoLocal()||id==='avulsas'){
+      c.appendChild(el('p','nf-pn-vazio','Disponível inicialmente em projetos pessoais e profissionais. Histórico compartilhado exige sincronização e revisão de concorrência.'));
+      return c;
+    }
+    function projeto(){return (dados.projetos||[]).find(function(p){return p.id===id&&(p.tipo||'pessoal')===amb;});}
+    var p=projeto();if(!p)return c;
+    var h=H.mesclar(p.historicoPainel,[]);
+    var b=el('button','nf-exec-tarefa','Registrar evolução de hoje');b.type='button';
+    b.onclick=function(){
+      if(!sessao||tokenAtual()!==sessao||ambiente!==amb||projEspAberto!==id||!modoLocal())return;
+      var atual=projeto();if(!atual)return;
+      var anterior=atual.historicoPainel;
+      try{
+        var ts=new Date();
+        var tarefas=(dados.itens||[]).filter(function(t){return t.projetoId===id&&(t.tipo||'pessoal')===amb;});
+        atual.historicoPainel=H.registrar(anterior,tarefas,ts);
+        salvarDados();
+      }catch(e){
+        atual.historicoPainel=anterior;
+        toast('Não foi possível confirmar o registro. Verifique a sincronização.',true);return;
+      }
+      toast('Evolução registrada neste aparelho. Confira o status de sincronização.',false);
+      if(ambiente===amb&&projEspAberto===id)montar();
+    };
+    c.appendChild(b);
+    c.appendChild(el('p','nf-pn-nota','Até 180 dias registrados; a última observação do dia substitui a anterior. Dias sem registro não são estimados. Sincroniza pelos dados existentes da conta.'));
+    if(!h.length){c.appendChild(el('p','nf-pn-vazio','Nenhuma observação ainda. Registre o estado atual para iniciar a série.'));return c;}
+    var ult=h[h.length-1], d=H.comparar(h);
+    var fmt=function(n){return n>0?'+'+n:String(n);};
+    var ks=el('div','nf-exec-kpis');
+    ks.appendChild(kpiExec('Escopo registrado',String(ult.total),d?fmt(d.escopo)+' tarefas desde '+d.de:'Primeira observação'));
+    ks.appendChild(kpiExec('Concluído registrado',H.percentual(ult)==null?'—':H.percentual(ult)+'%',d&&d.pp!==null?fmt(d.pp)+' p.p. desde '+d.de:'Sem comparação válida'));
+    ks.appendChild(kpiExec('Atrasos registrados',String(ult.atrasadas),d?fmt(d.atrasadas)+' desde '+d.de:'Primeira observação',ult.atrasadas>0));
+    c.appendChild(ks);
+    var pts=h.slice(-30), x0=paraMs(pts[0].dia), x1=paraMs(ult.dia);
+    if(pts.length===1){x0-=DIA;x1+=DIA;}
+    var E=escalas(x0,x1,Math.max.apply(null,pts.map(function(r){return r.total;}))), s=nova();
+    s.setAttribute('aria-label','Escopo total e tarefas concluídas nos dias efetivamente registrados.');
+    eixos(s,E,'tarefas');
+    [['total','#8492A6'],['concluido','#3B82F6']].forEach(function(serie){
+      pts.forEach(function(r){
+        var ponto=no(s,'circle',{cx:E.X(paraMs(r.dia)),cy:E.Y(r[serie[0]]),r:4,fill:serie[1]});
+        no(ponto,'title',{},r.dia+' · '+r[serie[0]]+' '+(serie[0]==='total'?'tarefas no escopo':'concluídas'));
+      });
+    });
+    c.appendChild(s);
+    c.appendChild(legenda([['Escopo registrado','#8492A6','pt'],['Concluídas registradas','#3B82F6','pt']]));
+    c.appendChild(el('p','nf-pn-nota','Última observação: '+ult.dia+'. Pontos são observações, não uma curva planejada nem histórico diário completo. O escopo pode diminuir após exclusões ou transferências.'));
+    return c;
   }
   function concentracaoExec(m) {
     var titulo=m.maiorAtraso ? m.maiorAtraso.percentual+'% dos atrasos estão em '+nomeFase(m.maiorAtraso.status) : 'Nenhum atraso identificado nas tarefas atuais';
@@ -20849,6 +20958,7 @@ function escreverTexto(alvo, texto){
     var m = window.NFMetricasPainel.visao(tarefas, hojeISO());
     raiz.insertBefore(resumoExec(m), topo);
     var grade = el('div', 'nf-pn-grade');
+    grade.appendChild(historicoExec(reg));
     grade.appendChild(graficoBurn(itens, tarefas));
     grade.appendChild(graficoFluxo(itens));
     grade.appendChild(graficoControle(itens));

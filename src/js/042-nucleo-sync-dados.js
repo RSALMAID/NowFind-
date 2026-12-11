@@ -98,9 +98,15 @@ function mesclarDados(local, remoto){
       if (!reg || !reg.id) return;
       usados[reg.id] = true;
       var outro = doRemoto[reg.id];
-      lista.push(
-        outro && dataRegistro(outro) > dataRegistro(reg) ? outro : reg
-      );
+      var escolhido = outro && dataRegistro(outro) > dataRegistro(reg) ? outro : reg;
+      // As observações diárias são independentes dos demais metadados do projeto.
+      if (nome === 'projetos' && outro && window.NFHistoricoPainel &&
+          (Array.isArray(reg.historicoPainel) || Array.isArray(outro.historicoPainel))) {
+        escolhido = Object.assign({}, escolhido, {
+          historicoPainel: window.NFHistoricoPainel.mesclar(reg.historicoPainel, outro.historicoPainel)
+        });
+      }
+      lista.push(escolhido);
     });
     var novos = (remoto[nome] || []).filter(function(reg){
       return reg && reg.id && !usados[reg.id];
