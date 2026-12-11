@@ -7,5 +7,7 @@ test('staging fails closed without access key, environment or permitted path',as
   assert.equal((await app.fetch(req('/api/conta/eu','wrong'),env)).status,404);
   assert.equal((await app.fetch(req('/api/conta/eu','synthetic'),{})).status,404);
   assert.equal((await app.fetch(req('/api/conta/ia/chat','synthetic'),env)).status,404);
-  assert.equal((await app.fetch(req('/api/conta/eu','synthetic'),env)).status,401);
+  assert.equal((await app.fetch(req('/api/conta/eu','synthetic'),env)).status,503);
+  const DB={prepare:()=>({all:async()=>({results:[]})})};
+  assert.equal((await app.fetch(req('/api/conta/eu','synthetic'),{...env,DB})).status,401);
 });
