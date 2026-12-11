@@ -1,0 +1,52 @@
+name: Provisionar Worker staging
+on:
+  push:
+    branches: [fix/p0-seguranca]
+    paths: ['.github/workflows/provision-staging.yml']
+permissions:
+  contents: read
+concurrency:
+  group: nowfind-staging
+  cancel-in-progress: false
+jobs:
+  staging:
+    if: github.ref == 'refs/heads/fix/p0-seguranca'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Testar e gerar configuração exclusiva
+        run: |
+          npm install --no-save --no-package-lock wrangler@4.173.1 miniflare@5.20261208.1
+          node --test tests/*.test.mjs
+          node scripts/staging-config.mjs fdc43af1-873b-4973-8ec6-0bda10c07c24
+          node --input-type=module -e 'import fs from "node:fs"; const p="wrangler.staging.generated.json"; const c=JSON.parse(fs.readFileSync(p)); if(c.name!=="nowfind-ia-staging"||c.d1_databases[0].database_id!=="fdc43af1-873b-4973-8ec6-0bda10c07c24") throw Error("unsafe"); c.main="src/staging.js"; fs.writeFileSync(p,JSON.stringify(c));'
+          npx --no-install wrangler deploy --dry-run --config wrangler.staging.generated.json
+      - name: Publicar somente staging e testar proteção
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -eu
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test "$CLOUDFLARE_ACCOUNT_ID" = 6a4a600944d6019f3577c07359185e94
+          KEY="$(openssl rand -hex 32)"
+          echo "::add-mask::$KEY"
+          FILE="$(mktemp)"
+          chmod 600 "$FILE"
+          trap 'rm -f "$FILE"' EXIT
+          printf '{"STAGING_ACCESS_KEY":"%s"}' "$KEY" > "$FILE"
+          npx --no-install wrangler deploy --config wrangler.staging.generated.json --secrets-file "$FILE"
+          URL=https://nowfind-ia-staging.raul-almeida-siqueira.workers.dev
+          test "$(curl -sS --retry 3 --retry-all-errors -o /dev/null -w '%{http_code}' "$URL/api/conta/eu")" = 404
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -H "X-Staging-Key: $KEY" "$URL/api/conta/eu")" = 401
+          echo "Staging protegido: 404 sem chave e 401 sem sessão."
