@@ -6,15 +6,16 @@ const NF_ENC = new TextEncoder();
 async function nfPlanoDe(env, usuarioId) {
   try {
     const r = await env.DB.prepare("SELECT plano, plano_ate FROM usuarios WHERE id = ?").bind(usuarioId).first();
-    const nome = r && r.plano ? String(r.plano) : "gratis";
-    if (r && r.plano_ate && Date.parse(r.plano_ate) < Date.now()) return "gratis";
-    return nome;
-  } catch (e) {
-    try {
-      const r2 = await env.DB.prepare("SELECT plano FROM usuarios WHERE id = ?").bind(usuarioId).first();
-      return r2 && r2.plano ? String(r2.plano) : "gratis";
-    } catch (e2) { return null; }
-  }
+    if (!r || !["gratis", "equipe", "pro"].includes(r.plano)) return "gratis";
+    if (r.plano_ate && !(Date.parse(r.plano_ate) > Date.now())) return "gratis";
+    return r.plano;
+  } catch (e) { return "gratis"; }
+}
+/* Pagamentos ficam desabilitados até configurar um ambiente isolado ou autorizar produção. */
+function nfPagamentoHabilitado(env) {
+  const base = String(env.ASAAS_URL || "").replace(/\/+$/, "");
+  return !!env.ASAAS_API_KEY && ((env.ASAAS_AMBIENTE === "producao" && base === "https://api.asaas.com/v3") ||
+    (env.ASAAS_AMBIENTE === "sandbox-isolado" && base === "https://api-sandbox.asaas.com/v3" && env.NF_AMBIENTE === "staging"));
 }
 const NF_PRECOS = { equipe: { mensal: 15 }, pro: { mensal: 40, anual: 350 } };
 const NF_NOMES_PLANO = { equipe: "Time", pro: "Pro" };
@@ -760,12 +761,8 @@ function ajustarAnalise(bruto, textoOriginal) {
     };
     /* soma 1 no contador do dia (horário de Brasília) e devolve o total */
     const gastarCotaIA = async (usuarioId) => {
-      /* plano do usuário; se a coluna ainda não existir, vale o limite antigo (100) */
-      let limitePlano = LIMITE_IA_DIA;
-      try {
-        const nome = await nfPlanoDe(env, usuarioId);
-        if (nome && Object.prototype.hasOwnProperty.call(LIMITE_IA_PLANO, nome)) limitePlano = LIMITE_IA_PLANO[nome];
-      } catch (e) { limitePlano = LIMITE_IA_DIA; }
+      const nome = await nfPlanoDe(env, usuarioId);
+      const limitePlano = Object.prototype.hasOwnProperty.call(LIMITE_IA_PLANO, nome) ? LIMITE_IA_PLANO[nome] : 0;
       if (limitePlano <= 0) {
         msgLimiteIA = "O assistente de IA faz parte dos planos Equipe e Pro. No plano Grátis ele fica desligado.";
         return 1000000;
@@ -777,12 +774,13 @@ function ajustarAnalise(bruto, textoOriginal) {
         const dia = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
         const r = await env.DB.prepare(
           "INSERT INTO uso_ia (usuario_id, dia, usos) VALUES (?, ?, 1) " +
-          "ON CONFLICT(usuario_id, dia) DO UPDATE SET usos = usos + 1 RETURNING usos"
-        ).bind(usuarioId, dia).first();
+          "ON CONFLICT(usuario_id, dia) DO UPDATE SET usos = usos + 1 WHERE usos < ? RETURNING usos"
+        ).bind(usuarioId, dia, limitePlano).first();
         /* soma a diferença para o teste "> LIMITE_IA_DIA" valer o limite do plano */
-        return (r ? Number(r.usos) : 1) + (LIMITE_IA_DIA - limitePlano);
+        return r && Number.isInteger(Number(r.usos)) && Number(r.usos) > 0 ? Number(r.usos) + (LIMITE_IA_DIA - limitePlano) : LIMITE_IA_DIA + 1;
       } catch (e) {
-        return 0; /* tabela ainda não criada: não trava o app */
+        msgLimiteIA = "Não foi possível verificar a cota de IA. Tente novamente mais tarde.";
+        return LIMITE_IA_DIA + 1;
       }
     };
     if (
@@ -1707,25 +1705,16 @@ if (url.pathname.startsWith("/api/conta/")) {
      Usa a tabela tentativas_login que já existe (chave, falhas, desde). */
   async function dentroDoLimite(chave, max, janelaMs) {
     try {
-      const t = await env.DB.prepare(
-        "SELECT falhas, desde FROM tentativas_login WHERE chave = ?"
-      ).bind(chave).first();
       const agora = new Date().toISOString();
-      if (!t || (Date.now() - Date.parse(t.desde)) >= janelaMs) {
-        await env.DB.prepare(
-          "INSERT INTO tentativas_login (chave, falhas, desde) VALUES (?, 1, ?) " +
-          "ON CONFLICT(chave) DO UPDATE SET falhas = 1, desde = excluded.desde"
-        ).bind(chave, agora).run();
-        return true;
-      }
-      if (t.falhas >= max) return false;
-      await env.DB.prepare(
-        "UPDATE tentativas_login SET falhas = falhas + 1 WHERE chave = ?"
-      ).bind(chave).run();
-      return true;
-    } catch (e) {
-      return true; /* se o controle falhar, não bloqueia a pessoa */
-    }
+      const corte = new Date(Date.now() - janelaMs).toISOString();
+      const r = await env.DB.prepare(
+        "INSERT INTO tentativas_login (chave, falhas, desde) VALUES (?, 1, ?) " +
+        "ON CONFLICT(chave) DO UPDATE SET falhas = CASE WHEN desde <= ? THEN 1 ELSE falhas + 1 END, " +
+        "desde = CASE WHEN desde <= ? THEN excluded.desde ELSE desde END " +
+        "WHERE desde <= ? OR falhas < ? RETURNING falhas"
+      ).bind(chave, agora, corte, corte, corte, max).first();
+      return !!r && Number(r.falhas) <= max;
+    } catch (e) { return false; }
   }
 
   const ipDoPedido = request.headers.get("CF-Connecting-IP") || "";
@@ -1810,11 +1799,12 @@ if (url.pathname.startsWith("/api/conta/")) {
       if (!red) return json({ ok: false, erro: "Link inválido ou vencido. Peça um novo." }, 400);
       const salt = aleatorio(16);
       const hash = await hashSenha(senha, salt);
-      await env.DB.batch([
-        env.DB.prepare("UPDATE usuarios SET senha_hash = ?, senha_salt = ? WHERE id = ?").bind(hash, salt, red.usuario_id),
-        env.DB.prepare("DELETE FROM redefinicoes_senha WHERE usuario_id = ?").bind(red.usuario_id),
-        env.DB.prepare("DELETE FROM sessoes WHERE usuario_id = ?").bind(red.usuario_id)
+      const consumo = await env.DB.batch([
+        env.DB.prepare("UPDATE usuarios SET senha_hash = ?, senha_salt = ? WHERE id = ? AND EXISTS (SELECT 1 FROM redefinicoes_senha WHERE usuario_id = ? AND token_hash = ? AND expira_em > ?)").bind(hash, salt, red.usuario_id, red.usuario_id, hashToken, new Date().toISOString()),
+        env.DB.prepare("DELETE FROM redefinicoes_senha WHERE usuario_id = ? AND changes() = 1").bind(red.usuario_id),
+        env.DB.prepare("DELETE FROM sessoes WHERE usuario_id = ? AND changes() > 0").bind(red.usuario_id)
       ]);
+      if (consumo[0].meta.changes !== 1) return json({ ok: false, erro: "Link inválido ou vencido. Peça um novo." }, 400);
       return json({ ok: true, mensagem: "Senha alterada. Entre com a nova senha." });
     }
 
@@ -1951,6 +1941,7 @@ if (url.pathname.startsWith("/api/conta/")) {
           (await sha256Hex(tokenEnviado)) !== (await sha256Hex(esperado))) {
         return json({ ok: false }, 401);
       }
+      if (!nfPagamentoHabilitado(env)) return json({ ok: false }, 503);
       let ev = {};
       try { ev = await request.json(); } catch (e) { return json({ ok: true }); }
       const tipo = String(ev.event || "");
@@ -1958,26 +1949,33 @@ if (url.pathname.startsWith("/api/conta/")) {
       const idAssin = pg.subscription || (ev.subscription && ev.subscription.id) || "";
       if (!idAssin) return json({ ok: true });
       const ass = await env.DB.prepare(
-        "SELECT usuario_id, plano, ciclo FROM assinaturas WHERE assinatura_asaas = ?"
+        "SELECT usuario_id, plano, ciclo, cliente_asaas FROM assinaturas WHERE assinatura_asaas = ?"
       ).bind(idAssin).first();
       if (!ass) return json({ ok: true });
       const agoraISO = new Date().toISOString();
 
       if (tipo === "PAYMENT_CONFIRMED" || tipo === "PAYMENT_RECEIVED") {
-        /* cada pagamento conta uma vez só (o Asaas manda CONFIRMED e depois RECEIVED) */
-        const jaVisto = await env.DB.prepare("SELECT 1 AS x FROM pagamentos_asaas WHERE id = ?").bind(String(pg.id || "")).first();
+        const idPagamento = String(pg.id || "");
+        if (!idPagamento) return json({ ok: false }, 400);
+        const jaVisto = await env.DB.prepare("SELECT 1 FROM pagamentos_asaas WHERE id = ?").bind(idPagamento).first();
         if (jaVisto) return json({ ok: true });
-        await env.DB.prepare(
-          "INSERT OR IGNORE INTO pagamentos_asaas (id, usuario_id, evento, recebido_em) VALUES (?, ?, ?, ?)"
-        ).bind(String(pg.id || ""), ass.usuario_id, tipo, agoraISO).run();
-        const atual = await env.DB.prepare("SELECT plano_ate FROM usuarios WHERE id = ?").bind(ass.usuario_id).first();
-        const base = Math.max(Date.now(), atual && atual.plano_ate ? Date.parse(atual.plano_ate) || 0 : 0);
-        const dias = (ass.ciclo === "anual" ? 365 : 31) + 3; /* 3 dias de folga */
-        const ate = new Date(base + dias * 86400000).toISOString();
-        await env.DB.batch([
-          env.DB.prepare("UPDATE usuarios SET plano = ?, plano_ate = ? WHERE id = ?").bind(ass.plano, ate, ass.usuario_id),
-          env.DB.prepare("UPDATE assinaturas SET status = 'ativa', atualizado_em = ? WHERE usuario_id = ?").bind(agoraISO, ass.usuario_id)
+        const remoto = await nfAsaas(env, "/payments/" + encodeURIComponent(idPagamento), "GET");
+        if (remoto.status !== 200) return json({ ok: false }, 503);
+        const pagamento = remoto.j;
+        const preco = NF_PRECOS[ass.plano]?.[ass.ciclo];
+        if (!preco || pagamento.id !== idPagamento || pagamento.subscription !== idAssin ||
+            pagamento.customer !== ass.cliente_asaas || Number(pagamento.value) !== preco ||
+            !["CONFIRMED", "RECEIVED"].includes(pagamento.status)) return json({ ok: false }, 409);
+        const dias = (ass.ciclo === "anual" ? 365 : 31) + 3;
+        const resultado = await env.DB.batch([
+          env.DB.prepare("UPDATE usuarios SET plano = ?, plano_ate = strftime('%Y-%m-%dT%H:%M:%fZ', max(julianday(?), coalesce(julianday(plano_ate), 0)) + ?) WHERE id = ? AND NOT EXISTS (SELECT 1 FROM pagamentos_asaas WHERE id = ?) AND EXISTS (SELECT 1 FROM assinaturas WHERE usuario_id = ? AND assinatura_asaas = ? AND plano = ? AND ciclo = ? AND cliente_asaas = ?)").bind(ass.plano, agoraISO, dias, ass.usuario_id, idPagamento, ass.usuario_id, idAssin, ass.plano, ass.ciclo, ass.cliente_asaas),
+          env.DB.prepare("INSERT INTO pagamentos_asaas (id, usuario_id, evento, recebido_em) SELECT ?, ?, ?, ? WHERE changes() = 1").bind(idPagamento, ass.usuario_id, tipo, agoraISO),
+          env.DB.prepare("UPDATE assinaturas SET status = 'ativa', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ? AND changes() = 1").bind(agoraISO, ass.usuario_id, idAssin)
         ]);
+        if (resultado[0].meta.changes !== 1) {
+          const duplicado = await env.DB.prepare("SELECT 1 FROM pagamentos_asaas WHERE id = ?").bind(idPagamento).first();
+          if (!duplicado) return json({ ok: false }, 409);
+        }
       } else if (tipo === "PAYMENT_REFUNDED" || tipo === "PAYMENT_CHARGEBACK_REQUESTED") {
         await env.DB.batch([
           env.DB.prepare("UPDATE usuarios SET plano_ate = ? WHERE id = ?").bind(agoraISO, ass.usuario_id),
@@ -2002,14 +2000,14 @@ if (url.pathname.startsWith("/api/conta/")) {
         ate = r && r.plano_ate ? r.plano_ate : null;
         ass = await env.DB.prepare("SELECT plano, ciclo, status FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
       } catch (e) {}
-      return json({ ok: true, plano: plano, valido_ate: ate, assinatura: ass || null, precos: NF_PRECOS, pagamento_ligado: !!env.ASAAS_API_KEY });
+      return json({ ok: true, plano: plano, valido_ate: ate, assinatura: ass || null, precos: NF_PRECOS, pagamento_ligado: nfPagamentoHabilitado(env) });
     }
 
     /* começa uma assinatura: cria o cliente e a cobrança recorrente e devolve o link para pagar */
     if (request.method === "POST" && url.pathname === "/api/conta/assinar") {
       const u = await usuarioDaSessao();
       if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
-      if (!env.ASAAS_API_KEY) return json({ ok: false, erro: "O pagamento ainda não está ligado." }, 503);
+      if (!nfPagamentoHabilitado(env)) return json({ ok: false, erro: "O pagamento ainda não está ligado." }, 503);
       if (!(await dentroDoLimite("assinar:" + u.id, 8, 3600000))) {
         return json({ ok: false, erro: "Muitas tentativas. Tente de novo em uma hora." }, 429);
       }
@@ -2034,7 +2032,8 @@ if (url.pathname.startsWith("/api/conta/")) {
         }
         /* se já havia uma assinatura em aberto, cancela antes de criar a nova */
         if (reg && reg.assinatura_asaas) {
-          try { await nfAsaas(env, "/subscriptions/" + encodeURIComponent(reg.assinatura_asaas), "DELETE"); } catch (e) {}
+          const cancelamento = await nfAsaas(env, "/subscriptions/" + encodeURIComponent(reg.assinatura_asaas), "DELETE");
+          if (cancelamento.status < 200 || cancelamento.status >= 300) return json({ ok: false, erro: "Não foi possível cancelar a assinatura anterior." }, 502);
         }
         const sub = await nfAsaas(env, "/subscriptions", "POST", {
           customer: cliente,
@@ -2074,7 +2073,7 @@ if (url.pathname.startsWith("/api/conta/")) {
       if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
       const reg = await env.DB.prepare("SELECT assinatura_asaas FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
       if (!reg || !reg.assinatura_asaas) return json({ ok: false, erro: "Você não tem assinatura ativa." }, 404);
-      try { await nfAsaas(env, "/subscriptions/" + encodeURIComponent(reg.assinatura_asaas), "DELETE"); } catch (e) {
+      try { const cancelamento = await nfAsaas(env, "/subscriptions/" + encodeURIComponent(reg.assinatura_asaas), "DELETE"); if (cancelamento.status < 200 || cancelamento.status >= 300) throw new Error("cancelamento recusado"); } catch (e) {
         return json({ ok: false, erro: "Não foi possível cancelar agora. Tente de novo." }, 502);
       }
       await env.DB.prepare("UPDATE assinaturas SET status = 'cancelada', atualizado_em = ? WHERE usuario_id = ?").bind(new Date().toISOString(), u.id).run();
