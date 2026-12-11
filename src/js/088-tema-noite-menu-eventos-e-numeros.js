@@ -50,7 +50,7 @@
     if (menu) return;
     menu = mk('div', null); menu.id = 'nnMenu'; menu.setAttribute('role', 'navigation'); menu.setAttribute('aria-label', 'Menu principal');
     var logo = mk('div', 'nn-logo');
-    var im = document.createElement('img'); im.src = '/logo-moldura.png?v=2'; im.alt = 'NowFind'; logo.appendChild(im);
+    var im = document.createElement('img'); im.src = '/assets/brand/nowfind-wordmark.svg'; im.alt = 'NowFind'; logo.appendChild(im);
     menu.appendChild(logo);
     var itens = [
       ['cal', 'Calendário', function(){ var c = document.querySelector('.home-calendario-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, true],

@@ -124,7 +124,8 @@ function escreverTexto(alvo, texto){
         ? String(
             (typeof usuario !== 'undefined' && usuario && usuario.nome) || 'U'
           ).charAt(0).toUpperCase()
-        : 'N';
+        : '';
+      if (papel !== 'usuario') { avatar.classList.add('nf-robo', erro ? 'nf-robo-parado' : 'nf-robo-encontrei'); avatar.setAttribute('aria-hidden','true'); }
       var balao = document.createElement('div');
       balao.className = 'chat-balao' + (erro ? ' chat-erro' : '');
       escreverTexto(balao, texto);
@@ -146,7 +147,8 @@ function escreverTexto(alvo, texto){
       msg.className = 'chat-msg ia';
       var avatar = document.createElement('span');
       avatar.className = 'chat-avatar';
-      avatar.textContent = 'N';
+      avatar.classList.add('nf-robo','nf-robo-pensando');
+      avatar.setAttribute('aria-hidden','true');
       var balao = document.createElement('div');
       balao.className = 'chat-balao chat-pensando';
       balao.innerHTML = '<span></span><span></span><span></span>';

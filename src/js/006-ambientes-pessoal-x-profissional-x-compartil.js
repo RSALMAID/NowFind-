@@ -580,7 +580,7 @@ async function salvarAudio(){
     $('btnOrganizarAudioIA').disabled = true;
 
     $('btnOrganizarAudioIA').innerHTML =
-  '<i class="ico-ia"></i> Entendendo seu áudio...';
+  '<i class="ico-ia nf-robo-pensando"></i> Entendendo seu áudio...';
 
     var respostaAudio =
       await fetch(
@@ -715,7 +715,7 @@ async function organizarComIA(){
   area.classList.remove('oculto');
 
   area.innerHTML =
-    '<b><i class="ico-ia"></i> NowFind IA</b><p style="margin-top:8px;color:#737789">Analisando e organizando...</p>';
+    '<b><i class="ico-ia nf-robo-pensando"></i> NowFind IA</b><p style="margin-top:8px;color:#737789">Analisando e organizando...</p>';
 
   $('btnOrganizarIA').disabled = true;
 

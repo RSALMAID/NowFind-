@@ -29,7 +29,7 @@
     ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
     aviso: svg('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5h.01"/>'),
     voltar: svg('<path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" transform="translate(0 -4)"/>'),
-    faisca: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>')
+    faisca: '<span class="nf-robo nf-robo-parado" aria-hidden="true"></span>'
   };
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function iso16(d) {
@@ -212,6 +212,11 @@
   }
   function mensagem(classe, texto) {
     var m = h('div', 'nf-as-msg ' + classe, texto);
+    if (classe.indexOf('ia') === 0) {
+      var robo = h('span', 'nf-robo nf-robo-' + (classe.indexOf('pensando') >= 0 ? 'pensando' : classe.indexOf('encontrei') >= 0 ? 'encontrei' : 'parado'));
+      robo.setAttribute('aria-hidden','true');
+      m.insertBefore(robo,m.firstChild);
+    }
     msgs.appendChild(m);
     chips.hidden = true;
     btnLimpar.hidden = false;
@@ -776,7 +781,7 @@
         return;
       }
       var fala = [j.resposta, j.pergunta].filter(Boolean).join(' ');
-      if (fala) mensagem('ia', fala);
+      if (fala) mensagem('ia encontrei', fala);
       as.historico.push({ r: 'u', t: texto });
       as.historico.push({ r: 'a', t: fala || 'Ok.' });
       var acoes = j.acoes || [];

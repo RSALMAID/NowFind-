@@ -1,0 +1,18 @@
+/* Riscos: tons discretos, quantidade e rótulo independentes da cor. */
+.nf-risk-conteudo{margin-top:12px;overflow-wrap:anywhere}
+.nf-risk-resumo{font-weight:650;font-size:14px}
+.nf-risk-matriz{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:4px;text-align:center;font-size:12px}
+.nf-risk-matriz caption{text-align:left;font-size:12px;line-height:1.4;margin:8px 0;color:var(--texto,inherit)}
+.nf-risk-matriz td{height:40px;border-radius:6px;border:1px solid var(--borda,#d9dfe8)}
+.nf-risk-matriz td button{display:block;width:100%;height:100%;border:0;background:transparent;font:inherit;font-weight:700;color:inherit;cursor:pointer}
+.nf-risk-matriz td button:disabled{opacity:.6;cursor:default}
+.nf-risk-matriz td button:focus-visible{outline:2px solid var(--azul,#3B82F6);outline-offset:2px}
+.nf-risk-baixo{background:rgba(132,146,166,.12)}
+.nf-risk-moderado{background:rgba(132,146,166,.25)}
+.nf-risk-alto{background:rgba(245,158,11,.24)}
+.nf-risk-critico{background:rgba(229,32,46,.30);border-color:#E5202E!important}
+.nf-risk-lista h5{font-size:14px;margin:15px 0 8px}
+.nf-risk-item{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--borda,#d9dfe8)}
+.nf-risk-item strong{font-size:13px}
+.nf-risk-item small{font-size:12px;color:var(--texto,inherit)}
+.nf-risk-item p{font-size:13px;line-height:1.35;margin:4px 0}

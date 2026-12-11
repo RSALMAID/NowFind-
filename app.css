@@ -3216,7 +3216,7 @@ body.home-aberta .oculto-home{
 :root{--azul:#153A4C;--azul2:#4F5FFF;--amarelo:#4F5FFF;--cinza:#EFEFEF;--texto:#494949;--linha:#D3D9DE}
 
 /* logo oficial no lugar do "N" */
-.logo,.logo-grande{background:#0B132B url(/logo-icone.png?v=2) center/cover no-repeat;color:transparent;font-size:0;border:0}
+.logo,.logo-grande{background:#0B132B url(/assets/brand/nowfind-logo.svg) center/cover no-repeat;color:transparent;font-size:0;border:0}
 .logo-grande{width:72px;height:72px;border-radius:20px;border:0}
 .auth{background:linear-gradient(145deg,#153A4C,#4F5FFF)}
 .auth-marca p{color:#E3EBF0}
@@ -3240,7 +3240,7 @@ html.nf-land,html.nf-land body{background:#EFEFEF}
 .lp-topo{position:sticky;top:0;z-index:20;background:rgba(239,239,239,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--lp-ln)}
 .lp-topo-in{display:flex;align-items:center;gap:20px;min-height:68px;padding-top:env(safe-area-inset-top)}
 .lp-marca{display:inline-flex;align-items:center;gap:10px}
-.lp-ico{width:38px;height:40px;background:url(/logo-icone.png?v=2) center/contain no-repeat;flex:none}
+.lp-ico{width:38px;height:40px;background:url(/assets/brand/nowfind-logo.svg) center/contain no-repeat;flex:none}
 .lp-nome{font-family:Poppins,Inter,Arial,sans-serif;font-weight:700;font-size:22px;letter-spacing:-.03em;color:#4F5FFF}
 .lp-nome b{color:#00065F;font-weight:700}
 .lp-menu{display:flex;gap:6px;margin-left:12px}
@@ -3677,7 +3677,7 @@ body:is(.tema-noite,.tema-nowfind).home-aberta[class] .home-coluna-lateral>*{wid
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] #app.app{padding-left:240px !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav{width:240px;align-items:stretch;padding:16px 14px;gap:4px;overflow-y:auto;overflow-x:hidden;
     background:linear-gradient(180deg,var(--n-side1),var(--n-side2)) !important;border:0 !important;border-right:1px solid var(--n-linha) !important;border-radius:0;box-shadow:none}
-  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo{display:block !important;height:76px;margin:0 0 12px;padding:0;border-radius:0;background:url(/logo-moldura.png?v=2) center/contain no-repeat !important}
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo{display:block !important;height:76px;margin:0 0 12px;padding:0;border-radius:0;background:url(/assets/brand/nowfind-wordmark.svg) center/contain no-repeat !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo > *{display:none !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button,
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button.nav-item,
@@ -3805,3 +3805,59 @@ body:is(.tema-noite,.tema-nowfind)[class] .pc-chip-atr{background:#E5484D;color:
   body:is(.tema-noite,.tema-nowfind)[class] nav button.ativo,body:is(.tema-noite,.tema-nowfind)[class] nav button.ativo .nav-rot{color:var(--n-tx) !important}
 }
 body.tema-noite[class] .pc-chip-and{color:#B3BCFF}
+
+/* Identidade oficial: robô decorativo e estados de interação. A marca não depende da cor de destaque. */
+.nf-robo,.ico-ia{display:inline-block;flex:none;width:1.65em;height:1.65em;vertical-align:middle;background-color:transparent!important;background-image:url(/assets/brand/robo-parado.svg)!important;background-repeat:no-repeat!important;background-position:center!important;background-size:contain!important;-webkit-mask:none!important;mask:none!important}
+.nf-robo-pensando{background-image:url(/assets/brand/robo-pensando.svg)!important}
+.nf-robo-encontrei{background-image:url(/assets/brand/robo-encontrei.svg)!important}
+.chat-msg.ia .chat-avatar.nf-robo{width:38px;height:38px;border-radius:9px;background-color:#0B1120!important}
+.nf-as-msg.ia .nf-robo{float:left;margin-right:7px;width:27px;height:27px}
+.nf-as-topo h3 .nf-robo,.home-ia h2 .nf-robo{width:32px;height:32px}
+#nfFab .nf-robo{width:40px;height:40px;background-color:#0B1120!important;border-radius:13px}
+.lp-rec-ico .nf-robo{width:30px;height:30px}
+@media(prefers-reduced-motion:reduce){
+.nf-robo,.ico-ia{background-image:url(/assets/brand/robo-parado-estatico.svg)!important}
+.nf-robo-pensando{background-image:url(/assets/brand/robo-pensando-estatico.svg)!important}
+.nf-robo-encontrei{background-image:url(/assets/brand/robo-encontrei-estatico.svg)!important}
+}
+/* Síntese executiva, sem dependências externas, com os tokens do tema. */
+.nf-exec-resumo{margin:18px 0;display:grid;gap:12px}
+.nf-exec-resumo h3{margin:0;font-size:clamp(16px,2vw,22px);line-height:1.35}
+.nf-exec-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px}
+.nf-exec-kpi{min-width:0;padding:14px;border:1px solid var(--borda,#d9dfe8);border-radius:14px;background:var(--card,#fff);display:flex;flex-direction:column;gap:5px}
+.nf-exec-kpi.nf-exec-alerta{border-left:4px solid #E5202E}
+.nf-exec-rotulo,.nf-exec-detalhe{font-size:12px;color:var(--texto,inherit);line-height:1.4}
+.nf-exec-valor{font-size:clamp(22px,3vw,32px);line-height:1.1;font-variant-numeric:tabular-nums}
+.nf-exec-bullet{position:relative;height:12px;background:rgba(127,127,127,.18);border-radius:6px;margin:18px 4px 10px 0}
+.nf-exec-bullet-fill{height:100%;background:var(--azul,#3B82F6);border-radius:6px}
+.nf-exec-bullet-meta{position:absolute;right:0;top:-5px;height:22px;width:3px;background:currentColor;border-radius:2px}
+.nf-exec-bar-row{display:grid;grid-template-columns:minmax(74px,1fr) minmax(60px,2fr) minmax(62px,auto);align-items:center;gap:8px;margin:12px 0;font-size:12px}
+.nf-exec-bar{height:10px;display:flex;overflow:hidden;border-radius:6px;background:rgba(127,127,127,.11)}
+.nf-exec-bar-normal{background:#8492a6;height:100%}
+.nf-exec-bar-atraso{background:#E5202E;height:100%}
+.nf-exec-bar-row small{font-size:11px;text-align:right}
+.nf-exec-acoes{padding-left:21px;line-height:1.65;font-size:14px}
+.nf-exec-tarefa{display:block;width:100%;text-align:left;overflow-wrap:anywhere;background:transparent;border:1px solid var(--borda,#d9dfe8);color:inherit;font:inherit;padding:9px 12px;border-radius:8px;margin-top:7px;cursor:pointer}
+.nf-exec-tarefa:focus-visible,.nf-exec-detalhes summary:focus-visible{outline:2px solid var(--azul,#3B82F6);outline-offset:3px}
+.nf-exec-detalhes{margin:14px 0;padding:12px;border:1px solid var(--borda,#d9dfe8);border-radius:12px}
+.nf-exec-detalhes summary{cursor:pointer;font-weight:600}
+.nf-pn-marco:focus-visible{outline:2px solid var(--azul,#3B82F6);outline-offset:3px}
+button.nf-pn-marco{width:100%;text-align:left;color:inherit;background:transparent;border-left:0;border-right:0;border-bottom:0}
+/* Riscos: tons discretos, quantidade e rótulo independentes da cor. */
+.nf-risk-conteudo{margin-top:12px;overflow-wrap:anywhere}
+.nf-risk-resumo{font-weight:650;font-size:14px}
+.nf-risk-matriz{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:4px;text-align:center;font-size:12px}
+.nf-risk-matriz caption{text-align:left;font-size:12px;line-height:1.4;margin:8px 0;color:var(--texto,inherit)}
+.nf-risk-matriz td{height:40px;border-radius:6px;border:1px solid var(--borda,#d9dfe8)}
+.nf-risk-matriz td button{display:block;width:100%;height:100%;border:0;background:transparent;font:inherit;font-weight:700;color:inherit;cursor:pointer}
+.nf-risk-matriz td button:disabled{opacity:.6;cursor:default}
+.nf-risk-matriz td button:focus-visible{outline:2px solid var(--azul,#3B82F6);outline-offset:2px}
+.nf-risk-baixo{background:rgba(132,146,166,.12)}
+.nf-risk-moderado{background:rgba(132,146,166,.25)}
+.nf-risk-alto{background:rgba(245,158,11,.24)}
+.nf-risk-critico{background:rgba(229,32,46,.30);border-color:#E5202E!important}
+.nf-risk-lista h5{font-size:14px;margin:15px 0 8px}
+.nf-risk-item{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--borda,#d9dfe8)}
+.nf-risk-item strong{font-size:13px}
+.nf-risk-item small{font-size:12px;color:var(--texto,inherit)}
+.nf-risk-item p{font-size:13px;line-height:1.35;margin:4px 0}

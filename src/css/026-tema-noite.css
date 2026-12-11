@@ -115,7 +115,7 @@ body:is(.tema-noite,.tema-nowfind).home-aberta[class] .home-coluna-lateral>*{wid
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] #app.app{padding-left:240px !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav{width:240px;align-items:stretch;padding:16px 14px;gap:4px;overflow-y:auto;overflow-x:hidden;
     background:linear-gradient(180deg,var(--n-side1),var(--n-side2)) !important;border:0 !important;border-right:1px solid var(--n-linha) !important;border-radius:0;box-shadow:none}
-  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo{display:block !important;height:76px;margin:0 0 12px;padding:0;border-radius:0;background:url(/logo-moldura.png?v=2) center/contain no-repeat !important}
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo{display:block !important;height:76px;margin:0 0 12px;padding:0;border-radius:0;background:url(/assets/brand/nowfind-wordmark.svg) center/contain no-repeat !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo > *{display:none !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button,
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button.nav-item,

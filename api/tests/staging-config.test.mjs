@@ -1,0 +1,15 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {stagingConfig} from '../scripts/staging-config.mjs';
+const production='321f5678-bd96-42b2-ab81-fe7c030718b9';
+test('staging rejeita banco de produção, ID sintético e entrada inválida',()=>{
+  for(const id of [production,production.toUpperCase(),'00000000-0000-4000-8000-000000000001','',undefined]) assert.throws(()=>stagingConfig(id,production));
+});
+test('staging não herda cron, IA, pagamento ou segredos de produção',()=>{
+  const c=stagingConfig('12345678-1234-4234-8234-123456789abc',production);
+  assert.equal(c.name,'nowfind-ia-staging');
+  assert.equal(c.d1_databases[0].database_name,'nowfind-db-staging');
+  assert.deepEqual(c.vars,{NF_AMBIENTE:'staging'});
+  assert.equal(c.preview_urls,false);
+  for(const key of ['ai','triggers','routes','secrets']) assert.equal(c[key],undefined);
+});

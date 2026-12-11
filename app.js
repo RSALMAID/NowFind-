@@ -1922,7 +1922,7 @@ async function salvarAudio(){
     $('btnOrganizarAudioIA').disabled = true;
 
     $('btnOrganizarAudioIA').innerHTML =
-  '<i class="ico-ia"></i> Entendendo seu áudio...';
+  '<i class="ico-ia nf-robo-pensando"></i> Entendendo seu áudio...';
 
     var respostaAudio =
       await fetch(
@@ -2057,7 +2057,7 @@ async function organizarComIA(){
   area.classList.remove('oculto');
 
   area.innerHTML =
-    '<b><i class="ico-ia"></i> NowFind IA</b><p style="margin-top:8px;color:#737789">Analisando e organizando...</p>';
+    '<b><i class="ico-ia nf-robo-pensando"></i> NowFind IA</b><p style="margin-top:8px;color:#737789">Analisando e organizando...</p>';
 
   $('btnOrganizarIA').disabled = true;
 
@@ -8549,9 +8549,15 @@ function mesclarDados(local, remoto){
       if (!reg || !reg.id) return;
       usados[reg.id] = true;
       var outro = doRemoto[reg.id];
-      lista.push(
-        outro && dataRegistro(outro) > dataRegistro(reg) ? outro : reg
-      );
+      var escolhido = outro && dataRegistro(outro) > dataRegistro(reg) ? outro : reg;
+      // As observações diárias são independentes dos demais metadados do projeto.
+      if (nome === 'projetos' && outro && window.NFHistoricoPainel &&
+          (Array.isArray(reg.historicoPainel) || Array.isArray(outro.historicoPainel))) {
+        escolhido = Object.assign({}, escolhido, {
+          historicoPainel: window.NFHistoricoPainel.mesclar(reg.historicoPainel, outro.historicoPainel)
+        });
+      }
+      lista.push(escolhido);
     });
     var novos = (remoto[nome] || []).filter(function(reg){
       return reg && reg.id && !usados[reg.id];
@@ -9461,7 +9467,8 @@ function escreverTexto(alvo, texto){
         ? String(
             (typeof usuario !== 'undefined' && usuario && usuario.nome) || 'U'
           ).charAt(0).toUpperCase()
-        : 'N';
+        : '';
+      if (papel !== 'usuario') { avatar.classList.add('nf-robo', erro ? 'nf-robo-parado' : 'nf-robo-encontrei'); avatar.setAttribute('aria-hidden','true'); }
       var balao = document.createElement('div');
       balao.className = 'chat-balao' + (erro ? ' chat-erro' : '');
       escreverTexto(balao, texto);
@@ -9483,7 +9490,8 @@ function escreverTexto(alvo, texto){
       msg.className = 'chat-msg ia';
       var avatar = document.createElement('span');
       avatar.className = 'chat-avatar';
-      avatar.textContent = 'N';
+      avatar.classList.add('nf-robo','nf-robo-pensando');
+      avatar.setAttribute('aria-hidden','true');
       var balao = document.createElement('div');
       balao.className = 'chat-balao chat-pensando';
       balao.innerHTML = '<span></span><span></span><span></span>';
@@ -12454,7 +12462,7 @@ function escreverTexto(alvo, texto){
   btnCorrigir.className = 'nf-ia';
   btnCorrigir.disabled = true;
   btnCorrigir.title = 'Corrigir ortografia e pontuação da página com IA';
-  btnCorrigir.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>Corrigir';
+  btnCorrigir.innerHTML = '<span class="nf-robo nf-robo-parado" aria-hidden="true"></span>Corrigir';
   var btnDesfazer = document.createElement('button');
   btnDesfazer.type = 'button';
   btnDesfazer.id = 'btnNotaDesfazer';
@@ -12844,7 +12852,7 @@ function escreverTexto(alvo, texto){
     ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
     aviso: svg('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5h.01"/>'),
     voltar: svg('<path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" transform="translate(0 -4)"/>'),
-    faisca: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>')
+    faisca: '<span class="nf-robo nf-robo-parado" aria-hidden="true"></span>'
   };
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function iso16(d) {
@@ -13027,6 +13035,11 @@ function escreverTexto(alvo, texto){
   }
   function mensagem(classe, texto) {
     var m = h('div', 'nf-as-msg ' + classe, texto);
+    if (classe.indexOf('ia') === 0) {
+      var robo = h('span', 'nf-robo nf-robo-' + (classe.indexOf('pensando') >= 0 ? 'pensando' : classe.indexOf('encontrei') >= 0 ? 'encontrei' : 'parado'));
+      robo.setAttribute('aria-hidden','true');
+      m.insertBefore(robo,m.firstChild);
+    }
     msgs.appendChild(m);
     chips.hidden = true;
     btnLimpar.hidden = false;
@@ -13591,7 +13604,7 @@ function escreverTexto(alvo, texto){
         return;
       }
       var fala = [j.resposta, j.pergunta].filter(Boolean).join(' ');
-      if (fala) mensagem('ia', fala);
+      if (fala) mensagem('ia encontrei', fala);
       as.historico.push({ r: 'u', t: texto });
       as.historico.push({ r: 'a', t: fala || 'Ok.' });
       var acoes = j.acoes || [];
@@ -20241,6 +20254,193 @@ function escreverTexto(alvo, texto){
   ajustar();
 })();
 /* ===== AJUSTES 56 - FIM ===== */
+/* Painel executivo: métricas determinísticas sobre o estado atual autorizado. */
+(function (root) {
+  'use strict';
+  var statuses = ['afazer','andamento','aguardando','realizado','validado'];
+  function dia(v) {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+    var p = v.split('-').map(Number), d = new Date(p[0], p[1]-1, p[2]);
+    return d.getFullYear()===p[0] && d.getMonth()===p[1]-1 && d.getDate()===p[2] ? v : null;
+  }
+  function visao(input, hoje) {
+    if (!dia(hoje)) throw new Error('Data de referência inválida.');
+    var tarefas = (Array.isArray(input) ? input : []).filter(function(t){return t && typeof t==='object';});
+    var fases = statuses.map(function(s){return {status:s,total:0,atrasadas:0};});
+    fases.push({status:'outros',total:0,atrasadas:0});
+    var concluido=0, validado=0, vencidas=0, vencidasFeitas=0, semPrazo=0, semResponsavel=0;
+    var atrasadas=[], marcos=[];
+    tarefas.forEach(function(t){
+      var feito=t.status==='realizado'||t.status==='validado', prazo=dia(t.prazo);
+      var fase=fases.find(function(f){return f.status===t.status;})||fases[fases.length-1];
+      fase.total++;
+      if(feito)concluido++;
+      if(t.status==='validado')validado++;
+      if(!prazo)semPrazo++;
+      if(!feito&&(!Array.isArray(t.responsaveis)||!t.responsaveis.length))semResponsavel++;
+      if(prazo&&prazo<=hoje){vencidas++;if(feito)vencidasFeitas++;}
+      if(prazo&&prazo<hoje&&!feito){fase.atrasadas++;atrasadas.push(t);}
+      if(t.marco)marcos.push({id:t.id,nome:String(t.texto||'Marco sem título'),prazo:prazo,feito:feito,atrasado:!!(prazo&&prazo<hoje&&!feito)});
+    });
+    atrasadas.sort(function(a,b){return a.prazo.localeCompare(b.prazo);});
+    marcos.sort(function(a,b){return (a.prazo||'9999').localeCompare(b.prazo||'9999');});
+    var total=tarefas.length, pct=function(n,d){return d?Math.round(n/d*100):null;};
+    var maior=fases.slice().sort(function(a,b){return b.atrasadas-a.atrasadas;})[0];
+    return {total:total,concluido:concluido,validado:validado,percentual:pct(concluido,total),percentualValidado:pct(validado,total),vencimentos:vencidas,vencimentosConcluidos:vencidasFeitas,percentualVencimentos:pct(vencidasFeitas,vencidas),semPrazo:semPrazo,semResponsavel:semResponsavel,atrasadas:atrasadas,marcos:marcos,fases:fases.filter(function(f){return f.total>0;}),maiorAtraso:maior.atrasadas?{status:maior.status,total:maior.atrasadas,percentual:pct(maior.atrasadas,atrasadas.length)}:null};
+  }
+  root.NFMetricasPainel=Object.freeze({visao:visao,dia:dia});
+})(typeof window==='undefined'?globalThis:window);
+/* Matriz executiva de riscos: somente diagnósticos persistidos do projeto e espaço atuais. */
+(function (root) {
+  'use strict';
+  function nota(v) { return typeof v==='number'&&Number.isInteger(v)&&v>=1&&v<=5?v:null; }
+  function faixa(n) { return n>=15?'critico':n>=8?'alto':n>=4?'moderado':'baixo'; }
+  function consolidar(registros, espaco, projeto) {
+    if(!espaco||!projeto||espaco==='__local'||projeto==='avulsas')return null;
+    var lista=Array.isArray(registros)?registros:[], vistos=new Set(), riscos=[], rascunhos=0, semAvaliacao=0, semMitigacao=0;
+    var celulas=Array.from({length:5},function(){return [0,0,0,0,0];});
+    lista.forEach(function(r){
+      if(!r||r.espaco_id!==espaco||r.projeto_id!==projeto||r.tipo!=='preditivo'||r.ferramenta!=='riscos_ia'||typeof r.id!=='string'||!r.id||vistos.has(r.id))return;
+      vistos.add(r.id);
+      var rs=r.dados&&Array.isArray(r.dados.riscos)?r.dados.riscos:[];
+      if(r.estado==='rascunho'){rascunhos++;return;}
+      if(r.estado!=='concluido')return;
+      var ids=new Set();
+      rs.forEach(function(x){
+        if(!x||typeof x!=='object'||typeof x.titulo!=='string'||!x.titulo.trim())return;
+        if(typeof x.id==='string'&&x.id){if(ids.has(x.id))return;ids.add(x.id);}
+        var p=nota(x.probabilidade),i=nota(x.impacto),score=p&&i?p*i:null;
+        var mitigacao=typeof x.mitigacao==='string'?x.mitigacao.trim():'';
+        if(score===null)semAvaliacao++;else celulas[5-p][i-1]++;
+        if(!mitigacao)semMitigacao++;
+        riscos.push({titulo:x.titulo.trim(),diagnostico:String(r.titulo||'Diagnóstico'),atualizado:String(r.atualizado_em||''),p:p,i:i,score:score,faixa:score===null?'sem-avaliacao':faixa(score),mitigacao:mitigacao});
+      });
+    });
+    riscos.sort(function(a,b){return (b.score??-1)-(a.score??-1);});
+    return {riscos:riscos,celulas:celulas,total:riscos.length,criticos:riscos.filter(function(r){return r.faixa==='critico';}).length,semAvaliacao:semAvaliacao,semMitigacao:semMitigacao,rascunhos:rascunhos,limitePossivel:lista.length>=300};
+  }
+  function montar(espaco,projeto,verificarEscopo){
+    var d=root.document;
+    function el(tag,cls,txt){var e=d.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+    var card=el('section','nf-pn-cart nf-risk-card');
+    card.appendChild(el('h4','','Riscos do projeto · matriz P × I'));
+    card.appendChild(el('p','nf-pn-sub','Registros concluídos vinculados a este projeto. Não é contagem de riscos abertos ou encerrados.'));
+    if(!espaco||!projeto||espaco==='__local'||projeto==='avulsas'){
+      card.appendChild(el('p','nf-pn-vazio','A integração de diagnóstico existente atende projetos compartilhados. Não há registro consultável para este tipo de projeto.'));
+      return card;
+    }
+    var btn=el('button','nf-exec-tarefa','Consultar riscos registrados');btn.type='button';
+    var area=el('div','nf-risk-conteudo');area.setAttribute('aria-live','polite');
+    card.appendChild(btn);card.appendChild(area);
+    var vigente=function(){return card.isConnected&&typeof verificarEscopo==='function'&&verificarEscopo();};
+    function pintar(m){
+      area.replaceChildren();
+      area.appendChild(el('p','nf-risk-resumo',m.total+' riscos registrados · '+m.criticos+' críticos (P × I ≥ 15) · '+m.semMitigacao+' sem mitigação descrita'));
+      if(m.rascunhos)area.appendChild(el('p','nf-pn-nota',m.rascunhos+' diagnóstico(s) em rascunho excluído(s) da matriz.'));
+      if(m.limitePossivel)area.appendChild(el('p','nf-pn-nota','Resultado possivelmente parcial: a API limita a consulta aos 300 diagnósticos mais recentes do espaço.'));
+      if(!m.total){area.appendChild(el('p','nf-pn-vazio','Nenhum risco encontrado nos diagnósticos concluídos deste projeto nesta consulta. Isso não comprova ausência de risco.'));return;}
+      var matriz=el('table','nf-risk-matriz');
+      matriz.appendChild(el('caption','','Quantidade de riscos por probabilidade e impacto (escala ordinal de 1 a 5)'));
+      var thead=el('thead'), tr=el('tr'), eixo=el('th','','P / I');eixo.scope='col';tr.appendChild(eixo);
+      for(var i=1;i<=5;i++){var th=el('th','',String(i));th.scope='col';tr.appendChild(th);}
+      thead.appendChild(tr);matriz.appendChild(thead);
+      var tbody=el('tbody'), lista=el('div','nf-risk-lista');
+      function detalhes(p,i){
+        lista.replaceChildren();
+        var rs=p?m.riscos.filter(function(r){return r.p===p&&r.i===i;}):m.riscos;
+        lista.appendChild(el('h5','',p?'P '+p+' × I '+i+' · '+rs.length+' risco(s)':'Riscos priorizados · '+rs.length));
+        rs.slice(0,20).forEach(function(r){
+          var item=el('article','nf-risk-item');
+          item.appendChild(el('strong','',r.titulo));
+          item.appendChild(el('small','',r.score===null?'P/I não avaliados ou inválidos':'P '+r.p+' × I '+r.i+' = '+r.score+' · '+r.faixa.replace('critico','crítico')));
+          item.appendChild(el('small','','Diagnóstico: '+r.diagnostico+(r.atualizado?' · '+r.atualizado.slice(0,10):'')));
+          item.appendChild(el('p','',r.mitigacao?'Mitigação: '+r.mitigacao:'Decisão necessária: definir mitigação.'));
+          lista.appendChild(item);
+        });
+        if(rs.length>20)lista.appendChild(el('p','nf-pn-nota','Exibidos 20 de '+rs.length+'. Consulte o diagnóstico original para a lista completa.'));
+      }
+      for(var p=5;p>=1;p--){
+        var row=el('tr'), label=el('th','',String(p));label.scope='row';row.appendChild(label);
+        for(var j=1;j<=5;j++){
+          (function(p,i){
+            var n=m.celulas[5-p][i-1], td=el('td','nf-risk-'+faixa(p*i)), b=el('button','',String(n));b.type='button';
+            b.disabled=!n;b.setAttribute('aria-label',n+' riscos, probabilidade '+p+', impacto '+i+', faixa '+faixa(p*i));
+            b.onclick=function(){detalhes(p,i);};td.appendChild(b);row.appendChild(td);
+          })(p,j);
+        }
+        tbody.appendChild(row);
+      }
+      matriz.appendChild(tbody);area.appendChild(matriz);
+      area.appendChild(el('p','nf-pn-nota','Faixas: 1–3 baixo · 4–7 moderado · 8–14 alto · 15–25 crítico. P/I são classificações registradas, não probabilidades estatísticas. Valores padrão podem exigir revisão.'));
+      if(m.semAvaliacao)area.appendChild(el('p','nf-pn-nota',m.semAvaliacao+' registro(s) sem avaliação válida; não posicionados na matriz.'));
+      var todos=el('button','nf-exec-tarefa','Mostrar todos os riscos');todos.type='button';todos.onclick=function(){detalhes();};area.appendChild(todos);area.appendChild(lista);detalhes();
+    }
+    btn.onclick=async function(){
+      if(!vigente())return;
+      area.textContent='Consultando diagnósticos…';btn.disabled=true;
+      try{
+        if(!root.NFD||typeof root.NFD.api!=='function')throw Error('indisponivel');
+        var r=await root.NFD.api('/lista?espaco='+encodeURIComponent(espaco),'GET');
+        if(!vigente())return;
+        if(!r||r.status!==200||!r.j||!r.j.ok||!Array.isArray(r.j.registros)){
+          area.textContent='Não foi possível consultar os riscos. Verifique acesso e conexão.';return;
+        }
+        pintar(consolidar(r.j.registros,espaco,projeto));
+      }catch(e){if(vigente())area.textContent='Consulta de riscos indisponível.';}
+      finally{if(vigente()){btn.disabled=false;btn.textContent='Atualizar riscos registrados';}}
+    };
+    return card;
+  }
+  root.NFRiscosPainel=Object.freeze({consolidar:consolidar,montar:montar});
+})(typeof window==='undefined'?globalThis:window);
+/* Histórico de observações agregadas, sem nomes, IDs de tarefas ou conteúdo. */
+(function(root){
+  'use strict';
+  var LIMITE=180;
+  var campos=['total','concluido','validado','atrasadas','semPrazo','vencimentos','vencimentosConcluidos'];
+  function diaBrasilia(instante){
+    var d=new Date(instante);
+    if(!Number.isFinite(d.getTime()))throw new Error('Instante inválido.');
+    var p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+    function v(t){return p.find(function(x){return x.type===t;}).value;}
+    return v('year')+'-'+v('month')+'-'+v('day');
+  }
+  function validar(r){
+    if(!r||r.v!==1||typeof r.em!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(r.em))return null;
+    var d=new Date(r.em);
+    if(!Number.isFinite(d.getTime())||d.toISOString()!==r.em||diaBrasilia(d)!==r.dia)return null;
+    if(campos.some(function(k){return !Number.isSafeInteger(r[k])||r[k]<0||r[k]>r.total;}))return null;
+    if(r.validado>r.concluido||r.atrasadas>r.total-r.concluido||r.vencimentosConcluidos>r.vencimentos||r.vencimentosConcluidos>r.concluido||r.atrasadas>r.vencimentos-r.vencimentosConcluidos)return null;
+    var out={v:1,em:r.em,dia:r.dia};
+    campos.forEach(function(k){out[k]=r[k];});
+    return out;
+  }
+  function mesclar(a,b){
+    var mapa=new Map();
+    [a,b].forEach(function(lista){
+      (Array.isArray(lista)?lista:[]).forEach(function(r){
+        var novo=validar(r);if(!novo)return;
+        var velho=mapa.get(novo.dia);
+        if(!velho||novo.em>velho.em||(novo.em===velho.em&&JSON.stringify(novo)>JSON.stringify(velho)))mapa.set(novo.dia,novo);
+      });
+    });
+    return Array.from(mapa.values()).sort(function(a,b){return a.dia.localeCompare(b.dia);}).slice(-LIMITE);
+  }
+  function registrar(lista,tarefas,instante){
+    var d=new Date(instante), dia=diaBrasilia(d);
+    var m=root.NFMetricasPainel.visao(tarefas,dia);
+    var r={v:1,em:d.toISOString(),dia:dia,total:m.total,concluido:m.concluido,validado:m.validado,atrasadas:m.atrasadas.length,semPrazo:m.semPrazo,vencimentos:m.vencimentos,vencimentosConcluidos:m.vencimentosConcluidos};
+    return mesclar(lista,[r]);
+  }
+  function percentual(r){return r.total?Math.round(100*r.concluido/r.total):null;}
+  function comparar(lista){
+    var h=mesclar(lista,[]), atual=h[h.length-1], anterior=h[h.length-2];
+    if(!anterior)return null;
+    var p=percentual(atual), a=percentual(anterior);
+    return {de:anterior.dia,ate:atual.dia,escopo:atual.total-anterior.total,concluido:atual.concluido-anterior.concluido,atrasadas:atual.atrasadas-anterior.atrasadas,pp:p===null||a===null?null:p-a};
+  }
+  root.NFHistoricoPainel=Object.freeze({mesclar:mesclar,registrar:registrar,comparar:comparar,percentual:percentual,diaBrasilia:diaBrasilia,limite:LIMITE});
+})(typeof window==='undefined'?globalThis:window);
 /* ===== AJUSTES 57 - PAINEL DO PROJETO COMPLETO (Burnup/Burndown, Controle, Fluxo, Marcos, Pareto) ===== */
 (function () {
   if (window.NFPainel || typeof renderPainelProj !== 'function' || !document.getElementById('aba-painel') || typeof STATUS_ESP === 'undefined') return;
@@ -20401,7 +20601,7 @@ function escreverTexto(alvo, texto){
   function vertical(s, E, x, cor, rotulo) {
     if (x < E.x0 || x > E.x1) return;
     no(s, 'line', { x1: E.X(x), x2: E.X(x), y1: MT, y2: A - MB, stroke: cor, 'stroke-width': 1.4, 'stroke-dasharray': '3 4' });
-    if (rotulo) var fimD = E.X(x) > L - 70; no(s, 'text', { x: E.X(x) + (fimD ? -4 : 4), y: MT + 9, 'text-anchor': fimD ? 'end' : 'start', style: 'fill:' + cor + ';opacity:1;font-weight:700' }, rotulo);
+    if (!rotulo) return; var fimD = E.X(x) > L - 70; no(s, 'text', { x: E.X(x) + (fimD ? -4 : 4), y: MT + 9, 'text-anchor': fimD ? 'end' : 'start', style: 'fill:' + cor + ';opacity:1;font-weight:700' }, rotulo);
   }
 
   /* ---------- dados do projeto ---------- */
@@ -20414,7 +20614,7 @@ function escreverTexto(alvo, texto){
   /* ---------- Burnup / Burndown ---------- */
   function graficoBurn(itens, tarefas) {
     var c = cartao(est.modo === 'burnup' ? 'Burnup: entregue × escopo' : 'Burndown: o que falta',
-      est.modo === 'burnup' ? 'Mostra o que já foi concluído e, separado, o quanto o escopo cresceu. Se o prazo estourar, dá para ver se foi ritmo ou pedido extra.' : 'Mostra quantas tarefas ainda faltam até o prazo. A linha tracejada é o ritmo ideal.', true);
+      est.modo === 'burnup' ? 'Evolução das tarefas atuais criadas e concluídas; referência linear pelo prazo atual, sem baseline histórica.' : 'Mostra quantas tarefas ainda faltam até o prazo. A linha tracejada é o ritmo ideal.', true);
     if (!itens.length) { c.appendChild(el('div', 'nf-pn-vazio', 'Crie tarefas para ver este gráfico.')); return c; }
     var hoje = inicioDia(Date.now());
     var prazoMax = null;
@@ -20423,9 +20623,10 @@ function escreverTexto(alvo, texto){
     var fim = Math.max(hoje, prazoMax || hoje);
     if ((fim - ini) / DIA > 220) ini = fim - 220 * DIA;
     function escopo(d) { return itens.filter(function (i) { return i.m.criada <= fimDia(d); }).length; }
-    function feito(d) { return itens.filter(function (i) { return i.m.concl != null && i.m.concl <= fimDia(d); }).length; }
+    function feito(d) { return itens.filter(function (i) { return d === hoje ? !!FEITO[i.t.status] : !!FEITO[estadoEm(i.m, fimDia(d))]; }).length; }
     var esc0 = Math.max(1, escopo(ini)), escH = escopo(hoje), feH = feito(hoje), falta = escH - feH;
-    var ritmo = (feH - feito(hoje - 14 * DIA)) / 14;
+    var estimado = itens.some(function(i){ return i.m.h.some(function(h){return h.est;}); });
+    var ritmo = estimado ? 0 : Math.max(0, (feH - feito(hoje - 14 * DIA)) / 14);
     var fimPrev = null;
     if (falta > 0 && ritmo > 0) fimPrev = hoje + Math.ceil(falta / ritmo) * DIA;
     var xmax = Math.max(fim, fimPrev || 0);
@@ -20457,7 +20658,7 @@ function escreverTexto(alvo, texto){
     else {
       txt.push('Faltam ' + falta + ' de ' + escH + ' tarefas.');
       if (ritmo > 0) txt.push('Nos últimos 14 dias o ritmo foi de ' + fmtN(ritmo * 7) + ' tarefa(s) por semana, o que leva ao fim por volta de ' + fmtD(fimPrev) + '.');
-      else txt.push('Nenhuma tarefa foi concluída nos últimos 14 dias, então não há previsão.');
+      else txt.push(estimado ? 'Histórico parcialmente estimado: previsão não disponível.' : 'Sem ritmo líquido positivo nos últimos 14 dias; não há previsão.');
       if (prazoMax != null) {
         var diasPrazo = Math.round((prazoMax - hoje) / DIA);
         if (diasPrazo < 0) { txt.push('O prazo mais distante (' + fmtD(prazoMax) + ') já passou há ' + (-diasPrazo) + ' dia(s).'); tipo = 'ruim'; }
@@ -20468,8 +20669,9 @@ function escreverTexto(alvo, texto){
         }
       } else txt.push('Defina prazos nas tarefas para aparecer a linha do prazo e o ritmo ideal.');
     }
-    if (cresc > 0) txt.push('Desde o começo foram adicionadas ' + cresc + ' tarefa(s)' + (esc0 >= 5 ? ' (' + Math.round(cresc / esc0 * 100) + '% a mais de escopo)' : '') + '.');
+    if (cresc > 0) txt.push('Entre as tarefas atuais, '+cresc+' foram criadas após o início do período exibido.');
     c.appendChild(leitura(txt.join(' '), tipo));
+    c.appendChild(el('p','nf-pn-nota','Histórico das tarefas que ainda existem; exclusões anteriores não estão representadas. Ritmo ideal é uma referência linear pelo prazo atual, não baseline aprovada. '+(estimado?'Parte do histórico foi estimada.':'')));
     return c;
   }
 
@@ -20487,6 +20689,7 @@ function escreverTexto(alvo, texto){
       itens.forEach(function (i) {
         var s = estadoEm(i.m, fimDia(d));
         if (s == null) return;
+        if (d === hoje) s=i.t.status;
         if (FEITO[s]) f++; else if (EMCURSO[s]) m++; else a++;
       });
       pts.push([d, f, m, a]);
@@ -20504,19 +20707,19 @@ function escreverTexto(alvo, texto){
     faixa(function (p) { return p[1] + p[2]; }, function (p) { return p[1] + p[2] + p[3]; }, '#8E96B5');
     c.appendChild(s);
     c.appendChild(legenda([['Concluído', '#22B573'], ['Em andamento / aguardando', '#E6B800'], ['A fazer', '#8E96B5']]));
-    c.appendChild(el('p', 'nf-pn-nota', 'Antes de hoje, a fase de cada tarefa é estimada pela criação e pela última edição. A partir de agora o app guarda cada mudança de status e o gráfico fica exato.'));
+    c.appendChild(el('p', 'nf-pn-nota', 'Histórico das tarefas atuais; registros iniciais podem ser estimados e tarefas excluídas não aparecem. Não representa auditoria completa do fluxo.'));
     return c;
   }
 
   /* ---------- Gráfico de controle (tempo de ciclo) ---------- */
   function percentil(v, p) { var a = v.slice().sort(function (x, y) { return x - y; }); var k = (a.length - 1) * p, f = Math.floor(k), r = k - f; return a[f] + (a[Math.min(f + 1, a.length - 1)] - a[f]) * r; }
   function graficoControle(itens) {
-    var c = cartao('Gráfico de controle: tempo de ciclo', 'Quantos dias cada tarefa levou do início até concluir. Serve para prever prazos com dados reais, e não com palpite.');
-    var pts = itens.filter(function (i) { return i.m.concl != null; }).map(function (i) {
+    var c = cartao('Tempo de ciclo: distribuição das tarefas concluídas', 'Dias entre início registrado e conclusão. Amostra não estimada; não é previsão garantida.');
+    var pts = itens.filter(function (i) { return i.m.concl != null && i.m.inicio != null && i.m.h.some(function(h){return !h.est && h.m===i.m.inicio && EMCURSO[h.s];}) && i.m.h.some(function(h){return !h.est && h.m===i.m.concl && FEITO[h.s];}); }).map(function (i) {
       var de = i.m.inicio != null ? i.m.inicio : i.m.criada;
       return { x: i.m.concl, y: Math.max(0, (i.m.concl - de) / DIA), sem: i.m.inicio == null, nome: i.t.texto };
     }).sort(function (a, b) { return a.x - b.x; });
-    if (pts.length < 5) { c.appendChild(el('div', 'nf-pn-vazio', 'Precisa de pelo menos 5 tarefas concluídas (hoje: ' + pts.length + ').')); return c; }
+    if (pts.length < 5) { c.appendChild(el('div', 'nf-pn-vazio', 'Precisa de pelo menos 5 tarefas concluídas com histórico não estimado (hoje: ' + pts.length + ').')); return c; }
     var ys = pts.map(function (p) { return p.y; });
     var med = percentil(ys, .5), p85 = percentil(ys, .85);
     var media = ys.reduce(function (a, b) { return a + b; }, 0) / ys.length;
@@ -20546,10 +20749,35 @@ function escreverTexto(alvo, texto){
     var lista = tarefas.filter(function (t) { return t.marco; }).sort(function (a, b) { return String(a.prazo || '9').localeCompare(String(b.prazo || '9')); });
     if (!lista.length) { c.appendChild(el('div', 'nf-pn-vazio', 'Nenhum marco ainda.')); return c; }
     var hoje = inicioDia(Date.now());
+    var datados=lista.filter(function(t){return window.NFMetricasPainel.dia(t.prazo);});
+    var proximos=datados.slice().sort(function(a,b){return Math.abs(paraMs(a.prazo)-hoje)-Math.abs(paraMs(b.prazo)-hoje);}).slice(0,8).sort(function(a,b){return a.prazo.localeCompare(b.prazo);});
+    if(proximos.length){
+      var minimo=Math.min.apply(null,[hoje].concat(proximos.map(function(t){return paraMs(t.prazo);})))-DIA;
+      var maximo=Math.max.apply(null,[hoje].concat(proximos.map(function(t){return paraMs(t.prazo);})) )+DIA;
+      var E=escalas(minimo,maximo,1), timeline=nova();
+      timeline.setAttribute('viewBox','0 0 620 136');
+      timeline.setAttribute('aria-label','Marcos mais próximos de hoje, com linha vertical representando a data atual. A lista abaixo contém todos os marcos.');
+      no(timeline,'line',{x1:ME,x2:L-MD,y1:67,y2:67,stroke:'currentColor','stroke-opacity':'.35','stroke-width':2});
+      no(timeline,'line',{x1:E.X(hoje),x2:E.X(hoje),y1:18,y2:113,stroke:'#3B82F6','stroke-dasharray':'3 4','stroke-width':2});
+      no(timeline,'text',{x:E.X(hoje),y:12,'text-anchor':'middle'},'Hoje');
+      var usados={};
+      proximos.forEach(function(t,i){
+        var x=E.X(paraMs(t.prazo)), n=usados[t.prazo]||0;usados[t.prazo]=n+1;
+        var y=34+(i%2)*61+(n%3)*9;
+        var cor=FEITO[t.status]?'#22B573':paraMs(t.prazo)<hoje?'#E5202E':'#8492A6';
+        no(timeline,'line',{x1:x,x2:x,y1:67,y2:y,stroke:cor,'stroke-width':1});
+        var mark=no(timeline,'path',{d:'M'+x+' '+(y-5)+' l5 5 -5 5 -5 -5Z',fill:cor});
+        no(mark,'title',{},String(t.texto||'Marco')+' · '+t.prazo);
+      });
+      no(timeline,'text',{x:ME,y:128},fmtD(minimo+DIA));
+      no(timeline,'text',{x:L-MD,y:128,'text-anchor':'end'},fmtD(maximo-DIA));
+      c.appendChild(timeline);
+      c.appendChild(el('p','nf-pn-nota','Até 8 marcos mais próximos de hoje. Detalhes e datas na lista abaixo.'));
+    }
     lista.forEach(function (t) {
       var feito = !!FEITO[t.status], p = paraMs(t.prazo), dias = p != null ? Math.round((p - hoje) / DIA) : null;
       var atraso = !feito && dias != null && dias < 0;
-      var l = el('div', 'nf-pn-marco' + (atraso ? ' atraso' : ''));
+      var l = el('button', 'nf-pn-marco' + (atraso ? ' atraso' : ''));l.type='button';
       l.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l9.5 9.5-9.5 9.5L2.5 12z" fill="' + (feito ? '#22B573' : (atraso ? '#E5202E' : '#2F5BFF')) + '"/></svg>';
       l.appendChild(el('b', '', t.texto));
       l.appendChild(el('span', '', feito ? 'concluído' : (dias == null ? 'sem prazo' : (dias < 0 ? 'atrasado ' + (-dias) + ' d' : (dias === 0 ? 'hoje' : fmtD(p) + ' · em ' + dias + ' d')))));
@@ -20582,6 +20810,132 @@ function escreverTexto(alvo, texto){
     return c;
   }
 
+  /* ---------- síntese executiva sem IA nem novos dados ---------- */
+  function nomeFase(k) {
+    var f=STATUS_ESP.find(function(x){return x[0]===k;});
+    return f?f[1]:'Outros status';
+  }
+  function hojeISO() { var d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function kpiExec(titulo, valor, detalhe, alerta) {
+    var c=el('article','nf-exec-kpi'+(alerta?' nf-exec-alerta':''));
+    c.appendChild(el('span','nf-exec-rotulo',titulo));
+    c.appendChild(el('strong','nf-exec-valor',valor));
+    c.appendChild(el('small','nf-exec-detalhe',detalhe));
+    return c;
+  }
+  function resumoExec(m) {
+    var box=el('section','nf-exec-resumo');
+    box.appendChild(el('h3','',m.total?'Visão executiva · '+m.concluido+' de '+m.total+' tarefas concluídas':'Visão executiva · sem tarefas'));
+    var cards=el('div','nf-exec-kpis');
+    cards.appendChild(kpiExec('Concluído',m.percentual==null?'—':m.percentual+'%',m.validado+' validadas · '+m.concluido+' realizadas ou validadas'));
+    cards.appendChild(kpiExec('Atrasadas',String(m.atrasadas.length),'Prazo anterior a hoje e ainda abertas',m.atrasadas.length>0));
+    cards.appendChild(kpiExec('Sem prazo',String(m.semPrazo),'Inclui datas ausentes ou inválidas'));
+    cards.appendChild(kpiExec('Sem responsável',String(m.semResponsavel),'Tarefas abertas sem atribuição'));
+    box.appendChild(cards);
+    var bullet=cartao('Vencimentos até hoje · meta de 100% concluídos','Referência operacional: tarefas cujo prazo atual é hoje ou anterior. Não mede baseline nem entrega pontual histórica.');
+    if(m.percentualVencimentos==null)bullet.appendChild(el('p','nf-pn-vazio','Nenhuma tarefa com vencimento até hoje.'));
+    else {
+      var linha=el('div','nf-exec-bullet');
+      linha.setAttribute('role','img');linha.setAttribute('aria-label',m.vencimentosConcluidos+' de '+m.vencimentos+' vencimentos concluídos; referência 100%');
+      var fill=el('div','nf-exec-bullet-fill');fill.style.width=m.percentualVencimentos+'%';linha.appendChild(fill);
+      linha.appendChild(el('span','nf-exec-bullet-meta'));
+      bullet.appendChild(linha);bullet.appendChild(el('p','nf-exec-detalhe',m.vencimentosConcluidos+' de '+m.vencimentos+' · '+m.percentualVencimentos+'% | Meta: 100%'));
+    }
+    box.appendChild(bullet);
+    box.appendChild(el('p','nf-pn-nota','SPI e CPI: sem dados consolidados. Riscos registrados: consulte a matriz abaixo. Tendência e variação: consulte os registros de evolução. Nenhum valor estimado é apresentado como indicador confirmado.'));
+    return box;
+  }
+  /* Observações explícitas do estado disponível neste aparelho. Sem retroatividade. */
+  function historicoExec(reg) {
+    var c=cartao('Evolução registrada','Fotografia dos totais do projeto, sem nomes ou conteúdo de tarefas. Horário de Brasília.',true);
+    var H=window.NFHistoricoPainel;
+    var id=projEspAberto, amb=ambiente, sessao=tokenAtual();
+    if(!H||!modoLocal()||id==='avulsas'){
+      c.appendChild(el('p','nf-pn-vazio','Disponível inicialmente em projetos pessoais e profissionais. Histórico compartilhado exige sincronização e revisão de concorrência.'));
+      return c;
+    }
+    function projeto(){return (dados.projetos||[]).find(function(p){return p.id===id&&(p.tipo||'pessoal')===amb;});}
+    var p=projeto();if(!p)return c;
+    var h=H.mesclar(p.historicoPainel,[]);
+    var b=el('button','nf-exec-tarefa','Registrar evolução de hoje');b.type='button';
+    b.onclick=function(){
+      if(!sessao||tokenAtual()!==sessao||ambiente!==amb||projEspAberto!==id||!modoLocal())return;
+      var atual=projeto();if(!atual)return;
+      var anterior=atual.historicoPainel;
+      try{
+        var ts=new Date();
+        var tarefas=(dados.itens||[]).filter(function(t){return t.projetoId===id&&(t.tipo||'pessoal')===amb;});
+        atual.historicoPainel=H.registrar(anterior,tarefas,ts);
+        salvarDados();
+      }catch(e){
+        atual.historicoPainel=anterior;
+        toast('Não foi possível confirmar o registro. Verifique a sincronização.',true);return;
+      }
+      toast('Evolução registrada neste aparelho. Confira o status de sincronização.',false);
+      if(ambiente===amb&&projEspAberto===id)montar();
+    };
+    c.appendChild(b);
+    c.appendChild(el('p','nf-pn-nota','Até 180 dias registrados; a última observação do dia substitui a anterior. Dias sem registro não são estimados. Sincroniza pelos dados existentes da conta.'));
+    if(!h.length){c.appendChild(el('p','nf-pn-vazio','Nenhuma observação ainda. Registre o estado atual para iniciar a série.'));return c;}
+    var ult=h[h.length-1], d=H.comparar(h);
+    var fmt=function(n){return n>0?'+'+n:String(n);};
+    var ks=el('div','nf-exec-kpis');
+    ks.appendChild(kpiExec('Escopo registrado',String(ult.total),d?fmt(d.escopo)+' tarefas desde '+d.de:'Primeira observação'));
+    ks.appendChild(kpiExec('Concluído registrado',H.percentual(ult)==null?'—':H.percentual(ult)+'%',d&&d.pp!==null?fmt(d.pp)+' p.p. desde '+d.de:'Sem comparação válida'));
+    ks.appendChild(kpiExec('Atrasos registrados',String(ult.atrasadas),d?fmt(d.atrasadas)+' desde '+d.de:'Primeira observação',ult.atrasadas>0));
+    c.appendChild(ks);
+    var pts=h.slice(-30), x0=paraMs(pts[0].dia), x1=paraMs(ult.dia);
+    if(pts.length===1){x0-=DIA;x1+=DIA;}
+    var E=escalas(x0,x1,Math.max.apply(null,pts.map(function(r){return r.total;}))), s=nova();
+    s.setAttribute('aria-label','Escopo total e tarefas concluídas nos dias efetivamente registrados.');
+    eixos(s,E,'tarefas');
+    [['total','#8492A6'],['concluido','#3B82F6']].forEach(function(serie){
+      pts.forEach(function(r){
+        var ponto=no(s,'circle',{cx:E.X(paraMs(r.dia)),cy:E.Y(r[serie[0]]),r:4,fill:serie[1]});
+        no(ponto,'title',{},r.dia+' · '+r[serie[0]]+' '+(serie[0]==='total'?'tarefas no escopo':'concluídas'));
+      });
+    });
+    c.appendChild(s);
+    c.appendChild(legenda([['Escopo registrado','#8492A6','pt'],['Concluídas registradas','#3B82F6','pt']]));
+    c.appendChild(el('p','nf-pn-nota','Última observação: '+ult.dia+'. Pontos são observações, não uma curva planejada nem histórico diário completo. O escopo pode diminuir após exclusões ou transferências.'));
+    return c;
+  }
+  function concentracaoExec(m) {
+    var titulo=m.maiorAtraso ? m.maiorAtraso.percentual+'% dos atrasos estão em '+nomeFase(m.maiorAtraso.status) : 'Nenhum atraso identificado nas tarefas atuais';
+    var c=cartao(titulo,'Tarefas por status · atraso destacado, demais em tom neutro.');
+    if(!m.fases.length){c.appendChild(el('p','nf-pn-vazio','Sem tarefas para comparar.'));return c;}
+    var max=Math.max.apply(null,m.fases.map(function(f){return f.total;}));
+    m.fases.forEach(function(f){
+      var row=el('div','nf-exec-bar-row');
+      row.appendChild(el('span','',nomeFase(f.status)));
+      var barra=el('div','nf-exec-bar');barra.setAttribute('role','img');barra.setAttribute('aria-label',f.total+' tarefas, '+f.atrasadas+' atrasadas');
+      var normal=el('span','nf-exec-bar-normal');normal.style.width=((f.total-f.atrasadas)/max*100)+'%';
+      var at=el('span','nf-exec-bar-atraso');at.style.width=(f.atrasadas/max*100)+'%';
+      barra.appendChild(normal);barra.appendChild(at);row.appendChild(barra);
+      row.appendChild(el('small','',f.total+' · '+f.atrasadas+' atras.'));
+      c.appendChild(row);
+    });
+    c.appendChild(el('p','nf-pn-nota','Atraso = não realizado/validado e prazo anterior à data atual. Sem classificação individual de desempenho.'));
+    return c;
+  }
+  function acoesExec(m) {
+    var c=cartao('Próximas ações / decisões necessárias','Sugestões determinísticas para revisão; nenhuma alteração automática.',true);
+    if(!m.total){c.appendChild(el('p','nf-pn-vazio','Crie as primeiras tarefas e seus prazos.'));return c;}
+    var ul=el('ul','nf-exec-acoes');
+    if(m.atrasadas.length)ul.appendChild(el('li','','Revisar '+m.atrasadas.length+' tarefa(s) atrasada(s) e registrar impedimentos.'));
+    if(m.semPrazo)ul.appendChild(el('li','','Revisar '+m.semPrazo+' tarefa(s) sem prazo válido.'));
+    if(m.semResponsavel)ul.appendChild(el('li','','Definir responsáveis para '+m.semResponsavel+' tarefa(s) em aberto.'));
+    var atrasados=m.marcos.filter(function(x){return x.atrasado;}).length;
+    if(atrasados)ul.appendChild(el('li','','Replanejar '+atrasados+' marco(s) atrasado(s).'));
+    if(!ul.children.length)ul.appendChild(el('li','','Verificar próximos marcos e revisar o plano na próxima reunião.'));
+    c.appendChild(ul);
+    m.atrasadas.slice(0,3).forEach(function(t){
+      var b=el('button','nf-exec-tarefa',String(t.texto||'Tarefa')+' · '+t.prazo);b.type='button';
+      b.onclick=function(){if(typeof abrirTarefaEsp==='function')abrirTarefaEsp(t.id,projEspAberto);};c.appendChild(b);
+    });
+    return c;
+  }
+
   /* ---------- montagem ---------- */
   function montar() {
     var box = document.getElementById('aba-painel');
@@ -20601,16 +20955,37 @@ function escreverTexto(alvo, texto){
     raiz.appendChild(topo);
     var tarefas = reg.dados.tarefas || [];
     var itens = preparar(tarefas);
+    var m = window.NFMetricasPainel.visao(tarefas, hojeISO());
+    raiz.insertBefore(resumoExec(m), topo);
     var grade = el('div', 'nf-pn-grade');
+    grade.appendChild(historicoExec(reg));
     grade.appendChild(graficoBurn(itens, tarefas));
     grade.appendChild(graficoFluxo(itens));
     grade.appendChild(graficoControle(itens));
     grade.appendChild(graficoMarcos(tarefas));
-    grade.appendChild(graficoPareto(tarefas));
+    grade.appendChild(concentracaoExec(m));
+    if(window.NFRiscosPainel){
+      var escopoRisco=espacoAtual, projetoRisco=projEspAberto, sessaoRisco=typeof tokenAtual==='function'?tokenAtual():null;
+      grade.appendChild(window.NFRiscosPainel.montar(escopoRisco,projetoRisco,function(){
+        return !!sessaoRisco&&espacoAtual===escopoRisco&&projEspAberto===projetoRisco&&tokenAtual()===sessaoRisco;
+      }));
+    }
+    grade.appendChild(acoesExec(m));
     raiz.appendChild(grade);
     var gantt = el('p', 'nf-pn-nota', 'O Gantt (quem depende de quem e o caminho crítico) está na aba Linha do tempo.');
     raiz.appendChild(gantt);
-    box.appendChild(raiz);
+    // Mantém objetivo e detalhes antigos, sem duplicar o velocímetro no painel principal.
+    var detalhes = box.querySelector('.nf-exec-detalhes');
+    if (!detalhes) {
+      detalhes = el('details','nf-exec-detalhes');
+      detalhes.appendChild(el('summary','','Detalhes adicionais do projeto'));
+      ['.kpis','.painel-grade'].forEach(function(sel){
+        var antigo=box.querySelector(sel);
+        if(antigo){var donut=antigo.querySelector('.donut');if(donut)donut.parentElement.remove();detalhes.appendChild(antigo);}
+      });
+      box.appendChild(detalhes);
+    }
+    box.insertBefore(raiz,detalhes);
   }
   var rpBase = renderPainelProj;
   renderPainelProj = function () {
@@ -20648,7 +21023,7 @@ function escreverTexto(alvo, texto){
   fab.type = 'button'; fab.id = 'nfFab';
   fab.setAttribute('aria-label', 'Abrir o assistente');
   fab.title = 'Assistente';
-  fab.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>';
+  fab.innerHTML = '<span class="nf-robo nf-robo-parado" aria-hidden="true"></span>';
   document.body.appendChild(fab);
 
   var fundo = null;
@@ -21845,7 +22220,7 @@ restaurarSessao();
     if (menu) return;
     menu = mk('div', null); menu.id = 'nnMenu'; menu.setAttribute('role', 'navigation'); menu.setAttribute('aria-label', 'Menu principal');
     var logo = mk('div', 'nn-logo');
-    var im = document.createElement('img'); im.src = '/logo-moldura.png?v=2'; im.alt = 'NowFind'; logo.appendChild(im);
+    var im = document.createElement('img'); im.src = '/assets/brand/nowfind-wordmark.svg'; im.alt = 'NowFind'; logo.appendChild(im);
     menu.appendChild(logo);
     var itens = [
       ['cal', 'Calendário', function(){ var c = document.querySelector('.home-calendario-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, true],

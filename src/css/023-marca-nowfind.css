@@ -2,7 +2,7 @@
 :root{--azul:#153A4C;--azul2:#4F5FFF;--amarelo:#4F5FFF;--cinza:#EFEFEF;--texto:#494949;--linha:#D3D9DE}
 
 /* logo oficial no lugar do "N" */
-.logo,.logo-grande{background:#0B132B url(/logo-icone.png?v=2) center/cover no-repeat;color:transparent;font-size:0;border:0}
+.logo,.logo-grande{background:#0B132B url(/assets/brand/nowfind-logo.svg) center/cover no-repeat;color:transparent;font-size:0;border:0}
 .logo-grande{width:72px;height:72px;border-radius:20px;border:0}
 .auth{background:linear-gradient(145deg,#153A4C,#4F5FFF)}
 .auth-marca p{color:#E3EBF0}
@@ -26,7 +26,7 @@ html.nf-land,html.nf-land body{background:#EFEFEF}
 .lp-topo{position:sticky;top:0;z-index:20;background:rgba(239,239,239,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--lp-ln)}
 .lp-topo-in{display:flex;align-items:center;gap:20px;min-height:68px;padding-top:env(safe-area-inset-top)}
 .lp-marca{display:inline-flex;align-items:center;gap:10px}
-.lp-ico{width:38px;height:40px;background:url(/logo-icone.png?v=2) center/contain no-repeat;flex:none}
+.lp-ico{width:38px;height:40px;background:url(/assets/brand/nowfind-logo.svg) center/contain no-repeat;flex:none}
 .lp-nome{font-family:Poppins,Inter,Arial,sans-serif;font-weight:700;font-size:22px;letter-spacing:-.03em;color:#4F5FFF}
 .lp-nome b{color:#00065F;font-weight:700}
 .lp-menu{display:flex;gap:6px;margin-left:12px}
