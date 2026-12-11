@@ -14,6 +14,7 @@ test('D1 local: pagamentos concorrentes e token de recuperação',async(t)=>{
     "CREATE TABLE tentativas_login(chave TEXT PRIMARY KEY,falhas INTEGER,desde TEXT)",
     "CREATE TABLE redefinicoes_senha(token_hash TEXT PRIMARY KEY,usuario_id TEXT,expira_em TEXT)",
     "CREATE TABLE assinaturas(usuario_id TEXT PRIMARY KEY,assinatura_asaas TEXT,plano TEXT,ciclo TEXT,cliente_asaas TEXT,status TEXT,atualizado_em TEXT)",
+    "CREATE TABLE operacoes_financeiras(usuario_id TEXT PRIMARY KEY,iniciado_em TEXT)",
     "CREATE TABLE pagamentos_asaas(id TEXT PRIMARY KEY,usuario_id TEXT,evento TEXT,recebido_em TEXT,assinatura_asaas TEXT,vencimento TEXT)",
     "INSERT INTO usuarios VALUES('u','Teste','test@example.invalid','equipe',NULL,'old','old')",
     "INSERT INTO sessoes VALUES('session','u','2099-01-01')",
