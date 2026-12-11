@@ -2083,14 +2083,27 @@ if (url.pathname.startsWith("/api/conta/")) {
       const cpf = String(corpo.cpf || "").replace(/\D/g, "");
       if (!nfCpfValido(cpf)) return json({ ok: false, erro: "Informe um CPF válido." }, 400);
 
+      const lock = await env.DB.prepare("INSERT OR IGNORE INTO operacoes_financeiras(usuario_id, iniciado_em) SELECT id, ? FROM usuarios WHERE id = ?").bind(new Date().toISOString(), u.id).run();
+      if (lock.meta.changes !== 1) return json({ ok: false, erro: "Operação financeira em andamento ou aguardando conciliação." }, 409);
+      let liberar = false;
       try {
-        let reg = await env.DB.prepare("SELECT cliente_asaas, assinatura_asaas FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
+        let reg = await env.DB.prepare("SELECT cliente_asaas, assinatura_asaas, plano, ciclo, status FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
         let cliente = reg && reg.cliente_asaas;
+        if (reg?.assinatura_asaas && reg.plano === plano && reg.ciclo === ciclo && reg.status === "ativa") {
+          liberar = true;
+          return json({ ok: false, erro: "Você já tem esta assinatura ativa." }, 409);
+        }
+        if (reg?.assinatura_asaas && reg.plano === plano && reg.ciclo === ciclo && reg.status === "aguardando") {
+          liberar = true;
+          const pgs = await nfAsaas(env, "/subscriptions/" + encodeURIComponent(reg.assinatura_asaas) + "/payments", "GET");
+          const link = pgs.status === 200 && pgs.j?.data?.find(p => p.status === "PENDING")?.invoiceUrl;
+          return link ? json({ ok: true, url: link }) : json({ ok: false, erro: "Cobrança existente; aguarde a conciliação ou o link." }, 409);
+        }
         if (!cliente) {
           const c = await nfAsaas(env, "/customers", "POST", {
             name: u.nome, email: u.email, cpfCnpj: cpf, externalReference: String(u.id), notificationDisabled: false
           });
-          if (!c.j.id) return json({ ok: false, erro: "Não foi possível cadastrar você no meio de pagamento." }, 502);
+          if (c.status < 200 || c.status >= 300 || !c.j.id) return json({ ok: false, erro: "Não foi possível cadastrar você no meio de pagamento." }, 502);
           cliente = c.j.id;
         }
         /* se já havia uma assinatura em aberto, cancela antes de criar a nova */
@@ -2106,7 +2119,7 @@ if (url.pathname.startsWith("/api/conta/")) {
           description: "NowFind " + NF_NOMES_PLANO[plano] + " (" + ciclo + ")",
           externalReference: u.id + ":" + plano + ":" + ciclo
         });
-        if (!sub.j.id) return json({ ok: false, erro: "Não foi possível criar a assinatura." }, 502);
+        if (sub.status < 200 || sub.status >= 300 || !sub.j.id) return json({ ok: false, erro: "Não foi possível criar a assinatura." }, 502);
         await env.DB.prepare(
           "INSERT INTO assinaturas (usuario_id, cliente_asaas, assinatura_asaas, plano, ciclo, status, atualizado_em) " +
           "VALUES (?, ?, ?, ?, ?, 'aguardando', ?) " +
@@ -2114,6 +2127,7 @@ if (url.pathname.startsWith("/api/conta/")) {
           "plano = excluded.plano, ciclo = excluded.ciclo, status = 'aguardando', atualizado_em = excluded.atualizado_em"
         ).bind(u.id, cliente, sub.j.id, plano, ciclo, new Date().toISOString()).run();
 
+        liberar = true;
         /* a primeira cobrança já vem com o link de pagamento (cartão, Pix ou boleto) */
         let link = "";
         for (let t = 0; t < 3 && !link; t++) {
@@ -2125,7 +2139,9 @@ if (url.pathname.startsWith("/api/conta/")) {
         if (!link) return json({ ok: false, erro: "A cobrança foi criada, mas o link ainda não ficou pronto. Tente de novo em instantes." }, 502);
         return json({ ok: true, url: link });
       } catch (e) {
-        return json({ ok: false, erro: "Não foi possível falar com o meio de pagamento agora." }, 502);
+        return json({ ok: false, erro: "Não foi possível confirmar a operação. Aguarde a conciliação." }, 502);
+      } finally {
+        if (liberar) await env.DB.prepare("DELETE FROM operacoes_financeiras WHERE usuario_id = ?").bind(u.id).run();
       }
     }
 
@@ -2133,12 +2149,15 @@ if (url.pathname.startsWith("/api/conta/")) {
     if (request.method === "POST" && url.pathname === "/api/conta/cancelar-assinatura") {
       const u = await usuarioDaSessao();
       if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
+      const lock = await env.DB.prepare("INSERT OR IGNORE INTO operacoes_financeiras(usuario_id, iniciado_em) SELECT id, ? FROM usuarios WHERE id = ?").bind(new Date().toISOString(), u.id).run();
+      if (lock.meta.changes !== 1) return json({ ok: false, erro: "Operação financeira em andamento ou aguardando conciliação." }, 409);
       const reg = await env.DB.prepare("SELECT assinatura_asaas FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
-      if (!reg || !reg.assinatura_asaas) return json({ ok: false, erro: "Você não tem assinatura ativa." }, 404);
+      if (!reg || !reg.assinatura_asaas) { await env.DB.prepare("DELETE FROM operacoes_financeiras WHERE usuario_id = ?").bind(u.id).run(); return json({ ok: false, erro: "Você não tem assinatura ativa." }, 404); }
       try { if (!(await nfCancelarAssinatura(env, reg.assinatura_asaas))) throw new Error("cancelamento recusado"); } catch (e) {
-        return json({ ok: false, erro: "Não foi possível cancelar agora. Tente de novo." }, 502);
+        return json({ ok: false, erro: "Não foi possível confirmar o cancelamento. Aguarde a conciliação." }, 502);
       }
       await env.DB.prepare("UPDATE assinaturas SET status = 'cancelada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ?").bind(new Date().toISOString(), u.id, reg.assinatura_asaas).run();
+      await env.DB.prepare("DELETE FROM operacoes_financeiras WHERE usuario_id = ?").bind(u.id).run();
       return json({ ok: true });
     }
 
@@ -2209,13 +2228,15 @@ if (url.pathname.startsWith("/api/conta/")) {
       if (!reg || !senha || (await hashSenha(senha, reg.senha_salt)) !== reg.senha_hash) {
         return json({ ok: false, erro: "Senha incorreta." }, 403);
       }
+      const lock = await env.DB.prepare("INSERT OR IGNORE INTO operacoes_financeiras(usuario_id, iniciado_em) SELECT id, ? FROM usuarios WHERE id = ?").bind(new Date().toISOString(), u.id).run();
+      if (lock.meta.changes !== 1) return json({ ok: false, erro: "Operação financeira em andamento ou aguardando conciliação." }, 409);
       const assinatura = await env.DB.prepare("SELECT assinatura_asaas FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
       if (assinatura?.assinatura_asaas) {
         try {
           if (!(await nfCancelarAssinatura(env, assinatura.assinatura_asaas))) throw new Error("cancelamento não confirmado");
           await env.DB.prepare("UPDATE assinaturas SET status = 'cancelada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ?").bind(new Date().toISOString(), u.id, assinatura.assinatura_asaas).run();
         } catch (e) {
-          return json({ ok: false, erro: "Não foi possível confirmar o cancelamento da assinatura. Sua conta foi preservada; tente novamente." }, 502);
+          return json({ ok: false, erro: "Não foi possível confirmar o cancelamento da assinatura. Sua conta foi preservada; aguarde a conciliação." }, 502);
         }
       }
       const passos = [];
@@ -2280,6 +2301,7 @@ if (url.pathname.startsWith("/api/conta/")) {
       passos.push(env.DB.prepare("DELETE FROM tentativas_login WHERE chave LIKE ? OR chave = ?").bind(u.email + "|%", "esqueci-email|" + String(u.email || "").toLowerCase()));
       passos.push(env.DB.prepare("DELETE FROM sessoes WHERE usuario_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM usuarios WHERE id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM operacoes_financeiras WHERE usuario_id = ?").bind(u.id));
       await env.DB.batch(passos);
       return json({ ok: true });
     }
