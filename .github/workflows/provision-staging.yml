@@ -39,6 +39,7 @@ jobs:
           set -eu
           test -n "$CLOUDFLARE_API_TOKEN"
           test "$CLOUDFLARE_ACCOUNT_ID" = 6a4a600944d6019f3577c07359185e94
+          node scripts/staging-migrate.mjs --remote
           KEY="$(openssl rand -hex 32)"
           echo "::add-mask::$KEY"
           FILE="$(mktemp)"
