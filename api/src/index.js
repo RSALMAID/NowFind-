@@ -23,6 +23,7 @@ async function nfAsaas(env, caminho, metodo, corpo) {
   const base = String(env.ASAAS_URL || "https://api.asaas.com/v3").replace(/\/+$/, "");
   const r = await fetch(base + caminho, {
     method: metodo || "GET",
+    redirect: "error",
     headers: {
       "Content-Type": "application/json",
       "access_token": env.ASAAS_API_KEY || "",
