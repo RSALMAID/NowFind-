@@ -111,3 +111,60 @@ test('conciliação é opt-in, apenas leitura e reporta divergência',async(t)=>
   assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'aguardando');
   assert.equal(sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate,null);
 });
+
+test('ciclo financeiro simulado: assinatura, confirmação, renovação e cancelamento',async(t)=>{
+  const {sql,call}=fixture();
+  sql.exec("DELETE FROM assinaturas; UPDATE usuarios SET plano='gratis'");
+  const seen=[];
+  const payments=new Map();
+  t.mock.method(globalThis,'fetch',async(url,opts)=>{
+    const path=new URL(url).pathname;
+    assert.equal(new URL(url).hostname,'api-sandbox.asaas.com');
+    seen.push([opts.method,path]);
+    if(path==='/v3/customers'&&opts.method==='POST')return Response.json({id:'cus'});
+    if(path==='/v3/subscriptions'&&opts.method==='POST'){
+      const body=JSON.parse(opts.body);
+      assert.equal(body.value,15);
+      assert.equal(body.cycle,'MONTHLY');
+      assert.equal(body.customer,'cus');
+      return Response.json({id:'sub'});
+    }
+    if(path==='/v3/subscriptions/sub/payments')return Response.json({data:[{invoiceUrl:'https://example.invalid/invoice'}]});
+    if(path.startsWith('/v3/payments/'))return Response.json(payments.get(path.split('/').at(-1)));
+    if(path==='/v3/subscriptions/sub'&&opts.method==='DELETE')return Response.json({id:'sub',deleted:true});
+    throw Error('unexpected simulated request');
+  });
+  const created=await call('/api/conta/assinar',{plano:'equipe',ciclo:'mensal',cpf:'52998224725'});
+  assert.equal(created.status,200);
+  assert.equal((await created.json()).url,'https://example.invalid/invoice');
+  assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'aguardando');
+  assert.equal(sql.prepare('SELECT plano FROM usuarios').get().plano,'gratis');
+  const event=async(id,type='PAYMENT_RECEIVED')=>call('/api/conta/webhook-asaas',{event:type,payment:{id,subscription:'sub'}});
+  for(const id of ['pay1','pay2'])payments.set(id,{id,subscription:'sub',customer:'cus',value:15,status:'RECEIVED'});
+  assert.equal((await event('pay1','PAYMENT_CONFIRMED')).status,200);
+  const first=sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate;
+  assert.equal((await event('pay1')).status,200);
+  assert.equal(sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate,first);
+  assert.equal((await event('pay2')).status,200);
+  const renewed=sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate;
+  assert.equal(Date.parse(renewed)-Date.parse(first),34*86400000);
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM pagamentos_asaas').get().n,2);
+  assert.equal((await call('/api/conta/cancelar-assinatura',{})).status,200);
+  assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'cancelada');
+  assert.equal(sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate,renewed);
+  assert.ok(seen.length>=6);
+});
+
+test('webhook de estorno validado revoga a validade e rejeita cliente divergente',async(t)=>{
+  const {sql,call}=fixture();
+  sql.exec("UPDATE usuarios SET plano_ate='2099-01-01'; UPDATE assinaturas SET status='ativa'");
+  let customer='other';
+  t.mock.method(globalThis,'fetch',async()=>Response.json({id:'pay',subscription:'sub',customer,status:'REFUNDED'}));
+  const event={event:'PAYMENT_REFUNDED',payment:{id:'pay',subscription:'sub'}};
+  assert.equal((await call('/api/conta/webhook-asaas',event)).status,409);
+  assert.equal(sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate,'2099-01-01');
+  customer='cus';
+  assert.equal((await call('/api/conta/webhook-asaas',event)).status,200);
+  assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'estornada');
+  assert.ok(Date.parse(sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate)<=Date.now());
+});
