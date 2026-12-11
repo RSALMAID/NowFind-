@@ -28,6 +28,13 @@ export default {
     }
     const isolated = { DB: env.DB, NF_AMBIENTE:'staging' };
     if (credentials && financial.has(path)) {
+      if (path !== '/api/conta/webhook-asaas') {
+        try {
+          const session = request.headers.get('Authorization').slice(7).trim();
+          const valid = await env.DB.prepare('SELECT 1 FROM sessoes s JOIN usuarios u ON u.id=s.usuario_id WHERE s.token=? AND s.expira_em>?').bind(session,new Date().toISOString()).first();
+          if (!valid) return new Response('Unauthorized', {status:401});
+        } catch { return new Response('Staging session unavailable', {status:503}); }
+      }
       // Gate every financial request; never use production environment variables.
       if (!await sandboxTopologyOK(credentials)) return new Response('Sandbox isolation unverified', {status:503});
       Object.assign(isolated, credentials);
