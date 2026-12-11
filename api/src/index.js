@@ -2006,13 +2006,15 @@ if (url.pathname.startsWith("/api/conta/")) {
         if (remoto.status !== 200) return json({ ok: false }, 503);
         const pagamento = remoto.j;
         const preco = NF_PRECOS[ass.plano]?.[ass.ciclo];
+        const vencimento = String(pagamento.dueDate || "");
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(vencimento)) return json({ ok: false }, 409);
         if (!preco || pagamento.id !== idPagamento || pagamento.subscription !== idAssin ||
             pagamento.customer !== ass.cliente_asaas || Number(pagamento.value) !== preco ||
             !["CONFIRMED", "RECEIVED"].includes(pagamento.status)) return json({ ok: false }, 409);
         const dias = (ass.ciclo === "anual" ? 365 : 31) + 3;
         const resultado = await env.DB.batch([
           env.DB.prepare("UPDATE usuarios SET plano = ?, plano_ate = strftime('%Y-%m-%dT%H:%M:%fZ', max(julianday(?), coalesce(julianday(plano_ate), 0)) + ?) WHERE id = ? AND NOT EXISTS (SELECT 1 FROM pagamentos_asaas WHERE id = ?) AND EXISTS (SELECT 1 FROM assinaturas WHERE usuario_id = ? AND assinatura_asaas = ? AND plano = ? AND ciclo = ? AND cliente_asaas = ?)").bind(ass.plano, agoraISO, dias, ass.usuario_id, idPagamento, ass.usuario_id, idAssin, ass.plano, ass.ciclo, ass.cliente_asaas),
-          env.DB.prepare("INSERT INTO pagamentos_asaas (id, usuario_id, evento, recebido_em) SELECT ?, ?, ?, ? WHERE changes() = 1").bind(idPagamento, ass.usuario_id, tipo, agoraISO),
+          env.DB.prepare("INSERT INTO pagamentos_asaas (id, usuario_id, evento, recebido_em, assinatura_asaas, vencimento) SELECT ?, ?, ?, ?, ?, ? WHERE changes() = 1").bind(idPagamento, ass.usuario_id, tipo, agoraISO, idAssin, vencimento),
           env.DB.prepare("UPDATE assinaturas SET status = 'ativa', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ? AND changes() = 1").bind(agoraISO, ass.usuario_id, idAssin)
         ]);
         if (resultado[0].meta.changes !== 1) {
@@ -2027,12 +2029,17 @@ if (url.pathname.startsWith("/api/conta/")) {
         if (atual.id !== pg.id || atual.subscription !== idAssin || atual.customer !== ass.cliente_asaas) return json({ ok: false }, 409);
         const estados = { PAYMENT_REFUNDED: ["REFUNDED"], PAYMENT_CHARGEBACK_REQUESTED: ["CHARGEBACK_REQUESTED", "CHARGEBACK_DISPUTE"], PAYMENT_OVERDUE: ["OVERDUE"] };
         if (!estados[tipo].includes(atual.status)) return json({ ok: true }); /* evento superado */
+        const vencimento = String(atual.dueDate || "");
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(vencimento)) return json({ ok: false }, 409);
+        // Nunca revogar um período mais recente por um evento de uma cobrança anterior.
+        // Registros legados sem data exigem conciliação manual antes de efeitos destrutivos.
+        const guarda = " AND NOT EXISTS (SELECT 1 FROM pagamentos_asaas WHERE usuario_id = ? AND (assinatura_asaas IS NULL OR (assinatura_asaas = ? AND (vencimento IS NULL OR vencimento > ?))))";
         if (tipo === "PAYMENT_OVERDUE") {
-          await env.DB.prepare("UPDATE assinaturas SET status = 'atrasada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ? AND status NOT IN ('cancelada','estornada')").bind(agoraISO, ass.usuario_id, idAssin).run();
+          await env.DB.prepare("UPDATE assinaturas SET status = 'atrasada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ? AND status NOT IN ('cancelada','estornada')" + guarda).bind(agoraISO, ass.usuario_id, idAssin, ass.usuario_id, idAssin, vencimento).run();
         } else {
           await env.DB.batch([
-            env.DB.prepare("UPDATE usuarios SET plano_ate = CASE WHEN plano_ate IS NULL OR plano_ate > ? THEN ? ELSE plano_ate END WHERE id = ? AND EXISTS (SELECT 1 FROM assinaturas WHERE usuario_id = ? AND assinatura_asaas = ?)").bind(agoraISO, agoraISO, ass.usuario_id, ass.usuario_id, idAssin),
-            env.DB.prepare("UPDATE assinaturas SET status = 'estornada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ?").bind(agoraISO, ass.usuario_id, idAssin)
+            env.DB.prepare("UPDATE usuarios SET plano_ate = CASE WHEN plano_ate IS NULL OR plano_ate > ? THEN ? ELSE plano_ate END WHERE id = ? AND EXISTS (SELECT 1 FROM assinaturas WHERE usuario_id = ? AND assinatura_asaas = ?)" + guarda).bind(agoraISO, agoraISO, ass.usuario_id, ass.usuario_id, idAssin, ass.usuario_id, idAssin, vencimento),
+            env.DB.prepare("UPDATE assinaturas SET status = 'estornada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ? AND changes() = 1").bind(agoraISO, ass.usuario_id, idAssin)
           ]);
         }
       } else if (tipo === "SUBSCRIPTION_DELETED" || tipo === "SUBSCRIPTION_INACTIVATED") {
