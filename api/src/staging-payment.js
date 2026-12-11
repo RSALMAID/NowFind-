@@ -7,7 +7,8 @@ export function sandboxCredentials(env) {
       typeof env.STAGING_ASAAS_API_KEY !== 'string' || !env.STAGING_ASAAS_API_KEY.trim() ||
       typeof env.STAGING_ASAAS_WEBHOOK_TOKEN !== 'string' ||
       env.STAGING_ASAAS_WEBHOOK_TOKEN.length < 32 ||
-      env.STAGING_ASAAS_WEBHOOK_TOKEN === env.STAGING_ACCESS_KEY) return null;
+      (env.STAGING_ASAAS_WEBHOOK_TOKEN === env.STAGING_ACCESS_KEY ||
+       env.STAGING_ASAAS_WEBHOOK_TOKEN === env.STAGING_ASAAS_API_KEY)) return null;
   return {
     ASAAS_API_KEY: env.STAGING_ASAAS_API_KEY,
     ASAAS_WEBHOOK_TOKEN: env.STAGING_ASAAS_WEBHOOK_TOKEN,
