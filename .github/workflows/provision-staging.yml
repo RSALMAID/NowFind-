@@ -47,6 +47,13 @@ jobs:
           printf '{"STAGING_ACCESS_KEY":"%s"}' "$KEY" > "$FILE"
           npx --no-install wrangler deploy --config wrangler.staging.generated.json --secrets-file "$FILE"
           URL=https://nowfind-ia-staging.raul-almeida-siqueira.workers.dev
-          test "$(curl -sS --retry 3 --retry-all-errors -o /dev/null -w '%{http_code}' "$URL/api/conta/eu")" = 404
-          test "$(curl -sS -o /dev/null -w '%{http_code}' -H "X-Staging-Key: $KEY" "$URL/api/conta/eu")" = 401
+          for i in $(seq 1 12); do
+            OPEN="$(curl -sS -o /dev/null -w '%{http_code}' "$URL/api/conta/eu" || true)"
+            GATED="$(curl -sS -o /dev/null -w '%{http_code}' -H "X-Staging-Key: $KEY" "$URL/api/conta/eu" || true)"
+            echo "Tentativa $i: sem chave=$OPEN, com chave=$GATED"
+            if [ "$OPEN" = 404 ] && [ "$GATED" = 401 ]; then break; fi
+            sleep 5
+          done
+          test "$OPEN" = 404
+          test "$GATED" = 401
           echo "Staging protegido: 404 sem chave e 401 sem sessão."
