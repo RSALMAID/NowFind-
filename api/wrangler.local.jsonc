@@ -1,0 +1,8 @@
+{
+  // Exclusivamente local; ID sintético e sem cron, sem secrets reais.
+  "name": "nowfind-ia-local",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-23",
+  "vars": {"NF_AMBIENTE": "local"},
+  "d1_databases": [{"binding": "DB", "database_name": "nowfind-local", "database_id": "00000000-0000-4000-8000-000000000001"}]
+}
