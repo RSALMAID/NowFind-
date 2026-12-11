@@ -14,3 +14,6 @@ ASAAS_CONCILIACAO=diagnostico é opcional e desativado por padrão. O cron exist
 - Validar contratos reais do Asaas em Sandbox isolado, cancelamento e exclusão completos, concorrência entre criação de assinaturas e exclusão, e tratamento de eventos tardios de pagamentos distintos.
 - Estabelecer backup e rollback verificáveis. Alinhar configuração financeira com o proprietário; não reutilizar credenciais Sandbox em produção nem iniciar cobranças reais automaticamente.
 - Revisar privacidade de logs e alerta de divergências. Não tratar a amostra diagnóstica como conciliação financeira completa.
+
+## Publicação controlada do Worker
+O workflow manual exige a branch main, o SHA completo da revisão e a confirmação PUBLICAR. Valida sintaxe, testes isolados e bundle antes do job de deploy, serializado e associado ao ambiente worker-production. Configure esse ambiente no GitHub com restrição a main e revisores obrigatórios, quando disponíveis; a declaração no YAML sozinha não habilita essas proteções. Prefira secrets de deploy no ambiente, separados do token de auditoria. Não execute o workflow enquanto os bloqueios acima permanecerem. O Pages continua publicando automaticamente após merge em main. Nenhum deploy ou migração remota faz parte dos testes.
