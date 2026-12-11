@@ -12,7 +12,7 @@ function fixture() {
     CREATE TABLE tentativas_login(chave TEXT PRIMARY KEY,falhas INTEGER,desde TEXT);
     CREATE TABLE redefinicoes_senha(token_hash TEXT PRIMARY KEY,usuario_id TEXT,expira_em TEXT);
     CREATE TABLE assinaturas(usuario_id TEXT PRIMARY KEY,assinatura_asaas TEXT,plano TEXT,ciclo TEXT,cliente_asaas TEXT,status TEXT,atualizado_em TEXT);
-    CREATE TABLE pagamentos_asaas(id TEXT PRIMARY KEY,usuario_id TEXT,evento TEXT,recebido_em TEXT);
+    CREATE TABLE pagamentos_asaas(id TEXT PRIMARY KEY,usuario_id TEXT,evento TEXT,recebido_em TEXT,assinatura_asaas TEXT,vencimento TEXT);
     INSERT INTO usuarios VALUES('u','Teste','test@example.invalid','equipe',NULL,'old','old');
     INSERT INTO sessoes VALUES('session','u','2099-01-01');
     INSERT INTO assinaturas VALUES('u','sub','equipe','mensal','cus','aguardando',NULL);`);
@@ -52,7 +52,7 @@ test('webhook bloqueado sem ambiente explícito',async()=>{
 test('valor inválido não libera plano; confirmação repetida não estende validade',async(t)=>{
   const {sql,call}=fixture();
   let value=1;
-  t.mock.method(globalThis,'fetch',async()=>Response.json({id:'pay',subscription:'sub',customer:'cus',value,status:'RECEIVED'}));
+  t.mock.method(globalThis,'fetch',async()=>Response.json({id:'pay',subscription:'sub',customer:'cus',value,status:'RECEIVED',dueDate:'2026-12-09'}));
   const event={event:'PAYMENT_RECEIVED',payment:{id:'pay',subscription:'sub'}};
   assert.equal((await call('/api/conta/webhook-asaas',event)).status,409);
   value=15;
@@ -74,7 +74,7 @@ test('token de redefinição só pode ser usado uma vez',async()=>{
 test('evento de atraso superado não altera assinatura',async(t)=>{
   const {sql,call}=fixture();
   sql.exec("UPDATE assinaturas SET status='ativa'");
-  t.mock.method(globalThis,'fetch',async()=>Response.json({id:'pay',subscription:'sub',customer:'cus',status:'RECEIVED'}));
+  t.mock.method(globalThis,'fetch',async()=>Response.json({id:'pay',subscription:'sub',customer:'cus',status:'RECEIVED',dueDate:'2026-12-09'}));
   assert.equal((await call('/api/conta/webhook-asaas',{event:'PAYMENT_OVERDUE',payment:{id:'pay',subscription:'sub'}})).status,200);
   assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'ativa');
 });
@@ -140,7 +140,7 @@ test('ciclo financeiro simulado: assinatura, confirmação, renovação e cancel
   assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'aguardando');
   assert.equal(sql.prepare('SELECT plano FROM usuarios').get().plano,'gratis');
   const event=async(id,type='PAYMENT_RECEIVED')=>call('/api/conta/webhook-asaas',{event:type,payment:{id,subscription:'sub'}});
-  for(const id of ['pay1','pay2'])payments.set(id,{id,subscription:'sub',customer:'cus',value:15,status:'RECEIVED'});
+  for(const id of ['pay1','pay2'])payments.set(id,{id,subscription:'sub',customer:'cus',value:15,status:'RECEIVED',dueDate:'2026-12-09'});
   assert.equal((await event('pay1','PAYMENT_CONFIRMED')).status,200);
   const first=sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate;
   assert.equal((await event('pay1')).status,200);
@@ -159,7 +159,7 @@ test('webhook de estorno validado revoga a validade e rejeita cliente divergente
   const {sql,call}=fixture();
   sql.exec("UPDATE usuarios SET plano_ate='2099-01-01'; UPDATE assinaturas SET status='ativa'");
   let customer='other';
-  t.mock.method(globalThis,'fetch',async()=>Response.json({id:'pay',subscription:'sub',customer,status:'REFUNDED'}));
+  t.mock.method(globalThis,'fetch',async()=>Response.json({id:'pay',subscription:'sub',customer,status:'REFUNDED',dueDate:'2026-12-09'}));
   const event={event:'PAYMENT_REFUNDED',payment:{id:'pay',subscription:'sub'}};
   assert.equal((await call('/api/conta/webhook-asaas',event)).status,409);
   assert.equal(sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate,'2099-01-01');
@@ -167,4 +167,17 @@ test('webhook de estorno validado revoga a validade e rejeita cliente divergente
   assert.equal((await call('/api/conta/webhook-asaas',event)).status,200);
   assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'estornada');
   assert.ok(Date.parse(sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate)<=Date.now());
+});
+
+test('estorno ou atraso de período anterior preserva renovação mais recente',async(t)=>{
+  const {sql,call}=fixture();
+  sql.exec("UPDATE usuarios SET plano_ate='2099-01-01'; UPDATE assinaturas SET status='ativa'; INSERT INTO pagamentos_asaas VALUES('new','u','PAYMENT_RECEIVED','2026-12-10','sub','2027-01-09')");
+  let status='REFUNDED';
+  t.mock.method(globalThis,'fetch',async()=>Response.json({id:'old',subscription:'sub',customer:'cus',status,dueDate:'2026-12-09'}));
+  for(const event of ['PAYMENT_REFUNDED','PAYMENT_OVERDUE']){
+    status=event==='PAYMENT_REFUNDED'?'REFUNDED':'OVERDUE';
+    assert.equal((await call('/api/conta/webhook-asaas',{event,payment:{id:'old',subscription:'sub'}})).status,200);
+    assert.equal(sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate,'2099-01-01');
+    assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'ativa');
+  }
 });
