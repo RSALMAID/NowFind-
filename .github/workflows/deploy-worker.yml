@@ -1,30 +1,75 @@
 name: Deploy do Worker
-# Só roda quando você clicar em "Run workflow" na aba Actions.
 on:
   workflow_dispatch:
+    inputs:
+      release_sha:
+        description: SHA completo da main revisado para deploy
+        required: true
+        type: string
+      confirmar:
+        description: Digite PUBLICAR para confirmar a publicação
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: nowfind-worker-production
+  cancel-in-progress: false
 jobs:
-  deploy:
+  validar:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: api
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - name: Confere se o wrangler.jsonc foi preenchido
+      - name: Conferir autorização e SHA
+        env:
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          CONFIRMAR: ${{ inputs.confirmar }}
         run: |
-          if grep -q PREENCHER wrangler.jsonc; then echo "wrangler.jsonc ainda tem PREENCHER"; exit 1; fi
+          test "$CONFIRMAR" = PUBLICAR
+          test "$RELEASE_SHA" = "$GITHUB_SHA"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - name: Publica o Worker
+          node-version: '24.24.0'
+      - name: Validar build do Worker e testes isolados
+        working-directory: api
+        env:
+          WRANGLER_SEND_METRICS: 'false'
         run: |
-          # Remove espaços e quebras de linha que às vezes vêm junto ao colar os secrets.
-          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW_TOKEN" | tr -d '[:space:]')"
-          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$RAW_ACCOUNT" | tr -d '[:space:]')"
-          # Diagnóstico seguro: mostra só o tamanho e se o formato parece certo, nunca o valor.
-          echo "Token: ${#CLOUDFLARE_API_TOKEN} caracteres; formato válido? $(printf '%s' "$CLOUDFLARE_API_TOKEN" | grep -Eq '^[A-Za-z0-9_-]{30,80}$' && echo sim || echo NAO)"
-          echo "ID da conta: ${#CLOUDFLARE_ACCOUNT_ID} caracteres (esperado: 32)"
-          npx --yes wrangler@4 deploy --keep-vars
+          node --check src/index.js
+          npm install --no-save --no-package-lock wrangler@4.173.1 miniflare@5.20261208.1
+          node --test tests/*.test.mjs
+          npx --no-install wrangler deploy --dry-run --outdir "$RUNNER_TEMP/nowfind-worker"
+  deploy:
+    needs: validar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: worker-production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Instalar Wrangler
+        working-directory: api
+        run: npm install --no-save --no-package-lock wrangler@4.173.1
+      - name: Publicar SHA validado
+        working-directory: api
         env:
           RAW_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           RAW_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW_TOKEN" | tr -d '[:space:]')"
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$RAW_ACCOUNT" | tr -d '[:space:]')"
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test "${#CLOUDFLARE_ACCOUNT_ID}" -eq 32
+          npx --no-install wrangler deploy --keep-vars
