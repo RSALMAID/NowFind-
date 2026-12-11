@@ -3820,3 +3820,26 @@ body.tema-noite[class] .pc-chip-and{color:#B3BCFF}
 .nf-robo-pensando{background-image:url(/assets/brand/robo-pensando-estatico.svg)!important}
 .nf-robo-encontrei{background-image:url(/assets/brand/robo-encontrei-estatico.svg)!important}
 }
+/* Síntese executiva, sem dependências externas, com os tokens do tema. */
+.nf-exec-resumo{margin:18px 0;display:grid;gap:12px}
+.nf-exec-resumo h3{margin:0;font-size:clamp(16px,2vw,22px);line-height:1.35}
+.nf-exec-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px}
+.nf-exec-kpi{min-width:0;padding:14px;border:1px solid var(--borda,#d9dfe8);border-radius:14px;background:var(--card,#fff);display:flex;flex-direction:column;gap:5px}
+.nf-exec-kpi.nf-exec-alerta{border-left:4px solid #E5202E}
+.nf-exec-rotulo,.nf-exec-detalhe{font-size:12px;color:var(--texto,inherit);line-height:1.4}
+.nf-exec-valor{font-size:clamp(22px,3vw,32px);line-height:1.1;font-variant-numeric:tabular-nums}
+.nf-exec-bullet{position:relative;height:12px;background:rgba(127,127,127,.18);border-radius:6px;margin:18px 4px 10px 0}
+.nf-exec-bullet-fill{height:100%;background:var(--azul,#3B82F6);border-radius:6px}
+.nf-exec-bullet-meta{position:absolute;right:0;top:-5px;height:22px;width:3px;background:currentColor;border-radius:2px}
+.nf-exec-bar-row{display:grid;grid-template-columns:minmax(74px,1fr) minmax(60px,2fr) minmax(62px,auto);align-items:center;gap:8px;margin:12px 0;font-size:12px}
+.nf-exec-bar{height:10px;display:flex;overflow:hidden;border-radius:6px;background:rgba(127,127,127,.11)}
+.nf-exec-bar-normal{background:#8492a6;height:100%}
+.nf-exec-bar-atraso{background:#E5202E;height:100%}
+.nf-exec-bar-row small{font-size:11px;text-align:right}
+.nf-exec-acoes{padding-left:21px;line-height:1.65;font-size:14px}
+.nf-exec-tarefa{display:block;width:100%;text-align:left;overflow-wrap:anywhere;background:transparent;border:1px solid var(--borda,#d9dfe8);color:inherit;font:inherit;padding:9px 12px;border-radius:8px;margin-top:7px;cursor:pointer}
+.nf-exec-tarefa:focus-visible,.nf-exec-detalhes summary:focus-visible{outline:2px solid var(--azul,#3B82F6);outline-offset:3px}
+.nf-exec-detalhes{margin:14px 0;padding:12px;border:1px solid var(--borda,#d9dfe8);border-radius:12px}
+.nf-exec-detalhes summary{cursor:pointer;font-weight:600}
+.nf-pn-marco:focus-visible{outline:2px solid var(--azul,#3B82F6);outline-offset:3px}
+button.nf-pn-marco{width:100%;text-align:left;color:inherit;background:transparent;border-left:0;border-right:0;border-bottom:0}

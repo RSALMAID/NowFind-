@@ -20248,6 +20248,42 @@ function escreverTexto(alvo, texto){
   ajustar();
 })();
 /* ===== AJUSTES 56 - FIM ===== */
+/* Painel executivo: métricas determinísticas sobre o estado atual autorizado. */
+(function (root) {
+  'use strict';
+  var statuses = ['afazer','andamento','aguardando','realizado','validado'];
+  function dia(v) {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+    var p = v.split('-').map(Number), d = new Date(p[0], p[1]-1, p[2]);
+    return d.getFullYear()===p[0] && d.getMonth()===p[1]-1 && d.getDate()===p[2] ? v : null;
+  }
+  function visao(input, hoje) {
+    if (!dia(hoje)) throw new Error('Data de referência inválida.');
+    var tarefas = (Array.isArray(input) ? input : []).filter(function(t){return t && typeof t==='object';});
+    var fases = statuses.map(function(s){return {status:s,total:0,atrasadas:0};});
+    fases.push({status:'outros',total:0,atrasadas:0});
+    var concluido=0, validado=0, vencidas=0, vencidasFeitas=0, semPrazo=0, semResponsavel=0;
+    var atrasadas=[], marcos=[];
+    tarefas.forEach(function(t){
+      var feito=t.status==='realizado'||t.status==='validado', prazo=dia(t.prazo);
+      var fase=fases.find(function(f){return f.status===t.status;})||fases[fases.length-1];
+      fase.total++;
+      if(feito)concluido++;
+      if(t.status==='validado')validado++;
+      if(!prazo)semPrazo++;
+      if(!feito&&(!Array.isArray(t.responsaveis)||!t.responsaveis.length))semResponsavel++;
+      if(prazo&&prazo<=hoje){vencidas++;if(feito)vencidasFeitas++;}
+      if(prazo&&prazo<hoje&&!feito){fase.atrasadas++;atrasadas.push(t);}
+      if(t.marco)marcos.push({id:t.id,nome:String(t.texto||'Marco sem título'),prazo:prazo,feito:feito,atrasado:!!(prazo&&prazo<hoje&&!feito)});
+    });
+    atrasadas.sort(function(a,b){return a.prazo.localeCompare(b.prazo);});
+    marcos.sort(function(a,b){return (a.prazo||'9999').localeCompare(b.prazo||'9999');});
+    var total=tarefas.length, pct=function(n,d){return d?Math.round(n/d*100):null;};
+    var maior=fases.slice().sort(function(a,b){return b.atrasadas-a.atrasadas;})[0];
+    return {total:total,concluido:concluido,validado:validado,percentual:pct(concluido,total),percentualValidado:pct(validado,total),vencimentos:vencidas,vencimentosConcluidos:vencidasFeitas,percentualVencimentos:pct(vencidasFeitas,vencidas),semPrazo:semPrazo,semResponsavel:semResponsavel,atrasadas:atrasadas,marcos:marcos,fases:fases.filter(function(f){return f.total>0;}),maiorAtraso:maior.atrasadas?{status:maior.status,total:maior.atrasadas,percentual:pct(maior.atrasadas,atrasadas.length)}:null};
+  }
+  root.NFMetricasPainel=Object.freeze({visao:visao,dia:dia});
+})(typeof window==='undefined'?globalThis:window);
 /* ===== AJUSTES 57 - PAINEL DO PROJETO COMPLETO (Burnup/Burndown, Controle, Fluxo, Marcos, Pareto) ===== */
 (function () {
   if (window.NFPainel || typeof renderPainelProj !== 'function' || !document.getElementById('aba-painel') || typeof STATUS_ESP === 'undefined') return;
@@ -20408,7 +20444,7 @@ function escreverTexto(alvo, texto){
   function vertical(s, E, x, cor, rotulo) {
     if (x < E.x0 || x > E.x1) return;
     no(s, 'line', { x1: E.X(x), x2: E.X(x), y1: MT, y2: A - MB, stroke: cor, 'stroke-width': 1.4, 'stroke-dasharray': '3 4' });
-    if (rotulo) var fimD = E.X(x) > L - 70; no(s, 'text', { x: E.X(x) + (fimD ? -4 : 4), y: MT + 9, 'text-anchor': fimD ? 'end' : 'start', style: 'fill:' + cor + ';opacity:1;font-weight:700' }, rotulo);
+    if (!rotulo) return; var fimD = E.X(x) > L - 70; no(s, 'text', { x: E.X(x) + (fimD ? -4 : 4), y: MT + 9, 'text-anchor': fimD ? 'end' : 'start', style: 'fill:' + cor + ';opacity:1;font-weight:700' }, rotulo);
   }
 
   /* ---------- dados do projeto ---------- */
@@ -20421,7 +20457,7 @@ function escreverTexto(alvo, texto){
   /* ---------- Burnup / Burndown ---------- */
   function graficoBurn(itens, tarefas) {
     var c = cartao(est.modo === 'burnup' ? 'Burnup: entregue × escopo' : 'Burndown: o que falta',
-      est.modo === 'burnup' ? 'Mostra o que já foi concluído e, separado, o quanto o escopo cresceu. Se o prazo estourar, dá para ver se foi ritmo ou pedido extra.' : 'Mostra quantas tarefas ainda faltam até o prazo. A linha tracejada é o ritmo ideal.', true);
+      est.modo === 'burnup' ? 'Evolução das tarefas atuais criadas e concluídas; referência linear pelo prazo atual, sem baseline histórica.' : 'Mostra quantas tarefas ainda faltam até o prazo. A linha tracejada é o ritmo ideal.', true);
     if (!itens.length) { c.appendChild(el('div', 'nf-pn-vazio', 'Crie tarefas para ver este gráfico.')); return c; }
     var hoje = inicioDia(Date.now());
     var prazoMax = null;
@@ -20430,9 +20466,10 @@ function escreverTexto(alvo, texto){
     var fim = Math.max(hoje, prazoMax || hoje);
     if ((fim - ini) / DIA > 220) ini = fim - 220 * DIA;
     function escopo(d) { return itens.filter(function (i) { return i.m.criada <= fimDia(d); }).length; }
-    function feito(d) { return itens.filter(function (i) { return i.m.concl != null && i.m.concl <= fimDia(d); }).length; }
+    function feito(d) { return itens.filter(function (i) { return d === hoje ? !!FEITO[i.t.status] : !!FEITO[estadoEm(i.m, fimDia(d))]; }).length; }
     var esc0 = Math.max(1, escopo(ini)), escH = escopo(hoje), feH = feito(hoje), falta = escH - feH;
-    var ritmo = (feH - feito(hoje - 14 * DIA)) / 14;
+    var estimado = itens.some(function(i){ return i.m.h.some(function(h){return h.est;}); });
+    var ritmo = estimado ? 0 : Math.max(0, (feH - feito(hoje - 14 * DIA)) / 14);
     var fimPrev = null;
     if (falta > 0 && ritmo > 0) fimPrev = hoje + Math.ceil(falta / ritmo) * DIA;
     var xmax = Math.max(fim, fimPrev || 0);
@@ -20464,7 +20501,7 @@ function escreverTexto(alvo, texto){
     else {
       txt.push('Faltam ' + falta + ' de ' + escH + ' tarefas.');
       if (ritmo > 0) txt.push('Nos últimos 14 dias o ritmo foi de ' + fmtN(ritmo * 7) + ' tarefa(s) por semana, o que leva ao fim por volta de ' + fmtD(fimPrev) + '.');
-      else txt.push('Nenhuma tarefa foi concluída nos últimos 14 dias, então não há previsão.');
+      else txt.push(estimado ? 'Histórico parcialmente estimado: previsão não disponível.' : 'Sem ritmo líquido positivo nos últimos 14 dias; não há previsão.');
       if (prazoMax != null) {
         var diasPrazo = Math.round((prazoMax - hoje) / DIA);
         if (diasPrazo < 0) { txt.push('O prazo mais distante (' + fmtD(prazoMax) + ') já passou há ' + (-diasPrazo) + ' dia(s).'); tipo = 'ruim'; }
@@ -20475,8 +20512,9 @@ function escreverTexto(alvo, texto){
         }
       } else txt.push('Defina prazos nas tarefas para aparecer a linha do prazo e o ritmo ideal.');
     }
-    if (cresc > 0) txt.push('Desde o começo foram adicionadas ' + cresc + ' tarefa(s)' + (esc0 >= 5 ? ' (' + Math.round(cresc / esc0 * 100) + '% a mais de escopo)' : '') + '.');
+    if (cresc > 0) txt.push('Entre as tarefas atuais, '+cresc+' foram criadas após o início do período exibido.');
     c.appendChild(leitura(txt.join(' '), tipo));
+    c.appendChild(el('p','nf-pn-nota','Histórico das tarefas que ainda existem; exclusões anteriores não estão representadas. Ritmo ideal é uma referência linear pelo prazo atual, não baseline aprovada. '+(estimado?'Parte do histórico foi estimada.':'')));
     return c;
   }
 
@@ -20494,6 +20532,7 @@ function escreverTexto(alvo, texto){
       itens.forEach(function (i) {
         var s = estadoEm(i.m, fimDia(d));
         if (s == null) return;
+        if (d === hoje) s=i.t.status;
         if (FEITO[s]) f++; else if (EMCURSO[s]) m++; else a++;
       });
       pts.push([d, f, m, a]);
@@ -20511,19 +20550,19 @@ function escreverTexto(alvo, texto){
     faixa(function (p) { return p[1] + p[2]; }, function (p) { return p[1] + p[2] + p[3]; }, '#8E96B5');
     c.appendChild(s);
     c.appendChild(legenda([['Concluído', '#22B573'], ['Em andamento / aguardando', '#E6B800'], ['A fazer', '#8E96B5']]));
-    c.appendChild(el('p', 'nf-pn-nota', 'Antes de hoje, a fase de cada tarefa é estimada pela criação e pela última edição. A partir de agora o app guarda cada mudança de status e o gráfico fica exato.'));
+    c.appendChild(el('p', 'nf-pn-nota', 'Histórico das tarefas atuais; registros iniciais podem ser estimados e tarefas excluídas não aparecem. Não representa auditoria completa do fluxo.'));
     return c;
   }
 
   /* ---------- Gráfico de controle (tempo de ciclo) ---------- */
   function percentil(v, p) { var a = v.slice().sort(function (x, y) { return x - y; }); var k = (a.length - 1) * p, f = Math.floor(k), r = k - f; return a[f] + (a[Math.min(f + 1, a.length - 1)] - a[f]) * r; }
   function graficoControle(itens) {
-    var c = cartao('Gráfico de controle: tempo de ciclo', 'Quantos dias cada tarefa levou do início até concluir. Serve para prever prazos com dados reais, e não com palpite.');
-    var pts = itens.filter(function (i) { return i.m.concl != null; }).map(function (i) {
+    var c = cartao('Tempo de ciclo: distribuição das tarefas concluídas', 'Dias entre início registrado e conclusão. Amostra não estimada; não é previsão garantida.');
+    var pts = itens.filter(function (i) { return i.m.concl != null && i.m.inicio != null && i.m.h.some(function(h){return !h.est && h.m===i.m.inicio && EMCURSO[h.s];}) && i.m.h.some(function(h){return !h.est && h.m===i.m.concl && FEITO[h.s];}); }).map(function (i) {
       var de = i.m.inicio != null ? i.m.inicio : i.m.criada;
       return { x: i.m.concl, y: Math.max(0, (i.m.concl - de) / DIA), sem: i.m.inicio == null, nome: i.t.texto };
     }).sort(function (a, b) { return a.x - b.x; });
-    if (pts.length < 5) { c.appendChild(el('div', 'nf-pn-vazio', 'Precisa de pelo menos 5 tarefas concluídas (hoje: ' + pts.length + ').')); return c; }
+    if (pts.length < 5) { c.appendChild(el('div', 'nf-pn-vazio', 'Precisa de pelo menos 5 tarefas concluídas com histórico não estimado (hoje: ' + pts.length + ').')); return c; }
     var ys = pts.map(function (p) { return p.y; });
     var med = percentil(ys, .5), p85 = percentil(ys, .85);
     var media = ys.reduce(function (a, b) { return a + b; }, 0) / ys.length;
@@ -20553,10 +20592,35 @@ function escreverTexto(alvo, texto){
     var lista = tarefas.filter(function (t) { return t.marco; }).sort(function (a, b) { return String(a.prazo || '9').localeCompare(String(b.prazo || '9')); });
     if (!lista.length) { c.appendChild(el('div', 'nf-pn-vazio', 'Nenhum marco ainda.')); return c; }
     var hoje = inicioDia(Date.now());
+    var datados=lista.filter(function(t){return window.NFMetricasPainel.dia(t.prazo);});
+    var proximos=datados.slice().sort(function(a,b){return Math.abs(paraMs(a.prazo)-hoje)-Math.abs(paraMs(b.prazo)-hoje);}).slice(0,8).sort(function(a,b){return a.prazo.localeCompare(b.prazo);});
+    if(proximos.length){
+      var minimo=Math.min.apply(null,[hoje].concat(proximos.map(function(t){return paraMs(t.prazo);})))-DIA;
+      var maximo=Math.max.apply(null,[hoje].concat(proximos.map(function(t){return paraMs(t.prazo);})) )+DIA;
+      var E=escalas(minimo,maximo,1), timeline=nova();
+      timeline.setAttribute('viewBox','0 0 620 136');
+      timeline.setAttribute('aria-label','Marcos mais próximos de hoje, com linha vertical representando a data atual. A lista abaixo contém todos os marcos.');
+      no(timeline,'line',{x1:ME,x2:L-MD,y1:67,y2:67,stroke:'currentColor','stroke-opacity':'.35','stroke-width':2});
+      no(timeline,'line',{x1:E.X(hoje),x2:E.X(hoje),y1:18,y2:113,stroke:'#3B82F6','stroke-dasharray':'3 4','stroke-width':2});
+      no(timeline,'text',{x:E.X(hoje),y:12,'text-anchor':'middle'},'Hoje');
+      var usados={};
+      proximos.forEach(function(t,i){
+        var x=E.X(paraMs(t.prazo)), n=usados[t.prazo]||0;usados[t.prazo]=n+1;
+        var y=34+(i%2)*61+(n%3)*9;
+        var cor=FEITO[t.status]?'#22B573':paraMs(t.prazo)<hoje?'#E5202E':'#8492A6';
+        no(timeline,'line',{x1:x,x2:x,y1:67,y2:y,stroke:cor,'stroke-width':1});
+        var mark=no(timeline,'path',{d:'M'+x+' '+(y-5)+' l5 5 -5 5 -5 -5Z',fill:cor});
+        no(mark,'title',{},String(t.texto||'Marco')+' · '+t.prazo);
+      });
+      no(timeline,'text',{x:ME,y:128},fmtD(minimo+DIA));
+      no(timeline,'text',{x:L-MD,y:128,'text-anchor':'end'},fmtD(maximo-DIA));
+      c.appendChild(timeline);
+      c.appendChild(el('p','nf-pn-nota','Até 8 marcos mais próximos de hoje. Detalhes e datas na lista abaixo.'));
+    }
     lista.forEach(function (t) {
       var feito = !!FEITO[t.status], p = paraMs(t.prazo), dias = p != null ? Math.round((p - hoje) / DIA) : null;
       var atraso = !feito && dias != null && dias < 0;
-      var l = el('div', 'nf-pn-marco' + (atraso ? ' atraso' : ''));
+      var l = el('button', 'nf-pn-marco' + (atraso ? ' atraso' : ''));l.type='button';
       l.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l9.5 9.5-9.5 9.5L2.5 12z" fill="' + (feito ? '#22B573' : (atraso ? '#E5202E' : '#2F5BFF')) + '"/></svg>';
       l.appendChild(el('b', '', t.texto));
       l.appendChild(el('span', '', feito ? 'concluído' : (dias == null ? 'sem prazo' : (dias < 0 ? 'atrasado ' + (-dias) + ' d' : (dias === 0 ? 'hoje' : fmtD(p) + ' · em ' + dias + ' d')))));
@@ -20589,6 +20653,77 @@ function escreverTexto(alvo, texto){
     return c;
   }
 
+  /* ---------- síntese executiva sem IA nem novos dados ---------- */
+  function nomeFase(k) {
+    var f=STATUS_ESP.find(function(x){return x[0]===k;});
+    return f?f[1]:'Outros status';
+  }
+  function hojeISO() { var d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function kpiExec(titulo, valor, detalhe, alerta) {
+    var c=el('article','nf-exec-kpi'+(alerta?' nf-exec-alerta':''));
+    c.appendChild(el('span','nf-exec-rotulo',titulo));
+    c.appendChild(el('strong','nf-exec-valor',valor));
+    c.appendChild(el('small','nf-exec-detalhe',detalhe));
+    return c;
+  }
+  function resumoExec(m) {
+    var box=el('section','nf-exec-resumo');
+    box.appendChild(el('h3','',m.total?'Visão executiva · '+m.concluido+' de '+m.total+' tarefas concluídas':'Visão executiva · sem tarefas'));
+    var cards=el('div','nf-exec-kpis');
+    cards.appendChild(kpiExec('Concluído',m.percentual==null?'—':m.percentual+'%',m.validado+' validadas · '+m.concluido+' realizadas ou validadas'));
+    cards.appendChild(kpiExec('Atrasadas',String(m.atrasadas.length),'Prazo anterior a hoje e ainda abertas',m.atrasadas.length>0));
+    cards.appendChild(kpiExec('Sem prazo',String(m.semPrazo),'Inclui datas ausentes ou inválidas'));
+    cards.appendChild(kpiExec('Sem responsável',String(m.semResponsavel),'Tarefas abertas sem atribuição'));
+    box.appendChild(cards);
+    var bullet=cartao('Vencimentos até hoje · meta de 100% concluídos','Referência operacional: tarefas cujo prazo atual é hoje ou anterior. Não mede baseline nem entrega pontual histórica.');
+    if(m.percentualVencimentos==null)bullet.appendChild(el('p','nf-pn-vazio','Nenhuma tarefa com vencimento até hoje.'));
+    else {
+      var linha=el('div','nf-exec-bullet');
+      linha.setAttribute('role','img');linha.setAttribute('aria-label',m.vencimentosConcluidos+' de '+m.vencimentos+' vencimentos concluídos; referência 100%');
+      var fill=el('div','nf-exec-bullet-fill');fill.style.width=m.percentualVencimentos+'%';linha.appendChild(fill);
+      linha.appendChild(el('span','nf-exec-bullet-meta'));
+      bullet.appendChild(linha);bullet.appendChild(el('p','nf-exec-detalhe',m.vencimentosConcluidos+' de '+m.vencimentos+' · '+m.percentualVencimentos+'% | Meta: 100%'));
+    }
+    box.appendChild(bullet);
+    box.appendChild(el('p','nf-pn-nota','SPI, CPI e riscos abertos: sem dados consolidados nesta visão. Tendência e variação dependem de snapshots confiáveis. Nenhum valor estimado é apresentado como indicador confirmado.'));
+    return box;
+  }
+  function concentracaoExec(m) {
+    var titulo=m.maiorAtraso ? m.maiorAtraso.percentual+'% dos atrasos estão em '+nomeFase(m.maiorAtraso.status) : 'Nenhum atraso identificado nas tarefas atuais';
+    var c=cartao(titulo,'Tarefas por status · atraso destacado, demais em tom neutro.');
+    if(!m.fases.length){c.appendChild(el('p','nf-pn-vazio','Sem tarefas para comparar.'));return c;}
+    var max=Math.max.apply(null,m.fases.map(function(f){return f.total;}));
+    m.fases.forEach(function(f){
+      var row=el('div','nf-exec-bar-row');
+      row.appendChild(el('span','',nomeFase(f.status)));
+      var barra=el('div','nf-exec-bar');barra.setAttribute('role','img');barra.setAttribute('aria-label',f.total+' tarefas, '+f.atrasadas+' atrasadas');
+      var normal=el('span','nf-exec-bar-normal');normal.style.width=((f.total-f.atrasadas)/max*100)+'%';
+      var at=el('span','nf-exec-bar-atraso');at.style.width=(f.atrasadas/max*100)+'%';
+      barra.appendChild(normal);barra.appendChild(at);row.appendChild(barra);
+      row.appendChild(el('small','',f.total+' · '+f.atrasadas+' atras.'));
+      c.appendChild(row);
+    });
+    c.appendChild(el('p','nf-pn-nota','Atraso = não realizado/validado e prazo anterior à data atual. Sem classificação individual de desempenho.'));
+    return c;
+  }
+  function acoesExec(m) {
+    var c=cartao('Próximas ações / decisões necessárias','Sugestões determinísticas para revisão; nenhuma alteração automática.',true);
+    if(!m.total){c.appendChild(el('p','nf-pn-vazio','Crie as primeiras tarefas e seus prazos.'));return c;}
+    var ul=el('ul','nf-exec-acoes');
+    if(m.atrasadas.length)ul.appendChild(el('li','','Revisar '+m.atrasadas.length+' tarefa(s) atrasada(s) e registrar impedimentos.'));
+    if(m.semPrazo)ul.appendChild(el('li','','Revisar '+m.semPrazo+' tarefa(s) sem prazo válido.'));
+    if(m.semResponsavel)ul.appendChild(el('li','','Definir responsáveis para '+m.semResponsavel+' tarefa(s) em aberto.'));
+    var atrasados=m.marcos.filter(function(x){return x.atrasado;}).length;
+    if(atrasados)ul.appendChild(el('li','','Replanejar '+atrasados+' marco(s) atrasado(s).'));
+    if(!ul.children.length)ul.appendChild(el('li','','Verificar próximos marcos e revisar o plano na próxima reunião.'));
+    c.appendChild(ul);
+    m.atrasadas.slice(0,3).forEach(function(t){
+      var b=el('button','nf-exec-tarefa',String(t.texto||'Tarefa')+' · '+t.prazo);b.type='button';
+      b.onclick=function(){if(typeof abrirTarefaEsp==='function')abrirTarefaEsp(t.id,projEspAberto);};c.appendChild(b);
+    });
+    return c;
+  }
+
   /* ---------- montagem ---------- */
   function montar() {
     var box = document.getElementById('aba-painel');
@@ -20608,16 +20743,30 @@ function escreverTexto(alvo, texto){
     raiz.appendChild(topo);
     var tarefas = reg.dados.tarefas || [];
     var itens = preparar(tarefas);
+    var m = window.NFMetricasPainel.visao(tarefas, hojeISO());
+    raiz.insertBefore(resumoExec(m), topo);
     var grade = el('div', 'nf-pn-grade');
     grade.appendChild(graficoBurn(itens, tarefas));
     grade.appendChild(graficoFluxo(itens));
     grade.appendChild(graficoControle(itens));
     grade.appendChild(graficoMarcos(tarefas));
-    grade.appendChild(graficoPareto(tarefas));
+    grade.appendChild(concentracaoExec(m));
+    grade.appendChild(acoesExec(m));
     raiz.appendChild(grade);
     var gantt = el('p', 'nf-pn-nota', 'O Gantt (quem depende de quem e o caminho crítico) está na aba Linha do tempo.');
     raiz.appendChild(gantt);
-    box.appendChild(raiz);
+    // Mantém objetivo e detalhes antigos, sem duplicar o velocímetro no painel principal.
+    var detalhes = box.querySelector('.nf-exec-detalhes');
+    if (!detalhes) {
+      detalhes = el('details','nf-exec-detalhes');
+      detalhes.appendChild(el('summary','','Detalhes adicionais do projeto'));
+      ['.kpis','.painel-grade'].forEach(function(sel){
+        var antigo=box.querySelector(sel);
+        if(antigo){var donut=antigo.querySelector('.donut');if(donut)donut.parentElement.remove();detalhes.appendChild(antigo);}
+      });
+      box.appendChild(detalhes);
+    }
+    box.insertBefore(raiz,detalhes);
   }
   var rpBase = renderPainelProj;
   renderPainelProj = function () {
