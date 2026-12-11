@@ -12,6 +12,7 @@ function fixture() {
     CREATE TABLE tentativas_login(chave TEXT PRIMARY KEY,falhas INTEGER,desde TEXT);
     CREATE TABLE redefinicoes_senha(token_hash TEXT PRIMARY KEY,usuario_id TEXT,expira_em TEXT);
     CREATE TABLE assinaturas(usuario_id TEXT PRIMARY KEY,assinatura_asaas TEXT,plano TEXT,ciclo TEXT,cliente_asaas TEXT,status TEXT,atualizado_em TEXT);
+    CREATE TABLE operacoes_financeiras(usuario_id TEXT PRIMARY KEY,iniciado_em TEXT);
     CREATE TABLE pagamentos_asaas(id TEXT PRIMARY KEY,usuario_id TEXT,evento TEXT,recebido_em TEXT,assinatura_asaas TEXT,vencimento TEXT);
     INSERT INTO usuarios VALUES('u','Teste','test@example.invalid','equipe',NULL,'old','old');
     INSERT INTO sessoes VALUES('session','u','2099-01-01');
@@ -180,4 +181,37 @@ test('estorno ou atraso de período anterior preserva renovação mais recente',
     assert.equal(sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate,'2099-01-01');
     assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'ativa');
   }
+});
+
+test('criação concorrente e repetição reutilizam cobrança sem segundo POST',async(t)=>{
+  const {sql,call}=fixture();
+  sql.exec('DELETE FROM assinaturas');
+  let posts=0, release, started;
+  const wait=new Promise(r=>release=r), ready=new Promise(r=>started=r);
+  t.mock.method(globalThis,'fetch',async(url,opts)=>{
+    const path=new URL(url).pathname;
+    if(path==='/v3/customers'){started();await wait;return Response.json({id:'cus'});}
+    if(path==='/v3/subscriptions'){posts++;return Response.json({id:'sub'});}
+    if(path==='/v3/subscriptions/sub/payments')return Response.json({data:[{status:'PENDING',invoiceUrl:'https://example.invalid/invoice'}]});
+    throw Error('unexpected');
+  });
+  const body={plano:'equipe',ciclo:'mensal',cpf:'52998224725'};
+  const first=call('/api/conta/assinar',body);await ready;
+  assert.equal((await call('/api/conta/assinar',body)).status,409);
+  assert.equal((await call('/api/conta/cancelar-assinatura',{})).status,409);
+  release();assert.equal((await first).status,200);
+  assert.equal((await call('/api/conta/assinar',body)).status,200);
+  assert.equal(posts,1);
+});
+
+test('falha ambígua mantém bloqueio persistente e impede nova cobrança',async(t)=>{
+  const {sql,call}=fixture();
+  sql.exec('DELETE FROM assinaturas');
+  let posts=0;
+  t.mock.method(globalThis,'fetch',async()=>{posts++;throw Error('network');});
+  const body={plano:'equipe',ciclo:'mensal',cpf:'52998224725'};
+  assert.equal((await call('/api/conta/assinar',body)).status,502);
+  assert.equal((await call('/api/conta/assinar',body)).status,409);
+  assert.equal(posts,1);
+  assert.equal(sql.prepare('SELECT count(*) n FROM operacoes_financeiras').get().n,1);
 });
