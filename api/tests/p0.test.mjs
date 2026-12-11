@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
-import worker from '../src/index.js';
+import worker, {nfConciliarAssinaturas} from '../src/index.js';
 
 function fixture() {
   const sql = new DatabaseSync(':memory:');
@@ -20,6 +20,7 @@ function fixture() {
     prepare(query) {
       const bind = (...params) => ({
         first: async () => sql.prepare(query).get(...params) ?? null,
+        all: async () => ({results:sql.prepare(query).all(...params)}),
         run: async () => ({meta: {changes: Number(sql.prepare(query).run(...params).changes)}}),
       });
       return {...bind(),bind};
@@ -97,4 +98,16 @@ test('exclusão preserva conta se cancelamento falhar',async(t)=>{
   t.mock.method(globalThis,'fetch',async()=>Response.json({error:'test'},{status:503}));
   assert.equal((await call('/api/conta/excluir-conta',{senha:'sintetica123'})).status,502);
   assert.equal(sql.prepare('SELECT count(*) AS n FROM usuarios').get().n,1);
+});
+
+test('conciliação é opt-in, apenas leitura e reporta divergência',async(t)=>{
+  const {sql,env}=fixture();
+  let chamadas=0;
+  t.mock.method(globalThis,'fetch',async()=>{chamadas++;return Response.json({id:'sub',customer:'cus',value:99,cycle:'MONTHLY',status:'ACTIVE'});});
+  assert.equal(await nfConciliarAssinaturas(env),null);
+  assert.equal(chamadas,0);
+  env.ASAAS_CONCILIACAO='diagnostico';
+  assert.deepEqual(await nfConciliarAssinaturas(env),{total:1,verificados:1,divergencias:1,indisponiveis:0,coberturaCompleta:true});
+  assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'aguardando');
+  assert.equal(sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate,null);
 });
