@@ -1,21 +1,37 @@
 import app from './index.js';
+import {sandboxCredentials, sandboxTopologyOK} from './staging-payment.js';
 
-const routes = new Set(['/api/conta/cadastro','/api/conta/login','/api/conta/eu','/api/conta/sair','/api/conta/assinatura','/api/conta/assinar','/api/conta/webhook-asaas']);
+const routes = new Set(['/api/conta/cadastro','/api/conta/login','/api/conta/eu','/api/conta/sair','/api/conta/assinatura','/api/conta/assinar','/api/conta/webhook-asaas','/api/conta/cancelar-assinatura']);
+const financial = new Set(['/api/conta/assinatura','/api/conta/assinar','/api/conta/webhook-asaas','/api/conta/cancelar-assinatura']);
 export default {
   async fetch(request, env) {
-    if (env.NF_AMBIENTE !== 'staging' || !env.STAGING_ACCESS_KEY ||
-        request.headers.get('X-Staging-Key') !== env.STAGING_ACCESS_KEY) {
+    const path = new URL(request.url).pathname;
+    if (env.NF_AMBIENTE !== 'staging' || !env.STAGING_ACCESS_KEY || !routes.has(path))
       return new Response('Not found', {status:404});
-    }
-    if (!routes.has(new URL(request.url).pathname)) return new Response('Not found',{status:404});
-    // Schema-only probes; no user records are read.
+    const credentials = sandboxCredentials(env);
+    const gated = request.headers.get('X-Staging-Key') === env.STAGING_ACCESS_KEY;
+    // The provider cannot supply X-Staging-Key; authenticate separately using its dedicated token.
+    const provider = path === '/api/conta/webhook-asaas' && request.method === 'POST' &&
+      credentials && request.headers.get('asaas-access-token') === credentials.ASAAS_WEBHOOK_TOKEN;
+    if (!gated && !provider) return new Response('Not found', {status:404});
+    if (credentials && path === '/api/conta/webhook-asaas' && !provider)
+      return new Response('Unauthorized', {status:401});
+    // Prevent arbitrary staging users from making provider-facing requests without a session.
+    if (credentials && financial.has(path) && path !== '/api/conta/webhook-asaas' &&
+        !request.headers.get('Authorization')?.startsWith('Bearer '))
+      return new Response('Unauthorized', {status:401});
     try {
       await env.DB.prepare('SELECT assinatura_asaas, vencimento FROM pagamentos_asaas LIMIT 0').all();
       await env.DB.prepare('SELECT usuario_id, iniciado_em FROM operacoes_financeiras LIMIT 0').all();
     } catch {
       return new Response('Staging schema unavailable', {status:503});
     }
-    // Never forward real external-service credentials or production configuration.
-    return app.fetch(request, { DB: env.DB, NF_AMBIENTE:'staging' });
+    const isolated = { DB: env.DB, NF_AMBIENTE:'staging' };
+    if (credentials && financial.has(path)) {
+      // Gate every financial request; never use production environment variables.
+      if (!await sandboxTopologyOK(credentials)) return new Response('Sandbox isolation unverified', {status:503});
+      Object.assign(isolated, credentials);
+    }
+    return app.fetch(request, isolated);
   }
 };
