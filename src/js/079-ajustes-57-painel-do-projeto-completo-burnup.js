@@ -399,7 +399,7 @@
       bullet.appendChild(linha);bullet.appendChild(el('p','nf-exec-detalhe',m.vencimentosConcluidos+' de '+m.vencimentos+' · '+m.percentualVencimentos+'% | Meta: 100%'));
     }
     box.appendChild(bullet);
-    box.appendChild(el('p','nf-pn-nota','SPI, CPI e riscos abertos: sem dados consolidados nesta visão. Tendência e variação dependem de snapshots confiáveis. Nenhum valor estimado é apresentado como indicador confirmado.'));
+    box.appendChild(el('p','nf-pn-nota','SPI e CPI: sem dados consolidados. Riscos registrados: consulte a matriz abaixo. Tendência e variação dependem de snapshots confiáveis. Nenhum valor estimado é apresentado como indicador confirmado.'));
     return box;
   }
   function concentracaoExec(m) {
@@ -465,6 +465,12 @@
     grade.appendChild(graficoControle(itens));
     grade.appendChild(graficoMarcos(tarefas));
     grade.appendChild(concentracaoExec(m));
+    if(window.NFRiscosPainel){
+      var escopoRisco=espacoAtual, projetoRisco=projEspAberto, sessaoRisco=typeof tokenAtual==='function'?tokenAtual():null;
+      grade.appendChild(window.NFRiscosPainel.montar(escopoRisco,projetoRisco,function(){
+        return !!sessaoRisco&&espacoAtual===escopoRisco&&projEspAberto===projetoRisco&&tokenAtual()===sessaoRisco;
+      }));
+    }
     grade.appendChild(acoesExec(m));
     raiz.appendChild(grade);
     var gantt = el('p', 'nf-pn-nota', 'O Gantt (quem depende de quem e o caminho crítico) está na aba Linha do tempo.');
