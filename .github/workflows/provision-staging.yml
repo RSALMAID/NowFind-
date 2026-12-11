@@ -57,3 +57,4 @@ jobs:
           test "$OPEN" = 404
           test "$GATED" = 401
           echo "Staging protegido: 404 sem chave e 401 sem sessão."
+          STAGING_ACCESS_KEY="$KEY" node scripts/smoke-staging.mjs
