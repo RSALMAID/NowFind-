@@ -1,0 +1,29 @@
+name: Validação P0 (isolada)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - '.github/workflows/validate-p0.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Instalar emulador D1 local
+        working-directory: api
+        run: npm install --no-save --no-package-lock miniflare@5.20261208.1
+      - name: Validar sintaxe e executar testes
+        working-directory: api
+        run: |
+          node --check src/index.js
+          node --test tests/*.test.mjs
