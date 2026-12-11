@@ -47,6 +47,32 @@ async function nfCancelarAssinatura(env, id) {
   }
   return false;
 }
+/* Conciliação diagnóstica, somente leitura. Não concede nem revoga benefícios. */
+async function nfConciliarAssinaturas(env) {
+  if (env.ASAAS_CONCILIACAO !== "diagnostico" || !nfPagamentoHabilitado(env)) return null;
+  const total = Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM assinaturas WHERE assinatura_asaas IS NOT NULL AND assinatura_asaas <> ''").first())?.n || 0);
+  const linhas = (await env.DB.prepare("SELECT assinatura_asaas, cliente_asaas, plano, ciclo, status FROM assinaturas WHERE assinatura_asaas IS NOT NULL AND assinatura_asaas <> '' ORDER BY assinatura_asaas LIMIT 20").all()).results || [];
+  const resumo = { total, verificados: 0, divergencias: 0, indisponiveis: 0, coberturaCompleta: total <= 20 };
+  for (const ass of linhas) {
+    try {
+      const remoto = await nfAsaas(env, "/subscriptions/" + encodeURIComponent(ass.assinatura_asaas), "GET");
+      if (remoto.status === 404) {
+        resumo.verificados++;
+        if (ass.status !== "cancelada") resumo.divergencias++;
+        continue;
+      }
+      if (remoto.status !== 200) { resumo.indisponiveis++; continue; }
+      resumo.verificados++;
+      const r = remoto.j;
+      const inativa = r.deleted === true || ["INACTIVE", "EXPIRED"].includes(r.status);
+      const preco = NF_PRECOS[ass.plano]?.[ass.ciclo];
+      if (r.id !== ass.assinatura_asaas || r.customer !== ass.cliente_asaas ||
+          !preco || Number(r.value) !== preco || r.cycle !== (ass.ciclo === "anual" ? "YEARLY" : "MONTHLY") ||
+          (inativa && ass.status !== "cancelada") || (!inativa && ass.status === "cancelada")) resumo.divergencias++;
+    } catch (e) { resumo.indisponiveis++; }
+  }
+  return resumo;
+}
 function nfCpfValido(c) {
   c = String(c || "").replace(/\D/g, "");
   if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
@@ -596,6 +622,10 @@ export default {
 /* No começo do Worker, logo DEPOIS da linha "export default {" e ANTES da linha "async fetch(request, env) {", cole estas 3 linhas: */
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(nfExecutarLembretes(env));
+    const instante = new Date(controller.scheduledTime);
+    if (env.ASAAS_CONCILIACAO === "diagnostico" && instante.getUTCHours() === 6 && instante.getUTCMinutes() === 0) {
+      ctx.waitUntil(nfConciliarAssinaturas(env).then(r => { if (r) console.log("asaas_conciliacao", JSON.stringify(r)); }).catch(() => console.error("asaas_conciliacao_indisponivel")));
+    }
   },
 
   async fetch(request, env) {
@@ -4997,3 +5027,5 @@ return json({
 };
 
   
+
+export { nfConciliarAssinaturas };
