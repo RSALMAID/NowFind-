@@ -57,13 +57,15 @@
     menu = mk('div', null); menu.id = 'nnMenu'; menu.setAttribute('role', 'navigation'); menu.setAttribute('aria-label', 'Menu principal');
     var logo = mk('div', 'nn-logo');
     var im = document.createElement('img'); im.src = '/assets/brand/nowfind-logo.svg'; im.alt = ''; logo.appendChild(im);
-    logo.appendChild(mk('b', null, 'NowFind'));
+    var marca = mk('b',null,'Now');
+    marca.appendChild(mk('span','nn-find','Find'));
+    logo.appendChild(marca);
     menu.appendChild(logo);
     var itens = [
-      ['dia', 'Meu dia', function(){ window.scrollTo({top:0}); }, true],
+      ['dia', 'Visão geral', function(){ window.scrollTo({top:0}); }, true],
+      ['dia', 'Meu dia', function(){ document.querySelector('.home-agenda').scrollIntoView({block:'start'}); }],
       ['cal', 'Agenda', function(){
-        var calendario = document.querySelector('.nf-cal-abrir');
-        if (calendario) calendario.click();
+        if (window.NowFindCalendario) window.NowFindCalendario.abrir('dia');
       }],
       ['tar', 'Tarefas', function(e){ escolher(e.currentTarget, 'hoje'); }],
       ['proj', 'Projetos', function(e){ escolher(e.currentTarget, 'projetos'); }],
@@ -73,16 +75,29 @@
       }],
       ['conhecimento', 'Conhecimento', function(){ document.getElementById('btnAdicionarReferencia').click(); }],
       ['entrada', 'Caixa de entrada', function(e){ escolher(e.currentTarget, 'entrada'); }],
-      ['esp', 'Equipe', function(){ entrar('compartilhado'); }],
+      ['esp', 'Equipes', function(){ entrar('compartilhado'); }],
       ['cfg', 'Configurações', function(){ var b = document.getElementById('btnConfigHome'); if (b) b.click(); }]
     ];
     itens.forEach(function(it){
       var b = mk('button', 'nn-item' + (it[3] ? ' on' : '')); b.type = 'button';
-      if (['dia', 'conhecimento', 'cfg'].includes(it[0])) b.setAttribute('data-desktop', '');
+      if (it[3] || it[0] === 'cfg') b.setAttribute('data-desktop', '');
+      b.dataset.nav = it[0];
       if (it[3]) b.setAttribute('aria-current','page');
       b.appendChild(ico(it[0])); b.appendChild(mk('span', null, it[1]));
       b.addEventListener('click', it[2]);
       menu.appendChild(b);
+    });
+    var tituloEspacos = mk('div','nn-esp-rot','Espaços de trabalho');
+    var equipes = menu.querySelector('[data-nav="esp"]');
+    menu.insertBefore(tituloEspacos,equipes);
+    [['Pessoal','pessoal'],['Profissional','profissional']].forEach(function(par){
+      var item = mk('button','nn-item',null);
+      item.type = 'button';
+      item.setAttribute('data-desktop','');
+      item.appendChild(ico(par[1] === 'pessoal' ? 'dia' : 'proj'));
+      item.appendChild(mk('span',null,par[0]));
+      item.addEventListener('click',function(){ entrar(par[1],'hoje'); });
+      menu.insertBefore(item,equipes);
     });
     var u = mk('div', 'nn-user'); u.id = 'nnUser';
     u.appendChild(mk('span', 'nn-av', 'R'));
@@ -120,14 +135,19 @@
     lista.replaceChildren();
     if (!foco.length) lista.appendChild(mk('p','nf-home-sem-prioridade','Nenhuma tarefa prioritária ou com prazo até hoje.'));
     foco.slice(0,4).forEach(function(t){
-      var b = mk('button','nf-home-prioridade');
-      b.type = 'button';
-      b.appendChild(ico('check'));
-      b.appendChild(mk('span',null,t.texto || 'Tarefa sem título'));
-      if (t.prazo && t.prazo <= dia) b.appendChild(mk('small',null,t.prazo === dia ? 'Hoje' : 'Atrasada'));
-      else if (t.urgente) b.appendChild(mk('small',null,'Urgente'));
-      b.addEventListener('click',function(){ abrirCaptura(t.id); });
-      lista.appendChild(b);
+      var linha = mk('div','nf-home-prioridade');
+      var concluir = mk('button','nf-home-concluir');
+      concluir.type = 'button';
+      concluir.setAttribute('aria-label','Concluir: ' + (t.texto || 'Tarefa sem título'));
+      concluir.addEventListener('click',function(){ mover(t.id,'realizado'); });
+      var editar = mk('button','nf-home-editar',t.texto || 'Tarefa sem título');
+      editar.type = 'button';
+      editar.addEventListener('click',function(){ abrirCaptura(t.id); });
+      linha.appendChild(concluir);
+      linha.appendChild(editar);
+      if (t.prazo && t.prazo <= dia) linha.appendChild(mk('small','nf-home-prazo',t.prazo === dia ? 'Hoje' : 'Atrasada'));
+      if (t.urgente || t.importante) linha.appendChild(mk('small','nf-home-alta','Alta'));
+      lista.appendChild(linha);
     });
   }
 
@@ -150,6 +170,12 @@
     if (document.body.classList.contains('home-aberta')) resumo();
     return resultado;
   };
+  document.getElementById('nfMesCompleto').addEventListener('click',function(){
+    if (window.NowFindCalendario) window.NowFindCalendario.abrir({modo:'mes',ref:homeMesExibido});
+  });
+  document.getElementById('nfSugestoesHome').addEventListener('click',function(){
+    if (window.NFAssistenteFlutuante) window.NFAssistenteFlutuante.abrir(true);
+  });
   pintar();
   setInterval(pintar,700);
 })();

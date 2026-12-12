@@ -35,17 +35,17 @@
     var busca = el('div', 'nf-busca');
     campo = el('input');
     campo.type = 'search';
-    campo.placeholder = 'Buscar tarefas e projetos...';
-    campo.setAttribute('aria-label', 'Buscar tarefas e projetos');
+    campo.placeholder = 'Buscar tarefas, projetos, compromissos ou notas...';
+    campo.setAttribute('aria-label', 'Buscar tarefas, projetos, compromissos ou notas');
     caixaBusca = el('div', 'nf-busca-res oculto');
     busca.appendChild(campo);
     busca.appendChild(caixaBusca);
     topo.appendChild(busca);
 
-    var nova = el('button', 'nf-topo-nova', '+ Tarefa');
+    var nova = el('button', 'nf-topo-nova', '+ Nova tarefa');
     nova.type = 'button';
     nova.addEventListener('click', function(){ abrirCaptura(); });
-    topo.appendChild(nova);
+
 
     sino = el('button', 'nf-sino');
     sino.type = 'button';
@@ -56,7 +56,18 @@
         setTimeout(function(){ try { trocarTela('hoje'); } catch (e) {} }, 250);
       } else trocarTela('hoje');
     });
+    var tema = $('nfTemaRapido'), config = $('btnConfigHome');
+    if (tema) { tema.classList.add('nf-topo-acao','nf-topo-home'); topo.appendChild(tema); }
+    if (config) {
+      config.classList.add('nf-topo-acao','nf-topo-home');
+      config.replaceChildren(svgEl('svg', {viewBox:'0 0 24 24', fill:'none', stroke:'currentColor','stroke-width':1.7,'aria-hidden':'true'}));
+      var paleta = config.firstChild;
+      paleta.appendChild(svgEl('path',{d:'M12 3a9 9 0 1 0 0 18h1.3a1.7 1.7 0 0 0 1.2-2.9 1.7 1.7 0 0 1 1.2-2.9h2.1c2 0 3.2-1.4 3.2-3.2A9 9 0 0 0 12 3Z'}));
+      [[7,11],[10,7],[15,7],[18,11]].forEach(function(p){paleta.appendChild(svgEl('circle',{cx:p[0],cy:p[1],r:1,fill:'currentColor',stroke:'none'}));});
+      topo.appendChild(config);
+    }
     topo.appendChild(sino);
+    topo.appendChild(nova);
 
     main.insertBefore(topo, main.firstChild);
 
@@ -87,6 +98,16 @@
         var p = i.projetoId ? acharProjeto(i.projetoId) : null;
         achados.push({ t: i.texto, s: (NOMES[i.status] || i.status) + (p ? ' · ' + p.nome : ''), f: function(){ abrirCaptura(i.id); } });
       }
+    });
+    (typeof homeEventos !== 'undefined' ? homeEventos : []).forEach(function(ev){
+      if (String(ev.titulo || '').toLowerCase().includes(q)) achados.push({t:ev.titulo,s:'Compromisso',f:function(){ criarItemAgendaHome(ev).click(); }});
+    });
+    (dados.notas || []).forEach(function(nota){
+      if (String(nota.titulo || '').toLowerCase().includes(q)) achados.push({t:nota.titulo,s:'Nota',f:function(){
+        abrirHomeGeral();
+        if (window.NFNotasSelecionar) window.NFNotasSelecionar(nota.id);
+        document.querySelector('.home-notas').scrollIntoView({block:'start'});
+      }});
     });
     if (!achados.length) caixaBusca.appendChild(el('div', 'nf-busca-vazio', 'Nada encontrado.'));
     achados.slice(0, 8).forEach(function(a){

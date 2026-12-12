@@ -370,6 +370,7 @@
     if (atual && !achar(atual)) selecionar(null);
     else desenharLista();
   };
+  window.NFNotasSelecionar = selecionar;
   habilitar(false);
   desenharLista();
 })();

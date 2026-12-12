@@ -37,7 +37,7 @@
     var mostrar = logado() && !fundo && !visivel('view-entrada') && !visivel('view-hoje');
     fab.classList.toggle('on', mostrar);
   }
-  function abrir() {
+  function abrir(mostrarSugestoes) {
     if (fundo) return;
     fundo = document.createElement('div'); fundo.id = 'nfFabFundo';
     var folha = document.createElement('div'); folha.id = 'nfFabFolha';
@@ -50,6 +50,23 @@
     var x = document.createElement('button'); x.type = 'button'; x.textContent = 'Fechar'; x.onclick = fechar;
     dir.appendChild(lim); dir.appendChild(x); topo.appendChild(dir);
     folha.appendChild(topo);
+    if (mostrarSugestoes === true) {
+      var sugestoes = document.createElement('div');
+      sugestoes.className = 'nf-fab-sugestoes';
+      ['Organizar minha semana','Quais tarefas têm prazo hoje?','Criar uma tarefa'].forEach(function(pedido){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = pedido;
+        b.onclick = function(){
+          var campo = document.getElementById('nfAssistCampo');
+          campo.value = pedido;
+          campo.dispatchEvent(new Event('input',{bubbles:true}));
+          campo.focus();
+        };
+        sugestoes.appendChild(b);
+      });
+      folha.appendChild(sugestoes);
+    }
     folha.appendChild(raiz);          /* o mesmo assistente (texto, voz, histórico) muda de lugar */
     fundo.appendChild(folha);
     fundo.addEventListener('click', function (e) { if (e.target === fundo) fechar(); });

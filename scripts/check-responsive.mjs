@@ -35,17 +35,37 @@ async function checkWidth(page, width, theme) {
 
   await page.locator('#nfHomeIndicadores .nf-home-kpi').nth(2).waitFor();
   assert.ok(await page.getByRole('heading',{name:'Minhas prioridades'}).isVisible());
+  await page.getByRole('heading',{name:'Próximos compromissos',exact:true}).waitFor();
   const day = page.locator('#homeCalendario .cal-dia').first();
   await day.waitFor({state:'visible'});
   const calendar = await geometry(page, '#homeCalendario');
+  assert.equal(await page.locator('.cal-semana span').first().textContent(),'Dom');
+  const barraHome = await geometry(page,'.nf-topo');
+  const foco = await geometry(page,'.nf-home-foco');
+  assert.ok(barraHome.bottom <= foco.top + 1);
+  if (width >= 900) assert.ok(foco.left >= calendar.right);
   const columns = await page.locator('#homeCalendario').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
   assert.equal(columns, 7, 'O calendário deve manter sete colunas');
   assert.ok(calendar.left >= -1 && calendar.right <= width + 1, 'O calendário deve caber na tela');
   assert.ok(await page.locator('#homeListaNotas').isVisible(), 'O bloco de notas deve aparecer no início');
   if (directory) await page.screenshot({path:`${directory}/inicio-${width}-${theme}.png`});
+  await page.getByRole('button',{name:'Ver sugestões'}).click();
+  const assistenteHome = page.getByRole('dialog',{name:'Assistente',exact:true});
+  await assistenteHome.getByRole('button',{name:'Organizar minha semana'}).click();
+  assert.equal(await page.locator('#nfAssistCampo').inputValue(),'Organizar minha semana');
+  await assistenteHome.getByRole('button',{name:'Fechar',exact:true}).click();
 
   if (width === 1440) {
-    await page.locator('#nnMenu').getByRole('button', {name:'Equipe', exact:true}).click();
+    await page.locator('#nnMenu').getByRole('button',{name:'Agenda',exact:true}).click();
+    const agenda = page.getByRole('dialog',{name:'Calendário',exact:true});
+    await agenda.waitFor();
+    await page.keyboard.press('Escape');
+    await agenda.waitFor({state:'hidden'});
+    await page.getByRole('button',{name:'Abrir calendário mensal'}).click();
+    await agenda.waitFor();
+    await page.keyboard.press('Escape');
+    await agenda.waitFor({state:'hidden'});
+    await page.locator('#nnMenu').getByRole('button', {name:'Equipes', exact:true}).click();
     await page.locator('#espHub').getByRole('button', {name:/Espaço fictício/}).click();
     const opened = page.waitForRequest(r => new URL(r.url()).pathname.endsWith('/diagnostico/lista'));
     await page.getByRole('button', {name:'Diagnóstico de riscos', exact:true}).click();
