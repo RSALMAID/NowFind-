@@ -179,16 +179,15 @@ async function checkWidth(page, width, theme) {
     assert.ok(!(await page.locator('#capCampoProjeto').isVisible()));
     const nome = 'Tarefa de teste ' + width + ' ' + theme;
     await tarefa.getByLabel('Título da tarefa').fill(nome);
-    const gravacao = page.waitForRequest(req => {
-      if (req.method() !== 'POST' || !new URL(req.url()).pathname.endsWith('/dados')) return false;
-      const conteudo = req.postDataJSON().conteudo;
-      return typeof conteudo === 'string' && conteudo.includes(nome);
-    });
     await tarefa.getByRole('button',{name:'Criar tarefa',exact:true}).click();
-    const dados = JSON.parse((await gravacao).postDataJSON().conteudo);
-    const salva = dados.itens.find(item => item.texto === nome);
+    await tarefa.waitFor({state:'hidden'});
+    const salva = await page.evaluate(nome => {
+      const dados = JSON.parse(localStorage.getItem('nowfind_dados_demo@example.invalid'));
+      return dados.itens.find(item => item.texto === nome);
+    }, nome);
     assert.deepEqual([salva.tipo, salva.projetoId, salva.status], ['pessoal','demo-pessoal','afazer']);
-    await page.locator('#btnVoltarProj').click();
+    assert.ok(await page.locator('#view-espaco #espProjeto').isVisible());
+    if (directory) await page.screenshot({path:`${directory}/projeto-${width}-${theme}.png`});
   }
   await page.locator('nav [data-view="relatorios"]').click();
   await page.getByRole('heading', {name:'Relatórios', exact:true}).waitFor();
