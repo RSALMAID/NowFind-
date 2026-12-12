@@ -140,7 +140,7 @@ async function checkWidth(page, width, theme) {
     await page.locator('#cfgAgExtSec button').click();
     const externa = page.getByRole('dialog',{name:'Agenda externa',exact:true});
     await externa.getByPlaceholder('Nome (ex.: Família)').fill('Agenda fictícia');
-    await externa.getByPlaceholder('Cole o link da agenda (webcal:// ou https://...)').fill('https://calendar.example.invalid/demo.ics');
+    await externa.getByPlaceholder(/^Cole o link/).fill('https://calendar.example.invalid/demo.ics');
     await externa.getByRole('button',{name:'Conectar',exact:true}).click();
     await externa.getByText('Agenda fictícia', {exact:true}).waitFor();
     page.once('dialog', prompt => prompt.accept());
