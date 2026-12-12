@@ -13,7 +13,7 @@
   NFD.sevCor = function (s) { return SEV_COR[s] || SEV_COR.media; };
 
   var S = NFD.S = { espacos: [], espacoId: '', aba: 'painel', filtro: '', ctx: { membros: [], registros: [], tarefas: [], projetos: [], hist: [] }, editor: null, carregando: false, erroCarga: '' };
-  var tela = null, corpo = null, selEsp = null, cartao = null;
+  var tela = null, corpo = null, selEsp = null;
 
   /* ---------- utilidades ---------- */
   function esc(t) { return String(t == null ? '' : t); }
@@ -367,34 +367,16 @@
   NFD.projetoNome = function (id) { for (var i = 0; i < S.ctx.projetos.length; i++) if (S.ctx.projetos[i].id === id) return S.ctx.projetos[i].nome; return ''; };
   NFD.projeto = function (id) { for (var i = 0; i < S.ctx.projetos.length; i++) if (S.ctx.projetos[i].id === id) return S.ctx.projetos[i]; return null; };
 
-  /* ---------- cartão na tela inicial (só para quem participa de um espaço) ---------- */
-  function injetarCartao() {
-    var linha = document.querySelector('.home-ambientes');
-    if (!linha || document.getElementById('homeDiagnostico')) return;
-    cartao = document.createElement('button');
-    cartao.type = 'button';
-    cartao.id = 'homeDiagnostico';
-    cartao.className = 'home-ambiente diagnostico';
-    cartao.hidden = true;
-    cartao.setAttribute('data-home-diag', '1');
-    cartao.innerHTML = '<span class="home-amb-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M12 8v5"/><path d="M12 16.2v.3"/></svg></span><span class="home-amb-texto"><small>AMBIENTE</small><strong>Diagnóstico de riscos</strong><span>Antes e depois do evento, com as tarefas</span></span><span class="home-amb-seta">›</span>';
-    cartao.addEventListener('click', abrir);
-    linha.appendChild(cartao);
-    cartao.hidden = !S.espacos.length;
-    linha.classList.toggle('nf-com-diag', S.espacos.length > 0);
-  }
+  // O espaço selecionado na navegação é também o escopo deste diagnóstico.
   async function verificarAcesso() {
-    injetarCartao();
-    if (typeof tokenAtual !== 'function' || !tokenAtual()) { if (cartao) cartao.hidden = true; return; }
+    var sessao = typeof tokenAtual === 'function' && tokenAtual();
+    if (!sessao) return [];
     try {
       var r = await apiBruta('', 'GET');
-      S.espacos = (r.j && r.j.ok && r.j.espacos) || [];
-    } catch (e) { return; }
-    var linha = document.querySelector('.home-ambientes');
-    if (cartao) cartao.hidden = !S.espacos.length;
-    if (linha) linha.classList.toggle('nf-com-diag', S.espacos.length > 0);
+      return tokenAtual() === sessao && r.j && r.j.ok && Array.isArray(r.j.espacos)
+        ? r.j.espacos : [];
+    } catch (e) { return []; }
   }
-  NFD.verificarAcesso = verificarAcesso;
 
   /* ---------- ambiente (tela cheia) ---------- */
   function montarTela() {
@@ -407,11 +389,11 @@
     var voltar = h('button', 'nf-dg-voltar');
     voltar.type = 'button';
     var seta = document.createElement('span'); seta.innerHTML = ICO.esq; voltar.appendChild(seta.firstChild);
-    voltar.appendChild(h('span', null, 'Início'));
+    voltar.appendChild(h('span', null, 'Espaço'));
     voltar.addEventListener('click', fechar);
     var tit = h('div', 'nf-dg-tit');
     tit.appendChild(h('small', null, 'DIAGNÓSTICO DE RISCOS E IMPACTOS'));
-    tit.appendChild(h('h2', null, 'Prever o que vai furar e aprender com o que furou'));
+    tit.appendChild(h('h2', null, 'Diagnóstico de riscos'));
     selEsp = document.createElement('select');
     selEsp.className = 'nf-dg-sel';
     selEsp.id = 'nfDgEspaco';
@@ -436,14 +418,18 @@
     if (E && E.sujo && E.reg.estado !== 'concluido') { salvarRascunho(true); }
     return true;
   }
-  async function abrir() {
+  async function abrir(id) {
+    if (!id || ambiente !== 'compartilhado' || espacoAtual !== id || espNaHub) return;
+    var sessao = tokenAtual();
+    var autorizados = await verificarAcesso();
+    if (!sessao || tokenAtual() !== sessao || espacoAtual !== id || espNaHub || ambiente !== 'compartilhado') return;
+    var espaco = autorizados.find(function(e){ return e.id === id; });
+    if (!espaco) { msg('Não foi possível confirmar seu acesso ao diagnóstico deste espaço.', true); return; }
     if (!tela) montarTela();
-    if (!S.espacos.length) await verificarAcesso();
-    if (!S.espacos.length) { msg('O diagnóstico é para quem participa de um projeto compartilhado.', true); return; }
-    selEsp.textContent = '';
-    S.espacos.forEach(function (e) { var o = h('option', null, (e.tipo === 'projeto' ? 'Projeto: ' : 'Espaço: ') + e.nome); o.value = e.id; selEsp.appendChild(o); });
-    if (!S.espacoId || !S.espacos.some(function (e) { return e.id === S.espacoId; })) S.espacoId = S.espacos[0].id;
-    selEsp.value = S.espacoId;
+    S.espacos = [espaco];
+    S.espacoId = id;
+    selEsp.replaceChildren(h('option', null, espaco.nome));
+    selEsp.disabled = true;
     var sobre = document.documentElement.style.getPropertyValue('--on-acento');
     if (sobre) tela.style.setProperty('--on-acento', sobre.trim());
     S.aba = 'painel'; S.editor = null;
@@ -1107,11 +1093,16 @@
     ac.appendChild(bc); ac.appendChild(bs); folha.appendChild(ac);
   }
 
-  /* ---------- início ---------- */
-  injetarCartao();
-  setTimeout(verificarAcesso, 1500);
-  window.addEventListener('focus', function () { verificarAcesso(); });
-  new MutationObserver(function () { if (!document.getElementById('homeDiagnostico')) injetarCartao(); }).observe(document.body, { childList: true, subtree: true });
+  var botaoDiagnostico = document.getElementById('btnDiagnosticoEsp');
+  if (botaoDiagnostico) {
+    botaoDiagnostico.addEventListener('click', function(){ abrir(espacoAtual); });
+    var renderEspBase = renderEsp;
+    renderEsp = function(){
+      var resultado = renderEspBase.apply(this, arguments);
+      botaoDiagnostico.hidden = ambiente !== 'compartilhado' || espNaHub || !espacoSelecionado();
+      return resultado;
+    };
+  }
   window.NowFindDiagnostico = { abrir: abrir, fechar: fechar };
 })();
 /* ===== AJUSTES 50 - FIM ===== */

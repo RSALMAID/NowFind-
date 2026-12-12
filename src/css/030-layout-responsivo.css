@@ -215,3 +215,38 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-ambiente:
   #view-home .home-grade-principal .home-calendario-card {padding:10px}
   #view-home .home-cab-acoes {flex-wrap:wrap}
 }
+
+/* Ações da página inicial e preferências visuais. */
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-grade-secundaria {
+  grid-template-columns:minmax(0,1fr);
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-cab-acoes {
+  flex-wrap:wrap;
+}
+#view-home #nfTemaRapido,
+#view-home #btnAdicionarReferencia {min-height:40px}
+#btnDiagnosticoEsp[hidden] {display:none !important}
+#modalConfig .folha.cfg-folha {max-width:480px;border-radius:14px;padding:14px 16px}
+#modalConfig .cfg-sec {border:0;border-bottom:1px solid var(--borda);border-radius:0;padding:12px 0}
+#modalConfig .cfg-avancado summary {cursor:pointer;font-weight:650;padding:6px 0}
+#modalConfig .cfg-sec label {margin:10px 0 6px;text-transform:none}
+@media (max-width:899px) {
+  body:is(.tema-nowfind,.tema-noite).home-aberta #nnMenu {
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px;
+    padding:0 0 12px;
+  }
+  #nnMenu .nn-logo,
+  #nnMenu .nn-user,
+  #nnMenu .nn-item[data-desktop] {display:none}
+  #nnMenu .nn-item {
+    width:auto;
+    min-height:38px;
+    padding:0 8px;
+    gap:5px;
+    font-size:12px;
+    border:1px solid var(--n-borda);
+  }
+  #nnMenu .nn-item svg {width:16px;height:16px}
+}
