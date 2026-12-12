@@ -3853,9 +3853,14 @@ function montarPaletas(){
   neutro.type = 'button';
   neutro.className = 'cfg-cor';
   neutro.dataset.v = 'neutro';
-  neutro.textContent = 'Neutro';
+  neutro.title = 'Neutro';
+  neutro.innerHTML = '<span class="cfg-bola"><b>✓</b></span>';
   fundos.appendChild(neutro);
-  Array.from(cor.children).forEach(b => fundos.appendChild(b.cloneNode(true)));
+  Array.from(cor.children).forEach(function(b){
+    var amostra = b.cloneNode(true);
+    amostra.firstChild.style.background = 'color-mix(in srgb,' + PALETA[b.dataset.v].a + ' 19%,var(--n-bg))';
+    fundos.appendChild(amostra);
+  });
   var fu = $('cfgTema');
   if(fu){
     fu.className = 'cfg-fundos';
@@ -3902,7 +3907,7 @@ function aplicarConfig(){
   var c = lerConfig();
   visualAplicado = chaveVisual();
   var rotulos = {home:'Início', pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Equipes'};
-  $('cfgAmbiente').textContent = 'Aparência · ' + (rotulos[visualAplicado] || 'Equipe atual');
+  $('cfgAmbiente').textContent = 'Ambiente · ' + (rotulos[visualAplicado] || 'Equipe atual');
   var tinta = LISTA_CORES.find(x => x[0] === c.fundo);
   if (tinta) document.body.style.setProperty('--nf-fundo', 'color-mix(in srgb,'+tinta[2]+' 19%,var(--n-bg))');
   else document.body.style.removeProperty('--nf-fundo');
@@ -3959,7 +3964,13 @@ function aplicarConfig(){
     var caixa = $(par[0]);
     if(!caixa) return;
     caixa.querySelectorAll('button').forEach(function(b){
-      b.classList.toggle('sel', b.getAttribute('data-v') === c[par[1]]);
+      var selecionado = b.getAttribute('data-v') === c[par[1]];
+      b.classList.toggle('sel', selecionado);
+      b.setAttribute('aria-pressed', String(selecionado));
+      if (par[1] === 'acento' || par[1] === 'fundo'){
+        b.setAttribute('aria-label', b.title);
+        if (selecionado) $(par[1] === 'acento' ? 'nomeAcento' : 'nomeFundo').textContent = b.title;
+      }
     });
   });
 
@@ -6140,7 +6151,7 @@ function abrirSemProjeto(){
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn-semproj ' + cls;
-    b.innerHTML = '<span class="sp-rot">📋 Tarefas sem projeto</span><span class="sp-n oculto">0</span>';
+    b.innerHTML = '<span class="sp-rot">📋 ' + (cls === 'semproj-lat' ? 'Sem projeto' : 'Tarefas sem projeto') + '</span><span class="sp-n oculto">0</span>';
     b.addEventListener('click', abrirSemProjeto);
     return b;
   }
@@ -22169,7 +22180,7 @@ restaurarSessao();
 
   function montar(){
     if (caixa) return true;
-    var topo = document.querySelector('#modalConfig .folha-topo');
+    var topo = document.getElementById('cfgMenu');
     if (!topo) return false;
     caixa = el('section', 'nf-plano');
     topo.parentNode.insertBefore(caixa, topo.nextSibling);
@@ -22270,12 +22281,30 @@ restaurarSessao();
     desenhar();
     api('/assinatura').then(function(r){
       if (r && r.ok){ estado = r; desenhar(); }
-      else if (caixa) { caixa.innerHTML = ''; }
-    }).catch(function(){ if (caixa) caixa.innerHTML = ''; });
+      else if (caixa) { caixa.textContent = 'Não foi possível carregar a assinatura. Reabra a seção para tentar novamente.'; }
+    }).catch(function(){ if (caixa) caixa.textContent = 'Não foi possível carregar a assinatura. Reabra a seção para tentar novamente.'; });
   }
 
-  var abrir = document.getElementById('btnConfig');
-  if (abrir) abrir.addEventListener('click', carregar);
+  var menu = document.getElementById('cfgMenu');
+  var folha = menu.parentElement;
+  function selecionar(painel){
+    folha.dataset.painel = painel;
+    folha.scrollTop = 0;
+    Array.from(menu.children).forEach(function(b){
+      b.setAttribute('aria-pressed', String(b.dataset.painel === painel));
+    });
+    if (painel === 'plano') {
+      estado = null;
+      carregar();
+    }
+  }
+  menu.addEventListener('click', function(e){
+    var botao = e.target.closest('button');
+    if (botao && botao.dataset.painel !== folha.dataset.painel) selecionar(botao.dataset.painel);
+  });
+  new MutationObserver(function(){
+    if ($('modalConfig').classList.contains('oculto')) selecionar('visual');
+  }).observe($('modalConfig'), {attributes:true, attributeFilter:['class']});
 })();
 /* AJUSTES 66 - tema NowFind Noite: menu lateral, próximos eventos e cartões de números na tela inicial */
 (function(){
