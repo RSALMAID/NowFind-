@@ -55,7 +55,7 @@ async function checkWidth(page, width, theme) {
     fundo: getComputedStyle(title.closest('#nfProximo')).backgroundColor
   }));
   assert.notEqual(coresEvento.texto, coresEvento.fundo);
-  if (width >= 900) await page.locator('#nnMenu').getByRole('button',{name:'Visão geral'}).waitFor();
+  await page.locator('#nnMenu .nn-item.on').waitFor({state:'attached'});
   await page.locator('#btnConfigHome').click();
   await page.locator('#cfgAcento button[data-v="ac_vermelho"]').click();
   const cores = await page.evaluate(() => {
