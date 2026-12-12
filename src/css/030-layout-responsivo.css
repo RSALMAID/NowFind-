@@ -1,0 +1,145 @@
+/* A barra e o conteúdo compartilham o fluxo da página, inclusive no app instalado. */
+body:is(.tema-nowfind,.tema-noite)[class] .nf-topo {
+  display:flex;
+  position:relative;
+  top:auto;
+  z-index:4;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px 12px;
+  margin:0 0 14px;
+  padding:0 0 10px;
+  background:var(--n-bg);
+  border-bottom:1px solid var(--n-linha);
+}
+body:is(.tema-nowfind,.tema-noite)[class] .nf-trilha {
+  min-width:0;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  font-size:13px;
+}
+body:is(.tema-nowfind,.tema-noite)[class] .nf-busca {
+  position:relative;
+  flex:1 1 180px;
+  min-width:0;
+  max-width:400px;
+  margin-left:auto;
+}
+body:is(.tema-nowfind,.tema-noite)[class] .nf-busca input {
+  width:100%;
+  min-width:0;
+  min-height:40px;
+  font-size:16px;
+  padding:0 12px;
+  border-radius:10px;
+}
+body:is(.tema-nowfind,.tema-noite)[class] .nf-busca-res {
+  position:absolute;
+  inset:calc(100% + 4px) 0 auto;
+  max-height:min(50dvh,22rem);
+  overflow:auto;
+  border:1px solid var(--n-borda);
+  border-radius:10px;
+  background:var(--n-card);
+  box-shadow:0 10px 24px #0002;
+}
+body:is(.tema-nowfind,.tema-noite)[class] .nf-busca-item {
+  display:grid;
+  gap:3px;
+  width:100%;
+  padding:10px;
+  border:0;
+  background:var(--n-card);
+  color:var(--n-tx);
+  text-align:left;
+  overflow-wrap:anywhere;
+}
+body:is(.tema-nowfind,.tema-noite)[class] .nf-busca-item:hover,
+body:is(.tema-nowfind,.tema-noite)[class] .nf-busca-item:focus-visible {
+  background:var(--n-hover);
+}
+body:is(.tema-nowfind,.tema-noite)[class] .nf-busca-item small,
+body:is(.tema-nowfind,.tema-noite)[class] .nf-busca-vazio {color:var(--n-mut)}
+body:is(.tema-nowfind,.tema-noite)[class] .nf-busca-vazio {padding:10px}
+body:is(.tema-nowfind,.tema-noite)[class] .nf-topo-nova {
+  height:40px;
+  padding:0 12px;
+  border:0;
+  border-radius:10px;
+  background:var(--n-az);
+  color:#fff;
+  font:inherit;
+  font-weight:650;
+}
+body:is(.tema-nowfind,.tema-noite)[class] .nf-sino {
+  position:relative;
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:40px;
+  height:40px;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+}
+body:is(.tema-nowfind,.tema-noite)[class] .nf-sino-n {
+  position:absolute;
+  top:0;
+  right:0;
+  padding:1px 4px;
+  border-radius:8px;
+  background:#b42335;
+  color:white;
+  font-size:10px;
+}
+
+#view-relatorios .rel-kpis,
+#view-relatorios .rel-grade,
+#view-relatorios .nf-card,
+#view-home .home-calendario-card,
+#view-home .home-coluna-lateral {min-width:0}
+#view-relatorios .rel-kpi span,
+#view-relatorios .time-meio,
+#view-relatorios .rel-atraso {overflow-wrap:anywhere;min-width:0}
+#view-home .cal-grade,
+#view-home .cal-semana {grid-template-columns:repeat(7,minmax(0,1fr))}
+#view-home .cal-dia {min-width:0}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia {min-height:clamp(48px,6vw,78px)}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-evento {color:var(--n-tx) !important}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-cabecalho {
+  min-height:0;
+  padding:16px !important;
+  background:var(--n-card) !important;
+  border-color:var(--n-borda) !important;
+  color:var(--n-tx) !important;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-saudacao h1 {
+  font:750 clamp(22px,3vw,30px)/1.2 Inter,system-ui,sans-serif !important;
+  color:var(--n-tx) !important;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-saudacao::after,
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-saudacao h1::after {content:none}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-cabecalho .chip-filtro,
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-cabecalho #btnConfigHome {
+  color:var(--n-tx) !important;
+  background:var(--n-card2) !important;
+  border-color:var(--n-borda) !important;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-cabecalho .btn-prim {
+  background:var(--n-az) !important;
+  box-shadow:none !important;
+}
+@media (max-width:899px) {
+  body:is(.tema-nowfind,.tema-noite)[class] .nf-topo .nf-busca {
+    order:1;
+    flex-basis:100%;
+    max-width:none;
+    margin-left:0;
+  }
+  body:is(.tema-nowfind,.tema-noite)[class] .nf-topo .nf-sino {margin-left:auto}
+  #view-relatorios .rel-kpis {gap:8px}
+  #view-relatorios .rel-kpi {padding:10px}
+  #view-relatorios .rel-kpi strong {font-size:24px}
+}

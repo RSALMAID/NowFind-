@@ -50,7 +50,8 @@
     if (menu) return;
     menu = mk('div', null); menu.id = 'nnMenu'; menu.setAttribute('role', 'navigation'); menu.setAttribute('aria-label', 'Menu principal');
     var logo = mk('div', 'nn-logo');
-    var im = document.createElement('img'); im.src = '/assets/brand/nowfind-wordmark.svg'; im.alt = 'NowFind'; logo.appendChild(im);
+    var im = document.createElement('img'); im.src = '/assets/brand/nowfind-logo.svg'; im.alt = ''; logo.appendChild(im);
+    logo.appendChild(mk('b', null, 'NowFind'));
     menu.appendChild(logo);
     var itens = [
       ['cal', 'Calendário', function(){ var c = document.querySelector('.home-calendario-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, true],
@@ -66,13 +67,6 @@
       b.addEventListener('click', it[2]);
       menu.appendChild(b);
     });
-    var promo = mk('div', 'nn-promo');
-    promo.appendChild(mk('b', null, 'Seu foco, nossa missão.'));
-    promo.appendChild(mk('span', null, 'Encontre. Organize. Conquiste mais.'));
-    var pb = mk('button', null, 'Saiba mais →'); pb.type = 'button';
-    pb.addEventListener('click', function(){ var b = document.getElementById('btnConfigHome'); if (b) b.click(); });
-    promo.appendChild(pb);
-    menu.appendChild(promo);
     var u = mk('div', 'nn-user'); u.id = 'nnUser';
     u.appendChild(mk('span', 'nn-av', 'R'));
     var tx = mk('div'); tx.appendChild(mk('b', null, 'Você')); tx.appendChild(mk('small', null, 'nowfind.dev'));

@@ -2,8 +2,9 @@
 :root{--azul:#153A4C;--azul2:#4F5FFF;--amarelo:#4F5FFF;--cinza:#EFEFEF;--texto:#494949;--linha:#D3D9DE}
 
 /* logo oficial no lugar do "N" */
-.logo,.logo-grande{background:#0B132B url(/assets/brand/nowfind-logo.svg) center/cover no-repeat;color:transparent;font-size:0;border:0}
-.logo-grande{width:72px;height:72px;border-radius:20px;border:0}
+.logo,.logo-grande{background:transparent;color:transparent;font-size:0;border:0}
+.logo img{display:block;width:100%;height:100%;object-fit:contain}
+.logo-grande{background:url(/assets/brand/nowfind-logo.svg) center/contain no-repeat;width:72px;height:72px;border-radius:20px;border:0}
 .auth{background:linear-gradient(145deg,#153A4C,#4F5FFF)}
 .auth-marca p{color:#E3EBF0}
 .aviso{background:#FDF1D6;border-left-color:#4F5FFF}
