@@ -56,12 +56,71 @@ async function checkWidth(page, width, theme) {
   }));
   assert.notEqual(coresEvento.texto, coresEvento.fundo);
   if (width >= 900) await page.locator('#nnMenu').getByRole('button',{name:'Visão geral'}).waitFor();
+  await page.locator('#btnConfigHome').click();
+  await page.locator('#cfgAcento button[data-v="vermelho"]').click();
+  const cores = await page.evaluate(() => {
+    const amostra = document.createElement('div');
+    amostra.style.backgroundColor = 'var(--azul)';
+    document.body.append(amostra);
+    const destaque = getComputedStyle(amostra).backgroundColor;
+    amostra.remove();
+    return {
+      destaque,
+      tarefa: getComputedStyle(document.querySelector('.nf-topo-nova')).backgroundColor,
+      menu: getComputedStyle(document.querySelector('#nnMenu .nn-item.on')).backgroundColor,
+      calendario: getComputedStyle(document.querySelector('#homeCalendario .selecionado')).backgroundColor,
+      sugestoes: getComputedStyle(document.getElementById('nfSugestoesHome')).backgroundColor
+    };
+  });
+  for (const cor of Object.values(cores)) assert.equal(cor, cores.destaque);
+  await page.locator('#cfgAcento button[data-v="noite"]').click();
+  await page.locator('#btnFecharConfig').click();
+  await page.locator('#cfgAcento').waitFor({state:'hidden'});
   if (directory) await page.screenshot({path:`${directory}/inicio-${width}-${theme}.png`});
   await page.getByRole('button',{name:'Ver sugestões'}).click();
   const assistenteHome = page.getByRole('dialog',{name:'Assistente',exact:true});
   await assistenteHome.getByRole('button',{name:'Organizar minha semana'}).click();
   assert.equal(await page.locator('#nfAssistCampo').inputValue(),'Organizar minha semana');
   await assistenteHome.getByRole('button',{name:'Fechar',exact:true}).click();
+
+  if (width === 390 || width === 1440) {
+    let arquivo = null;
+    await page.route('**/api/conta/espacos/documentos**', async route => {
+      const url = new URL(route.request().url());
+      assert.equal(url.origin, origin);
+      assert.equal(url.searchParams.get('espaco'), 'demo-espaco');
+      if (url.pathname.endsWith('/enviar')) {
+        assert.equal(route.request().postData(), 'Documento fictício');
+        arquivo = {id:'demo',nome:'pauta.txt',bytes:19,criado_em:'2026-12-12',pode_excluir:true};
+      }
+      if (url.pathname.endsWith('/baixar')) {
+        assert.equal(url.searchParams.get('documento'), 'demo');
+        return route.fulfill({body:'Documento fictício'});
+      }
+      if (url.pathname.endsWith('/excluir')) arquivo = null;
+      return route.fulfill({json:{ok:true,documentos:arquivo ? [arquivo] : []}});
+    });
+    await page.locator('#nnMenu').getByRole('button', {name:'Equipes', exact:true}).click();
+    await page.locator('#espHub').getByRole('button', {name:/Espaço fictício/}).click();
+    await page.getByRole('button',{name:'Documentos',exact:true}).click();
+    const documentos = page.getByRole('dialog',{name:'Documentos'});
+    await documentos.getByText('Esta equipe ainda não tem documentos.').waitFor();
+    const caixa = await geometry(page,'#nfDocumentos');
+    assert.ok(caixa.left >= 0 && caixa.right <= width);
+    await documentos.getByLabel('Enviar arquivo').setInputFiles({name:'pauta.txt',mimeType:'text/plain',buffer:Buffer.from('Documento fictício')});
+    await documentos.getByRole('button',{name:'Enviar',exact:true}).click();
+    await documentos.getByText('Arquivo enviado.').waitFor();
+    const download = page.waitForEvent('download');
+    await documentos.getByRole('button',{name:'Baixar pauta.txt'}).click();
+    assert.equal((await download).suggestedFilename(), 'pauta.txt');
+    page.once('dialog', prompt => prompt.accept());
+    await documentos.getByRole('button',{name:'Excluir pauta.txt'}).click();
+    await documentos.getByText(/Documento removido/).waitFor();
+    await documentos.getByRole('button',{name:'Fechar',exact:true}).click();
+    await documentos.waitFor({state:'hidden'});
+    await page.goto(origin);
+    await page.locator('#view-home').waitFor({state:'visible'});
+  }
 
   if (width === 1440) {
     await page.locator('#nnMenu').getByRole('button',{name:'Agenda',exact:true}).click();

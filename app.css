@@ -4180,7 +4180,9 @@ body.fonte-padrao #modalConfig h3 {font-family:Inter,system-ui,sans-serif}
 body.home-aberta {
   --nf-home-menu: clamp(180px, 17.1vw, 286px);
   --nf-home-gutter: clamp(16px, 1.55vw, 26px);
-  --nf-home-blue: #1875fa;
+  --nf-home-acento: var(--azul, #1875fa);
+  --nf-home-acento-texto: color-mix(in srgb, var(--nf-home-acento) 64%, var(--n-tx));
+  --nf-home-acento-suave: color-mix(in srgb, var(--nf-home-acento) 16%, var(--n-card));
   --nf-home-label: #0c1b35;
 }
 body.tema-noite.home-aberta { --nf-home-label: #f8fafc; }
@@ -4212,7 +4214,7 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] .nf-topo .nf-sino {
 }
 .nf-topo-acao svg {width:22px;height:22px}
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] .nf-topo-nova {
-  background:var(--nf-home-blue);color:#fff;border-radius:8px;
+  background:var(--nf-home-acento);color:var(--sobre-destaque,#fff);border-radius:8px;
   white-space:nowrap;
 }
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] main {
@@ -4247,7 +4249,7 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-coluna-la
   gap:12px;
   border-radius:10px;
 }
-#view-home .nf-home-kpi svg {color:var(--nf-home-blue);stroke:currentColor;width:24px;height:24px}
+#view-home .nf-home-kpi svg {color:var(--nf-home-acento-texto);stroke:currentColor;width:24px;height:24px}
 #view-home .nf-home-kpi span {color:var(--nf-home-label)}
 #view-home .nf-home-kpi strong {font-size:clamp(19px,2.15vw,36px);line-height:1.12}
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-calendario-card {
@@ -4292,24 +4294,31 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia {
   border-color:var(--n-borda) !important;
 }
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia.selecionado {
-  color:#fff !important;background:var(--nf-home-blue) !important;border-radius:8px !important;
+  color:var(--sobre-destaque,#fff) !important;background:var(--nf-home-acento) !important;border-radius:8px !important;
 }
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia-numero {
   margin:0;
   font-size:clamp(12px,1.1vw,16px);
 }
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia.hoje .cal-dia-numero {
+  background:var(--nf-home-acento) !important;
+  color:var(--sobre-destaque,#fff) !important;
+  box-shadow:none;
+}
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia.selecionado .cal-dia-numero {
   background:transparent !important;
+  color:var(--sobre-destaque,#fff) !important;
+  box-shadow:none;
 }
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-evento {
   padding:2px 3px;
   min-width:0;
   border-radius:4px;
-  background:#cde1ff !important;color:#123b77 !important;
+  background:var(--nf-home-acento-suave) !important;color:var(--nf-home-acento-texto) !important;
   font-size:9px;
 }
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-evento.profissional {
-  background:#e3ddff !important;color:#3d2c80 !important;
+  border-left:2px solid var(--azul2);
 }
 #view-home .cal-evento-hora {display:none}
 #view-home .cal-evento-titulo {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4321,10 +4330,10 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-evento.pro
 #view-home .nf-home-prioridade:last-child,
 #view-home .nf-prox-item:last-child {border-bottom:0}
 .nf-home-concluir {width:16px;height:16px;flex:none;border-radius:3px;border:1px solid var(--n-mut);background:transparent}
-.nf-home-concluir:hover {background:#1875fa26;border-color:var(--nf-home-blue)}
+.nf-home-concluir:hover {background:var(--nf-home-acento-suave);border-color:var(--nf-home-acento)}
 .nf-home-editar {flex:1;min-width:0;overflow-wrap:anywhere;padding:4px 0;background:none;border:0;color:inherit;text-align:left}
-.nf-home-prioridade small {padding:2px 5px;border-radius:4px;background:#dbeafe;color:#14468a}
-.nf-home-prioridade .nf-home-alta {background:#fde9e9;color:#a12222}
+.nf-home-prioridade small {padding:2px 5px;border-radius:4px;background:var(--nf-home-acento-suave);color:var(--nf-home-acento-texto)}
+#view-home .nf-home-prioridade .nf-home-alta {background:#fde9e9;color:#a12222}
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home #nfProximo {
   order:2;
   color:var(--n-tx);
@@ -4339,7 +4348,7 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home #nfProximo {
   color:var(--n-tx);background:none;border:0;border-bottom:1px solid var(--n-linha);
   text-align:left;
 }
-.nf-prox-ico {flex:none;color:var(--nf-home-blue)}
+.nf-prox .nf-prox-ico {flex:none;color:var(--nf-home-acento-texto)}
 .nf-prox-ico svg {display:block;width:22px;height:22px}
 .nf-prox-info {min-width:0;overflow-wrap:anywhere}
 body:is(.tema-nowfind,.tema-noite)[class] #view-home .nf-prox-info strong {display:block;font:600 14px/1.4 Inter,system-ui,sans-serif;color:var(--n-tx)}
@@ -4347,24 +4356,24 @@ body:is(.tema-nowfind,.tema-noite)[class] #view-home .nf-prox-info small {displa
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .nf-home-ia-convite {
   order:4;
   padding:16px;
-  background:color-mix(in srgb,var(--n-card) 90%,#8570f3) !important;
-  border-color:color-mix(in srgb,var(--n-borda) 65%,#8570f3) !important;
+  background:color-mix(in srgb,var(--n-card) 94%,var(--nf-home-acento)) !important;
+  border-color:color-mix(in srgb,var(--n-borda) 75%,var(--nf-home-acento)) !important;
 }
 .nf-home-ia-convite h2,
 .nf-home-ia-convite > div {display:flex;align-items:center;gap:10px;margin:0 0 6px}
 .nf-home-ia-convite > div {justify-content:space-between;flex-wrap:wrap;margin:0}
 .nf-home-ia-convite p {color:var(--n-mut);font-size:13px}
-#nfSugestoesHome {padding:7px 10px;border:0;border-radius:7px;color:#fff;background:var(--nf-home-blue);font-size:13px;font-weight:700}
+#nfSugestoesHome {padding:7px 10px;border:0;border-radius:7px;color:var(--sobre-destaque,#fff);background:var(--nf-home-acento);font-size:13px;font-weight:700}
 .nf-fab-sugestoes {display:flex;gap:8px;flex-wrap:wrap}
 #nfFabFolha .nf-fab-sugestoes button {padding:7px;border-radius:7px;border:1px solid var(--borda);background:var(--card);color:var(--tx)}
-.nn-find {color:#1875fa}
+#nnMenu .nn-item.on {background:var(--nf-home-acento);color:var(--sobre-destaque,#fff)}
+.nn-find {color:var(--nf-home-acento-texto,var(--azul))}
 .nn-esp-rot {padding:13px 10px 2px;margin-top:8px;border-top:1px solid var(--n-linha);color:var(--n-mut);font-size:12px}
 @media(min-width:900px){
   body:is(.tema-noite,.tema-nowfind).home-aberta[class] #nnMenu {width:var(--nf-home-menu);padding:12px 11px}
   body:is(.tema-noite,.tema-nowfind).home-aberta[class] #app.app {padding-left:var(--nf-home-menu) !important}
   #nnMenu .nn-logo {margin:4px 8px 24px;font-size:24px;letter-spacing:-.035em;gap:8px}
   #nnMenu .nn-logo img {width:34px;height:34px}
-  #nnMenu .nn-item.on {background:#1875fa}
 }
 @media(max-width:899px){
   #nnMenu .nn-esp-rot {display:none}
@@ -4383,3 +4392,31 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .nf-home-ia-con
 }
 
 #view-home .home-grade-secundaria > #nfListas {grid-column:1 / -1}
+.nf-doc-atalho:not([hidden]) {display:inline-flex;align-items:center;gap:7px}
+.nf-doc-atalho[hidden],.nf-doc [hidden] {display:none !important}
+.nf-doc {
+  width:min(660px,calc(100% - 24px));max-height:calc(100dvh - 24px);
+  border:1px solid var(--n-borda,var(--borda));border-radius:16px;
+  padding:clamp(14px,4vw,24px);margin:auto;overflow:auto;
+  background:var(--n-card,var(--card));color:var(--n-tx,var(--tx));
+}
+.nf-doc::backdrop {background:#101827a6}
+.nf-doc-topo,.nf-doc-envio,.nf-doc li {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.nf-doc h2 {margin:0;font-size:24px}
+.nf-doc p,.nf-doc small {color:var(--n-mut,var(--texto));font-size:13px}
+#nfDocsEquipe {margin:0;overflow-wrap:anywhere}
+.nf-doc-topo > div {flex:1;min-width:0}
+#nfDocsEnvio {margin-top:18px;padding:12px;border:1px solid var(--borda);border-radius:10px}
+#nfDocsEnvio label,.nf-doc li small {display:block;margin-bottom:4px}
+.nf-doc-envio input {min-width:0;max-width:100%;flex:1 1 210px}
+#nfDocsEnviar {
+  background:var(--azul);color:var(--sobre-destaque,#fff);
+  border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:700;
+}
+#nfDocsStatus:empty {display:none}
+#nfDocsLista {list-style:none;margin:12px 0 0;padding:0}
+.nf-doc li {padding:10px 0;border-top:1px solid var(--borda)}
+.nf-doc li > div:first-child {flex:1 1 170px;min-width:0;overflow-wrap:anywhere}
+.nf-doc-acoes {display:flex;gap:6px}

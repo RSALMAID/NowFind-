@@ -417,6 +417,7 @@ async function carregarEspacos(){
 }
 
 function limparEstadoEspaco(){
+  if (window.NFDocumentos) window.NFDocumentos.fechar();
   esconder('modalPessoas');
   esconder('modalConvite');
   esconder('modalTarefaEsp');
@@ -817,6 +818,7 @@ function gravarProjEsp(id){
 
 function renderEsp(){
   var hub = espNaHub;
+  if (window.NFDocumentos) window.NFDocumentos.atualizar();
   $('espHub').classList.toggle('oculto', !hub);
   $('espPainel').classList.toggle('oculto', hub);
   if (hub){ renderHub(); return; }
