@@ -21136,7 +21136,7 @@ function escreverTexto(alvo, texto){
     atualizar();
     if (fab.classList.contains('on')) fab.focus();
   }
-  fab.addEventListener('click', abrir);
+  fab.addEventListener('click', function(){ abrir(true); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fundo) { var g = document.querySelector('#nfAssist .nf-as-voz.ativo'); if (!g) fechar(); } });
   document.addEventListener('nf:tela', atualizar);
   atualizar();
