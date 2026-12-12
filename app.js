@@ -21004,13 +21004,15 @@ function escreverTexto(alvo, texto){
 
   var estilo = document.createElement('style');
   estilo.textContent = [
-    '#nfFab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));z-index:9000;width:58px;height:58px;border:0;border-radius:50%;padding:0;display:none;align-items:center;justify-content:center;cursor:pointer;color:var(--on-acento,#fff);background:var(--grad-acento,linear-gradient(135deg,#4F46E5,#2F5BFF));box-shadow:0 12px 30px rgba(0,0,0,.4)}',
+    '#nfFab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));z-index:9000;width:58px;height:58px;border:0;border-radius:10px;padding:0;display:none;align-items:center;justify-content:center;cursor:pointer;background:transparent;box-shadow:none}',
+    '@media (max-width:899px){#nfFab{bottom:calc(76px + env(safe-area-inset-bottom));width:52px;height:52px}}',
+    '#nfFab:focus-visible{outline:2px solid #3B82F6;outline-offset:2px}',
     '#nfFab.on{display:inline-flex}',
     '#nfFab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}',
     '#nfFab:active{transform:scale(.94)}',
     '#nfFabFundo{position:fixed;inset:0;z-index:100060;background:rgba(5,8,20,.55);display:flex;align-items:flex-end;justify-content:center}',
     '@media (min-width:700px){#nfFabFundo{align-items:center}}',
-    '#nfFabFolha{width:100%;max-width:560px;max-height:88vh;display:flex;flex-direction:column;gap:10px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;color:var(--on-acento,#fff);background:var(--grad-acento,linear-gradient(135deg,#4F46E5,#2F5BFF));box-shadow:0 -10px 50px rgba(0,0,0,.45);overflow:auto}',
+    '#nfFabFolha{width:100%;max-width:560px;max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;gap:10px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;color:var(--n-tx,var(--tx,#14213D));background:var(--n-card,var(--card,#fff));box-shadow:0 -10px 50px rgba(0,0,0,.45);overflow:auto}',
     '@media (min-width:700px){#nfFabFolha{border-radius:24px;max-height:82vh}}',
     '#nfFabFolha .nf-fab-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}',
     '#nfFabFolha .nf-fab-topo b{font-size:17px}',
@@ -21058,6 +21060,7 @@ function escreverTexto(alvo, texto){
     if (origem) origem.insertBefore(raiz, depois && depois.parentNode === origem ? depois : null);
     fundo.remove(); fundo = null;
     atualizar();
+    if (fab.classList.contains('on')) fab.focus();
   }
   fab.addEventListener('click', abrir);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fundo) { var g = document.querySelector('#nfAssist .nf-as-voz.ativo'); if (!g) fechar(); } });
@@ -22220,7 +22223,8 @@ restaurarSessao();
     if (menu) return;
     menu = mk('div', null); menu.id = 'nnMenu'; menu.setAttribute('role', 'navigation'); menu.setAttribute('aria-label', 'Menu principal');
     var logo = mk('div', 'nn-logo');
-    var im = document.createElement('img'); im.src = '/assets/brand/nowfind-wordmark.svg'; im.alt = 'NowFind'; logo.appendChild(im);
+    var im = document.createElement('img'); im.src = '/assets/brand/nowfind-logo.svg'; im.alt = ''; logo.appendChild(im);
+    logo.appendChild(mk('b', null, 'NowFind'));
     menu.appendChild(logo);
     var itens = [
       ['cal', 'Calendário', function(){ var c = document.querySelector('.home-calendario-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, true],
@@ -22236,13 +22240,6 @@ restaurarSessao();
       b.addEventListener('click', it[2]);
       menu.appendChild(b);
     });
-    var promo = mk('div', 'nn-promo');
-    promo.appendChild(mk('b', null, 'Seu foco, nossa missão.'));
-    promo.appendChild(mk('span', null, 'Encontre. Organize. Conquiste mais.'));
-    var pb = mk('button', null, 'Saiba mais →'); pb.type = 'button';
-    pb.addEventListener('click', function(){ var b = document.getElementById('btnConfigHome'); if (b) b.click(); });
-    promo.appendChild(pb);
-    menu.appendChild(promo);
     var u = mk('div', 'nn-user'); u.id = 'nnUser';
     u.appendChild(mk('span', 'nn-av', 'R'));
     var tx = mk('div'); tx.appendChild(mk('b', null, 'Você')); tx.appendChild(mk('small', null, 'nowfind.dev'));

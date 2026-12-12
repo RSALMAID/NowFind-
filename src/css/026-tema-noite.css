@@ -12,22 +12,18 @@ body.tema-nowfind,body.tema-nowfind #app{background:var(--n-bg) !important;color
 /* menu lateral da tela inicial (criado por script; só aparece no computador e na tela inicial) */
 #nnMenu{display:none}
 @media (min-width:900px){
-  body:is(.tema-noite,.tema-nowfind).home-aberta[class] #nnMenu{display:flex;position:fixed;left:0;top:0;bottom:0;width:240px;z-index:30;flex-direction:column;gap:4px;padding:20px 14px;
+  body:is(.tema-noite,.tema-nowfind).home-aberta[class] #nnMenu{display:flex;position:fixed;left:0;top:var(--barra-h,0px);bottom:0;width:208px;z-index:30;flex-direction:column;gap:4px;padding:20px 14px;
     background:linear-gradient(180deg,var(--n-side1),var(--n-side2));border-right:1px solid var(--n-linha);overflow-y:auto}
-  body:is(.tema-noite,.tema-nowfind).home-aberta[class] .app{padding-left:240px !important}
+  body:is(.tema-noite,.tema-nowfind).home-aberta[class] .app{padding-left:208px !important}
   body:is(.tema-noite,.tema-nowfind).home-aberta[class] main{padding-top:22px}
 }
-#nnMenu .nn-logo{display:block;margin:0 0 14px}
-#nnMenu .nn-logo img{display:block;width:100%;height:auto}
+#nnMenu .nn-logo{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:var(--n-tx);font-size:18px}
+#nnMenu .nn-logo img{display:block;width:36px;height:36px}
 #nnMenu .nn-item{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:var(--n-item);font:600 14px/1 Inter,system-ui,sans-serif;cursor:pointer;text-align:left}
 #nnMenu .nn-item svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #nnMenu .nn-item:hover{background:var(--n-hover);color:var(--n-tx)}
 #nnMenu .nn-item.on{background:linear-gradient(135deg,var(--n-az),#6F7BFF);color:#fff;box-shadow:0 6px 18px rgba(79,95,255,.35)}
-#nnMenu .nn-promo{margin-top:auto;border:1px solid #26336A;border-radius:16px;padding:14px;background:radial-gradient(120px 90px at 80% 0,rgba(139,92,246,.35),transparent 70%),#111A3C;color:#fff}
-#nnMenu .nn-promo b{display:block;font:800 16px/1.25 Poppins,Inter,sans-serif;margin-bottom:6px}
-#nnMenu .nn-promo span{display:block;font-size:12px;color:#B6C1E6;margin-bottom:10px}
-#nnMenu .nn-promo button{border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:12.5px;padding:8px 12px;cursor:pointer}
-#nnMenu .nn-user{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 6px 0;border-top:1px solid var(--n-linha);color:var(--n-tx)}
+#nnMenu .nn-user{display:flex;align-items:center;gap:10px;margin-top:auto;padding:10px 6px 0;border-top:1px solid var(--n-linha);color:var(--n-tx)}
 #nnMenu .nn-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--n-az),var(--n-az2));display:grid;place-items:center;font-weight:800}
 #nnMenu .nn-user b{display:block;font-size:14px}
 #nnMenu .nn-user small{display:block;font-size:11.5px;color:var(--n-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px}
@@ -112,19 +108,19 @@ body:is(.tema-noite,.tema-nowfind).home-aberta[class] .home-coluna-lateral>*{wid
 
 /* menu lateral com rótulos DENTRO dos ambientes (computador), igual nos dois temas */
 @media (min-width:900px){
-  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] #app.app{padding-left:240px !important}
-  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav{width:240px;align-items:stretch;padding:16px 14px;gap:4px;overflow-y:auto;overflow-x:hidden;
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] #app.app{padding-left:208px !important}
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav{width:208px;align-items:stretch;padding:16px 14px;gap:4px;overflow-y:auto;overflow-x:hidden;
     background:linear-gradient(180deg,var(--n-side1),var(--n-side2)) !important;border:0 !important;border-right:1px solid var(--n-linha) !important;border-radius:0;box-shadow:none}
-  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo{display:block !important;height:76px;margin:0 0 12px;padding:0;border-radius:0;background:url(/assets/brand/nowfind-wordmark.svg) center/contain no-repeat !important}
-  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo > *{display:none !important}
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo{display:flex !important;align-items:center;gap:8px;min-height:42px;margin:0 0 10px;padding:0;background:transparent !important}
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo small{display:none}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button,
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button.nav-item,
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .btn-semproj{display:flex !important;flex-direction:row !important;align-items:center !important;justify-content:flex-start !important;gap:12px;
-    width:100% !important;height:auto !important;min-height:44px;padding:0 12px 0 8px !important;border-radius:12px;background:transparent !important;color:var(--n-item) !important;opacity:1;font:600 14px/1 Inter,system-ui,sans-serif;box-shadow:none !important}
+    width:100% !important;height:auto !important;min-height:40px;padding:0 12px 0 8px !important;border-radius:12px;background:transparent !important;color:var(--n-item) !important;opacity:1;font:600 14px/1 Inter,system-ui,sans-serif;box-shadow:none !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button:hover,
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .btn-semproj:hover{background:var(--n-hover) !important;color:var(--n-tx) !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button.nav-item.ativo,
-  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button.ativo{background:linear-gradient(135deg,var(--n-az),#6F7BFF) !important;color:#fff !important;box-shadow:0 6px 18px rgba(79,95,255,.3) !important;transform:none;margin:0}
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button.ativo{background:var(--n-az) !important;color:#fff !important;box-shadow:none !important;transform:none;margin:0}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .nav-ico{width:32px;height:32px;border-radius:10px;background:var(--n-ico) !important;color:inherit !important;box-shadow:none !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button.ativo .nav-ico{background:rgba(255,255,255,.18) !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .nav-rot,

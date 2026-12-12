@@ -91,8 +91,6 @@ body.tema-nowfind[class] .nf-pill{font-size:12px;font-weight:700;padding:3px 10p
 @media (max-width:900px){
   body.tema-nowfind[class] .nf-extras{grid-template-columns:1fr}
   body.tema-nowfind[class] .nf-trilha span,body.tema-nowfind[class] .nf-trilha i{display:none}
-  body.tema-nowfind[class] .nf-topo{margin:-4px -4px 10px}
-  body.tema-nowfind[class] .nf-topo-nova{display:none}
 }
 /* celular: barra de baixo clara, item ativo em azul-escuro */
 @media (max-width:899px){
