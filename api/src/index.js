@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { buscarAgendaExterna } from "./agenda-externa.mjs";
 /* ===== LEMBRETES COM A TELA FECHADA (push) E AGENDA NO CELULAR (.ics): funções ===== */
 const NF_ENC = new TextEncoder();
 /* plano vigente da pessoa: se a data de validade passou, volta para o Grátis.
@@ -606,19 +607,6 @@ function nfExtParaEventos(texto, fonte, de, ate, tzPadrao) {
   }
   return out;
 }
-async function nfExtBuscar(urlTxt) {
-  let u = String(urlTxt || "").trim().replace(/^webcal:\/\//i, "https://");
-  if (!/^https:\/\/[^\s]{8,1500}$/i.test(u)) throw new Error("Link inválido. Cole o link que começa com webcal:// ou https://.");
-  const host = new URL(u).hostname.toLowerCase();
-  if (host === "localhost" || /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.indexOf(".") < 0 || /\.(local|internal)$/.test(host)) throw new Error("Esse endereço não é permitido.");
-  const r = await fetch(u, { headers: { "User-Agent": "NowFind/1.0", "Accept": "text/calendar, */*" }, redirect: "follow", cf: { cacheTtl: 600, cacheEverything: true } });
-  if (!r.ok) throw new Error("A agenda respondeu com erro " + r.status + ". Confira se o link está público.");
-  const t = await r.text();
-  if (t.length > 4000000) throw new Error("A agenda é grande demais.");
-  if (t.indexOf("BEGIN:VCALENDAR") < 0) throw new Error("Esse link não é uma agenda (.ics).");
-  return t;
-}
-
 export default {
 /* No começo do Worker, logo DEPOIS da linha "export default {" e ANTES da linha "async fetch(request, env) {", cole estas 3 linhas: */
   async scheduled(controller, env, ctx) {
@@ -2567,7 +2555,7 @@ if (url.pathname.startsWith("/api/conta/")) {
         const qtd = await env.DB.prepare("SELECT COUNT(*) AS n FROM agenda_externa WHERE usuario_id = ?").bind(u.id).first();
         if (qtd && qtd.n >= 5) return json({ ok: false, erro: "Limite de 5 agendas conectadas." }, 400);
         let texto;
-        try { texto = await nfExtBuscar(link); } catch (e) { return json({ ok: false, erro: e.message || "Não consegui ler a agenda." }, 400); }
+        try { texto = await buscarAgendaExterna(link, env.NF_AGENDA_HOSTS_CONFIAVEIS); } catch (e) { return json({ ok: false, erro: e.message || "Não consegui ler a agenda." }, 400); }
         const id = "ae" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         const cor = /^#[0-9a-fA-F]{6}$/.test(String(b.cor || "")) ? b.cor : "#8E96B5";
         const agora = new Date().toISOString();
@@ -2589,7 +2577,7 @@ if (url.pathname.startsWith("/api/conta/")) {
         const erros = [];
         for (const a of ags) {
           try {
-            const t = await nfExtBuscar(a.url);
+            const t = await buscarAgendaExterna(a.url, env.NF_AGENDA_HOSTS_CONFIAVEIS);
             eventos = eventos.concat(nfExtParaEventos(t, a, de, ate, tz));
             await env.DB.prepare("UPDATE agenda_externa SET ultimo_ok_em = ?, ultimo_erro = NULL WHERE id = ?").bind(new Date().toISOString(), a.id).run();
           } catch (e) {
