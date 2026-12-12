@@ -11539,7 +11539,7 @@ function escreverTexto(alvo, texto){
     '  body[class] nav{width:84px;padding:16px 0;align-items:center;gap:6px;overflow:visible;',
     '    border-radius:0 26px 26px 0;box-shadow:10px 0 36px rgba(0,0,0,.22)}',
     '  nav .lateral-logo{order:-5;margin:0 0 8px;justify-content:center}',
-    '  nav .lateral-logo > div:last-child{display:none}',
+    '  nav .lateral-logo > div:last-child{min-width:0}',
     '  nav .lateral-logo .logo{width:44px;height:44px;border-radius:14px}',
     '  body[class] nav button.nav-item{width:56px;height:56px;padding:0;justify-content:center;gap:0;border-radius:18px;position:relative}',
     '  nav .nav-rot{display:none !important}',
