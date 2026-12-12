@@ -42,9 +42,28 @@
   var fixa = false; /* mantém a mensagem da correção até a pessoa voltar a digitar */
 
   function agoraISO() { return new Date().toISOString(); }
+  var escopo = '';
+  var caderno = $('caderno');
+  $('fecharNotas').onclick = () => caderno.close();
+  function abrir(chave, nome, id) {
+    gravarAgora();
+    atual = null;
+    escopo = chave;
+    busca.value = '';
+    $('nomeCaderno').textContent = nome + ' · Notas pessoais';
+    selecionar(id || (notas()[0] || {}).id);
+    caderno.showModal();
+  }
+  $('notasProjeto').onclick = function(){
+    var pid = NFV.pid();
+    var grupo = NFV.ehLocal() ? ambiente : espacoAtual;
+    abrir(JSON.stringify([grupo,pid]), NFV.nomeProjeto(pid));
+  };
+  $('arquivoNotas').onclick = function(){ abrir('', 'Sem projeto'); };
+  caderno.addEventListener('close', gravarAgora);
   function notas() {
     if (!Array.isArray(dados.notas)) dados.notas = [];
-    return dados.notas;
+    return dados.notas.filter(n => (n.caderno || '') === escopo);
   }
   function achar(id) {
     var l = notas();
@@ -190,7 +209,9 @@
       criadoEm: agoraISO(),
       atualizadoEm: agoraISO()
     };
-    notas().unshift(n);
+    n.caderno = escopo;
+    n.projetoNome = $('nomeCaderno').textContent.split(' · Notas pessoais')[0];
+    dados.notas.unshift(n);
     salvarDados();
     busca.value = '';
     selecionar(n.id);
@@ -201,7 +222,7 @@
     var n = achar(atual);
     if (!n) return;
     if (!confirm('Excluir a página "' + (n.titulo || 'Sem título') + '"? Isso não pode ser desfeito.')) return;
-    dados.notas = notas().filter(function (x) { return x.id !== n.id; });
+    dados.notas = dados.notas.filter(function (x) { return x.id !== n.id; });
     atual = null;
     salvarDados();
     var prox = notas().slice().sort(function (a, b) {
@@ -237,6 +258,12 @@
   btnTarefa.addEventListener('click', function () {
     var t = selecaoNoEditor();
     if (!t) return;
+    if (escopo && NFV.pid() && $('view-home').classList.contains('oculto')) {
+      caderno.close();
+      abrirTarefaEsp(null, NFV.pid());
+      $(NFV.ehLocal() ? 'txtCaptura' : 'teNome').value = t.slice(0,500);
+      return;
+    }
     var tipo = (typeof ambiente !== 'undefined' && ambiente === 'profissional') ? 'profissional' : 'pessoal';
     dados.itens.unshift({
       id: String(Date.now()),
@@ -370,7 +397,10 @@
     if (atual && !achar(atual)) selecionar(null);
     else desenharLista();
   };
-  window.NFNotasSelecionar = selecionar;
+  window.NFNotasSelecionar = function(id){
+    var n = (dados.notas || []).find(x => x.id === id);
+    if (n) abrir(n.caderno || '', n.projetoNome || 'Sem projeto', id);
+  };
   habilitar(false);
   desenharLista();
 })();

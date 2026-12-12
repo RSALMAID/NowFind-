@@ -771,6 +771,7 @@ function mesclarProjEsp(a, b){
   });
   return {
     id: a.id,
+    swot: mesclarSwot(a.swot, b.swot),
     nome: base.nome,
     objetivo: base.objetivo,
     criadoPor: a.criadoPor || b.criadoPor,
@@ -842,6 +843,7 @@ function gravarProjEsp(id){
 /* ---------- tela: início, lista de projetos OU um projeto aberto ---------- */
 
 function renderEsp(){
+  if (usuario && visualAplicado !== chaveVisual()) aplicarConfig();
   var hub = espNaHub;
   $('espHub').classList.toggle('oculto', !hub);
   $('espPainel').classList.toggle('oculto', hub);
@@ -954,6 +956,7 @@ function mostrarAba(a){
 
 function renderProjeto(){
   var id = projEspAberto;
+  $('notasProjeto').hidden = $('swotProjeto').hidden = id === 'avulsas';
   var reg = projEsp[id];
   if (!reg) return;
   var esp = espacoSelecionado();

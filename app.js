@@ -3646,6 +3646,10 @@ var LISTA_CORES = [
   ['ac_vermelho','Vermelho','#DC2626','#991B1B'],
   ['ac_laranja','Laranja','#EA580C','#9A3412'],
   ['ac_verde','Verde','#16A34A','#166534'],
+  ['ac_petroleo','Petróleo','#0F766E','#115E59'],
+  ['ac_ameixa','Ameixa','#93336A','#70224F'],
+  ['ac_terra','Terracota','#B45432','#81371D'],
+  ['ac_ardosia','Ardósia','#475569','#334155'],
   ['ac_turquesa','Turquesa','#0891B2','#155E75']
 ];
 LISTA_CORES.forEach(function(c){
@@ -3733,6 +3737,7 @@ function carregarFonte(f){
 
 var GRUPOS_CFG = [
   ['cfgAcento','acento'],
+  ['cfgFundo','fundo'],
   ['cfgTema','tema'],
   ['cfgEstilo','estilo'],
   ['cfgAcab','acabamento'],
@@ -3740,17 +3745,23 @@ var GRUPOS_CFG = [
 ];
 
 function configPadrao(){
-  return { acento:'noite', tema:'noite', estilo:'cartao', acabamento:'liso', fonte:'padrao' };
+  return { fundo:'neutro', acento:'noite', tema:'noite', estilo:'cartao', acabamento:'liso', fonte:'padrao' };
 }
 
 function ambienteAtual(){
   return (typeof ambiente === 'undefined') ? 'pessoal' : ambiente;
 }
 
+function chaveVisual(){
+  var escopo = nfEscopoAmbiente();
+  if (escopo === 'compartilhado' && typeof espacoAtual !== 'undefined' && espacoAtual && !espNaHub)
+    return 'equipe:' + espacoAtual;
+  return escopo || 'home';
+}
+var visualAplicado;
 function lerConfig(){
   var padrao = configPadrao();
-  /* uma configuração visual só, igual em todos os ambientes (Início, Pessoal, Profissional e Espaços) */
-  var amb = 'home';
+  var amb = chaveVisual();
   dados.configs = dados.configs || {};
   /* uma única vez: troca as cores antigas salvas pelo visual NowFind (a fonte escolhida é mantida) */
   if(dados.visualVersao !== 4){
@@ -3765,10 +3776,14 @@ function lerConfig(){
   }
   if(!dados.configs[amb]){
     var base = Object.assign({}, padrao, dados.config || {});
-    base.tema = 'noite'; base.acento = 'noite';
+    if (dados.configs.home) Object.assign(base, dados.configs.home, {fundo:'neutro',acento:'noite'});
     dados.configs[amb] = base;
   }
   var c = dados.configs[amb];
+  if (amb !== 'home') {
+    if (!dados.configs.home) dados.configs.home = configPadrao();
+    c.tema = dados.configs.home.tema;
+  }
   Object.keys(padrao).forEach(function(k){
     if(!c[k]) c[k] = padrao[k];
   });
@@ -3831,6 +3846,16 @@ function montarPaletas(){
       cor.appendChild(b);
     });
   }
+  var fundos = $('cfgFundo');
+  fundos.className = 'cfg-cores';
+  fundos.replaceChildren();
+  var neutro = document.createElement('button');
+  neutro.type = 'button';
+  neutro.className = 'cfg-cor';
+  neutro.dataset.v = 'neutro';
+  neutro.textContent = 'Neutro';
+  fundos.appendChild(neutro);
+  Array.from(cor.children).forEach(b => fundos.appendChild(b.cloneNode(true)));
   var fu = $('cfgTema');
   if(fu){
     fu.className = 'cfg-fundos';
@@ -3875,6 +3900,13 @@ function montarPaletas(){
 function aplicarConfig(){
 
   var c = lerConfig();
+  visualAplicado = chaveVisual();
+  var rotulos = {home:'Início', pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Equipes'};
+  $('cfgAmbiente').textContent = 'Aparência · ' + (rotulos[visualAplicado] || 'Equipe atual');
+  var tinta = LISTA_CORES.find(x => x[0] === c.fundo);
+  if (tinta) document.body.style.setProperty('--nf-fundo', 'color-mix(in srgb,'+tinta[2]+' 19%,var(--n-bg))');
+  else document.body.style.removeProperty('--nf-fundo');
+  document.body.classList.toggle('fundo-personalizado', !!tinta);
   var temaRapido = $('nfTemaRapido');
   if (usuario && document.documentElement.dataset.nfTema !== c.tema){
     document.documentElement.dataset.nfTema = c.tema;
@@ -3938,7 +3970,7 @@ montarPaletas();
 var temaRapidoHome = $('nfTemaRapido');
 if (temaRapidoHome) temaRapidoHome.addEventListener('click', function(){
   var visual = lerConfig();
-  visual.tema = visual.tema === 'noite' ? 'nowfind' : 'noite';
+  dados.configs.home.tema = visual.tema === 'noite' ? 'nowfind' : 'noite';
   salvarDados();
   aplicarConfig();
 });
@@ -3948,7 +3980,9 @@ GRUPOS_CFG.forEach(function(par){
   if(!caixa) return;
   caixa.querySelectorAll('button').forEach(function(b){
     b.addEventListener('click', function(){
-      lerConfig()[par[1]] = b.getAttribute('data-v');
+      var config = lerConfig();
+      if (par[1] === 'tema') config = dados.configs.home;
+      config[par[1]] = b.getAttribute('data-v');
       salvarDados();
       aplicarConfig();
     });
@@ -3966,7 +4000,7 @@ $('btnFecharConfig').addEventListener('click', function(){
 
 $('btnRestaurarConfig').addEventListener('click', function(){
   lerConfig();
-  dados.configs['home'] = configPadrao();
+  dados.configs[chaveVisual()] = configPadrao();
   salvarDados();
   aplicarConfig();
 });
@@ -3994,6 +4028,10 @@ document.querySelectorAll('#painelHoje .stats div[data-alvo]').forEach(function(
     irParaColuna(c.getAttribute('data-alvo'));
   });
 });  
+
+new MutationObserver(function(){
+  if (usuario && chaveVisual() !== visualAplicado) aplicarConfig();
+}).observe($('view-home'), {attributes:true, attributeFilter:['class']});
 /* ===== ESPAÇO COMPARTILHADO ===== */
 
 var URL_ESP = URL_CONTA + '/espacos';
@@ -4767,6 +4805,7 @@ function mesclarProjEsp(a, b){
   });
   return {
     id: a.id,
+    swot: mesclarSwot(a.swot, b.swot),
     nome: base.nome,
     objetivo: base.objetivo,
     criadoPor: a.criadoPor || b.criadoPor,
@@ -4838,6 +4877,7 @@ function gravarProjEsp(id){
 /* ---------- tela: início, lista de projetos OU um projeto aberto ---------- */
 
 function renderEsp(){
+  if (usuario && visualAplicado !== chaveVisual()) aplicarConfig();
   var hub = espNaHub;
   $('espHub').classList.toggle('oculto', !hub);
   $('espPainel').classList.toggle('oculto', hub);
@@ -4950,6 +4990,7 @@ function mostrarAba(a){
 
 function renderProjeto(){
   var id = projEspAberto;
+  $('notasProjeto').hidden = $('swotProjeto').hidden = id === 'avulsas';
   var reg = projEsp[id];
   if (!reg) return;
   var esp = espacoSelecionado();
@@ -12250,9 +12291,28 @@ function escreverTexto(alvo, texto){
   var fixa = false; /* mantém a mensagem da correção até a pessoa voltar a digitar */
 
   function agoraISO() { return new Date().toISOString(); }
+  var escopo = '';
+  var caderno = $('caderno');
+  $('fecharNotas').onclick = () => caderno.close();
+  function abrir(chave, nome, id) {
+    gravarAgora();
+    atual = null;
+    escopo = chave;
+    busca.value = '';
+    $('nomeCaderno').textContent = nome + ' · Notas pessoais';
+    selecionar(id || (notas()[0] || {}).id);
+    caderno.showModal();
+  }
+  $('notasProjeto').onclick = function(){
+    var pid = NFV.pid();
+    var grupo = NFV.ehLocal() ? ambiente : espacoAtual;
+    abrir(JSON.stringify([grupo,pid]), NFV.nomeProjeto(pid));
+  };
+  $('arquivoNotas').onclick = function(){ abrir('', 'Sem projeto'); };
+  caderno.addEventListener('close', gravarAgora);
   function notas() {
     if (!Array.isArray(dados.notas)) dados.notas = [];
-    return dados.notas;
+    return dados.notas.filter(n => (n.caderno || '') === escopo);
   }
   function achar(id) {
     var l = notas();
@@ -12398,7 +12458,9 @@ function escreverTexto(alvo, texto){
       criadoEm: agoraISO(),
       atualizadoEm: agoraISO()
     };
-    notas().unshift(n);
+    n.caderno = escopo;
+    n.projetoNome = $('nomeCaderno').textContent.split(' · Notas pessoais')[0];
+    dados.notas.unshift(n);
     salvarDados();
     busca.value = '';
     selecionar(n.id);
@@ -12409,7 +12471,7 @@ function escreverTexto(alvo, texto){
     var n = achar(atual);
     if (!n) return;
     if (!confirm('Excluir a página "' + (n.titulo || 'Sem título') + '"? Isso não pode ser desfeito.')) return;
-    dados.notas = notas().filter(function (x) { return x.id !== n.id; });
+    dados.notas = dados.notas.filter(function (x) { return x.id !== n.id; });
     atual = null;
     salvarDados();
     var prox = notas().slice().sort(function (a, b) {
@@ -12445,6 +12507,12 @@ function escreverTexto(alvo, texto){
   btnTarefa.addEventListener('click', function () {
     var t = selecaoNoEditor();
     if (!t) return;
+    if (escopo && NFV.pid() && $('view-home').classList.contains('oculto')) {
+      caderno.close();
+      abrirTarefaEsp(null, NFV.pid());
+      $(NFV.ehLocal() ? 'txtCaptura' : 'teNome').value = t.slice(0,500);
+      return;
+    }
     var tipo = (typeof ambiente !== 'undefined' && ambiente === 'profissional') ? 'profissional' : 'pessoal';
     dados.itens.unshift({
       id: String(Date.now()),
@@ -12578,7 +12646,10 @@ function escreverTexto(alvo, texto){
     if (atual && !achar(atual)) selecionar(null);
     else desenharLista();
   };
-  window.NFNotasSelecionar = selecionar;
+  window.NFNotasSelecionar = function(id){
+    var n = (dados.notas || []).find(x => x.id === id);
+    if (n) abrir(n.caderno || '', n.projetoNome || 'Sem projeto', id);
+  };
   habilitar(false);
   desenharLista();
 })();
@@ -21745,7 +21816,7 @@ restaurarSessao();
       if (String(nota.titulo || '').toLowerCase().includes(q)) achados.push({t:nota.titulo,s:'Nota',f:function(){
         abrirHomeGeral();
         if (window.NFNotasSelecionar) window.NFNotasSelecionar(nota.id);
-        document.querySelector('.home-notas').scrollIntoView({block:'start'});
+
       }});
     });
     if (!achados.length) caixaBusca.appendChild(el('div', 'nf-busca-vazio', 'Nada encontrado.'));
@@ -22276,10 +22347,6 @@ restaurarSessao();
       }],
       ['tar', 'Tarefas', function(e){ escolher(e.currentTarget, 'hoje'); }],
       ['proj', 'Projetos', function(e){ escolher(e.currentTarget, 'projetos'); }],
-      ['nota', 'Bloco de notas', function(){
-        var notas = document.querySelector('#view-home .home-notas');
-        if (notas) notas.scrollIntoView({block:'start'});
-      }],
       ['conhecimento', 'Conhecimento', function(){ document.getElementById('btnAdicionarReferencia').click(); }],
       ['entrada', 'Caixa de entrada', function(e){ escolher(e.currentTarget, 'entrada'); }],
       ['esp', 'Equipes', function(){ entrar('compartilhado'); }],
@@ -22411,6 +22478,76 @@ restaurarSessao();
   pintar();
   document.addEventListener('nf:tela', pintar);
 })();
+
+/* Cada quadrante tem sua própria data para conciliar alterações simultâneas. */
+var camposSwot = ['Forças','Fraquezas','Oportunidades','Ameaças'];
+function mesclarSwot(a, b){
+  var resultado = {};
+  camposSwot.forEach(function(k){
+    var x = a && a[k], y = b && b[k];
+    if (x || y) resultado[k] = !y || (x && x.data >= y.data) ? x : y;
+  });
+  return resultado;
+}
+$('swotProjeto').onclick = function(){
+  var pid = NFV.pid(), local = NFV.ehLocal(), sessao = tokenAtual(), grupo = espacoAtual;
+  function projeto(){
+    if (sessao !== tokenAtual() || pid !== NFV.pid() || local !== NFV.ehLocal() || grupo !== espacoAtual) return;
+    return local ? dados.projetos.find(p => p.id === pid) : projEsp[pid]?.dados;
+  }
+  var p = projeto();
+  if (!p) return;
+  var modal = document.createElement('dialog');
+  modal.id = 'matrizSwot';
+  modal.setAttribute('aria-labelledby','swotTitulo');
+  modal.innerHTML = '<div class="nf-dialog-head"><strong id="swotTitulo"></strong><button type="button" aria-label="Fechar SWOT">×</button></div><p></p><div class="swot-grade"></div><p role="status"></p><button class="btn-prim">Salvar análise</button>';
+  modal.querySelector("button").onclick = () => modal.close();
+  modal.querySelector('strong').textContent = 'SWOT · ' + NFV.nomeProjeto(pid);
+  modal.querySelector('p').textContent = (local ? 'Análise do projeto.' : 'Visível aos membros da equipe.') + ' Escreva um ponto por linha. Selecione o texto para criar uma tarefa.';
+  var entradas = [];
+  function salvar(){
+    var atual = projeto();
+    if (!atual) return false;
+    var mudancas = {};
+    for (var item of entradas){
+      if (item.campo.value === item.original) continue;
+      if ((atual.swot?.[item.k]?.data || '') !== item.data) {
+        modal.querySelector('[role=status]').textContent = item.k + ' foi atualizado. Copie seu texto e reabra a análise.';
+        return false;
+      }
+      mudancas[item.k] = {texto:item.campo.value,data:new Date().toISOString()};
+    }
+    if (Object.keys(mudancas).length){
+      atual.swot = mesclarSwot(mudancas, atual.swot);
+      atual.atualizadoEm = new Date().toISOString();
+      NFV.salvar(pid);
+    }
+    modal.close();
+    return true;
+  }
+  camposSwot.forEach(function(k,i){
+    var bloco = document.createElement('section');
+    bloco.innerHTML = '<label><strong></strong><textarea rows="4" maxlength="4000"></textarea></label><button class="mini-btn" disabled>＋ Criar tarefa</button>';
+    bloco.querySelector('strong').textContent = k;
+    var campo = bloco.querySelector('textarea'), botao = bloco.querySelector('button');
+    campo.placeholder = ['O que fazemos bem?', 'O que precisa melhorar?', 'Que oportunidades podemos aproveitar?', 'Que riscos devemos prevenir?'][i];
+    campo.value = p.swot?.[k]?.texto || '';
+    entradas.push({campo,k,original:campo.value,data:p.swot?.[k]?.data || ''});
+    campo.oninput = () => botao.disabled = !campo.value.trim();
+    campo.oninput();
+    botao.onclick = function(){
+      var texto = campo.value.slice(campo.selectionStart,campo.selectionEnd).trim() || campo.value.trim().split('\n')[0];
+      if (!texto || !salvar()) return;
+      abrirTarefaEsp(null,pid);
+      $(NFV.ehLocal() ? 'txtCaptura' : 'teNome').value = texto.slice(0,500);
+    };
+    modal.querySelector('.swot-grade').appendChild(bloco);
+  });
+  modal.querySelector('.btn-prim').onclick = salvar;
+  modal.onclose = () => modal.remove();
+  document.body.appendChild(modal);
+  modal.showModal();
+};
 /* AJUSTES 64 - o app terminou de montar a primeira tela: tira a tela de espera */
 (function(){
   function liberar(){ document.documentElement.classList.add('nf-pronto'); }

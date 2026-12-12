@@ -46,8 +46,8 @@ async function checkWidth(page, width, theme) {
   if (width >= 900) {
     assert.ok(foco.left >= calendar.right);
     assert.ok((await geometry(page, '.home-coluna-lateral .home-agenda')).left >= calendar.right);
-    const notas = await geometry(page, '.home-notas');
-    assert.ok(notas.top - calendar.bottom < 32 && Math.abs(notas.left - calendar.left) < 3);
+    const lista = await geometry(page, '.nf-home-abertas');
+    assert.ok(lista.top - calendar.bottom >= 8 && lista.top - calendar.bottom < 32 && Math.abs(lista.left - calendar.left) < 3);
   }
   const tarefasAbertas = page.getByRole('region', {name:'Outras tarefas abertas'});
   await tarefasAbertas.getByRole('button', {name:'Teste afazer',exact:true}).waitFor();
@@ -59,7 +59,7 @@ async function checkWidth(page, width, theme) {
   const columns = await page.locator('#homeCalendario').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
   assert.equal(columns, 7, 'O calendário deve manter sete colunas');
   assert.ok(calendar.left >= -1 && calendar.right <= width + 1, 'O calendário deve caber na tela');
-  assert.ok(await page.locator('#homeListaNotas').isVisible(), 'O bloco de notas deve aparecer no início');
+  assert.ok(await page.locator('#homeListaNotas').isHidden());
   assert.ok(await page.locator('.home-grade-secundaria #nfListas').isVisible());
   await page.locator('#nfProximo').getByRole('button',{name:/Reunião fictícia de planejamento/}).waitFor();
   const coresEvento = await page.locator('#nfProximo .nf-prox-info strong').evaluate(title => ({
@@ -88,6 +88,13 @@ async function checkWidth(page, width, theme) {
   for (const cor of Object.values(cores)) assert.equal(cor, cores.destaque);
   assert.equal((await geometry(page, '#app')).background, fundoAntes.background);
   await page.locator('#cfgAcento button[data-v="noite"]').click();
+  await page.locator('#cfgFundo button[data-v="ac_petroleo"]').click();
+  assert.notEqual((await geometry(page,'#app')).background, fundoAntes.background);
+  if (directory && width === 1440) await page.screenshot({path:directory+'/cores.png'});
+  await page.locator('#cfgFundo button[data-v="neutro"]').click();
+  await page.locator('#arquivoNotas').click();
+  assert.equal(await page.locator('#homeNotaTitulo').inputValue(),'Bloco de notas de demonstração');
+  await page.locator('#fecharNotas').click();
   await page.locator('#btnFecharConfig').click();
   await page.locator('#cfgAcento').waitFor({state:'hidden'});
   if (directory) await page.screenshot({path:`${directory}/inicio-${width}-${theme}.png`});
@@ -163,6 +170,13 @@ async function checkWidth(page, width, theme) {
     await page.locator('#espHub').getByRole('button', {name:/Espaço fictício/}).click();
     await page.getByText('Projeto da equipe fictícia',{exact:true}).first().click();
     await page.locator('#btnNovaTarefaProj').click();
+    await page.locator('#teNome').waitFor();
+    await page.locator('#btnFecharTarefaEsp').click();
+    await page.locator('#swotProjeto').click();
+    await page.locator('#matrizSwot textarea').first().fill('Capacitar a equipe');
+    if (directory) await page.screenshot({path:directory+'/swot-'+width+'.png'});
+    await page.locator('#matrizSwot .mini-btn').first().click();
+    assert.equal(await page.locator('#teNome').inputValue(),'Capacitar a equipe');
     const tarefaEquipe = page.getByRole('dialog',{name:'Nova tarefa',exact:true});
     await tarefaEquipe.getByText('Espaço fictício / Projeto da equipe fictícia').waitFor();
     assert.ok(!(await tarefaEquipe.locator('#teCampoProjeto').isVisible()));
@@ -170,6 +184,7 @@ async function checkWidth(page, width, theme) {
     const gravacaoEquipe = page.waitForRequest(req => req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/espacos/projetos'));
     await tarefaEquipe.getByRole('button',{name:'Criar tarefa',exact:true}).click();
     const gravada = (await gravacaoEquipe).postDataJSON();
+    assert.equal(JSON.parse(gravada.conteudo).swot.Forças.texto,'Capacitar a equipe');
     assert.equal(gravada.projeto_id, 'projeto-equipe');
     assert.equal(gravada.espaco_id, 'demo-espaco');
     assert.equal(JSON.parse(gravada.conteudo).tarefas[0].status, 'afazer');
@@ -205,6 +220,16 @@ async function checkWidth(page, width, theme) {
     await busca.fill('Projeto pessoal fictício');
     await page.locator('.nf-busca-res').getByRole('button',{name:/Projeto pessoal fictício/}).click();
     await page.locator('#view-espaco #espProjeto').waitFor();
+    assert.ok(await isActive(), 'O tema geral deve acompanhar a navegação');
+    await page.locator('#notasProjeto').click();
+    assert.equal(await page.locator('#caderno .nota-pagina').count(),0);
+    await page.locator('#btnNovaNotaHome').click();
+    if (directory) await page.screenshot({path:directory+'/notas-'+width+'.png'});
+    await page.locator('#homeNotaTitulo').fill('Registro do projeto');
+    await page.keyboard.press('Escape');
+    await page.locator('#notasProjeto').click();
+    assert.equal(await page.locator('#homeNotaTitulo').inputValue(),'Registro do projeto');
+    await page.keyboard.press('Escape');
     const fases = {
       afazer:'rgb(135, 148, 168)', andamento:'rgb(233, 185, 73)', aguardando:'rgb(240, 135, 57)',
       realizado:'rgb(34, 154, 100)', validado:'rgb(59, 130, 246)'
@@ -219,7 +244,11 @@ async function checkWidth(page, width, theme) {
     await abaQuadro.click();
     await abaQuadro.click();
     assert.ok(await cartao.evaluate(el => el.isConnected), 'Um quadro idêntico deve preservar a instância do cartão');
-    await page.locator('#btnNovaTarefaProj').click();
+    await page.locator('#swotProjeto').click();
+    await page.locator('#matrizSwot textarea').first().fill('Capacitar a equipe');
+    if (directory) await page.screenshot({path:directory+'/swot-'+width+'.png'});
+    await page.locator('#matrizSwot .mini-btn').first().click();
+    assert.equal(await page.locator('#txtCaptura').inputValue(),'Capacitar a equipe');
     const tarefa = page.getByRole('dialog',{name:'Nova tarefa',exact:true});
     await tarefa.getByText('Pessoal / Projeto pessoal fictício').waitFor();
     assert.ok(!(await page.locator('#capDestino').isVisible()));
@@ -287,7 +316,7 @@ async function checkWidth(page, width, theme) {
 
 try {
   if (directory) await mkdir(directory, {recursive:true});
-  browser = await chromium.launch();
+  browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   for (const width of widths) {
     for (const theme of themes) {
       const context = await browser.newContext({
@@ -301,6 +330,7 @@ try {
         await checkWidth(page, width, theme);
         console.log('OK', width, theme);
       } catch (error) {
+        console.error(error.message.slice(0,500));
         failures.push(`${width}px ${theme}: ${error.message}`);
         if (directory) await page.screenshot({path:`${directory}/falha-${width}-${theme}.png`}).catch(() => {});
       } finally {

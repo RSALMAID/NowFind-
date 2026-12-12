@@ -2269,6 +2269,10 @@ var LISTA_CORES = [
   ['ac_vermelho','Vermelho','#DC2626','#991B1B'],
   ['ac_laranja','Laranja','#EA580C','#9A3412'],
   ['ac_verde','Verde','#16A34A','#166534'],
+  ['ac_petroleo','Petróleo','#0F766E','#115E59'],
+  ['ac_ameixa','Ameixa','#93336A','#70224F'],
+  ['ac_terra','Terracota','#B45432','#81371D'],
+  ['ac_ardosia','Ardósia','#475569','#334155'],
   ['ac_turquesa','Turquesa','#0891B2','#155E75']
 ];
 LISTA_CORES.forEach(function(c){
@@ -2356,6 +2360,7 @@ function carregarFonte(f){
 
 var GRUPOS_CFG = [
   ['cfgAcento','acento'],
+  ['cfgFundo','fundo'],
   ['cfgTema','tema'],
   ['cfgEstilo','estilo'],
   ['cfgAcab','acabamento'],
@@ -2363,17 +2368,23 @@ var GRUPOS_CFG = [
 ];
 
 function configPadrao(){
-  return { acento:'noite', tema:'noite', estilo:'cartao', acabamento:'liso', fonte:'padrao' };
+  return { fundo:'neutro', acento:'noite', tema:'noite', estilo:'cartao', acabamento:'liso', fonte:'padrao' };
 }
 
 function ambienteAtual(){
   return (typeof ambiente === 'undefined') ? 'pessoal' : ambiente;
 }
 
+function chaveVisual(){
+  var escopo = nfEscopoAmbiente();
+  if (escopo === 'compartilhado' && typeof espacoAtual !== 'undefined' && espacoAtual && !espNaHub)
+    return 'equipe:' + espacoAtual;
+  return escopo || 'home';
+}
+var visualAplicado;
 function lerConfig(){
   var padrao = configPadrao();
-  /* uma configuração visual só, igual em todos os ambientes (Início, Pessoal, Profissional e Espaços) */
-  var amb = 'home';
+  var amb = chaveVisual();
   dados.configs = dados.configs || {};
   /* uma única vez: troca as cores antigas salvas pelo visual NowFind (a fonte escolhida é mantida) */
   if(dados.visualVersao !== 4){
@@ -2388,10 +2399,14 @@ function lerConfig(){
   }
   if(!dados.configs[amb]){
     var base = Object.assign({}, padrao, dados.config || {});
-    base.tema = 'noite'; base.acento = 'noite';
+    if (dados.configs.home) Object.assign(base, dados.configs.home, {fundo:'neutro',acento:'noite'});
     dados.configs[amb] = base;
   }
   var c = dados.configs[amb];
+  if (amb !== 'home') {
+    if (!dados.configs.home) dados.configs.home = configPadrao();
+    c.tema = dados.configs.home.tema;
+  }
   Object.keys(padrao).forEach(function(k){
     if(!c[k]) c[k] = padrao[k];
   });
@@ -2454,6 +2469,16 @@ function montarPaletas(){
       cor.appendChild(b);
     });
   }
+  var fundos = $('cfgFundo');
+  fundos.className = 'cfg-cores';
+  fundos.replaceChildren();
+  var neutro = document.createElement('button');
+  neutro.type = 'button';
+  neutro.className = 'cfg-cor';
+  neutro.dataset.v = 'neutro';
+  neutro.textContent = 'Neutro';
+  fundos.appendChild(neutro);
+  Array.from(cor.children).forEach(b => fundos.appendChild(b.cloneNode(true)));
   var fu = $('cfgTema');
   if(fu){
     fu.className = 'cfg-fundos';
@@ -2498,6 +2523,13 @@ function montarPaletas(){
 function aplicarConfig(){
 
   var c = lerConfig();
+  visualAplicado = chaveVisual();
+  var rotulos = {home:'Início', pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Equipes'};
+  $('cfgAmbiente').textContent = 'Aparência · ' + (rotulos[visualAplicado] || 'Equipe atual');
+  var tinta = LISTA_CORES.find(x => x[0] === c.fundo);
+  if (tinta) document.body.style.setProperty('--nf-fundo', 'color-mix(in srgb,'+tinta[2]+' 19%,var(--n-bg))');
+  else document.body.style.removeProperty('--nf-fundo');
+  document.body.classList.toggle('fundo-personalizado', !!tinta);
   var temaRapido = $('nfTemaRapido');
   if (usuario && document.documentElement.dataset.nfTema !== c.tema){
     document.documentElement.dataset.nfTema = c.tema;
@@ -2561,7 +2593,7 @@ montarPaletas();
 var temaRapidoHome = $('nfTemaRapido');
 if (temaRapidoHome) temaRapidoHome.addEventListener('click', function(){
   var visual = lerConfig();
-  visual.tema = visual.tema === 'noite' ? 'nowfind' : 'noite';
+  dados.configs.home.tema = visual.tema === 'noite' ? 'nowfind' : 'noite';
   salvarDados();
   aplicarConfig();
 });
@@ -2571,7 +2603,9 @@ GRUPOS_CFG.forEach(function(par){
   if(!caixa) return;
   caixa.querySelectorAll('button').forEach(function(b){
     b.addEventListener('click', function(){
-      lerConfig()[par[1]] = b.getAttribute('data-v');
+      var config = lerConfig();
+      if (par[1] === 'tema') config = dados.configs.home;
+      config[par[1]] = b.getAttribute('data-v');
       salvarDados();
       aplicarConfig();
     });
@@ -2589,7 +2623,7 @@ $('btnFecharConfig').addEventListener('click', function(){
 
 $('btnRestaurarConfig').addEventListener('click', function(){
   lerConfig();
-  dados.configs['home'] = configPadrao();
+  dados.configs[chaveVisual()] = configPadrao();
   salvarDados();
   aplicarConfig();
 });
@@ -2617,3 +2651,7 @@ document.querySelectorAll('#painelHoje .stats div[data-alvo]').forEach(function(
     irParaColuna(c.getAttribute('data-alvo'));
   });
 });  
+
+new MutationObserver(function(){
+  if (usuario && chaveVisual() !== visualAplicado) aplicarConfig();
+}).observe($('view-home'), {attributes:true, attributeFilter:['class']});
