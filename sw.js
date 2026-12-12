@@ -1,6 +1,6 @@
 /* NowFind - service worker
    Abre o app mesmo sem internet (guarda a "casca" do app) e mantém os lembretes. */
-var CACHE = 'nowfind-shell-v13';
+var CACHE = 'nowfind-shell-v15';
 var CASCA = [
   '/',
   '/index.html',
@@ -110,52 +110,33 @@ self.addEventListener('fetch', function(event){
   }
 });
  
+/* Um push produz um só aviso, inclusive quando não há payload. */
 self.addEventListener('push', function(event){
-  event.waitUntil(
-    self.registration.showNotification('NowFind', {
-      body: 'Você tem um lembrete.',
-      icon: 'icon-192.png',
-      tag: 'nowfind-lembrete',
-      renotify: true
-    })
-  );
+  var aviso = {};
+  try {
+    aviso = (event.data && event.data.json()) || {};
+  } catch (e) {
+    aviso = { corpo: event.data.text() };
+  }
+  event.waitUntil(self.registration.showNotification(aviso.titulo || 'NowFind', {
+    body: aviso.corpo || 'Você tem um lembrete.',
+    icon: '/icon-192.png',
+    tag: aviso.tag || 'nowfind-lembrete',
+    renotify: true
+  }));
 });
- 
+
 self.addEventListener('notificationclick', function(event){
   event.notification.close();
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true })
       .then(function(lista){
-        if (lista.length){
-          return lista[0].focus();
-        }
-        return self.clients.openWindow('/');
+        var app = lista.find(function(cliente){
+          var url = new URL(cliente.url);
+          return url.origin === self.location.origin &&
+            (url.pathname === '/' || url.pathname === '/index.html');
+        });
+        return app ? app.focus() : self.clients.openWindow('/');
       })
   );
 });
-
-/* ===== AVISOS COM A TELA FECHADA (cole no FINAL do arquivo sw.js) ===== */
-self.addEventListener('install', function () { self.skipWaiting(); });
-self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
-self.addEventListener('push', function (event) {
-  var d = {};
-  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { titulo: 'NowFind', corpo: event.data ? event.data.text() : '' }; }
-  event.waitUntil(self.registration.showNotification(d.titulo || 'NowFind', {
-    body: d.corpo || '',
-    tag: d.tag || 'nowfind',
-    renotify: true,
-    data: { url: d.url || '/app' }
-  }));
-});
-self.addEventListener('notificationclick', function (event) {
-  event.notification.close();
-  var alvo = (event.notification.data && event.notification.data.url) || '/app';
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (lista) {
-    for (var i = 0; i < lista.length; i++) {
-      if ('focus' in lista[i]) return lista[i].focus();
-    }
-    return self.clients.openWindow(alvo);
-  }));
-});
-/* ===== FIM DOS AVISOS ===== */
- 

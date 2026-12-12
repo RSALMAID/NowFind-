@@ -3873,6 +3873,7 @@ function aplicarConfig(){
 
   raiz.setProperty('--azul', cor.a);
   raiz.setProperty('--azul2', cor.b);
+  raiz.setProperty('--sobre-destaque', luz(cor.a) > 0.179 ? '#000000' : '#ffffff');
 
   var txNav = textoSobre(cor.a, cor.b);
   raiz.setProperty('--on-acento', txNav);
@@ -16945,7 +16946,7 @@ function escreverTexto(alvo, texto){
     }
   })();
 
-  function corHome(ev) { return ev._proj ? ev._proj.cor : COR_PRINCIPAL; }
+  function corHome(ev) { return ev._proj ? ev._proj.cor : "var(--azul, #2F5BFF)"; }
   function colorirHome() {
     try {
       document.querySelectorAll('#homeCalendario .cal-dia[data-data]').forEach(function (cel) {
@@ -16958,7 +16959,6 @@ function escreverTexto(alvo, texto){
           var cor = corHome(ev);
           c.style.setProperty('background', 'color-mix(in srgb, ' + cor + ' 26%, transparent)', 'important');
           c.style.setProperty('border-left-color', cor, 'important');
-          c.setAttribute('data-cor', cor);
           c.title = ev._proj ? ev._proj.rotulo + ' · ' + ev.titulo : ev.titulo;
         });
       });
@@ -17003,8 +17003,9 @@ function escreverTexto(alvo, texto){
   carregarEventosHome = async function () {
     await carregarBase.apply(this, arguments);
     try {
-      var primeiro = iniSemana(iniMes(homeMesExibido));
-      var ultimo = somaDias(iniSemana(new Date(homeMesExibido.getFullYear(), homeMesExibido.getMonth() + 1, 0)), 7);
+      var periodo = homeIntervaloGrade(homeMesExibido);
+      var primeiro = periodo.inicio;
+      var ultimo = periodo.fim;
       var qs = janelaQS(primeiro, ultimo) + '&tipo=todos';
       var vinc = {};
       try { var v = await apiEventosHome('/projetos' + qs, 'GET'); if (v.dados && v.dados.ok) vinc = v.dados.vinculos || {}; } catch (e) {}
@@ -21142,10 +21143,12 @@ function escreverTexto(alvo, texto){
   var MOVEL = !!(window.NowFindCelular && window.NowFindCelular.movel);
   var NOME = MOVEL ? 'Agenda do celular' : 'Agenda externa';
   var URL_AX = URL_CONTA + '/agenda-externa';
-  var cache = { chave: '', quando: 0, eventos: [] };
+  var cache = null;
+  var geracao = 0;
+  function invalidarCache() { cache = null; geracao++; }
 
-  async function api(caminho, metodo, corpo) {
-    var r = await fetch(URL_AX + caminho, { method: metodo || 'GET', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokenAtual() }, body: corpo ? JSON.stringify(corpo) : undefined });
+  async function api(caminho, metodo, corpo, sessao) {
+    var r = await fetch(URL_AX + caminho, { method: metodo || 'GET', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (sessao || tokenAtual()) }, body: corpo ? JSON.stringify(corpo) : undefined });
     var j = {}; try { j = await r.json(); } catch (e) {}
     return { status: r.status, j: j };
   }
@@ -21159,17 +21162,19 @@ function escreverTexto(alvo, texto){
     return r;
   };
   async function juntar() {
-    if (typeof tokenAtual !== 'function' || !tokenAtual() || typeof homeEventos === 'undefined') return;
-    var m = (typeof homeMesExibido !== 'undefined' && homeMesExibido) ? homeMesExibido : new Date();
-    var ini = new Date(m.getFullYear(), m.getMonth(), 1 - 14), fim = new Date(m.getFullYear(), m.getMonth() + 1, 1 + 14);
-    var chave = ini.toISOString().slice(0, 10) + '|' + fim.toISOString().slice(0, 10);
+    var sessao = tokenAtual();
+    if (!sessao) { invalidarCache(); return; }
+    var mes = homeMesExibido.getTime();
+    var consulta = geracao;
+    var periodo = homeIntervaloGrade(homeMesExibido);
     var lista;
-    if (cache.chave === chave && Date.now() - cache.quando < 120000) lista = cache.eventos;
+    if (cache && cache.sessao === sessao && cache.mes === mes && Date.now() - cache.quando < 120000) lista = cache.eventos;
     else {
-      var x = await api('/eventos?inicio=' + encodeURIComponent(ini.toISOString()) + '&fim=' + encodeURIComponent(fim.toISOString()), 'GET');
-      if (!x.j.ok) return;
+      var x = await api('/eventos?inicio=' + encodeURIComponent(periodo.inicio.toISOString()) +
+        '&fim=' + encodeURIComponent(periodo.fim.toISOString()), 'GET', null, sessao);
+      if (consulta !== geracao || tokenAtual() !== sessao || homeMesExibido.getTime() !== mes || !x.j.ok) return;
       lista = x.j.eventos || [];
-      cache = { chave: chave, quando: Date.now(), eventos: lista };
+      cache = { sessao: sessao, mes: mes, quando: Date.now(), eventos: lista };
       if ((x.j.erros || []).length && typeof toast === 'function') toast('Não consegui ler: ' + x.j.erros.join(', ') + '.', true);
     }
     if (!lista.length) return;
@@ -21215,7 +21220,14 @@ function escreverTexto(alvo, texto){
         var b2 = h('small', null, a.ultimo_erro ? 'Erro: ' + a.ultimo_erro : (a.ultimo_ok_em ? 'Lida com sucesso' : 'Aguardando')); b2.style.cssText = 'opacity:.7;' + (a.ultimo_erro ? 'color:#E5202E;opacity:1' : '');
         t.appendChild(b1); t.appendChild(b2);
         var rm = h('button', 'nf-v-btn', 'Remover'); rm.type = 'button';
-        rm.onclick = async function () { if (!confirm('Remover "' + a.nome + '" do NowFind? A agenda original não é afetada.')) return; await api('/remover', 'POST', { id: a.id }); cache.chave = ''; await pintar(); await recarregar(); };
+        rm.onclick = async function () {
+          if (!confirm('Remover "' + a.nome + '" do NowFind? A agenda original não é afetada.')) return;
+          var removida = await api('/remover', 'POST', { id: a.id });
+          if (!removida.j.ok) { msg.textContent = removida.j.erro || 'Não consegui remover a agenda.'; return; }
+          invalidarCache();
+          await pintar();
+          await recarregar();
+        };
         l.appendChild(t); l.appendChild(rm); lista.appendChild(l);
       });
       if (!(x.j.agendas || []).length) lista.appendChild(h('div', 'nf-dica', 'Nenhuma agenda conectada ainda.'));
@@ -21227,7 +21239,7 @@ function escreverTexto(alvo, texto){
       ad.disabled = false;
       if (!x.j.ok) { msg.textContent = x.j.erro || 'Não consegui conectar.'; return; }
       msg.textContent = 'Conectada. ' + x.j.proximos60dias + ' compromisso(s) nos próximos 60 dias.';
-      link.value = ''; nome.value = ''; cache.chave = '';
+      link.value = ''; nome.value = ''; invalidarCache();
       await pintar(); await recarregar();
     };
     pintar();
@@ -21540,8 +21552,9 @@ restaurarSessao();
     trilha.appendChild(el('span', null, noInicio ? 'NowFind' : nomeAmb));
     trilha.appendChild(el('i', null, '/'));
     trilha.appendChild(el('b', null, noInicio ? 'Início' : (NOMES_TELA[telaAtual] || 'Painel')));
+    var hoje = homeDataLocalISO(new Date());
     var atrasadas = (dados.itens || []).filter(function(i){
-      return !ehFeita(i) && prazoEhData(i.prazo) && i.prazo < new Date().toISOString().slice(0, 10);
+      return !ehFeita(i) && prazoEhData(i.prazo) && i.prazo < hoje;
     }).length;
     sino.innerHTML = '';
     sino.appendChild(svgIcone());
@@ -21713,7 +21726,6 @@ restaurarSessao();
 
   function ambAtual(){ return (typeof ambiente !== 'undefined' && ambiente) ? ambiente : 'pessoal'; }
   function feita(t){ return t.status === 'realizado' || t.status === 'validado'; }
-  function hojeISO(){ return new Date().toISOString().slice(0, 10); }
   function quando(t){ return new Date(t.concluidoEm || t.atualizadoEm || t.criadoEm || 0).getTime(); }
 
   /* junta as tarefas do ambiente aberto */
@@ -21768,11 +21780,12 @@ restaurarSessao();
       c.appendChild(el('p', 'dica', 'Abra um Espaço para ver as pessoas do Time e a carga de cada uma.'));
       raiz.appendChild(c); return;
     }
+    var hoje = homeDataLocalISO(new Date());
     var linhas = membros.map(function(m){
       var minhas = d.tarefas.filter(function(x){ return x.resp.indexOf(m.id) >= 0; });
       var abertas = minhas.filter(function(x){ return !feita(x.t); }).length;
       var feitas = minhas.length - abertas;
-      var atras = minhas.filter(function(x){ return !feita(x.t) && x.t.prazo && x.t.prazo < hojeISO(); }).length;
+      var atras = minhas.filter(function(x){ return !feita(x.t) && prazoEhData(x.t.prazo) && x.t.prazo < hoje; }).length;
       return { m: m, abertas: abertas, feitas: feitas, atras: atras };
     });
     var max = Math.max.apply(null, linhas.map(function(x){ return x.abertas + x.feitas; }).concat([1]));
@@ -21811,9 +21824,9 @@ restaurarSessao();
 
     if (modo === 'time'){ secaoTime(view, d); return; }
 
-    var hoje = hojeISO(), agora = Date.now();
+    var hoje = homeDataLocalISO(new Date()), agora = Date.now();
     var abertas = d.tarefas.filter(function(x){ return !feita(x.t); });
-    var atras = abertas.filter(function(x){ return x.t.prazo && x.t.prazo < hoje; });
+    var atras = abertas.filter(function(x){ return prazoEhData(x.t.prazo) && x.t.prazo < hoje; });
     var feitas30 = d.tarefas.filter(function(x){ return feita(x.t) && agora - quando(x.t) < 30 * 86400000; });
     var total = d.tarefas.length;
     var pctFeitas = total ? Math.round((total - abertas.length) * 100 / total) : 0;

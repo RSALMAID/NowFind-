@@ -55,13 +55,60 @@ async function checkWidth(page, width, theme) {
     fundo: getComputedStyle(title.closest('#nfProximo')).backgroundColor
   }));
   assert.notEqual(coresEvento.texto, coresEvento.fundo);
-  if (width >= 900) await page.locator('#nnMenu').getByRole('button',{name:'Visão geral'}).waitFor();
+  await page.locator('#nnMenu .nn-item.on').waitFor({state:'attached'});
+  const fundoAntes = await geometry(page, '#app');
+  await page.locator('#btnConfigHome').click();
+  await page.locator('#cfgAcento button[data-v="ac_vermelho"]').click();
+  const cores = await page.evaluate(() => {
+    const amostra = document.createElement('div');
+    amostra.style.backgroundColor = 'var(--azul)';
+    document.body.append(amostra);
+    const destaque = getComputedStyle(amostra).backgroundColor;
+    amostra.remove();
+    return {
+      destaque,
+      tarefa: getComputedStyle(document.querySelector('.nf-topo-nova')).backgroundColor,
+      menu: getComputedStyle(document.querySelector('#nnMenu .nn-item.on')).backgroundColor,
+      calendario: getComputedStyle(document.querySelector('#homeCalendario .selecionado')).backgroundColor,
+      sugestoes: getComputedStyle(document.getElementById('nfSugestoesHome')).backgroundColor
+    };
+  });
+  assert.equal(cores.destaque, 'rgb(220, 38, 38)');
+  for (const cor of Object.values(cores)) assert.equal(cor, cores.destaque);
+  assert.equal((await geometry(page, '#app')).background, fundoAntes.background);
+  await page.locator('#cfgAcento button[data-v="noite"]').click();
+  await page.locator('#btnFecharConfig').click();
+  await page.locator('#cfgAcento').waitFor({state:'hidden'});
   if (directory) await page.screenshot({path:`${directory}/inicio-${width}-${theme}.png`});
   await page.getByRole('button',{name:'Ver sugestões'}).click();
   const assistenteHome = page.getByRole('dialog',{name:'Assistente',exact:true});
   await assistenteHome.getByRole('button',{name:'Organizar minha semana'}).click();
   assert.equal(await page.locator('#nfAssistCampo').inputValue(),'Organizar minha semana');
   await assistenteHome.getByRole('button',{name:'Fechar',exact:true}).click();
+
+  if (width === 1440 && theme === 'nowfind') {
+    let conectada = false;
+    await page.route('**/api/conta/agenda-externa/**', async route => {
+      const url = new URL(route.request().url());
+      assert.equal(url.origin, origin);
+      if (url.pathname.endsWith('/eventos')) return route.fulfill({json:{ok:true,eventos:[]}});
+      if (url.pathname.endsWith('/adicionar')) conectada = true;
+      if (url.pathname.endsWith('/remover')) conectada = false;
+      const agendas = conectada ? [{id:'demo', nome:'Agenda fictícia'}] : [];
+      return route.fulfill({json:{ok:true,agendas,proximos60dias:0}});
+    });
+    await page.locator('#btnConfigHome').click();
+    await page.locator('#cfgAgExtSec button').click();
+    const externa = page.getByRole('dialog',{name:'Agenda externa',exact:true});
+    await externa.getByPlaceholder('Nome (ex.: Família)').fill('Agenda fictícia');
+    await externa.getByPlaceholder(/^Cole o link/).fill('https://calendar.example.invalid/demo.ics');
+    await externa.getByRole('button',{name:'Conectar',exact:true}).click();
+    await externa.getByText('Agenda fictícia', {exact:true}).waitFor();
+    page.once('dialog', prompt => prompt.accept());
+    await externa.getByRole('button',{name:'Remover',exact:true}).click();
+    await externa.getByText('Nenhuma agenda conectada ainda.').waitFor();
+    await externa.getByRole('button',{name:'Fechar',exact:true}).click();
+  }
 
   if (width === 1440) {
     await page.locator('#nnMenu').getByRole('button',{name:'Agenda',exact:true}).click();

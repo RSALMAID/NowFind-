@@ -5,10 +5,12 @@
   var MOVEL = !!(window.NowFindCelular && window.NowFindCelular.movel);
   var NOME = MOVEL ? 'Agenda do celular' : 'Agenda externa';
   var URL_AX = URL_CONTA + '/agenda-externa';
-  var cache = { chave: '', quando: 0, eventos: [] };
+  var cache = null;
+  var geracao = 0;
+  function invalidarCache() { cache = null; geracao++; }
 
-  async function api(caminho, metodo, corpo) {
-    var r = await fetch(URL_AX + caminho, { method: metodo || 'GET', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokenAtual() }, body: corpo ? JSON.stringify(corpo) : undefined });
+  async function api(caminho, metodo, corpo, sessao) {
+    var r = await fetch(URL_AX + caminho, { method: metodo || 'GET', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (sessao || tokenAtual()) }, body: corpo ? JSON.stringify(corpo) : undefined });
     var j = {}; try { j = await r.json(); } catch (e) {}
     return { status: r.status, j: j };
   }
@@ -22,17 +24,19 @@
     return r;
   };
   async function juntar() {
-    if (typeof tokenAtual !== 'function' || !tokenAtual() || typeof homeEventos === 'undefined') return;
-    var m = (typeof homeMesExibido !== 'undefined' && homeMesExibido) ? homeMesExibido : new Date();
-    var ini = new Date(m.getFullYear(), m.getMonth(), 1 - 14), fim = new Date(m.getFullYear(), m.getMonth() + 1, 1 + 14);
-    var chave = ini.toISOString().slice(0, 10) + '|' + fim.toISOString().slice(0, 10);
+    var sessao = tokenAtual();
+    if (!sessao) { invalidarCache(); return; }
+    var mes = homeMesExibido.getTime();
+    var consulta = geracao;
+    var periodo = homeIntervaloGrade(homeMesExibido);
     var lista;
-    if (cache.chave === chave && Date.now() - cache.quando < 120000) lista = cache.eventos;
+    if (cache && cache.sessao === sessao && cache.mes === mes && Date.now() - cache.quando < 120000) lista = cache.eventos;
     else {
-      var x = await api('/eventos?inicio=' + encodeURIComponent(ini.toISOString()) + '&fim=' + encodeURIComponent(fim.toISOString()), 'GET');
-      if (!x.j.ok) return;
+      var x = await api('/eventos?inicio=' + encodeURIComponent(periodo.inicio.toISOString()) +
+        '&fim=' + encodeURIComponent(periodo.fim.toISOString()), 'GET', null, sessao);
+      if (consulta !== geracao || tokenAtual() !== sessao || homeMesExibido.getTime() !== mes || !x.j.ok) return;
       lista = x.j.eventos || [];
-      cache = { chave: chave, quando: Date.now(), eventos: lista };
+      cache = { sessao: sessao, mes: mes, quando: Date.now(), eventos: lista };
       if ((x.j.erros || []).length && typeof toast === 'function') toast('Não consegui ler: ' + x.j.erros.join(', ') + '.', true);
     }
     if (!lista.length) return;
@@ -78,7 +82,14 @@
         var b2 = h('small', null, a.ultimo_erro ? 'Erro: ' + a.ultimo_erro : (a.ultimo_ok_em ? 'Lida com sucesso' : 'Aguardando')); b2.style.cssText = 'opacity:.7;' + (a.ultimo_erro ? 'color:#E5202E;opacity:1' : '');
         t.appendChild(b1); t.appendChild(b2);
         var rm = h('button', 'nf-v-btn', 'Remover'); rm.type = 'button';
-        rm.onclick = async function () { if (!confirm('Remover "' + a.nome + '" do NowFind? A agenda original não é afetada.')) return; await api('/remover', 'POST', { id: a.id }); cache.chave = ''; await pintar(); await recarregar(); };
+        rm.onclick = async function () {
+          if (!confirm('Remover "' + a.nome + '" do NowFind? A agenda original não é afetada.')) return;
+          var removida = await api('/remover', 'POST', { id: a.id });
+          if (!removida.j.ok) { msg.textContent = removida.j.erro || 'Não consegui remover a agenda.'; return; }
+          invalidarCache();
+          await pintar();
+          await recarregar();
+        };
         l.appendChild(t); l.appendChild(rm); lista.appendChild(l);
       });
       if (!(x.j.agendas || []).length) lista.appendChild(h('div', 'nf-dica', 'Nenhuma agenda conectada ainda.'));
@@ -90,7 +101,7 @@
       ad.disabled = false;
       if (!x.j.ok) { msg.textContent = x.j.erro || 'Não consegui conectar.'; return; }
       msg.textContent = 'Conectada. ' + x.j.proximos60dias + ' compromisso(s) nos próximos 60 dias.';
-      link.value = ''; nome.value = ''; cache.chave = '';
+      link.value = ''; nome.value = ''; invalidarCache();
       await pintar(); await recarregar();
     };
     pintar();
