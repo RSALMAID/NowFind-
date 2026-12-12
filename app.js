@@ -94,6 +94,48 @@ async function gerarHash(texto){
 
 /* LOGIN / CADASTRO (CONTA REAL) */
 
+
+/* A navegação dispara uma atualização depois que todos os wrappers visuais terminam. */
+var nfTelaAgendada = false;
+function nfAvisarTela(){
+  if (nfTelaAgendada) return;
+  nfTelaAgendada = true;
+  queueMicrotask(function(){
+    nfTelaAgendada = false;
+    document.dispatchEvent(new Event('nf:tela'));
+  });
+}
+
+/* Consultas de fundo não se sobrepõem. O atraso variável distribui retornos de muitas abas. */
+function nfAgendarConsulta(consultar, periodo, ativa, antecipar){
+  var timer = null, emCurso = false, realizada = false;
+  function pode(){
+    return document.visibilityState === 'visible' && !!tokenAtual() && ativa();
+  }
+  function programar(entrada){
+    if (!pode()){
+      clearTimeout(timer);
+      timer = null;
+      realizada = false;
+      return;
+    }
+    if (timer !== null || emCurso) return;
+    var atraso = entrada && !realizada && antecipar !== false ? 2500 + Math.random() * 4500 : periodo * (.85 + Math.random() * .3);
+    timer = setTimeout(async function(){
+      timer = null;
+      if (!pode()) return;
+      emCurso = true;
+      realizada = true;
+      try { await consultar(); }
+      catch (erro) { console.debug('Consulta em segundo plano indisponível.', erro); }
+      finally { emCurso = false; programar(false); }
+    }, atraso);
+  }
+  function reavaliar(){ programar(true); }
+  document.addEventListener('nf:tela', reavaliar);
+  document.addEventListener('visibilitychange', reavaliar);
+  reavaliar();
+}
 var URL_CONTA = 'https://nowfind-ia.raul-almeida-siqueira.workers.dev/api/conta';
 
 function msgAuth(texto, erro){
@@ -1002,6 +1044,7 @@ function cartao(item, botoes, extra){
 );
 
   c.setAttribute('data-id', item.id);
+  c.setAttribute('data-fase', item.status);
   if (extra) c.appendChild(extra);
   c.appendChild(linhaTags(item));
   c.appendChild(el('small', null, dataCurta(item.criadoEm)));
@@ -1234,13 +1277,6 @@ function ativarArrastar(){
   });
 }
 
-function carregarSortable(){
-  if (window.Sortable) return;
-  var s = document.createElement('script');
-  s.src = 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js';
-  s.onload = function(){ if (usuario) renderizar(); };
-  document.head.appendChild(s);
-}
 /* PAINEL HOJE */
 
 function linhaHoje(titulo, detalhe, tipo, aoClicar){
@@ -3984,11 +4020,11 @@ var rascunhoAdd = { pid: null, valor: '' };
 var menuAberto = null;
 
 var STATUS_ESP = [
-  ['afazer', 'A fazer', '#8A96A3'],
-  ['andamento', 'Em andamento', '#00638E'],
-  ['aguardando', 'Aguardando', '#8B5CF6'],
-  ['realizado', 'Realizado', '#153A4C'],
-  ['validado', 'Validado', '#00065F']
+  ['afazer', 'A fazer', '#8794A8'],
+  ['andamento', 'Em andamento', '#E9B949'],
+  ['aguardando', 'Aguardando', '#F08739'],
+  ['realizado', 'Realizado', '#229A64'],
+  ['validado', 'Verificado', '#3B82F6']
 ];
 
 var CORES_AV = ['#4F46E5', '#DB2777', '#D97706', '#059669', '#0891B2', '#DC2626', '#7C3AED', '#65A30D'];
@@ -4697,8 +4733,11 @@ async function carregarProjetosEsp(silencioso){
     var r = await apiBruta('/projetos?id=' + encodeURIComponent(esp.id));
     if (!mesmoEspacoDaSessao(esp.id, sessao) || projEsp !== conjunto || gravacoesPendentes.has(esp.id)) return;
     if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível carregar os projetos.');
+    var lista = r.j.projetos || [];
+    if (espCarregado && espDoCache === esp.id && lista.length === Object.keys(conjunto).length &&
+      lista.every(function(p){ return conjunto[p.id] && conjunto[p.id].versao === p.versao; })) return;
     var novo = {};
-    (r.j.projetos || []).forEach(function(p){
+    lista.forEach(function(p){
       try { novo[p.id] = { versao: p.versao, dados: normalizarProj(JSON.parse(p.conteudo)) }; } catch(e){}
     });
     projEsp = novo;
@@ -4915,8 +4954,10 @@ function renderProjeto(){
   var reg = projEsp[id];
   if (!reg) return;
   var esp = espacoSelecionado();
-  $('projEspaco').textContent = esp ? (ehAvulso() ? 'PROJETO AVULSO' : esp.nome.toUpperCase()) : 'ESPAÇO';
-  $('projTitulo').textContent = nomeProj(id, reg.dados);
+  var tituloEspaco = esp ? (ehAvulso() ? 'PROJETO AVULSO' : esp.nome.toUpperCase()) : 'ESPAÇO';
+  var tituloProjeto = nomeProj(id, reg.dados);
+  if ($('projEspaco').textContent !== tituloEspaco) $('projEspaco').textContent = tituloEspaco;
+  if ($('projTitulo').textContent !== tituloProjeto) $('projTitulo').textContent = tituloProjeto;
   if (abaProj === 'quadro') renderKanban();
   else if (abaProj === 'lista') renderListaProj();
   else if (abaProj === 'painel') renderPainelProj();
@@ -4935,6 +4976,7 @@ function cardTarefa(pid, t, mostrarStatus){
   var c = el('div', 'card-esp' + (atras ? ' atrasada' : ''));
   c.style.setProperty('--st', si[2]);
   c.setAttribute('data-id', t.id);
+  c.setAttribute('data-fase', t.status);
 
   var topo = el('div', 'ce-topo');
   var chip = el('span', 'chip-status');
@@ -5064,14 +5106,26 @@ function renderKanban(){
   var pid = projEspAberto;
   var reg = projEsp[pid];
   if (!box || !reg) return;
+  var tarefas = reg.dados.tarefas;
+  var assinatura = JSON.stringify([tokenAtual(), ambiente, espacoAtual, pid, soMinhas, STATUS_ESP,
+    window.NFV?.config?.(pid), tarefas, espMembros, homeDataLocalISO(new Date())]);
+  if (box.nfAssinatura === assinatura) return false;
+  if (box.querySelector('.sortable-chosen')) return false;
+  box.nfAssinatura = assinatura;
   guardarRascunho();
-  box.innerHTML = '';
+  var rolagem = box.scrollLeft;
+  box.querySelectorAll('.cards-esp').forEach(function(area){ area.nfSortable?.destroy(); });
+  var fragmento = document.createDocumentFragment();
   box.className = 'quadro-esp';
+  var porFase = new Map();
+  tarefas.forEach(function(t){
+    if (soMinhas && !minha(t)) return;
+    if (!porFase.has(t.status)) porFase.set(t.status, []);
+    porFase.get(t.status).push(t);
+  });
 
   STATUS_ESP.forEach(function(s){
-    var tarefas = ordenarPorData(reg.dados.tarefas.filter(function(t){
-      return t.status === s[0] && (!soMinhas || minha(t));
-    }));
+    var tarefas = ordenarPorData(porFase.get(s[0]) || []);
     var col = el('div', 'col-esp');
     var topo = el('div', 'col-topo');
     var ponto = el('i', 'col-pt st');
@@ -5087,11 +5141,14 @@ function renderKanban(){
     col.appendChild(area);
 
     if (s[0] === 'afazer') col.appendChild(compositor(pid));
-    box.appendChild(col);
+    fragmento.appendChild(col);
   });
 
+  box.replaceChildren(fragmento);
+  box.scrollLeft = rolagem;
   ativarArrastar();
   devolverFoco(box);
+  return true;
 }
 
 /* arrastar entre colunas (usa a biblioteca que o app já carrega) */
@@ -5567,15 +5624,17 @@ abrirApp = function(u){
 };
 
 /* atualiza sozinho o que outras pessoas alteraram, sem atrapalhar quem está digitando */
-function atualizarEspacoAberto(){
-  if (ambiente !== 'compartilhado' || document.visibilityState !== 'visible') return;
+async function atualizarEspacoAberto(){
+  if (ambiente !== 'compartilhado' || document.visibilityState !== 'visible' || $('view-espaco').classList.contains('oculto')) return;
   var at = document.activeElement;
-  if (at && at.classList && at.classList.contains('add-input') && at.value) return;
-  if (espNaHub) carregarEspacos();
-  else if (espacoSelecionado()) carregarProjetosEsp(true);
+  if (at && (at.closest('#espProjeto input, #espProjeto textarea, #espProjeto [contenteditable], .modal:not(.oculto), .nf-v-modal') ||
+    $('aba-quadro').querySelector('.sortable-chosen'))) return;
+  if (espNaHub) await carregarEspacos();
+  else if (espacoSelecionado()) await carregarProjetosEsp(true);
 }
-setInterval(atualizarEspacoAberto, 30000);
-document.addEventListener('visibilitychange', atualizarEspacoAberto);
+nfAgendarConsulta(atualizarEspacoAberto, 90000, function(){
+  return ambiente === 'compartilhado' && !$('view-espaco').classList.contains('oculto');
+});
   
 /* ===== PARTE 3: PROJETOS IGUAIS NOS 3 AMBIENTES, ARRASTE E MENU DO COMPARTILHADO ===== */
 
@@ -5588,53 +5647,52 @@ function modoLocal(){
 
 /* ---------- arraste: a biblioteca carrega sozinha ---------- */
 
-var sortableCarregando = false;
-var sortableFila = [];
+var sortableEstado = 'novo';
+var sortableFila = new Set();
 
 function garantirSortable(cb){
   if (window.Sortable){ cb(); return; }
-  sortableFila.push(cb);
-  if (sortableCarregando) return;
-  sortableCarregando = true;
+  if (sortableEstado === 'indisponivel') return;
+  sortableFila.add(cb);
+  if (sortableEstado === 'carregando') return;
+  sortableEstado = 'carregando';
   var s = document.createElement('script');
   s.src = 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js';
   s.onload = function(){
-    var fila = sortableFila;
-    sortableFila = [];
-    fila.forEach(function(f){ f(); });
+    sortableEstado = window.Sortable ? 'pronto' : 'indisponivel';
+    if (window.Sortable) sortableFila.forEach(function(fn){ fn(); });
+    sortableFila.clear();
   };
   s.onerror = function(){
-    sortableCarregando = false;
-    sortableFila = [];
-    toast('Não consegui carregar o arraste. Use o botão ▸ do cartão.', true);
+    sortableEstado = 'indisponivel';
+    sortableFila.clear();
   };
   document.head.appendChild(s);
 }
 
-ativarArrastar = function(){
-  garantirSortable(function(){
-    document.querySelectorAll('#aba-quadro .cards-esp').forEach(function(area){
-      if (area._arrastavel) return;
-      area._arrastavel = true;
-      Sortable.create(area, {
-        group: 'esp',
-        animation: 150,
-        delay: 160,
-        delayOnTouchOnly: true,
-        touchStartThreshold: 5,
-        filter: 'button,input',
-        preventOnFilter: false,
-        ghostClass: 'sortable-ghost',
-        onEnd: function(evt){
-          var id = evt.item.getAttribute('data-id');
-          var novo = evt.to.getAttribute('data-status');
-          if (!id || !novo || novo === evt.from.getAttribute('data-status')) return;
-          moverTarefa(id, novo);
+function vincularArraste(){
+  document.querySelectorAll('#aba-quadro .cards-esp').forEach(function(area){
+    if (area.nfSortable) return;
+    area.nfSortable = Sortable.create(area, {
+      group:'esp', animation:150, delay:160, delayOnTouchOnly:true,
+      touchStartThreshold:5, filter:'button,input', preventOnFilter:false, ghostClass:'sortable-ghost',
+      onEnd:function(evt){
+        var id = evt.item.getAttribute('data-id');
+        var novo = evt.to.getAttribute('data-status');
+        if (!id || !novo) return;
+        if (novo === evt.from.getAttribute('data-status')) {
+          // A ordem continua sendo por data, como antes de arrastar.
+          $('aba-quadro').nfAssinatura = null;
+          renderKanban();
+          return;
         }
-      });
+        moverTarefa(id, novo);
+      }
     });
   });
-};
+}
+
+ativarArrastar = function(){ garantirSortable(vincularArraste); };
 
 /* ---------- Pessoal e Profissional: os dados do app viram "projetos" ---------- */
 
@@ -8184,6 +8242,8 @@ function alternarNavegacaoHome(homeAberta){
     homeAberta
   );
 
+  nfAvisarTela();
+
   var nav =
     document.querySelector('nav');
 
@@ -8549,10 +8609,12 @@ function receberDaNuvem(texto, quando, mesclar){
     if (atual && atual !== texto){
       localStorage.setItem(chaveDados() + '_backup', atual);
     }
-    var final = mesclar ? mesclarDados(dados, remoto) : remoto;
-    localStorage.setItem(chaveDados(), JSON.stringify(final));
-    carregarDados();
-    renderizar();
+    var final = JSON.stringify(mesclar ? mesclarDados(dados, remoto) : remoto);
+    if (final !== atual){
+      localStorage.setItem(chaveDados(), final);
+      carregarDados();
+      renderizar();
+    }
   }
   if (quando) localStorage.setItem(chaveBase(), quando);
   else localStorage.removeItem(chaveBase());
@@ -8642,7 +8704,6 @@ async function sincronizarAoAbrir(){
   syncOcupado = true;
   var enviarDepois = false;
   try {
-    statusSync('☁️ Sincronizando...');
     var r = await fetch(URL_DADOS, {
       headers: { 'Authorization': 'Bearer ' + token }
     });
@@ -8697,10 +8758,8 @@ abrirApp = function(u){
 document.addEventListener('visibilitychange', function(){
   if (document.visibilityState === 'visible' && usuario) sincronizarAoAbrir();
 });
-/* com o app aberto, confere a nuvem a cada minuto */
-setInterval(function(){
-  if (document.visibilityState === 'visible' && usuario) sincronizarAoAbrir();
-}, 60000);
+/* Sincronização periódica em abas ativas; cada edição ainda dispara seu próprio envio. */
+nfAgendarConsulta(sincronizarAoAbrir, 300000, function(){ return !!usuario; }, false);
   /* ===== SINCRONIZAÇÃO COM A NUVEM - FIM ===== */
 document.querySelectorAll('.segmento').forEach(function(seg){
   seg.querySelectorAll('button').forEach(function(b){
@@ -9097,12 +9156,8 @@ $('btnSair').addEventListener('click', sairDaConta);
       verificar();
     };
 
-    setInterval(verificar, 15000);
-    setInterval(carregar, 120000);
-    document.addEventListener('visibilitychange', function(){
-      if (!document.hidden) carregar();
-    });
-    setTimeout(carregar, 2500);
+    setInterval(function(){ if (document.visibilityState === 'visible') verificar(); }, 15000);
+    nfAgendarConsulta(carregar, 600000, function(){ return !!usuario; });
   })();
   /* ===== LEMBRETES - FIM ===== */
     /* ===== SERVICE WORKER ===== */
@@ -9153,7 +9208,7 @@ $('btnSair').addEventListener('click', sairDaConta);
     }
 
     ajustarTopo();
-    setInterval(ajustarTopo, 400);
+    document.addEventListener('nf:tela', ajustarTopo);
   })();
   /* ===== AJUSTES 22 - FIM ===== */
       /* ===== AJUSTES 24 - BARRA PRETA FOSCA ===== */
@@ -9961,7 +10016,7 @@ function escreverTexto(alvo, texto){
   var resumoCarregado = false;
   var chat = null;
   var INTERVALO_CHAT = 4000;
-  var INTERVALO_RESUMO = 30000;
+
   var LIMITE_ARQUIVO = 1000000;   /* 1 MB */
   var LIMITE_IMAGEM = 900000;     /* a foto é reduzida até caber aqui */
   var TIPOS_IMAGEM = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -11065,13 +11120,12 @@ function escreverTexto(alvo, texto){
     } catch (e) {}
   }
 
-  setInterval(carregarResumo, INTERVALO_RESUMO);
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'visible') return;
-    carregarResumo();
-    if (chat) buscarNovas();
+  nfAgendarConsulta(carregarResumo, 300000, function(){
+    return !!usuario && (chat || (ambiente === 'compartilhado' && !$('view-espaco').classList.contains('oculto')));
   });
-  setTimeout(carregarResumo, 3000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && chat) buscarNovas();
+  });
 })();
 /* ===== AJUSTES 31 - FIM ===== */
 
@@ -11749,9 +11803,11 @@ function escreverTexto(alvo, texto){
       if (!r.j.ok) return;
       var lista = r.j.convites || [];
       var antes = convitesRecebidos.length;
-      convitesRecebidos = lista;
-      desenharConvites();
-      marcarConvitesNaHome();
+      if (JSON.stringify(lista) !== JSON.stringify(convitesRecebidos)){
+        convitesRecebidos = lista;
+        desenharConvites();
+        marcarConvitesNaHome();
+      }
       if (convitesVistos !== null && lista.length > antes && typeof toast === 'function') {
         toast('✉ Você recebeu um convite para "' + lista[0].espaco_nome + '".', false);
       }
@@ -11759,18 +11815,10 @@ function escreverTexto(alvo, texto){
     } catch (e) {}
   }
 
-  var carregarEspacosBase = carregarEspacos;
-  carregarEspacos = async function () {
-    await carregarEspacosBase();
-    carregarConvites();
-  };
-  setInterval(function () {
-    if (document.visibilityState === 'visible') carregarConvites();
-  }, 30000);
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') carregarConvites();
+  nfAgendarConsulta(carregarConvites, 600000, function(){
+    return !!usuario && (!nfEscopoAmbiente() ||
+      (ambiente === 'compartilhado' && !$('view-espaco').classList.contains('oculto') && espNaHub));
   });
-  setTimeout(carregarConvites, 2500);
 })();
 /* ===== AJUSTES 37 - FIM ===== */
     /* ===== AJUSTES 38 - CONVIDADOS NA AGENDA ===== */
@@ -12080,21 +12128,18 @@ function escreverTexto(alvo, texto){
       var r = await apiEventosHome('/convites', 'GET');
       if (!r.dados.ok) return;
       var antes = convitesEvento.length;
-      convitesEvento = r.dados.convites || [];
-      desenharBanner();
+      var lista = r.dados.convites || [];
+      if (JSON.stringify(lista) !== JSON.stringify(convitesEvento)){
+        convitesEvento = lista;
+        desenharBanner();
+      }
       if (vistos !== null && convitesEvento.length > antes && typeof toast === 'function') {
         toast('✉ Novo convite para o evento "' + convitesEvento[0].titulo + '".', false);
       }
       vistos = convitesEvento.length;
     } catch (e) {}
   }
-  setInterval(function () {
-    if (document.visibilityState === 'visible') carregarConvitesEvento();
-  }, 30000);
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') carregarConvitesEvento();
-  });
-  setTimeout(carregarConvitesEvento, 2500);
+  nfAgendarConsulta(carregarConvitesEvento, 600000, function(){ return !!usuario && !nfEscopoAmbiente(); });
 })();
 /* ===== AJUSTES 38 - FIM ===== */
     /* ===== AJUSTES 39 - EXCLUIR EVENTO PELA AGENDA ===== */
@@ -12590,7 +12635,7 @@ function escreverTexto(alvo, texto){
     if (ocupado) return;
     ocupado = true;
     setTimeout(function () { aplicar(); ocupado = false; }, 80);
-  }).observe(document.body, { childList: true, subtree: true });
+  }).observe(document.querySelector('nav'), { childList: true, subtree: true });
 })();
 /* ===== AJUSTES 41 - FIM ===== */
 /* ===== AJUSTES 43 - TELA HOJE COM AS CORES DO KANBAN E MODO LISTA ALINHADO ===== */
@@ -14016,12 +14061,12 @@ function escreverTexto(alvo, texto){
     var cfg = cfgDe(pid);
     STATUS_ESP.forEach(function (s, i) {
       var c = cfg[s[0]] || {};
-      s[1] = c.nome ? c.nome : PADRAO[i][1];
-      s[2] = c.cor ? c.cor : PADRAO[i][2];
+      if (i < PADRAO.length) s[1] = c.nome || PADRAO[i][1];
+      if (i >= PADRAO.length && c.cor) s[2] = c.cor;
     });
   }
   function restaurarPadrao() {
-    STATUS_ESP.forEach(function (s, i) { s[1] = PADRAO[i][1]; s[2] = PADRAO[i][2]; });
+    PADRAO.forEach(function(s, i){ STATUS_ESP[i][1] = s[1]; STATUS_ESP[i][2] = s[2]; });
   }
   function contarStatus(pid, st) {
     return NFV.tarefas(pid).filter(function (t) { return t.status === st; }).length;
@@ -14067,7 +14112,7 @@ function escreverTexto(alvo, texto){
   renderKanban = function () {
     var pid = pidAberto();
     aplicarConfig(pid);
-    renderKanbanBase.apply(this, arguments);
+    if (renderKanbanBase.apply(this, arguments) === false) return false;
     var caixa = document.getElementById('aba-quadro');
     if (!caixa || !pid) return;
     var cfg = cfgDe(pid);
@@ -14080,7 +14125,7 @@ function escreverTexto(alvo, texto){
       var c = cfg[st] || {};
       if (c.oculta) { col.style.display = 'none'; ocultas++; return; }
       var lim = limiteDe(pid, st);
-      var total = contarStatus(pid, st);
+      var total = lim ? contarStatus(pid, st) : 0;
       var n = col.querySelector('.col-n');
       if (lim && n) {
         n.textContent = total + '/' + lim;
@@ -14144,7 +14189,7 @@ function escreverTexto(alvo, texto){
     folha.setAttribute('role', 'dialog');
     folha.setAttribute('aria-label', 'Colunas do quadro');
     folha.appendChild(h('h3', null, 'Colunas do quadro'));
-    folha.appendChild(h('p', 'nf-dica', 'Renomeie, escolha a cor, defina o limite de trabalho em andamento (WIP) ou oculte colunas. Vale só para este projeto. Limite 0 significa sem limite.'));
+    folha.appendChild(h('p', 'nf-dica', 'Renomeie, defina o limite de trabalho em andamento (WIP) ou oculte colunas. Vale só para este projeto. Limite 0 significa sem limite.'));
     var cab = h('div', 'nf-v-col-linha nf-cab');
     ['Cor', 'Nome', 'Limite', 'Mostrar'].forEach(function (t) { cab.appendChild(h('span', null, t)); });
     folha.appendChild(cab);
@@ -14155,7 +14200,8 @@ function escreverTexto(alvo, texto){
       l.setAttribute('data-status', p[0]);
       var cor = document.createElement('input');
       cor.type = 'color';
-      cor.value = c.cor || p[2];
+      cor.value = p[2];
+      cor.disabled = true;
       cor.setAttribute('aria-label', 'Cor da coluna ' + p[1]);
       var nome = document.createElement('input');
       nome.type = 'text';
@@ -14208,7 +14254,6 @@ function escreverTexto(alvo, texto){
         var c = {};
         var nome = f.nome.value.trim();
         if (nome && nome !== p[1]) c.nome = nome.slice(0, 30);
-        if (f.cor.value && f.cor.value.toLowerCase() !== String(p[2]).toLowerCase()) c.cor = f.cor.value;
         var w = Math.max(0, Math.min(99, Math.floor(Number(f.wip.value) || 0)));
         if (w) c.wip = w;
         if (!f.mostrar.checked) c.oculta = true;
@@ -17040,7 +17085,6 @@ function escreverTexto(alvo, texto){
     if (ref && ref.nextSibling) nav.insertBefore(b, ref.nextSibling); else nav.appendChild(b);
   }
   botaoNoMenu();
-  new MutationObserver(function () { botaoNoMenu(); }).observe(document.body, { childList: true, subtree: true });
 
   /* ======================================================================
      TELA INICIAL: o calendário da frente mostra os eventos dos projetos
@@ -20235,7 +20279,7 @@ function escreverTexto(alvo, texto){
     var base = renderizarAgendaHome;
     renderizarAgendaHome = function () { var r = base.apply(this, arguments); ajustar(); return r; };
   }
-  setInterval(ajustar, 5000);
+
   ajustar();
 })();
 /* ===== AJUSTES 56 - FIM ===== */
@@ -21093,7 +21137,7 @@ function escreverTexto(alvo, texto){
   }
   fab.addEventListener('click', abrir);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fundo) { var g = document.querySelector('#nfAssist .nf-as-voz.ativo'); if (!g) fechar(); } });
-  setInterval(atualizar, 700);
+  document.addEventListener('nf:tela', atualizar);
   atualizar();
   window.NFAssistenteFlutuante = { abrir: abrir, fechar: fechar };
 })();
@@ -21204,6 +21248,7 @@ function escreverTexto(alvo, texto){
   renderKanban = function () {
     sincronizar(NFV.pid());
     var r = kanbanBase.apply(this, arguments);
+    if (r === false) return false;
     try {
       var caixa = document.getElementById('aba-quadro');
       if (caixa && STATUS_ESP.length > BASE) {
@@ -21427,12 +21472,11 @@ function escreverTexto(alvo, texto){
     else { var d = f.querySelector('p.dica'); if (d) f.insertBefore(sec, d); else f.appendChild(sec); }
   })();
   window.NFAgExtAbrir = abrir;
-  setTimeout(recarregar, 1500);
+
 })();
 /* ===== AJUSTES 60 - FIM ===== */
 
 
-carregarSortable();
 restaurarSessao();
 
 
@@ -21596,6 +21640,7 @@ restaurarSessao();
   /* ---------- barra superior ---------- */
   var topo = null, caixaBusca = null, campo = null, sino = null, trilha = null;
   var chaveBusca = null;
+  var contagemSino = null;
   var telaAtual = 'hoje';
 
   function montarTopo(){
@@ -21624,6 +21669,7 @@ restaurarSessao();
     sino = el('button', 'nf-sino');
     sino.type = 'button';
     sino.setAttribute('aria-label', 'Tarefas atrasadas');
+    sino.appendChild(svgIcone());
     sino.addEventListener('click', function(){
       if (document.body.classList.contains('home-aberta')){
         try { abrirAmbientePelaHome('pessoal'); } catch (e) {}
@@ -21717,11 +21763,12 @@ restaurarSessao();
     if (!topo) return;
     var amb = (typeof ambiente !== 'undefined' && ambiente) ? ambiente : 'pessoal';
     var nomeAmb = { pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Espaços' }[amb] || 'NowFind';
-    trilha.innerHTML = '';
     var noInicio = document.body.classList.contains('home-aberta') || document.body.classList.contains('na-home');
-    trilha.appendChild(el('span', null, noInicio ? 'NowFind' : nomeAmb));
-    trilha.appendChild(el('i', null, '/'));
-    trilha.appendChild(el('b', null, noInicio ? 'Início' : (NOMES_TELA[telaAtual] || 'Meu dia')));
+    var local = noInicio ? 'NowFind' : nomeAmb;
+    var nomeTela = noInicio ? 'Início' : (NOMES_TELA[telaAtual] || 'Meu dia');
+    if (trilha.querySelector('span')?.textContent !== local || trilha.querySelector('b')?.textContent !== nomeTela){
+      trilha.replaceChildren(el('span',null,local), el('i',null,'/'), el('b',null,nomeTela));
+    }
     var escopo = nfEscopoAmbiente();
     var equipe = escopo === 'compartilhado' && !espNaHub ? espacoSelecionado() : null;
     var chave = escopo === 'compartilhado' ? (equipe ? equipe.id : 'equipes') : escopo;
@@ -21742,8 +21789,9 @@ restaurarSessao();
     var atrasadas = tarefas.filter(function(i){
       return !ehFeita(i) && prazoEhData(i.prazo) && i.prazo < hoje;
     }).length;
-    sino.innerHTML = '';
-    sino.appendChild(svgIcone());
+    if (contagemSino === atrasadas) return;
+    contagemSino = atrasadas;
+    sino.querySelector('.nf-sino-n')?.remove();
     if (atrasadas){
       sino.appendChild(el('span', 'nf-sino-n', String(atrasadas > 9 ? '9+' : atrasadas)));
       sino.title = atrasadas + (atrasadas === 1 ? ' tarefa atrasada' : ' tarefas atrasadas');
@@ -21762,6 +21810,7 @@ restaurarSessao();
     var r = trocarTelaAntes.apply(this, arguments);
     montarTopo();
     atualizarTopo();
+    nfAvisarTela();
     return r;
   };
 
@@ -21771,29 +21820,20 @@ restaurarSessao();
     atualizarTopo();
   };
 
-  /* o menu chama a tela de hoje de Painel, como no protótipo */
   function renomearMenu(){
-    document.querySelectorAll('nav button[data-view="hoje"]').forEach(function(b){
-      var r = b.querySelector('.nav-rot'); if (r && r.textContent !== 'Meu dia') r.textContent = 'Meu dia';
-      if (b.getAttribute('data-tip') !== 'Meu dia') b.setAttribute('data-tip', 'Meu dia');
-    });
-    var ativo = document.body.classList.contains('home-aberta') || document.body.classList.contains('na-home');
-    if (ativo !== renomearMenu.antes){ renomearMenu.antes = ativo; atualizarTopo(); }
+    var b = document.querySelector('nav button[data-view="hoje"]');
+    var r = b && b.querySelector('.nav-rot');
+    if (r) r.textContent = 'Meu dia';
+    if (b) b.setAttribute('data-tip', 'Meu dia');
   }
   var renderEspAntes = renderEsp;
   renderEsp = function(){
     renderEspAntes.apply(this, arguments);
     atualizarTopo();
   };
-  setInterval(renomearMenu, 150);
-
-  try { montarTopo(); atualizarTopo(); } catch (e) {}
-
-  /* o topo aparece já na primeira tela que o app mostrar */
-  var tenta = setInterval(function(){
-    var app = $('app');
-    if (app && !app.classList.contains('oculto')){ montarTopo(); atualizarTopo(); clearInterval(tenta); }
-  }, 400);
+  renomearMenu();
+  montarTopo();
+  document.addEventListener('nf:tela', atualizarTopo);
 })();
 /* AJUSTES 65 - tela de Relatórios (todos os ambientes) e tela do Time (Espaços) */
 (function(){
@@ -21890,7 +21930,7 @@ restaurarSessao();
     raiz.appendChild(c);
   }
 
-  function renderizar(){
+  function renderizarRelatorio(){
     if (!view) return;
     view.innerHTML = '';
     var d = coletar();
@@ -22008,24 +22048,37 @@ restaurarSessao();
       view.classList.remove('oculto');
       document.querySelectorAll('nav [data-view]').forEach(function(b){ b.classList.toggle('ativo', b.getAttribute('data-view') === nome); });
       var tr = document.querySelector('.nf-trilha b'); if (tr) tr.textContent = nomeMenu[nome];
-      renderizar();
+      renderizarRelatorio();
       return r;
     }
     if (view) view.classList.add('oculto');
     return antes.apply(this, arguments);
   };
 
-  setInterval(function(){
+  function atualizarMenu(){
     if (!montar()) return;
     novoBotao('relatorios', 'projetos');
     novoBotao('time', 'relatorios');
     var t = document.querySelector('nav [data-view="time"]');
     if (t) t.classList.toggle('nf-fora', ambAtual() !== 'compartilhado');
-    if (view && !view.classList.contains('oculto')) {
-      var chave = ambAtual() + '|' + (typeof espMembros !== 'undefined' ? espMembros.length : 0) + '|' + Object.keys(projEsp || {}).length + '|' + (dados.itens || []).length;
-      if (chave !== renderizar.chave){ renderizar.chave = chave; renderizar(); }
-    }
-  }, 400);
+  }
+  atualizarMenu();
+  document.addEventListener('nf:tela', atualizarMenu);
+  var atualizaRelatorio = function(){
+    if (view && !view.classList.contains('oculto') && !document.body.classList.contains('home-aberta')) renderizarRelatorio();
+  };
+  var renderDadosAntes = renderizar;
+  renderizar = function(){
+    var resultado = renderDadosAntes.apply(this, arguments);
+    atualizaRelatorio();
+    return resultado;
+  };
+  var renderEspAntes = renderEsp;
+  renderEsp = function(){
+    var resultado = renderEspAntes.apply(this, arguments);
+    atualizaRelatorio();
+    return resultado;
+  };
 })();
 /* AJUSTES 66 - "Meu plano" nas Configurações: ver o plano, assinar e cancelar */
 (function(){
@@ -22321,7 +22374,7 @@ restaurarSessao();
   var renderizarHomeBase = renderizar;
   renderizar = function(){
     var resultado = renderizarHomeBase.apply(this,arguments);
-    if (document.body.classList.contains('home-aberta')) resumo();
+    if (document.body.classList.contains('home-aberta')) { montarMenu(); resumo(); }
     return resultado;
   };
   document.getElementById('nfMesCompleto').addEventListener('click',function(){
@@ -22331,7 +22384,7 @@ restaurarSessao();
     if (window.NFAssistenteFlutuante) window.NFAssistenteFlutuante.abrir(true);
   });
   pintar();
-  setInterval(pintar,700);
+  document.addEventListener('nf:tela', pintar);
 })();
 /* AJUSTES 64 - o app terminou de montar a primeira tela: tira a tela de espera */
 (function(){

@@ -110,7 +110,7 @@
   }
   fab.addEventListener('click', abrir);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fundo) { var g = document.querySelector('#nfAssist .nf-as-voz.ativo'); if (!g) fechar(); } });
-  setInterval(atualizar, 700);
+  document.addEventListener('nf:tela', atualizar);
   atualizar();
   window.NFAssistenteFlutuante = { abrir: abrir, fechar: fechar };
 })();

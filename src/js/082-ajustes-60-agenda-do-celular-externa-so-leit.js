@@ -128,11 +128,10 @@
     else { var d = f.querySelector('p.dica'); if (d) f.insertBefore(sec, d); else f.appendChild(sec); }
   })();
   window.NFAgExtAbrir = abrir;
-  setTimeout(recarregar, 1500);
+
 })();
 /* ===== AJUSTES 60 - FIM ===== */
 
 
-carregarSortable();
 restaurarSessao();
 

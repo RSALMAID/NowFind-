@@ -7,10 +7,8 @@ abrirApp = function(u){
 document.addEventListener('visibilitychange', function(){
   if (document.visibilityState === 'visible' && usuario) sincronizarAoAbrir();
 });
-/* com o app aberto, confere a nuvem a cada minuto */
-setInterval(function(){
-  if (document.visibilityState === 'visible' && usuario) sincronizarAoAbrir();
-}, 60000);
+/* Sincronização periódica em abas ativas; cada edição ainda dispara seu próprio envio. */
+nfAgendarConsulta(sincronizarAoAbrir, 300000, function(){ return !!usuario; }, false);
   /* ===== SINCRONIZAÇÃO COM A NUVEM - FIM ===== */
 document.querySelectorAll('.segmento').forEach(function(seg){
   seg.querySelectorAll('button').forEach(function(b){

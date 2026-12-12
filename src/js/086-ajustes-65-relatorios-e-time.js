@@ -93,7 +93,7 @@
     raiz.appendChild(c);
   }
 
-  function renderizar(){
+  function renderizarRelatorio(){
     if (!view) return;
     view.innerHTML = '';
     var d = coletar();
@@ -211,22 +211,35 @@
       view.classList.remove('oculto');
       document.querySelectorAll('nav [data-view]').forEach(function(b){ b.classList.toggle('ativo', b.getAttribute('data-view') === nome); });
       var tr = document.querySelector('.nf-trilha b'); if (tr) tr.textContent = nomeMenu[nome];
-      renderizar();
+      renderizarRelatorio();
       return r;
     }
     if (view) view.classList.add('oculto');
     return antes.apply(this, arguments);
   };
 
-  setInterval(function(){
+  function atualizarMenu(){
     if (!montar()) return;
     novoBotao('relatorios', 'projetos');
     novoBotao('time', 'relatorios');
     var t = document.querySelector('nav [data-view="time"]');
     if (t) t.classList.toggle('nf-fora', ambAtual() !== 'compartilhado');
-    if (view && !view.classList.contains('oculto')) {
-      var chave = ambAtual() + '|' + (typeof espMembros !== 'undefined' ? espMembros.length : 0) + '|' + Object.keys(projEsp || {}).length + '|' + (dados.itens || []).length;
-      if (chave !== renderizar.chave){ renderizar.chave = chave; renderizar(); }
-    }
-  }, 400);
+  }
+  atualizarMenu();
+  document.addEventListener('nf:tela', atualizarMenu);
+  var atualizaRelatorio = function(){
+    if (view && !view.classList.contains('oculto') && !document.body.classList.contains('home-aberta')) renderizarRelatorio();
+  };
+  var renderDadosAntes = renderizar;
+  renderizar = function(){
+    var resultado = renderDadosAntes.apply(this, arguments);
+    atualizaRelatorio();
+    return resultado;
+  };
+  var renderEspAntes = renderEsp;
+  renderEsp = function(){
+    var resultado = renderEspAntes.apply(this, arguments);
+    atualizaRelatorio();
+    return resultado;
+  };
 })();

@@ -134,10 +134,12 @@ function receberDaNuvem(texto, quando, mesclar){
     if (atual && atual !== texto){
       localStorage.setItem(chaveDados() + '_backup', atual);
     }
-    var final = mesclar ? mesclarDados(dados, remoto) : remoto;
-    localStorage.setItem(chaveDados(), JSON.stringify(final));
-    carregarDados();
-    renderizar();
+    var final = JSON.stringify(mesclar ? mesclarDados(dados, remoto) : remoto);
+    if (final !== atual){
+      localStorage.setItem(chaveDados(), final);
+      carregarDados();
+      renderizar();
+    }
   }
   if (quando) localStorage.setItem(chaveBase(), quando);
   else localStorage.removeItem(chaveBase());
@@ -227,7 +229,6 @@ async function sincronizarAoAbrir(){
   syncOcupado = true;
   var enviarDepois = false;
   try {
-    statusSync('☁️ Sincronizando...');
     var r = await fetch(URL_DADOS, {
       headers: { 'Authorization': 'Bearer ' + token }
     });

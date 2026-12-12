@@ -92,3 +92,45 @@ async function gerarHash(texto){
 
 /* LOGIN / CADASTRO (CONTA REAL) */
 
+
+/* A navegação dispara uma atualização depois que todos os wrappers visuais terminam. */
+var nfTelaAgendada = false;
+function nfAvisarTela(){
+  if (nfTelaAgendada) return;
+  nfTelaAgendada = true;
+  queueMicrotask(function(){
+    nfTelaAgendada = false;
+    document.dispatchEvent(new Event('nf:tela'));
+  });
+}
+
+/* Consultas de fundo não se sobrepõem. O atraso variável distribui retornos de muitas abas. */
+function nfAgendarConsulta(consultar, periodo, ativa, antecipar){
+  var timer = null, emCurso = false, realizada = false;
+  function pode(){
+    return document.visibilityState === 'visible' && !!tokenAtual() && ativa();
+  }
+  function programar(entrada){
+    if (!pode()){
+      clearTimeout(timer);
+      timer = null;
+      realizada = false;
+      return;
+    }
+    if (timer !== null || emCurso) return;
+    var atraso = entrada && !realizada && antecipar !== false ? 2500 + Math.random() * 4500 : periodo * (.85 + Math.random() * .3);
+    timer = setTimeout(async function(){
+      timer = null;
+      if (!pode()) return;
+      emCurso = true;
+      realizada = true;
+      try { await consultar(); }
+      catch (erro) { console.debug('Consulta em segundo plano indisponível.', erro); }
+      finally { emCurso = false; programar(false); }
+    }, atraso);
+  }
+  function reavaliar(){ programar(true); }
+  document.addEventListener('nf:tela', reavaliar);
+  document.addEventListener('visibilitychange', reavaliar);
+  reavaliar();
+}

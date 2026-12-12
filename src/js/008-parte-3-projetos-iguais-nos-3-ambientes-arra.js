@@ -9,53 +9,52 @@ function modoLocal(){
 
 /* ---------- arraste: a biblioteca carrega sozinha ---------- */
 
-var sortableCarregando = false;
-var sortableFila = [];
+var sortableEstado = 'novo';
+var sortableFila = new Set();
 
 function garantirSortable(cb){
   if (window.Sortable){ cb(); return; }
-  sortableFila.push(cb);
-  if (sortableCarregando) return;
-  sortableCarregando = true;
+  if (sortableEstado === 'indisponivel') return;
+  sortableFila.add(cb);
+  if (sortableEstado === 'carregando') return;
+  sortableEstado = 'carregando';
   var s = document.createElement('script');
   s.src = 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js';
   s.onload = function(){
-    var fila = sortableFila;
-    sortableFila = [];
-    fila.forEach(function(f){ f(); });
+    sortableEstado = window.Sortable ? 'pronto' : 'indisponivel';
+    if (window.Sortable) sortableFila.forEach(function(fn){ fn(); });
+    sortableFila.clear();
   };
   s.onerror = function(){
-    sortableCarregando = false;
-    sortableFila = [];
-    toast('Não consegui carregar o arraste. Use o botão ▸ do cartão.', true);
+    sortableEstado = 'indisponivel';
+    sortableFila.clear();
   };
   document.head.appendChild(s);
 }
 
-ativarArrastar = function(){
-  garantirSortable(function(){
-    document.querySelectorAll('#aba-quadro .cards-esp').forEach(function(area){
-      if (area._arrastavel) return;
-      area._arrastavel = true;
-      Sortable.create(area, {
-        group: 'esp',
-        animation: 150,
-        delay: 160,
-        delayOnTouchOnly: true,
-        touchStartThreshold: 5,
-        filter: 'button,input',
-        preventOnFilter: false,
-        ghostClass: 'sortable-ghost',
-        onEnd: function(evt){
-          var id = evt.item.getAttribute('data-id');
-          var novo = evt.to.getAttribute('data-status');
-          if (!id || !novo || novo === evt.from.getAttribute('data-status')) return;
-          moverTarefa(id, novo);
+function vincularArraste(){
+  document.querySelectorAll('#aba-quadro .cards-esp').forEach(function(area){
+    if (area.nfSortable) return;
+    area.nfSortable = Sortable.create(area, {
+      group:'esp', animation:150, delay:160, delayOnTouchOnly:true,
+      touchStartThreshold:5, filter:'button,input', preventOnFilter:false, ghostClass:'sortable-ghost',
+      onEnd:function(evt){
+        var id = evt.item.getAttribute('data-id');
+        var novo = evt.to.getAttribute('data-status');
+        if (!id || !novo) return;
+        if (novo === evt.from.getAttribute('data-status')) {
+          // A ordem continua sendo por data, como antes de arrastar.
+          $('aba-quadro').nfAssinatura = null;
+          renderKanban();
+          return;
         }
-      });
+        moverTarefa(id, novo);
+      }
     });
   });
-};
+}
+
+ativarArrastar = function(){ garantirSortable(vincularArraste); };
 
 /* ---------- Pessoal e Profissional: os dados do app viram "projetos" ---------- */
 

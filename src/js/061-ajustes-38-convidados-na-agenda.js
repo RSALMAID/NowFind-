@@ -305,21 +305,18 @@
       var r = await apiEventosHome('/convites', 'GET');
       if (!r.dados.ok) return;
       var antes = convitesEvento.length;
-      convitesEvento = r.dados.convites || [];
-      desenharBanner();
+      var lista = r.dados.convites || [];
+      if (JSON.stringify(lista) !== JSON.stringify(convitesEvento)){
+        convitesEvento = lista;
+        desenharBanner();
+      }
       if (vistos !== null && convitesEvento.length > antes && typeof toast === 'function') {
         toast('✉ Novo convite para o evento "' + convitesEvento[0].titulo + '".', false);
       }
       vistos = convitesEvento.length;
     } catch (e) {}
   }
-  setInterval(function () {
-    if (document.visibilityState === 'visible') carregarConvitesEvento();
-  }, 30000);
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') carregarConvitesEvento();
-  });
-  setTimeout(carregarConvitesEvento, 2500);
+  nfAgendarConsulta(carregarConvitesEvento, 600000, function(){ return !!usuario && !nfEscopoAmbiente(); });
 })();
 /* ===== AJUSTES 38 - FIM ===== */
     

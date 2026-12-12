@@ -104,6 +104,7 @@
   renderKanban = function () {
     sincronizar(NFV.pid());
     var r = kanbanBase.apply(this, arguments);
+    if (r === false) return false;
     try {
       var caixa = document.getElementById('aba-quadro');
       if (caixa && STATUS_ESP.length > BASE) {

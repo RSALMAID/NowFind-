@@ -167,7 +167,7 @@
   var renderizarHomeBase = renderizar;
   renderizar = function(){
     var resultado = renderizarHomeBase.apply(this,arguments);
-    if (document.body.classList.contains('home-aberta')) resumo();
+    if (document.body.classList.contains('home-aberta')) { montarMenu(); resumo(); }
     return resultado;
   };
   document.getElementById('nfMesCompleto').addEventListener('click',function(){
@@ -177,5 +177,5 @@
     if (window.NFAssistenteFlutuante) window.NFAssistenteFlutuante.abrir(true);
   });
   pintar();
-  setInterval(pintar,700);
+  document.addEventListener('nf:tela', pintar);
 })();

@@ -51,6 +51,6 @@
     if (ocupado) return;
     ocupado = true;
     setTimeout(function () { aplicar(); ocupado = false; }, 80);
-  }).observe(document.body, { childList: true, subtree: true });
+  }).observe(document.querySelector('nav'), { childList: true, subtree: true });
 })();
 /* ===== AJUSTES 41 - FIM ===== */

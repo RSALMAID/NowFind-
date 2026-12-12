@@ -49,7 +49,7 @@
     var base = renderizarAgendaHome;
     renderizarAgendaHome = function () { var r = base.apply(this, arguments); ajustar(); return r; };
   }
-  setInterval(ajustar, 5000);
+
   ajustar();
 })();
 /* ===== AJUSTES 56 - FIM ===== */
