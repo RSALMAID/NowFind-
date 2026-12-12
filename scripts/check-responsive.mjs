@@ -46,6 +46,10 @@ async function checkWidth(page, width, theme) {
   if (width >= 900) {
     assert.ok(foco.left >= calendar.right);
     assert.ok((await geometry(page, '.home-coluna-lateral .home-agenda')).left >= calendar.right);
+    const agenda = await geometry(page,'.home-coluna-lateral .home-agenda');
+    const listas = await geometry(page,'#nfListas');
+    assert.ok(Math.abs(listas.left - agenda.left) < 2 && Math.abs(listas.right - agenda.right) < 2);
+    assert.ok(listas.top >= agenda.bottom && listas.top - agenda.bottom <= 18);
     const lista = await geometry(page, '.nf-home-abertas');
     assert.ok(lista.top - calendar.bottom >= 8 && lista.top - calendar.bottom < 32 && Math.abs(lista.left - calendar.left) < 3);
   }

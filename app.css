@@ -4584,3 +4584,11 @@ body.fundo-personalizado[class] #app.app,body.fundo-personalizado[class] #app>ma
 }
 #cfgFundo button[data-v=neutro].sel{outline:2px solid currentColor;outline-offset:-2px}
 #caderno,#matrizSwot{margin:auto} .nf-dialog-head button{flex:none;cursor:pointer}
+#view-home .home-coluna-lateral > .home-grade-secundaria {
+  order:5;
+  width:100%;
+  min-width:0;
+  margin:0!important;
+}
+#view-home #nfListas .nf-ls-entrada input {min-width:0}
+#view-home #nfListas .nf-ls-aba {max-width:100%;overflow-wrap:anywhere}
