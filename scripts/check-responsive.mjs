@@ -184,6 +184,18 @@ async function checkWidth(page, width, theme) {
   }
   await page.locator('#nnMenu').getByRole('button', {name:'Tarefas', exact:true}).click();
   await page.locator('#nnEscolha').getByRole('button', {name:'Pessoal', exact:true}).click();
+  if (width >= 900) {
+    const marca = page.locator('nav .lateral-logo b');
+    assert.equal(await marca.textContent(), 'NowFind');
+    assert.ok(await marca.isVisible(), 'Nome da marca deve permanecer visível no ambiente');
+    const dimensoes = await page.evaluate(() => {
+      const nav = document.querySelector('#app>nav').getBoundingClientRect();
+      const main = document.querySelector('#app>main').getBoundingClientRect();
+      return {nav:nav.right, left:main.left, right:main.right, largura:innerWidth};
+    });
+    assert.ok(Math.abs(dimensoes.left-dimensoes.nav)<=2, 'Menu e conteúdo devem ser contíguos');
+    assert.ok(Math.abs(dimensoes.right-dimensoes.largura)<=2, 'Área de trabalho deve ocupar a largura disponível');
+  }
   assert.ok(!(await page.locator('#btnMais').isVisible()));
   assert.ok(!(await page.locator('#view-hoje .captura').isVisible()));
   if (width === 390 || width === 1440) {
