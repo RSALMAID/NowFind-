@@ -17,3 +17,53 @@
   body:is(.tema-nowfind,.tema-noite)[class] #app.app{width:100%;max-width:none;margin:0;box-sizing:border-box}
   body:is(.tema-nowfind,.tema-noite):not(.home-aberta)[class] #app>main{padding-inline:12px;min-width:0;max-width:none}
 }
+#caderno,#matrizSwot{width:min(920px,96vw);max-height:90dvh;box-sizing:border-box;padding:16px;border:1px solid var(--n-borda);border-radius:16px;background:var(--n-card);color:var(--n-tx)}
+dialog::backdrop{background:#07142699}
+.nf-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;overflow-wrap:anywhere}
+.nf-dialog-head button{font-size:24px;width:40px;height:40px;background:transparent;border:0;color:inherit}
+#caderno .home-notas{margin:0;padding:0;box-shadow:none;border:none}
+#caderno .notas-layout{display:grid;grid-template-columns:minmax(145px,25%) minmax(0,1fr);gap:14px}
+#caderno .nota-editor{min-width:0}
+#caderno #homeNotaConteudo{min-height:180px;overflow-wrap:anywhere}
+#espProjeto .pv-acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#espProjeto .pv-acoes button{min-height:38px;margin:0}
+@media(max-width:640px){
+ #caderno .notas-layout{grid-template-columns:100%}
+ #caderno .notas-lista{max-height:115px;overflow:auto}
+ #espProjeto .pv-topo{flex-wrap:wrap}
+}
+@media(min-width:900px){
+ body[class] #nnMenu .nn-item,body[class] #app>nav button[data-view]{align-items:center;gap:10px;min-height:40px;padding:8px 10px;margin-block:2px}
+ body[class] #nnMenu .nn-logo{gap:9px;padding:6px 10px;margin-bottom:12px}
+ body[class] #app .nf-topo{align-items:center;gap:12px}
+ body[class] #app .nf-topo :is(.nf-topo-acao,.nf-sino,.nf-topo-nova,#btnConfigHome,#nfTemaRapido){height:42px!important;align-items:center;justify-content:center;margin-block:0!important}
+}
+body.fundo-personalizado[class] #app.app,body.fundo-personalizado[class] #app>main{background:var(--nf-fundo)!important}
+#modalConfig .cfg-sec{padding-block:14px}
+#modalConfig .cfg-sec>label{display:block;margin:18px 0 8px;font-weight:600}
+#modalConfig .cfg-cores{grid-template-columns:repeat(auto-fit,minmax(83px,1fr));gap:8px}
+#modalConfig .cfg-cores button{min-height:52px;font-size:12px}
+#modalConfig #arquivoNotas{margin:12px 0}
+#view-home .nf-home-centro .nf-home-abertas{margin-top:14px}
+#espProjeto .pv-acoes button[hidden]{display:none!important}
+.swot-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px;margin:16px 0}
+.swot-grade section{background:var(--n-bg);border-radius:12px;padding:14px;border-top:3px solid #22966a}
+.swot-grade section:nth-child(2){border-color:#cf8323}
+.swot-grade section:nth-child(3){border-color:#517cec}
+.swot-grade section:nth-child(4){border-color:#db5169}
+.swot-grade textarea{display:block;box-sizing:border-box;margin:10px 0;width:100%;background:var(--n-card);color:inherit;border:1px solid var(--n-borda);border-radius:8px;padding:10px;resize:vertical;font:inherit}
+.swot-grade button:disabled{opacity:.55}
+#matrizSwot [role=status]{color:var(--n-tx);margin-bottom:12px}
+@media(min-width:900px){
+ #view-home #nfNovaTarefaHome,body.home-aberta #nnMenu button[data-nav=cfg]{display:none!important}
+}
+#cfgFundo button[data-v=neutro].sel{outline:2px solid currentColor;outline-offset:-2px}
+#caderno,#matrizSwot{margin:auto} .nf-dialog-head button{flex:none;cursor:pointer}
+#view-home .home-coluna-lateral > .home-grade-secundaria {
+  order:5;
+  width:100%;
+  min-width:0;
+  margin:0!important;
+}
+#view-home #nfListas .nf-ls-entrada input {min-width:0}
+#view-home #nfListas .nf-ls-aba {max-width:100%;overflow-wrap:anywhere}

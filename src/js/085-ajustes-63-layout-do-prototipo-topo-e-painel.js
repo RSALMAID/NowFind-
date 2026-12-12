@@ -117,7 +117,7 @@
       if (String(nota.titulo || '').toLowerCase().includes(q)) achados.push({t:nota.titulo,s:'Nota',f:function(){
         abrirHomeGeral();
         if (window.NFNotasSelecionar) window.NFNotasSelecionar(nota.id);
-        document.querySelector('.home-notas').scrollIntoView({block:'start'});
+
       }});
     });
     if (!achados.length) caixaBusca.appendChild(el('div', 'nf-busca-vazio', 'Nada encontrado.'));

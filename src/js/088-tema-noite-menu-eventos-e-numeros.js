@@ -68,10 +68,6 @@
       }],
       ['tar', 'Tarefas', function(e){ escolher(e.currentTarget, 'hoje'); }],
       ['proj', 'Projetos', function(e){ escolher(e.currentTarget, 'projetos'); }],
-      ['nota', 'Bloco de notas', function(){
-        var notas = document.querySelector('#view-home .home-notas');
-        if (notas) notas.scrollIntoView({block:'start'});
-      }],
       ['conhecimento', 'Conhecimento', function(){ document.getElementById('btnAdicionarReferencia').click(); }],
       ['entrada', 'Caixa de entrada', function(e){ escolher(e.currentTarget, 'entrada'); }],
       ['esp', 'Equipes', function(){ entrar('compartilhado'); }],
