@@ -2375,6 +2375,11 @@ function ambienteAtual(){
   return (typeof ambiente === 'undefined') ? 'pessoal' : ambiente;
 }
 
+function acentoDoAmbiente(amb){
+  var acento = dados.configs?.[amb]?.acento;
+  return LISTA_CORES.some(x => x[0] === acento) ? acento : configPadrao().acento;
+}
+
 function chaveVisual(){
   var escopo = nfEscopoAmbiente();
   if (escopo === 'compartilhado' && typeof espacoAtual !== 'undefined' && espacoAtual && !espNaHub)
@@ -2413,9 +2418,8 @@ function lerConfig(){
   if(c.tema === 'escuro') c.tema = 'fosco';
   if(c.tema === 'royal') c.tema = 'azul';
   if(!PALETA[c.tema]) c.tema = 'branco';
-  if(!ACENTOS[c.acento]) c.acento = 'azul';
   if(LISTA_FUNDOS.indexOf(c.tema) < 0) c.tema = 'noite';
-  if(!LISTA_CORES.some(function(x){ return x[0] === c.acento; })) c.acento = 'noite';
+  c.acento = acentoDoAmbiente(amb);
   if(!FONTES_MAP[c.fonte]) c.fonte = 'padrao';
   return c;
 }
