@@ -1509,7 +1509,7 @@
     }
   })();
 
-  function corHome(ev) { return ev._proj ? ev._proj.cor : COR_PRINCIPAL; }
+  function corHome(ev) { return ev._proj ? ev._proj.cor : "var(--azul, #2F5BFF)"; }
   function colorirHome() {
     try {
       document.querySelectorAll('#homeCalendario .cal-dia[data-data]').forEach(function (cel) {
@@ -1522,7 +1522,6 @@
           var cor = corHome(ev);
           c.style.setProperty('background', 'color-mix(in srgb, ' + cor + ' 26%, transparent)', 'important');
           c.style.setProperty('border-left-color', cor, 'important');
-          c.setAttribute('data-cor', cor);
           c.title = ev._proj ? ev._proj.rotulo + ' · ' + ev.titulo : ev.titulo;
         });
       });
@@ -1567,8 +1566,9 @@
   carregarEventosHome = async function () {
     await carregarBase.apply(this, arguments);
     try {
-      var primeiro = iniSemana(iniMes(homeMesExibido));
-      var ultimo = somaDias(iniSemana(new Date(homeMesExibido.getFullYear(), homeMesExibido.getMonth() + 1, 0)), 7);
+      var periodo = homeIntervaloGrade(homeMesExibido);
+      var primeiro = periodo.inicio;
+      var ultimo = periodo.fim;
       var qs = janelaQS(primeiro, ultimo) + '&tipo=todos';
       var vinc = {};
       try { var v = await apiEventosHome('/projetos' + qs, 'GET'); if (v.dados && v.dados.ok) vinc = v.dados.vinculos || {}; } catch (e) {}
