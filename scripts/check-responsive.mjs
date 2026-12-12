@@ -48,6 +48,14 @@ async function checkWidth(page, width, theme) {
   assert.equal(columns, 7, 'O calendário deve manter sete colunas');
   assert.ok(calendar.left >= -1 && calendar.right <= width + 1, 'O calendário deve caber na tela');
   assert.ok(await page.locator('#homeListaNotas').isVisible(), 'O bloco de notas deve aparecer no início');
+  assert.ok(await page.locator('.home-grade-secundaria #nfListas').isVisible());
+  await page.locator('#nfProximo').getByRole('button',{name:/Reunião fictícia de planejamento/}).waitFor();
+  const coresEvento = await page.locator('#nfProximo .nf-prox-info strong').evaluate(title => ({
+    texto: getComputedStyle(title).color,
+    fundo: getComputedStyle(title.closest('#nfProximo')).backgroundColor
+  }));
+  assert.notEqual(coresEvento.texto, coresEvento.fundo);
+  if (width >= 900) await page.locator('#nnMenu').getByRole('button',{name:'Visão geral'}).waitFor();
   if (directory) await page.screenshot({path:`${directory}/inicio-${width}-${theme}.png`});
   await page.getByRole('button',{name:'Ver sugestões'}).click();
   const assistenteHome = page.getByRole('dialog',{name:'Assistente',exact:true});

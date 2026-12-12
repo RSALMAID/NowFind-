@@ -10,14 +10,14 @@ const STATIC=/^\/(?:index\.html|app\.js|app\.css|contato\.js|favicon\.png|logo-i
 const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',png:'image/png',svg:'image/svg+xml',woff:'font/woff'};
 const PREFIX='/api/conta';
 const iso=(d)=>d.toISOString();
-const today=(hour)=>{const d=new Date(); d.setHours(hour,0,0,0); return iso(d)};
+const today=(hour,offset=0)=>{const d=new Date(); d.setDate(d.getDate()+offset); d.setHours(hour,0,0,0); return iso(d)};
 const date=()=>new Date().toLocaleDateString('sv-SE');
 const safeJSON=(obj)=>JSON.stringify(obj).replaceAll('<','\\u003c');
 function fixture(){
  const now=iso(new Date());
  return {itens:[{id:'demo-tarefa-1',texto:'Revisar cronograma de demonstração',tipo:'profissional',status:'afazer',prazo:date(),prioridade:'alta',criadoEm:now,atualizadoEm:now},{id:'demo-tarefa-2',texto:'Organizar ideias da semana',tipo:'pessoal',status:'andamento',prazo:date(),criadoEm:now,atualizadoEm:now}],projetos:[],notas:[{id:'demo-nota-1',titulo:'Bloco de notas de demonstração',html:'<p>Estas informações são fictícias. Experimente editar esta nota.</p>',criadoEm:now,atualizadoEm:now}],ultimaRevisao:null};
 }
-function demoEvents(){return [{id:'demo-evento-1',titulo:'Reunião fictícia de planejamento',tipo:'profissional',inicio:today(9),fim:today(10),dia_inteiro:0,local:'Ambiente de teste',descricao:'Dados fictícios',repeticao:'nenhuma',repeticao_config:null,lembrete_minutos:null}]}
+function demoEvents(){return [{id:'demo-evento-1',titulo:'Reunião fictícia de planejamento',tipo:'profissional',inicio:today(9,1),fim:today(10,1),dia_inteiro:0,local:'Ambiente de teste',descricao:'Dados fictícios',repeticao:'nenhuma',repeticao_config:null,lembrete_minutos:null}]}
 async function body(req){
  let length=0; const chunks=[];
  for await(const c of req){length+=c.length;if(length>1_900_000)throw Object.assign(new Error('Limite de corpo'),{status:413});chunks.push(c)}

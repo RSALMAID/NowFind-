@@ -3724,13 +3724,6 @@ body:is(.tema-noite,.tema-nowfind)[class] .coluna:has(.cards[data-status="aguard
 body:is(.tema-noite,.tema-nowfind)[class] .lat-proj i{background:var(--n-az) !important}
 body:is(.tema-noite,.tema-nowfind)[class] .b-amarelo{background:linear-gradient(135deg,var(--n-az),var(--n-az2)) !important;color:#fff !important;box-shadow:0 6px 14px rgba(79,95,255,.35) !important}
 
-/* cartões escuros que ficam escuros também no tema claro */
-body:is(.tema-noite,.tema-nowfind)[class] .nf-prox{background:linear-gradient(135deg,#1B2A66,#2A2F8F) !important;border-color:#33408F !important;color:#fff !important}
-body:is(.tema-noite,.tema-nowfind)[class] .nf-prox small{color:#B6C1E6 !important}
-body:is(.tema-noite,.tema-nowfind)[class] .nf-prox strong,body:is(.tema-noite,.tema-nowfind)[class] .nf-prox span{color:#fff !important}
-body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home #nfProximo h3,
-body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home #nfProximo .nf-prox-qdo{color:#fff !important}
-body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home #nfProximo small{color:#B6C1E6 !important}
 @media (min-width:900px){
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav #btnVoltarHome .voltar-rot{display:inline !important;font-size:14px !important;color:var(--n-tx) !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav #btnVoltarHome svg{stroke:var(--n-tx) !important}
@@ -4334,6 +4327,7 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-evento.pro
 .nf-home-prioridade .nf-home-alta {background:#fde9e9;color:#a12222}
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home #nfProximo {
   order:2;
+  color:var(--n-tx);
   padding:16px;
   background:var(--n-card) !important;
   border-color:var(--n-borda) !important;
@@ -4348,7 +4342,8 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home #nfProximo {
 .nf-prox-ico {flex:none;color:var(--nf-home-blue)}
 .nf-prox-ico svg {display:block;width:22px;height:22px}
 .nf-prox-info {min-width:0;overflow-wrap:anywhere}
-.nf-prox-info small {font:inherit;font-size:12px;color:var(--n-mut);letter-spacing:0}
+body:is(.tema-nowfind,.tema-noite)[class] #view-home .nf-prox-info strong {display:block;font:600 14px/1.4 Inter,system-ui,sans-serif;color:var(--n-tx)}
+body:is(.tema-nowfind,.tema-noite)[class] #view-home .nf-prox-info small {display:block;font:400 12px/1.4 Inter,system-ui,sans-serif;color:var(--n-mut);letter-spacing:0}
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .nf-home-ia-convite {
   order:4;
   padding:16px;
@@ -4386,3 +4381,5 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .nf-home-ia-con
   #view-home .cal-grade {grid-auto-rows:minmax(45px,auto)}
   body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia {padding:2px}
 }
+
+#view-home .home-grade-secundaria > #nfListas {grid-column:1 / -1}
