@@ -151,7 +151,8 @@
     }
     campo.placeholder = equipe ? 'Buscar nesta equipe' : escopo ? 'Buscar neste ambiente' : 'Buscar tarefas, projetos, compromissos ou notas...';
     campo.setAttribute('aria-label', campo.placeholder);
-    topo.querySelector('.nf-topo-nova').hidden = escopo === 'compartilhado' && (!equipe || (!!projEspAberto && !$('espProjeto').classList.contains('oculto')));
+    var noProjeto = escopo && projEspAberto && !$('view-espaco').classList.contains('oculto') && !$('espProjeto').classList.contains('oculto');
+    topo.querySelector('.nf-topo-nova').hidden = !!noProjeto || (escopo === 'compartilhado' && !equipe);
     var hoje = homeDataLocalISO(new Date());
     var tarefas = escopo === 'compartilhado'
       ? (equipe ? Object.values(projEsp).flatMap(function(p){ return p.dados.tarefas || []; }) : [])

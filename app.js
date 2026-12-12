@@ -3974,8 +3974,8 @@ var tarefaProj = null;
 var tarefaEspEditando = null;
 var soMinhas = false;
 var espDoCache = null;
-var filaGravacao = {};
-var gravacoesPendentes = 0;
+var filaGravacao = new Map();
+var gravacoesPendentes = new Map();
 var cbNome = null;
 var edDesc = null;
 var edObj = null;
@@ -4410,11 +4410,16 @@ async function entrarEspaco(id){
   await abrirEspaco();
 }
 
+function mesmoEspacoDaSessao(id, sessao){
+  return ambiente === 'compartilhado' && !espNaHub && espacoAtual === id && tokenAtual() === sessao;
+}
+
 async function abrirEspaco(){
   var esp = espacoSelecionado();
   if (!esp) return;
+  var sessao = tokenAtual();
   await carregarMembros();
-  await carregarProjetosEsp(true);
+  if (mesmoEspacoDaSessao(esp.id, sessao)) await carregarProjetosEsp(true);
 }
 
 function cardEspaco(e){
@@ -4686,9 +4691,11 @@ async function removerPessoa(m){
 
 async function carregarProjetosEsp(silencioso){
   var esp = espacoSelecionado();
-  if (!esp || gravacoesPendentes > 0) return;
+  if (!esp || gravacoesPendentes.has(esp.id)) return;
+  var sessao = tokenAtual(), conjunto = projEsp;
   try {
     var r = await apiBruta('/projetos?id=' + encodeURIComponent(esp.id));
+    if (!mesmoEspacoDaSessao(esp.id, sessao) || projEsp !== conjunto || gravacoesPendentes.has(esp.id)) return;
     if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível carregar os projetos.');
     var novo = {};
     (r.j.projetos || []).forEach(function(p){
@@ -4705,7 +4712,7 @@ async function carregarProjetosEsp(silencioso){
     renderEsp();
     if (!silencioso) statusEsp('☁️ Atualizado');
   } catch(e){
-    if (!silencioso) msgEspaco(e.message, true);
+    if (!silencioso && mesmoEspacoDaSessao(esp.id, sessao)) msgEspaco(e.message, true);
   }
 }
 
@@ -4731,10 +4738,10 @@ function mesclarProjEsp(a, b){
   };
 }
 
-async function salvarProjEsp(id, tentativa){
-  var reg = projEsp[id];
-  var esp = espacoSelecionado();
-  if (!reg || !esp) return;
+async function salvarProjEsp(id, contexto, tentativa){
+  if (tokenAtual() !== contexto.sessao) return;
+  var reg = contexto.reg;
+  var esp = contexto.esp;
   var r = await apiBruta('/projetos', 'POST', {
     espaco_id: esp.id,
     projeto_id: id,
@@ -4747,31 +4754,47 @@ async function salvarProjEsp(id, tentativa){
   }
   if (r.status === 409){
     if (!r.j.conteudo){
-      delete projEsp[id];
+      if (contexto.conjunto[id] === reg) delete contexto.conjunto[id];
       throw new Error('Este projeto foi excluído por outra pessoa.');
     }
     if ((tentativa || 0) >= 3) throw new Error('Muitas alterações ao mesmo tempo. Tente de novo.');
     reg.dados = mesclarProjEsp(reg.dados, normalizarProj(JSON.parse(r.j.conteudo)));
     reg.versao = r.j.versao;
-    return salvarProjEsp(id, (tentativa || 0) + 1);
+    return salvarProjEsp(id, contexto, tentativa + 1);
   }
   throw new Error(r.j.erro || 'Não foi possível salvar.');
 }
 
 function gravarProjEsp(id){
-  gravacoesPendentes++;
+  var esp = espacoSelecionado(), reg = projEsp[id];
+  if (!esp || !reg) return;
+  var contexto = {esp:esp, reg:reg, conjunto:projEsp, sessao:tokenAtual()};
+  var chave = JSON.stringify([contexto.sessao, esp.id, id]);
+  function visivel(){
+    return mesmoEspacoDaSessao(esp.id, contexto.sessao);
+  }
+  gravacoesPendentes.set(esp.id, (gravacoesPendentes.get(esp.id) || 0) + 1);
   statusEsp('☁️ Salvando...');
-  filaGravacao[id] = (filaGravacao[id] || Promise.resolve())
-    .then(function(){ return salvarProjEsp(id, 0); })
+  var fila = (filaGravacao.get(chave) || Promise.resolve())
+    .then(function(){ return salvarProjEsp(id, contexto, 0); })
     .then(
-      function(){ statusEsp('☁️ Salvo'); },
-      function(e){ msgEspaco(e.message, true); statusEsp('⚠️ Não salvo'); }
+      function(){ if (visivel()) statusEsp('☁️ Salvo'); },
+      function(e){
+        toast(e.message, true);
+        if (visivel()) statusEsp('⚠️ Não salvo');
+      }
     )
-    .then(function(){
-      gravacoesPendentes--;
-      if (projEspAberto && !projEsp[projEspAberto]) projEspAberto = null;
-      renderEsp();
+    .finally(function(){
+      if (filaGravacao.get(chave) === fila) filaGravacao.delete(chave);
+      var qtd = gravacoesPendentes.get(esp.id) - 1;
+      if (qtd) gravacoesPendentes.set(esp.id, qtd);
+      else gravacoesPendentes.delete(esp.id);
+      if (!visivel()) return;
+      if (contexto.conjunto === projEsp && projEspAberto && !projEsp[projEspAberto]) projEspAberto = null;
+      if (!qtd && contexto.conjunto !== projEsp) carregarProjetosEsp(true);
+      else renderEsp();
     });
+  filaGravacao.set(chave, fila);
 }
 
 /* ---------- tela: início, lista de projetos OU um projeto aberto ---------- */
@@ -5517,7 +5540,11 @@ $('btnExcluirTarefaEsp').addEventListener('click', excluirTarefaEsp);
 
 function abrirNovaTarefa(){
   if (nfEscopoAmbiente() !== 'compartilhado'){
-    abrirCaptura(null, projetoAberto && !$('modalDetalhe').classList.contains('oculto') ? projetoAberto : null);
+    var projeto = projetoAberto && !$('modalDetalhe').classList.contains('oculto') ? projetoAberto : null;
+    if (nfEscopoAmbiente() && !$('view-espaco').classList.contains('oculto') && !$('espProjeto').classList.contains('oculto')) {
+      projeto = projEspAberto === 'avulsas' ? null : projEspAberto;
+    }
+    abrirCaptura(null, projeto);
     return;
   }
   if (espNaHub || !espacoSelecionado() || !espCarregado) return;
@@ -5811,15 +5838,10 @@ criarTarefaRapida = function(pid, titulo){
 };
 
 var abrirTarefaNuvem = abrirTarefaEsp;
-abrirTarefaEsp = function(tid, pid){
-  if (!modoLocal()){ abrirTarefaNuvem(tid, pid); return; }
+abrirTarefaEsp = function(tid, pid, escolherProjeto){
+  if (!modoLocal()){ abrirTarefaNuvem(tid, pid, escolherProjeto); return; }
   if (tid){ abrirCaptura(tid); return; }
-  if (pid === 'avulsas'){
-    compAberto = pid;
-    renderEsp();
-    return;
-  }
-  abrirCaptura(null, pid);
+  abrirCaptura(null, pid === 'avulsas' ? null : pid);
 };
 
 var criarProjNuvem = criarProjEsp;
@@ -11597,13 +11619,15 @@ function escreverTexto(alvo, texto){
   carregarMembros = async function () {
     var esp = espacoSelecionado();
     if (!esp) return;
+    var sessao = tokenAtual(), conjunto = projEsp;
     try {
       var r = await apiBruta('/membros?id=' + encodeURIComponent(esp.id));
+      if (!mesmoEspacoDaSessao(esp.id, sessao) || conjunto !== projEsp) return;
       if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível carregar as pessoas.');
       espMembros = r.j.membros || [];
       espPendentes = r.j.pendentes || [];
       renderEsp();
-    } catch (e) { msgEspaco(e.message, true); }
+    } catch (e) { if (mesmoEspacoDaSessao(esp.id, sessao)) msgEspaco(e.message, true); }
   };
 
   async function enviarConviteComAceite(ev) {
@@ -15645,7 +15669,7 @@ function escreverTexto(alvo, texto){
       if (!r.j || !r.j.ok) throw new Error((r.j && r.j.erro) || 'Não foi possível salvar o evento.');
       return r.j.evento;
     }
-    var tipo = destino.projetoId ? (destino.ambiente === 'profissional' ? 'profissional' : 'pessoal') : (existente ? existente.tipo : (d.tipo || 'pessoal'));
+    var tipo = destino.projetoId ? (destino.ambiente === 'profissional' ? 'profissional' : 'pessoal') : (existente ? existente.tipo : (destino.tipo || d.tipo || 'pessoal'));
     var c2 = { titulo: d.titulo, tipo: tipo, inicio: ini, fim: fim, dia_inteiro: !!d.inteiro, local: d.local || '', descricao: d.descricao || '', lembrete_minutos: null, repeticao: 'nenhuma' };
     if (existente) {
       var b = existente.bruto || {};
@@ -21705,7 +21729,8 @@ restaurarSessao();
     }
     campo.placeholder = equipe ? 'Buscar nesta equipe' : escopo ? 'Buscar neste ambiente' : 'Buscar tarefas, projetos, compromissos ou notas...';
     campo.setAttribute('aria-label', campo.placeholder);
-    topo.querySelector('.nf-topo-nova').hidden = escopo === 'compartilhado' && (!equipe || (!!projEspAberto && !$('espProjeto').classList.contains('oculto')));
+    var noProjeto = escopo && projEspAberto && !$('view-espaco').classList.contains('oculto') && !$('espProjeto').classList.contains('oculto');
+    topo.querySelector('.nf-topo-nova').hidden = !!noProjeto || (escopo === 'compartilhado' && !equipe);
     var hoje = homeDataLocalISO(new Date());
     var tarefas = escopo === 'compartilhado'
       ? (equipe ? Object.values(projEsp).flatMap(function(p){ return p.dados.tarefas || []; }) : [])

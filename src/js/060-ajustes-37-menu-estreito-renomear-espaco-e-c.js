@@ -146,13 +146,15 @@
   carregarMembros = async function () {
     var esp = espacoSelecionado();
     if (!esp) return;
+    var sessao = tokenAtual(), conjunto = projEsp;
     try {
       var r = await apiBruta('/membros?id=' + encodeURIComponent(esp.id));
+      if (!mesmoEspacoDaSessao(esp.id, sessao) || conjunto !== projEsp) return;
       if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível carregar as pessoas.');
       espMembros = r.j.membros || [];
       espPendentes = r.j.pendentes || [];
       renderEsp();
-    } catch (e) { msgEspaco(e.message, true); }
+    } catch (e) { if (mesmoEspacoDaSessao(esp.id, sessao)) msgEspaco(e.message, true); }
   };
 
   async function enviarConviteComAceite(ev) {

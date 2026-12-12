@@ -90,8 +90,10 @@ async function checkWidth(page, width, theme) {
   assert.equal(await page.locator('#nfAssistCampo').inputValue(),'Organizar minha semana');
   const fonte = () => page.locator('#nfAssistCampo').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
   const fonteInicial = await fonte();
+  const larguraInicial = (await geometry(page,'#nfFabFolha')).width;
   await assistenteHome.getByRole('button',{name:'Aumentar zoom'}).click();
   assert.ok(await fonte() > fonteInicial);
+  if (width >= 900) assert.ok((await geometry(page,'#nfFabFolha')).width > larguraInicial);
   await assistenteHome.getByRole('button',{name:'Restaurar zoom. Atual: 120%'}).waitFor();
   await assistenteHome.getByRole('button',{name:'Fechar',exact:true}).click();
 
@@ -169,7 +171,7 @@ async function checkWidth(page, width, theme) {
     await page.getByText('Nada encontrado.', {exact:true}).waitFor();
     await busca.fill('Projeto pessoal fictício');
     await page.locator('.nf-busca-res').getByRole('button',{name:/Projeto pessoal fictício/}).click();
-    await page.locator('#btnNovaTarefa').click();
+    await page.locator('#btnNovaTarefaProj').click();
     const tarefa = page.getByRole('dialog',{name:'Nova tarefa',exact:true});
     await tarefa.getByText('Pessoal / Projeto pessoal fictício').waitFor();
     assert.ok(!(await page.locator('#capDestino').isVisible()));
@@ -185,7 +187,7 @@ async function checkWidth(page, width, theme) {
     const dados = JSON.parse((await gravacao).postDataJSON().conteudo);
     const salva = dados.itens.find(item => item.texto === nome);
     assert.deepEqual([salva.tipo, salva.projetoId, salva.status], ['pessoal','demo-pessoal','afazer']);
-    await page.locator('#btnFecharDetalhe').click();
+    await page.locator('#btnVoltarProj').click();
   }
   await page.locator('nav [data-view="relatorios"]').click();
   await page.getByRole('heading', {name:'Relatórios', exact:true}).waitFor();
