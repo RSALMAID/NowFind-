@@ -100,8 +100,8 @@
   function enc(x) { return encodeURIComponent(x); }
   function janelaQS(ini, fim) { return '?inicio=' + enc(ini.toISOString()) + '&fim=' + enc(fim.toISOString()); }
 
-  async function eventosPessoais(ini, fim) {
-    var qs = janelaQS(ini, fim) + '&tipo=todos';
+  async function eventosPessoais(ini, fim, tipo) {
+    var qs = janelaQS(ini, fim) + '&tipo=' + (tipo || 'todos');
     var r = await apiEventosHome(qs, 'GET');
     var lista = (r.dados && r.dados.ok && r.dados.eventos) ? r.dados.eventos : [];
     var vinc = {};
@@ -140,7 +140,7 @@
       if (!r.j || !r.j.ok) throw new Error((r.j && r.j.erro) || 'Não foi possível salvar o evento.');
       return r.j.evento;
     }
-    var tipo = destino.projetoId ? (destino.ambiente === 'profissional' ? 'profissional' : 'pessoal') : (existente ? existente.tipo : (d.tipo || 'pessoal'));
+    var tipo = destino.projetoId ? (destino.ambiente === 'profissional' ? 'profissional' : 'pessoal') : (existente ? existente.tipo : (destino.tipo || d.tipo || 'pessoal'));
     var c2 = { titulo: d.titulo, tipo: tipo, inicio: ini, fim: fim, dia_inteiro: !!d.inteiro, local: d.local || '', descricao: d.descricao || '', lembrete_minutos: null, repeticao: 'nenhuma' };
     if (existente) {
       var b = existente.bruto || {};
@@ -1329,10 +1329,30 @@
 
   var principalCal = null;
   var fontesVistas = {};
+  var escopoCal = null;
+  var equipeCal = null;
+
+  async function destinosDoCalendario(){
+    if (!escopoCal) return destinosPrincipais();
+    if (escopoCal === 'compartilhado'){
+      if (!equipeCal) return [];
+      var destinos = Object.keys(projEsp).map(function(id){
+        var nome = nomeProj(id, projEsp[id].dados);
+        return {id:'proj:' + id, rotulo:nome, kind:'espaco', espacoId:equipeCal.id, projetoId:id, projetoNome:nome, espaco:equipeCal};
+      });
+      if (equipeCal.tipo !== 'projeto') destinos.unshift({id:'esp:' + equipeCal.id, rotulo:equipeCal.nome, kind:'espaco', espacoId:equipeCal.id, espaco:equipeCal});
+      return destinos;
+    }
+    return [{id:'principal', rotulo:escopoCal === 'profissional' ? 'Profissional' : 'Pessoal', kind:'pessoal', tipo:escopoCal, ambiente:escopoCal, projetoId:''}]
+      .concat((dados.projetos || []).filter(function(p){ return nfItemDoAmbiente(p, escopoCal); }).map(function(p){
+        return {id:'proj:' + p.id, rotulo:p.nome, kind:'pessoal', projetoId:p.id, projetoNome:p.nome, tipo:escopoCal, ambiente:escopoCal};
+      }));
+  }
   function legendaPrincipal() {
-    var itens = [{ id: 'principal', rotulo: 'Calendário principal', cor: COR_PRINCIPAL, grupo: 'Principal' }];
+    var itens = escopoCal === 'compartilhado' ? [] : [{ id: 'principal', rotulo: 'Calendário principal', cor: COR_PRINCIPAL, grupo: 'Principal' }];
     var ja = { principal: true };
     (dados.projetos || []).forEach(function (p) {
+      if (escopoCal && !nfItemDoAmbiente(p, escopoCal)) return;
       var id = 'proj:' + p.id;
       ja[id] = true;
       itens.push({ id: id, rotulo: rotuloProj('', p.nome, p.tipo), cor: corProjeto(p.id), grupo: p.tipo === 'profissional' ? 'Projetos profissionais' : 'Projetos pessoais' });
@@ -1343,15 +1363,25 @@
     return itens;
   }
   async function carregarPrincipal(ini, fim) {
-    var partes = await Promise.all([eventosPessoais(ini, fim), eventosDeTodosOsEspacos(ini, fim)]);
-    var eventos = partes[0].concat(partes[1]);
+    var escopo = escopoCal, equipe = equipeCal;
+    var eventos;
+    if (escopo === 'compartilhado') eventos = equipe ? await eventosDoEspaco(equipe.id, ini, fim) : [];
+    else if (escopo) eventos = (await eventosPessoais(ini, fim, escopo)).filter(function(e){ return nfItemDoAmbiente(e, escopo); });
+    else {
+      var partes = await Promise.all([eventosPessoais(ini, fim), eventosDeTodosOsEspacos(ini, fim)]);
+      eventos = partes[0].concat(partes[1]);
+    }
+    if (escopo !== escopoCal || equipe !== equipeCal) return {eventos:[], tarefas:[], membros:[]};
     var locais = {};
     (dados.projetos || []).forEach(function (p) { locais['proj:' + p.id] = true; });
     eventos.forEach(function (e) {
       if (e.fonteId === 'principal' || locais[e.fonteId]) return;
       fontesVistas[e.fonteId] = { id: e.fonteId, rotulo: e.rotulo || 'Espaço', cor: e.cor };
     });
-    return { eventos: eventos, tarefas: tarefasLocais(ini, fim), membros: [] };
+    var tarefas = escopo === 'compartilhado' ? [] : tarefasLocais(ini, fim).filter(function(t){
+      return !escopo || nfItemDoAmbiente(t, escopo);
+    });
+    return { eventos: eventos, tarefas: tarefas, membros: [] };
   }
   /* para um evento de projeto compartilhado, o calendário dele aparece como opção (Espaço-projeto) */
   function destinosDoEvento(destinos, E) {
@@ -1362,7 +1392,7 @@
   }
   NFV.destinosDoEvento = destinosDoEvento;
   function abrirEventoPrincipal(E) {
-    destinosPrincipais().then(function (destinos) {
+    destinosDoCalendario().then(function (destinos) {
       NFV.abrirModalEvento({ evento: E, destinos: destinosDoEvento(destinos, E), destinoId: E.origem === 'espaco' ? E.fonteId : E.fonteId, aoSalvar: function () { principalCal.recarregar(); if (typeof carregarEventosHome === 'function') carregarEventosHome(); } });
     });
   }
@@ -1370,15 +1400,18 @@
     if (info.titulo && !info.detalhar) {
       var ini = iniDia(info.dia); ini.setHours(0, info.minutos || 0, 0, 0);
       try {
-        await NFV.ev.salvar({ kind: 'pessoal', projetoId: '', tipo: 'pessoal' }, { titulo: info.titulo, ini: ini, fim: new Date(ini.getTime() + 3600000), inteiro: false }, null);
+        var destino = (await destinosDoCalendario())[0];
+        if (!destino) throw new Error('Abra uma equipe para adicionar um compromisso.');
+        await NFV.ev.salvar(destino, { tipo:destino.tipo, titulo: info.titulo, ini: ini, fim: new Date(ini.getTime() + 3600000), inteiro: false }, null);
         if (typeof toast === 'function') toast('Evento criado.', false);
         principalCal.recarregar();
         if (typeof carregarEventosHome === 'function') carregarEventosHome();
       } catch (e) { mostrarMsg(e.message, true); }
       return;
     }
-    var destinos = await destinosPrincipais();
-    NFV.abrirModalEvento({ dia: info.dia, minutos: info.minutos, titulo: info.titulo || '', destinos: destinos, destinoId: 'principal', aoSalvar: function () { principalCal.recarregar(); if (typeof carregarEventosHome === 'function') carregarEventosHome(); } });
+    var destinos = await destinosDoCalendario();
+    if (!destinos.length) { mostrarMsg('Abra uma equipe para adicionar um compromisso.', true); return; }
+    NFV.abrirModalEvento({ dia: info.dia, minutos: info.minutos, titulo: info.titulo || '', destinos: destinos, destinoId: destinos[0].id, aoSalvar: function () { principalCal.recarregar(); if (typeof carregarEventosHome === 'function') carregarEventosHome(); } });
   }
   function abrirTarefaPrincipal(t) {
     if (typeof abrirCaptura === 'function' && t.local) abrirCaptura(t.id);
@@ -1407,6 +1440,9 @@
     if (typeof tokenAtual !== 'function' || !tokenAtual()) return;
     if (typeof o === 'string') o = { modo: o };
     o = o || {};
+    escopoCal = nfEscopoAmbiente();
+    equipeCal = escopoCal === 'compartilhado' && !espNaHub ? espacoSelecionado() : null;
+    fontesVistas = {};
     aberto = true;
     principalCal.definir({ modo: o.modo || 'dia', ref: o.ref || hoje() });
     var sobre = document.documentElement.style.getPropertyValue('--on-acento');
@@ -1438,7 +1474,9 @@
       var ini = iniDia(r.dia); var inteiro = r.minutos == null;
       if (!inteiro) ini.setHours(0, r.minutos, 0, 0);
       var fim = inteiro ? new Date(ini.getFullYear(), ini.getMonth(), ini.getDate(), 23, 59) : new Date(ini.getTime() + 3600000);
-      await NFV.ev.salvar({ kind: 'pessoal', projetoId: '', tipo: 'pessoal' }, { titulo: r.titulo, ini: ini, fim: fim, inteiro: inteiro }, null);
+      var destino = (await destinosDoCalendario())[0];
+      if (!destino) throw new Error('Abra uma equipe para adicionar um compromisso.');
+      await NFV.ev.salvar(destino, { tipo:destino.tipo, titulo: r.titulo, ini: ini, fim: fim, inteiro: inteiro }, null);
       inRapido.value = '';
       mostrarMsg('Evento "' + r.titulo + '" criado para ' + r.dia.getDate() + ' de ' + MESES[r.dia.getMonth()] + (inteiro ? ' (dia todo).' : ' às ' + pad(Math.floor(r.minutos / 60)) + ':' + pad(r.minutos % 60) + '.'), false);
       principalCal.definir({ ref: r.dia });

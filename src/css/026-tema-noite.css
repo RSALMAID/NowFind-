@@ -125,8 +125,8 @@ body:is(.tema-noite,.tema-nowfind).home-aberta[class] .home-coluna-lateral>*{wid
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .nav-ico{width:32px;height:32px;border-radius:10px;background:var(--n-ico) !important;color:inherit !important;box-shadow:none !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button.ativo .nav-ico{background:rgba(255,255,255,.18) !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .nav-rot,
-  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .voltar-rot,
-  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .sp-rot{display:inline !important;color:inherit !important;font-size:14px;margin:0}
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .voltar-rot{display:inline !important;color:inherit !important;font-size:14px;margin:0}
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .sp-rot{display:flex !important;align-items:center;gap:8px;min-width:0;font-size:14px}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .nav-ico svg,
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .voltar-ico svg{stroke:currentColor !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button[data-tip]::after,
@@ -135,7 +135,7 @@ body:is(.tema-noite,.tema-nowfind).home-aberta[class] .home-coluna-lateral>*{wid
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav #btnVoltarHome .voltar-ico{background:transparent !important;width:32px;height:32px;display:grid;place-items:center}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav #btnMais{order:-1;background:linear-gradient(135deg,var(--n-az),var(--n-az2)) !important;color:#fff !important;font-weight:700;margin:4px 0 8px;box-shadow:0 6px 18px rgba(79,95,255,.3) !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .btn-semproj .nf-rot{display:inline !important;color:inherit}
-  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .btn-semproj .nf-emo{width:32px;height:32px;border-radius:10px;background:var(--n-ico);color:inherit}
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .btn-semproj .nf-emo{flex:0 0 32px;width:32px;height:32px;border-radius:10px;background:var(--n-ico);color:inherit}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-link,
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lat-proj{color:var(--n-item)}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-titulo,

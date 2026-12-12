@@ -259,15 +259,10 @@ criarTarefaRapida = function(pid, titulo){
 };
 
 var abrirTarefaNuvem = abrirTarefaEsp;
-abrirTarefaEsp = function(tid, pid){
-  if (!modoLocal()){ abrirTarefaNuvem(tid, pid); return; }
+abrirTarefaEsp = function(tid, pid, escolherProjeto){
+  if (!modoLocal()){ abrirTarefaNuvem(tid, pid, escolherProjeto); return; }
   if (tid){ abrirCaptura(tid); return; }
-  if (pid === 'avulsas'){
-    compAberto = pid;
-    renderEsp();
-    return;
-  }
-  abrirCaptura(null, pid);
+  abrirCaptura(null, pid === 'avulsas' ? null : pid);
 };
 
 var criarProjNuvem = criarProjEsp;

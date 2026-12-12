@@ -13,8 +13,8 @@ var tarefaProj = null;
 var tarefaEspEditando = null;
 var soMinhas = false;
 var espDoCache = null;
-var filaGravacao = {};
-var gravacoesPendentes = 0;
+var filaGravacao = new Map();
+var gravacoesPendentes = new Map();
 var cbNome = null;
 var edDesc = null;
 var edObj = null;
@@ -449,11 +449,16 @@ async function entrarEspaco(id){
   await abrirEspaco();
 }
 
+function mesmoEspacoDaSessao(id, sessao){
+  return ambiente === 'compartilhado' && !espNaHub && espacoAtual === id && tokenAtual() === sessao;
+}
+
 async function abrirEspaco(){
   var esp = espacoSelecionado();
   if (!esp) return;
+  var sessao = tokenAtual();
   await carregarMembros();
-  await carregarProjetosEsp(true);
+  if (mesmoEspacoDaSessao(esp.id, sessao)) await carregarProjetosEsp(true);
 }
 
 function cardEspaco(e){
@@ -725,9 +730,11 @@ async function removerPessoa(m){
 
 async function carregarProjetosEsp(silencioso){
   var esp = espacoSelecionado();
-  if (!esp || gravacoesPendentes > 0) return;
+  if (!esp || gravacoesPendentes.has(esp.id)) return;
+  var sessao = tokenAtual(), conjunto = projEsp;
   try {
     var r = await apiBruta('/projetos?id=' + encodeURIComponent(esp.id));
+    if (!mesmoEspacoDaSessao(esp.id, sessao) || projEsp !== conjunto || gravacoesPendentes.has(esp.id)) return;
     if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível carregar os projetos.');
     var novo = {};
     (r.j.projetos || []).forEach(function(p){
@@ -744,7 +751,7 @@ async function carregarProjetosEsp(silencioso){
     renderEsp();
     if (!silencioso) statusEsp('☁️ Atualizado');
   } catch(e){
-    if (!silencioso) msgEspaco(e.message, true);
+    if (!silencioso && mesmoEspacoDaSessao(esp.id, sessao)) msgEspaco(e.message, true);
   }
 }
 
@@ -770,10 +777,10 @@ function mesclarProjEsp(a, b){
   };
 }
 
-async function salvarProjEsp(id, tentativa){
-  var reg = projEsp[id];
-  var esp = espacoSelecionado();
-  if (!reg || !esp) return;
+async function salvarProjEsp(id, contexto, tentativa){
+  if (tokenAtual() !== contexto.sessao) return;
+  var reg = contexto.reg;
+  var esp = contexto.esp;
   var r = await apiBruta('/projetos', 'POST', {
     espaco_id: esp.id,
     projeto_id: id,
@@ -786,31 +793,47 @@ async function salvarProjEsp(id, tentativa){
   }
   if (r.status === 409){
     if (!r.j.conteudo){
-      delete projEsp[id];
+      if (contexto.conjunto[id] === reg) delete contexto.conjunto[id];
       throw new Error('Este projeto foi excluído por outra pessoa.');
     }
     if ((tentativa || 0) >= 3) throw new Error('Muitas alterações ao mesmo tempo. Tente de novo.');
     reg.dados = mesclarProjEsp(reg.dados, normalizarProj(JSON.parse(r.j.conteudo)));
     reg.versao = r.j.versao;
-    return salvarProjEsp(id, (tentativa || 0) + 1);
+    return salvarProjEsp(id, contexto, tentativa + 1);
   }
   throw new Error(r.j.erro || 'Não foi possível salvar.');
 }
 
 function gravarProjEsp(id){
-  gravacoesPendentes++;
+  var esp = espacoSelecionado(), reg = projEsp[id];
+  if (!esp || !reg) return;
+  var contexto = {esp:esp, reg:reg, conjunto:projEsp, sessao:tokenAtual()};
+  var chave = JSON.stringify([contexto.sessao, esp.id, id]);
+  function visivel(){
+    return mesmoEspacoDaSessao(esp.id, contexto.sessao);
+  }
+  gravacoesPendentes.set(esp.id, (gravacoesPendentes.get(esp.id) || 0) + 1);
   statusEsp('☁️ Salvando...');
-  filaGravacao[id] = (filaGravacao[id] || Promise.resolve())
-    .then(function(){ return salvarProjEsp(id, 0); })
+  var fila = (filaGravacao.get(chave) || Promise.resolve())
+    .then(function(){ return salvarProjEsp(id, contexto, 0); })
     .then(
-      function(){ statusEsp('☁️ Salvo'); },
-      function(e){ msgEspaco(e.message, true); statusEsp('⚠️ Não salvo'); }
+      function(){ if (visivel()) statusEsp('☁️ Salvo'); },
+      function(e){
+        toast(e.message, true);
+        if (visivel()) statusEsp('⚠️ Não salvo');
+      }
     )
-    .then(function(){
-      gravacoesPendentes--;
-      if (projEspAberto && !projEsp[projEspAberto]) projEspAberto = null;
-      renderEsp();
+    .finally(function(){
+      if (filaGravacao.get(chave) === fila) filaGravacao.delete(chave);
+      var qtd = gravacoesPendentes.get(esp.id) - 1;
+      if (qtd) gravacoesPendentes.set(esp.id, qtd);
+      else gravacoesPendentes.delete(esp.id);
+      if (!visivel()) return;
+      if (contexto.conjunto === projEsp && projEspAberto && !projEsp[projEspAberto]) projEspAberto = null;
+      if (!qtd && contexto.conjunto !== projEsp) carregarProjetosEsp(true);
+      else renderEsp();
     });
+  filaGravacao.set(chave, fila);
 }
 
 /* ---------- tela: início, lista de projetos OU um projeto aberto ---------- */
@@ -1383,7 +1406,7 @@ function respMarcados(){
   return r;
 }
 
-function abrirTarefaEsp(tid, pid){
+function abrirTarefaEsp(tid, pid, escolherProjeto){
   var reg = projEsp[pid];
   if (!reg) return;
   tarefaProj = pid;
@@ -1392,6 +1415,14 @@ function abrirTarefaEsp(tid, pid){
 
   $('teTitulo').textContent = t ? 'Editar tarefa' : 'Nova tarefa';
   $('teNome').value = t ? t.texto : '';
+  $('teNome').setCustomValidity('');
+  $('teMaisOpcoes').open = !!t;
+  var equipe = espacoSelecionado();
+  var origem = equipe ? equipe.nome : 'Equipe';
+  var projeto = nomeProj(pid, reg.dados);
+  $('teContexto').textContent = origem + (!escolherProjeto && !ehAvulso() ? ' / ' + projeto : '');
+  $('teCampoProjeto').hidden = !escolherProjeto && (!t || ehAvulso());
+  $('btnSalvarTarefaEsp').textContent = t ? 'Salvar alterações' : 'Criar tarefa';
   edDesc.definir(t ? t.descricao : '');
   $('teStatus').value = t ? t.status : 'afazer';
   $('tePrio').value = t ? (t.prioridade || 'geral') : 'geral';
@@ -1414,7 +1445,11 @@ function abrirTarefaEsp(tid, pid){
 
 function salvarTarefaEsp(){
   var titulo = $('teNome').value.trim();
-  if (!titulo){ alert('Escreva o título da tarefa.'); return; }
+  if (!titulo){
+    $('teNome').setCustomValidity('Escreva o título da tarefa.');
+    $('teNome').reportValidity();
+    return;
+  }
 
   var origem = projEsp[tarefaProj];
   var destinoId = $('teProjeto').value || tarefaProj;
@@ -1542,22 +1577,23 @@ $('btnFecharTarefaEsp').addEventListener('click', function(){ esconder('modalTar
 $('btnSalvarTarefaEsp').addEventListener('click', salvarTarefaEsp);
 $('btnExcluirTarefaEsp').addEventListener('click', excluirTarefaEsp);
 
-/* o botão + do menu: dentro de um projeto cria tarefa; dentro de um espaço cria projeto */
-var abrirCapturaEsp = abrirCaptura;
-abrirCaptura = function(id, pid){
-  if (ambiente === 'compartilhado' && !id){
-    trocarTela('espaco');
-    if (espNaHub || !espacoSelecionado() || !espCarregado){
-      toast('Abra um espaço ou um projeto primeiro.', true);
-    } else if (projEspAberto){
-      abrirTarefaEsp(null, projEspAberto);
-    } else if (!ehAvulso()){
-      $('btnNovoProjEsp').click();
+function abrirNovaTarefa(){
+  if (nfEscopoAmbiente() !== 'compartilhado'){
+    var projeto = projetoAberto && !$('modalDetalhe').classList.contains('oculto') ? projetoAberto : null;
+    if (nfEscopoAmbiente() && !$('view-espaco').classList.contains('oculto') && !$('espProjeto').classList.contains('oculto')) {
+      projeto = projEspAberto === 'avulsas' ? null : projEspAberto;
     }
+    abrirCaptura(null, projeto);
     return;
   }
-  abrirCapturaEsp(id, pid);
-};
+  if (espNaHub || !espacoSelecionado() || !espCarregado) return;
+  var primeiro = idsOrdenados()[0];
+  if (!primeiro){
+    toast('Crie um projeto nesta equipe para adicionar tarefas.', true);
+    return;
+  }
+  abrirTarefaEsp(null, projEspAberto || primeiro, !projEspAberto && idsOrdenados().length > 1);
+}
 
 /* ao abrir o app já no ambiente compartilhado */
 var abrirAppEspBase = abrirApp;

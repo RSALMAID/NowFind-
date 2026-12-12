@@ -3686,8 +3686,8 @@ body:is(.tema-noite,.tema-nowfind).home-aberta[class] .home-coluna-lateral>*{wid
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .nav-ico{width:32px;height:32px;border-radius:10px;background:var(--n-ico) !important;color:inherit !important;box-shadow:none !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button.ativo .nav-ico{background:rgba(255,255,255,.18) !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .nav-rot,
-  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .voltar-rot,
-  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .sp-rot{display:inline !important;color:inherit !important;font-size:14px;margin:0}
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .voltar-rot{display:inline !important;color:inherit !important;font-size:14px;margin:0}
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .sp-rot{display:flex !important;align-items:center;gap:8px;min-width:0;font-size:14px}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .nav-ico svg,
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .voltar-ico svg{stroke:currentColor !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button[data-tip]::after,
@@ -3696,7 +3696,7 @@ body:is(.tema-noite,.tema-nowfind).home-aberta[class] .home-coluna-lateral>*{wid
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav #btnVoltarHome .voltar-ico{background:transparent !important;width:32px;height:32px;display:grid;place-items:center}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav #btnMais{order:-1;background:linear-gradient(135deg,var(--n-az),var(--n-az2)) !important;color:#fff !important;font-weight:700;margin:4px 0 8px;box-shadow:0 6px 18px rgba(79,95,255,.3) !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .btn-semproj .nf-rot{display:inline !important;color:inherit}
-  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .btn-semproj .nf-emo{width:32px;height:32px;border-radius:10px;background:var(--n-ico);color:inherit}
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .btn-semproj .nf-emo{flex:0 0 32px;width:32px;height:32px;border-radius:10px;background:var(--n-ico);color:inherit}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-link,
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lat-proj{color:var(--n-item)}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-titulo,
@@ -4392,3 +4392,91 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .nf-home-ia-con
 }
 
 #view-home .home-grade-secundaria > #nfListas {grid-column:1 / -1}
+/* Visão geral */
+#view-home .home-grade-principal {align-items:start}
+#view-home .cal-grade {grid-auto-rows:minmax(clamp(45px,4vw,68px),auto)}
+#view-home .home-grade-secundaria {grid-template-columns:minmax(0,1fr) !important}
+#view-home .home-coluna-lateral .home-agenda {order:3;min-height:0}
+#view-home .home-coluna-lateral .home-agenda .home-card-topo {padding:0 0 8px}
+#view-home .home-coluna-lateral .agenda-lista {min-height:0;max-height:220px;overflow:auto}
+#view-home .home-coluna-lateral .home-agenda #homeAgendaData {font-size:1rem;line-height:1.25}
+#view-home .home-coluna-lateral .home-agenda .home-vazio {padding:10px 0}
+#view-home .home-coluna-lateral .home-agenda .agenda-evento {margin:0}
+@media(max-width:899px){
+  #view-home .cal-grade {grid-auto-rows:minmax(42px,auto)}
+}
+
+/* Ambientes */
+body[class] #app > nav #btnMais,
+body[class] #app > nav button[data-view="ia"],
+body[class] #view-hoje .captura,
+#view-hoje #blocoParaDecidir,
+#view-hoje [hidden],
+.nf-topo-nova[hidden] {display:none !important}
+body[class] #view-hoje:not(.oculto) {display:block}
+#view-hoje .saudacao {margin:10px 0 18px}
+#view-hoje .saudacao h2 {margin:0;font-size:clamp(24px,4vw,34px)}
+#painelHoje .stats {gap:8px;margin-bottom:14px}
+body[class] #painelHoje .stats > div[data-alvo] {padding:10px 6px;border-radius:10px;box-shadow:none}
+body[class] #painelHoje .stats > div[data-alvo]::before {display:none}
+body[class] #painelHoje .stats > div[data-alvo] strong {font-size:clamp(18px,3vw,26px)}
+#painelHoje .grade-hoje {grid-template-columns:minmax(0,1fr)}
+#painelHoje .grade-hoje:has(#nfPainelAguardando:not([hidden])) {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+#painelHoje .bloco-hoje {min-width:0;padding:14px}
+@media(max-width:700px){
+  #painelHoje .grade-hoje:has(#nfPainelAguardando:not([hidden])) {grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:900px){
+  body[class] nav .btn-semproj.semproj-lat {display:flex;align-items:center;gap:8px;text-align:left}
+  body[class] nav .btn-semproj.semproj-lat .sp-rot {display:flex;align-items:center;gap:8px;min-width:0}
+  body[class] nav .btn-semproj.semproj-lat .nf-rot {line-height:1.25;overflow-wrap:normal}
+}
+@media(max-width:899px){
+  body:not(.home-aberta)[class] #app > nav {justify-content:space-evenly}
+}
+#cardRevisao {margin:0 0 16px}
+#view-revisao #btnRevisar {display:none}
+
+/* Formulários de tarefa */
+.nf-tarefa-modal [hidden] {display:none !important}
+.nf-tarefa-modal .folha {width:min(100%,600px);max-height:92dvh;overflow:auto}
+.nf-tarefa-contexto {margin:4px 0 0;color:var(--n-mut,var(--texto));font-size:.875rem}
+.nf-tarefa-contexto:empty {display:none}
+.nf-tarefa-modal .nf-tarefa-grade {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:0 12px}
+.nf-tarefa-modal input, .nf-tarefa-modal select {min-width:0}
+#modalCaptura #txtCaptura {min-height:70px;resize:vertical}
+.nf-tarefa-opcoes {margin:14px 0 8px;padding:10px 12px;border:1px solid var(--borda);border-radius:10px}
+.nf-tarefa-opcoes summary {font-weight:650;cursor:pointer}
+#capMaisOpcoes > div {display:flex;flex-wrap:wrap;gap:8px 18px}
+#capMaisOpcoes label {display:flex;align-items:center;gap:8px;text-transform:none}
+#capMaisOpcoes input {width:16px;height:16px;accent-color:var(--azul)}
+body[class] #modalCaptura #btnSalvarCaptura,
+body[class] #modalTarefaEsp #btnSalvarTarefaEsp {
+  margin-top:14px;background:var(--azul);color:var(--sobre-destaque,#fff);border-radius:10px;box-shadow:none;
+}
+
+/* Ajuste de leitura do assistente */
+body.nf-assistente-aberto {overflow:hidden}
+body #nfFabFolha {
+  --nf-as-fonte:calc(15px * var(--nf-as-zoom,1));
+  max-width:calc(560px * var(--nf-as-zoom,1));
+  max-height:calc(100dvh - 12px);
+  width:min(100%,calc(560px * var(--nf-as-zoom,1)));
+}
+body #nfFabFolha .nf-fab-topo,
+#nfFabFolha .nf-fab-acoes {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+body #nfFabFolha .nf-fab-topo b {font-size:calc(17px * var(--nf-as-zoom,1))}
+#nfFabFolha .nf-fab-zoom {display:inline-flex;align-items:center;border:1px solid var(--borda);border-radius:10px}
+body #nfFabFolha .nf-fab-zoom button {min-width:34px;min-height:34px;background:transparent}
+#nfFabFolha .nf-fab-zoom button:disabled {opacity:.45;cursor:default}
+body #nfFabFolha .nf-as-msgs {max-height:min(calc(38dvh * var(--nf-as-zoom,1)),59dvh)}
+body #nfFabFolha .nf-as-msg,
+body #nfFabFolha .nf-as-linha,
+body #nfFabFolha #nfAssistCampo,
+body #nfFabFolha .nf-as-contexto {font-size:var(--nf-as-fonte);line-height:1.4}
+#nfFabFolha .nf-as-contexto {margin:0 0 6px;color:var(--n-mut,var(--texto))}
+
+body[class] #app:has(#view-espaco:not(.oculto) #espHub:not(.oculto)) > nav #navCalendario {display:none !important}
+
+#nfFabFolha .nf-as-msg.ia .nf-robo {width:calc(27px * var(--nf-as-zoom,1));height:calc(27px * var(--nf-as-zoom,1))}
+#nfFabFolha.tem-sugestoes .nf-as-chips {display:none}

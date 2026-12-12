@@ -249,12 +249,17 @@ function lerSegmento(id){
 }
 
 /* CAPTURA / EDIÇÃO DE ITEM */
-function opcoesProjetos(valor){
+var capturaTipoFixo = null;
+var capturaProjetoFixo = null;
+
+function opcoesProjetos(valor, tipo){
+  tipo = tipo || capturaTipoFixo || lerSegmento('capTipo');
   var s = $('capProjeto');
   s.innerHTML = '';
   var o = el('option', null, 'Sem projeto'); o.value = ''; s.appendChild(o);
   dados.projetos.forEach(function(p){
-    var op = el('option', null, p.nome + ' · ' + (p.tipo === 'profissional' ? 'Profissional' : 'Pessoal'));
+    if ((p.tipo || 'pessoal') !== tipo && !(editandoId && p.id === valor)) return;
+    var op = el('option', null, p.nome);
     op.value = p.id; s.appendChild(op);
   });
   s.value = valor || '';
@@ -268,13 +273,23 @@ $('resultadoIA').innerHTML = '';
 
   var item = id ? acharItem(id) : null;
   editandoId = item ? id : null;
-  capturaDireta = !item && !!pid;
+  capturaDireta = !item;
   var proj = pid ? acharProjeto(pid) : null;
-  $('capTitulo').textContent = item ? 'Editar item' : (proj ? 'Nova tarefa em ' + proj.nome : 'O que está na sua cabeça?');
-  $('btnSalvarCaptura').textContent = item ? 'Salvar alterações' : (proj ? 'Adicionar ao projeto' : 'Salvar na Entrada');
+  var tipo = item ? (item.tipo || 'pessoal') : (proj ? (proj.tipo || 'pessoal') : (nfEscopoAmbiente() || 'pessoal'));
+  capturaTipoFixo = item || proj || nfEscopoAmbiente() ? tipo : null;
+  capturaProjetoFixo = proj ? proj.id : null;
+  $('capTitulo').textContent = item ? 'Editar tarefa' : 'Nova tarefa';
+  $('btnSalvarCaptura').textContent = item ? 'Salvar alterações' : 'Criar tarefa';
   $('txtCaptura').value = item ? item.texto : '';
-  definirSegmento('capTipo', item ? item.tipo : (proj ? proj.tipo : 'pessoal'));
-  opcoesProjetos(item ? item.projetoId : (pid || ''));
+  $('capImportante').checked = !!item?.importante;
+  $('capUrgente').checked = !!item?.urgente;
+  $('capMaisOpcoes').open = $('capImportante').checked || $('capUrgente').checked;
+  $('capDestino').hidden = !!capturaTipoFixo;
+  $('capCampoProjeto').hidden = !!capturaProjetoFixo;
+  $('capContexto').textContent = capturaTipoFixo ? (tipo === 'profissional' ? 'Profissional' : 'Pessoal') + (proj ? ' / ' + proj.nome : '') : '';
+  $('txtCaptura').setCustomValidity('');
+  definirSegmento('capTipo', tipo);
+  opcoesProjetos(item ? item.projetoId : (pid || ''), tipo);
   $('btnExcluirItem').classList.toggle('oculto', !item);
   $('blocoAnexosTarefa')
   .classList
@@ -315,10 +330,16 @@ if(item && item.analiseIA){
 
 function salvarCaptura(){
   var texto = $('txtCaptura').value.trim();
-  if (!texto){ alert('Escreva alguma coisa.'); return; }
+  if (!texto){
+    $('txtCaptura').setCustomValidity('Escreva o título da tarefa.');
+    $('txtCaptura').reportValidity();
+    return;
+  }
 
-  var tipo = lerSegmento('capTipo');
-  var pid = $('capProjeto').value || null;
+  var tipo = capturaTipoFixo || lerSegmento('capTipo');
+  var pid = capturaProjetoFixo || $('capProjeto').value || null;
+  var projeto = pid && acharProjeto(pid);
+  if (pid && (!projeto || (projeto.tipo || 'pessoal') !== tipo) && pid !== acharItem(editandoId)?.projetoId) return;
   var campoPrazo = $('capPrazo');
   var pz = campoPrazo ? (campoPrazo.value || null) : null;
 
@@ -327,7 +348,10 @@ function salvarCaptura(){
 
   if (editandoId){
     var it = acharItem(editandoId);
+    if (!it) return;
     it.texto = texto;
+    it.urgente = $('capUrgente').checked;
+    it.importante = $('capImportante').checked;
     it.tipo = tipo;
     it.projetoId = pid;
     it.atualizadoEm = agora();
@@ -339,14 +363,14 @@ function salvarCaptura(){
     if (analiseParaSalvar) it.analiseIA = analiseParaSalvar;
   } else {
     dados.itens.unshift({
-      id: String(Date.now()),
+      id: novoId('t'),
       texto: texto,
       tipo: tipo,
       projetoId: pid,
       origem: 'texto',
       status: capturaDireta ? 'afazer' : 'entrada',
-      urgente: false,
-      importante: false,
+      urgente: $('capUrgente').checked,
+      importante: $('capImportante').checked,
       prazo: pz,
       analiseIA: analiseParaSalvar,
       criadoEm: agora()
@@ -354,7 +378,6 @@ function salvarCaptura(){
   }
 
   ultimaAnaliseIA = null;
-  if (typeof seguirAmbiente === 'function') seguirAmbiente(tipo);
   salvarDados();
 
   $('resultadoIA').classList.add('oculto');
@@ -960,14 +983,9 @@ function botao(texto, classe, acao){
 
 function linhaTags(item){
   var d = el('div', 'tags');
-  var t = el('button', 'tag ' + classeTipo(item.tipo), rotuloTipo(item.tipo));
-  t.addEventListener('click', function(e){
-    e.stopPropagation();
-    item.tipo = item.tipo === 'profissional' ? 'pessoal' : 'profissional';
-    salvarDados();
-    renderizar();
-  });
-  d.appendChild(t);
+  if (!nfEscopoAmbiente()){
+    d.appendChild(el('span', 'tag ' + classeTipo(item.tipo), rotuloTipo(item.tipo)));
+  }
   var p = item.projetoId ? acharProjeto(item.projetoId) : null;
   if (p) d.appendChild(el('span', 'tag t-proj', '📁 ' + p.nome));
   if (item.urgente) d.appendChild(el('span', 'tag t-urg', '🔴 Fazer agora'));
@@ -1270,7 +1288,7 @@ function renderPainelHoje(){
 
   var boxFoco = $('listaFoco');
   boxFoco.innerHTML = '';
-  if (!foco.length) vazioHoje(boxFoco, 'Nenhuma ação ativa. Capture algo ou mova um cartão para A fazer.');
+  if (!foco.length) vazioHoje(boxFoco, 'Nenhuma tarefa ativa neste ambiente.');
   foco.forEach(function(i){
     var marca = (i.urgente ? '🔴 ' : '') + (i.importante ? '⭐ ' : '');
     boxFoco.appendChild(
@@ -1292,25 +1310,7 @@ function renderPainelHoje(){
     );
   });
 
-  /* PROJETOS ATIVOS */
-  var boxPr = $('listaProjetosHoje');
-  boxPr.innerHTML = '';
-  var ativos = dados.projetos.filter(function(p){
-    var pr = progresso(p.id);
-    return pr.total === 0 || pr.pct < 100;
-  });
-  if (!ativos.length) vazioHoje(boxPr, 'Nenhum projeto ativo.');
-  ativos.slice(0, 5).forEach(function(p){
-    var pr = progresso(p.id);
-    var l = linhaHoje(p.nome, pr.feitos + ' de ' + pr.total + ' validadas · ' + pr.pct + '%', p.tipo,
-      function(){ trocarTela('projetos'); abrirDetalhe(p.id); });
-    var barra = el('div', 'barra');
-    var prog = el('div', 'prog');
-    prog.style.width = pr.pct + '%';
-    barra.appendChild(prog);
-    l.appendChild(barra);
-    boxPr.appendChild(l);
-  });
+  $('nfPainelAguardando').hidden = !aguardando.length;
 
 }
 /* BARRA LATERAL */
@@ -1383,16 +1383,13 @@ document.querySelectorAll('.amb-switch button').forEach(function(b){
   });
 });
 
-/* novas capturas já nascem no ambiente aberto */
-var abrirCapturaBase = abrirCaptura;
-abrirCaptura = function(id, pid){
-  if (ambiente === 'compartilhado' && !id){
-    alert('Os projetos e as tarefas do Espaço chegam na próxima etapa. Por enquanto, crie o espaço e convide as pessoas.');
-    return;
-  }
-  abrirCapturaBase(id, pid);
-  if (!id && !pid) definirSegmento('capTipo', ambiente);
-};
+function nfEscopoAmbiente(){
+  return $('view-home').classList.contains('oculto') ? ambiente : null;
+}
+
+function nfItemDoAmbiente(item, escopo){
+  return (item.tipo || 'pessoal') === escopo;
+}
 
 var abrirAudioBase = abrirAudio;
 abrirAudio = function(){
@@ -1403,18 +1400,6 @@ abrirAudio = function(){
   abrirAudioBase();
   definirSegmento('audioTipo', ambiente);
 };
-/* se salvar algo do outro ambiente, o app vai junto */
-var salvarDadosBase = salvarDados;
-salvarDados = function(){
-  salvarDadosBase();
-  var recente = null;
-  dados.itens.forEach(function(i){
-    var t = new Date(i.atualizadoEm || i.criadoEm || 0).getTime();
-    if (!recente || t > recente.t) recente = { t: t, tipo: i.tipo };
-  });
-  if (recente && Date.now() - recente.t < 3000) seguirAmbiente(recente.tipo);
-};
-
 /* mostra só o ambiente aberto */
 function renderizar(){
   var todosItens = dados.itens;
@@ -3989,8 +3974,8 @@ var tarefaProj = null;
 var tarefaEspEditando = null;
 var soMinhas = false;
 var espDoCache = null;
-var filaGravacao = {};
-var gravacoesPendentes = 0;
+var filaGravacao = new Map();
+var gravacoesPendentes = new Map();
 var cbNome = null;
 var edDesc = null;
 var edObj = null;
@@ -4425,11 +4410,16 @@ async function entrarEspaco(id){
   await abrirEspaco();
 }
 
+function mesmoEspacoDaSessao(id, sessao){
+  return ambiente === 'compartilhado' && !espNaHub && espacoAtual === id && tokenAtual() === sessao;
+}
+
 async function abrirEspaco(){
   var esp = espacoSelecionado();
   if (!esp) return;
+  var sessao = tokenAtual();
   await carregarMembros();
-  await carregarProjetosEsp(true);
+  if (mesmoEspacoDaSessao(esp.id, sessao)) await carregarProjetosEsp(true);
 }
 
 function cardEspaco(e){
@@ -4701,9 +4691,11 @@ async function removerPessoa(m){
 
 async function carregarProjetosEsp(silencioso){
   var esp = espacoSelecionado();
-  if (!esp || gravacoesPendentes > 0) return;
+  if (!esp || gravacoesPendentes.has(esp.id)) return;
+  var sessao = tokenAtual(), conjunto = projEsp;
   try {
     var r = await apiBruta('/projetos?id=' + encodeURIComponent(esp.id));
+    if (!mesmoEspacoDaSessao(esp.id, sessao) || projEsp !== conjunto || gravacoesPendentes.has(esp.id)) return;
     if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível carregar os projetos.');
     var novo = {};
     (r.j.projetos || []).forEach(function(p){
@@ -4720,7 +4712,7 @@ async function carregarProjetosEsp(silencioso){
     renderEsp();
     if (!silencioso) statusEsp('☁️ Atualizado');
   } catch(e){
-    if (!silencioso) msgEspaco(e.message, true);
+    if (!silencioso && mesmoEspacoDaSessao(esp.id, sessao)) msgEspaco(e.message, true);
   }
 }
 
@@ -4746,10 +4738,10 @@ function mesclarProjEsp(a, b){
   };
 }
 
-async function salvarProjEsp(id, tentativa){
-  var reg = projEsp[id];
-  var esp = espacoSelecionado();
-  if (!reg || !esp) return;
+async function salvarProjEsp(id, contexto, tentativa){
+  if (tokenAtual() !== contexto.sessao) return;
+  var reg = contexto.reg;
+  var esp = contexto.esp;
   var r = await apiBruta('/projetos', 'POST', {
     espaco_id: esp.id,
     projeto_id: id,
@@ -4762,31 +4754,47 @@ async function salvarProjEsp(id, tentativa){
   }
   if (r.status === 409){
     if (!r.j.conteudo){
-      delete projEsp[id];
+      if (contexto.conjunto[id] === reg) delete contexto.conjunto[id];
       throw new Error('Este projeto foi excluído por outra pessoa.');
     }
     if ((tentativa || 0) >= 3) throw new Error('Muitas alterações ao mesmo tempo. Tente de novo.');
     reg.dados = mesclarProjEsp(reg.dados, normalizarProj(JSON.parse(r.j.conteudo)));
     reg.versao = r.j.versao;
-    return salvarProjEsp(id, (tentativa || 0) + 1);
+    return salvarProjEsp(id, contexto, tentativa + 1);
   }
   throw new Error(r.j.erro || 'Não foi possível salvar.');
 }
 
 function gravarProjEsp(id){
-  gravacoesPendentes++;
+  var esp = espacoSelecionado(), reg = projEsp[id];
+  if (!esp || !reg) return;
+  var contexto = {esp:esp, reg:reg, conjunto:projEsp, sessao:tokenAtual()};
+  var chave = JSON.stringify([contexto.sessao, esp.id, id]);
+  function visivel(){
+    return mesmoEspacoDaSessao(esp.id, contexto.sessao);
+  }
+  gravacoesPendentes.set(esp.id, (gravacoesPendentes.get(esp.id) || 0) + 1);
   statusEsp('☁️ Salvando...');
-  filaGravacao[id] = (filaGravacao[id] || Promise.resolve())
-    .then(function(){ return salvarProjEsp(id, 0); })
+  var fila = (filaGravacao.get(chave) || Promise.resolve())
+    .then(function(){ return salvarProjEsp(id, contexto, 0); })
     .then(
-      function(){ statusEsp('☁️ Salvo'); },
-      function(e){ msgEspaco(e.message, true); statusEsp('⚠️ Não salvo'); }
+      function(){ if (visivel()) statusEsp('☁️ Salvo'); },
+      function(e){
+        toast(e.message, true);
+        if (visivel()) statusEsp('⚠️ Não salvo');
+      }
     )
-    .then(function(){
-      gravacoesPendentes--;
-      if (projEspAberto && !projEsp[projEspAberto]) projEspAberto = null;
-      renderEsp();
+    .finally(function(){
+      if (filaGravacao.get(chave) === fila) filaGravacao.delete(chave);
+      var qtd = gravacoesPendentes.get(esp.id) - 1;
+      if (qtd) gravacoesPendentes.set(esp.id, qtd);
+      else gravacoesPendentes.delete(esp.id);
+      if (!visivel()) return;
+      if (contexto.conjunto === projEsp && projEspAberto && !projEsp[projEspAberto]) projEspAberto = null;
+      if (!qtd && contexto.conjunto !== projEsp) carregarProjetosEsp(true);
+      else renderEsp();
     });
+  filaGravacao.set(chave, fila);
 }
 
 /* ---------- tela: início, lista de projetos OU um projeto aberto ---------- */
@@ -5359,7 +5367,7 @@ function respMarcados(){
   return r;
 }
 
-function abrirTarefaEsp(tid, pid){
+function abrirTarefaEsp(tid, pid, escolherProjeto){
   var reg = projEsp[pid];
   if (!reg) return;
   tarefaProj = pid;
@@ -5368,6 +5376,14 @@ function abrirTarefaEsp(tid, pid){
 
   $('teTitulo').textContent = t ? 'Editar tarefa' : 'Nova tarefa';
   $('teNome').value = t ? t.texto : '';
+  $('teNome').setCustomValidity('');
+  $('teMaisOpcoes').open = !!t;
+  var equipe = espacoSelecionado();
+  var origem = equipe ? equipe.nome : 'Equipe';
+  var projeto = nomeProj(pid, reg.dados);
+  $('teContexto').textContent = origem + (!escolherProjeto && !ehAvulso() ? ' / ' + projeto : '');
+  $('teCampoProjeto').hidden = !escolherProjeto && (!t || ehAvulso());
+  $('btnSalvarTarefaEsp').textContent = t ? 'Salvar alterações' : 'Criar tarefa';
   edDesc.definir(t ? t.descricao : '');
   $('teStatus').value = t ? t.status : 'afazer';
   $('tePrio').value = t ? (t.prioridade || 'geral') : 'geral';
@@ -5390,7 +5406,11 @@ function abrirTarefaEsp(tid, pid){
 
 function salvarTarefaEsp(){
   var titulo = $('teNome').value.trim();
-  if (!titulo){ alert('Escreva o título da tarefa.'); return; }
+  if (!titulo){
+    $('teNome').setCustomValidity('Escreva o título da tarefa.');
+    $('teNome').reportValidity();
+    return;
+  }
 
   var origem = projEsp[tarefaProj];
   var destinoId = $('teProjeto').value || tarefaProj;
@@ -5518,22 +5538,23 @@ $('btnFecharTarefaEsp').addEventListener('click', function(){ esconder('modalTar
 $('btnSalvarTarefaEsp').addEventListener('click', salvarTarefaEsp);
 $('btnExcluirTarefaEsp').addEventListener('click', excluirTarefaEsp);
 
-/* o botão + do menu: dentro de um projeto cria tarefa; dentro de um espaço cria projeto */
-var abrirCapturaEsp = abrirCaptura;
-abrirCaptura = function(id, pid){
-  if (ambiente === 'compartilhado' && !id){
-    trocarTela('espaco');
-    if (espNaHub || !espacoSelecionado() || !espCarregado){
-      toast('Abra um espaço ou um projeto primeiro.', true);
-    } else if (projEspAberto){
-      abrirTarefaEsp(null, projEspAberto);
-    } else if (!ehAvulso()){
-      $('btnNovoProjEsp').click();
+function abrirNovaTarefa(){
+  if (nfEscopoAmbiente() !== 'compartilhado'){
+    var projeto = projetoAberto && !$('modalDetalhe').classList.contains('oculto') ? projetoAberto : null;
+    if (nfEscopoAmbiente() && !$('view-espaco').classList.contains('oculto') && !$('espProjeto').classList.contains('oculto')) {
+      projeto = projEspAberto === 'avulsas' ? null : projEspAberto;
     }
+    abrirCaptura(null, projeto);
     return;
   }
-  abrirCapturaEsp(id, pid);
-};
+  if (espNaHub || !espacoSelecionado() || !espCarregado) return;
+  var primeiro = idsOrdenados()[0];
+  if (!primeiro){
+    toast('Crie um projeto nesta equipe para adicionar tarefas.', true);
+    return;
+  }
+  abrirTarefaEsp(null, projEspAberto || primeiro, !projEspAberto && idsOrdenados().length > 1);
+}
 
 /* ao abrir o app já no ambiente compartilhado */
 var abrirAppEspBase = abrirApp;
@@ -5817,15 +5838,10 @@ criarTarefaRapida = function(pid, titulo){
 };
 
 var abrirTarefaNuvem = abrirTarefaEsp;
-abrirTarefaEsp = function(tid, pid){
-  if (!modoLocal()){ abrirTarefaNuvem(tid, pid); return; }
+abrirTarefaEsp = function(tid, pid, escolherProjeto){
+  if (!modoLocal()){ abrirTarefaNuvem(tid, pid, escolherProjeto); return; }
   if (tid){ abrirCaptura(tid); return; }
-  if (pid === 'avulsas'){
-    compAberto = pid;
-    renderEsp();
-    return;
-  }
-  abrirCaptura(null, pid);
+  abrirCaptura(null, pid === 'avulsas' ? null : pid);
 };
 
 var criarProjNuvem = criarProjEsp;
@@ -8744,13 +8760,25 @@ $('btnOrganizarAudioIA').addEventListener(
   organizarAudioComIA
 );
 
-$('btnMais').addEventListener('click', function(){ abrirCaptura(); });
+
 $('btnFecharCaptura').addEventListener('click', function(){ esconder('modalCaptura'); });
 $('btnSalvarCaptura').addEventListener('click', salvarCaptura);
 $('btnExcluirItem').addEventListener('click', excluirItem);
-$('capProjeto').addEventListener('change', function(){
-  var p = acharProjeto(this.value);
-  if (p) definirSegmento('capTipo', p.tipo);
+$('capTipo').addEventListener('click', function(e){
+  if (!capturaTipoFixo && e.target.closest('button')) opcoesProjetos('');
+});
+$('txtCaptura').addEventListener('input', function(){ this.setCustomValidity(''); });
+$('teNome').addEventListener('input', function(){ this.setCustomValidity(''); });
+[['modalCaptura','btnSalvarCaptura'],['modalTarefaEsp','btnSalvarTarefaEsp']].forEach(function(par){
+  $(par[0]).addEventListener('keydown', function(e){
+    if (e.key === 'Escape'){
+      e.preventDefault();
+      esconder(par[0]);
+    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.target.id === 'teNome')){
+      e.preventDefault();
+      $(par[1]).click();
+    }
+  });
 });
 
 document.querySelectorAll('.em-breve').forEach(function(b){
@@ -11591,13 +11619,15 @@ function escreverTexto(alvo, texto){
   carregarMembros = async function () {
     var esp = espacoSelecionado();
     if (!esp) return;
+    var sessao = tokenAtual(), conjunto = projEsp;
     try {
       var r = await apiBruta('/membros?id=' + encodeURIComponent(esp.id));
+      if (!mesmoEspacoDaSessao(esp.id, sessao) || conjunto !== projEsp) return;
       if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível carregar as pessoas.');
       espMembros = r.j.membros || [];
       espPendentes = r.j.pendentes || [];
       renderEsp();
-    } catch (e) { msgEspaco(e.message, true); }
+    } catch (e) { if (mesmoEspacoDaSessao(esp.id, sessao)) msgEspaco(e.message, true); }
   };
 
   async function enviarConviteComAceite(ev) {
@@ -12838,17 +12868,20 @@ function escreverTexto(alvo, texto){
   var msgs = h('div', 'nf-as-msgs');
   msgs.setAttribute('aria-live', 'polite');
   var chips = h('div', 'nf-as-chips');
-  [
-    'O que eu tenho hoje?',
-    'Marcar dentista amanhã às 9h',
-    'Criar tarefa: ligar para o cliente até sexta',
-    'Anotar: ideias para a reunião de segunda'
-  ].forEach(function (t) {
-    var b = h('button', null, t);
-    b.type = 'button';
-    b.addEventListener('click', function () { enviarPedido(t); });
-    chips.appendChild(b);
-  });
+  function preencherSugestoes(tipo){
+    var frases = tipo === 'compartilhado'
+      ? ['Quais são as tarefas da equipe?', 'Quais compromissos a equipe tem hoje?']
+      : ['O que eu tenho hoje?', 'Quais tarefas têm prazo hoje?', 'Criar tarefa: ligar para o cliente até sexta'];
+    if (!tipo) frases.push('Anotar: ideias para a reunião de segunda');
+    chips.replaceChildren();
+    frases.forEach(function(t){
+      var b = h('button', null, t);
+      b.type = 'button';
+      b.addEventListener('click', function(){ enviarPedido(t); });
+      chips.appendChild(b);
+    });
+  }
+  preencherSugestoes(null);
   var faixaVoz = h('div', 'nf-as-voz');
   var vozTxt = h('span', null, 'Ouvindo...');
   var btnCancelaVoz = h('button', null, 'Cancelar');
@@ -12945,23 +12978,55 @@ function escreverTexto(alvo, texto){
 
   /* ---------- o que o assistente enxerga ---------- */
   var cacheEventos = {};
-  async function eventosDaJanela() {
-    cacheEventos = {};
+  var chaveAssistente = null;
+  var contextoAssistente = h('p', 'nf-as-contexto');
+  raiz.prepend(contextoAssistente);
+  function alvoAssistente() {
+    var tipo = nfEscopoAmbiente();
+    var equipe = tipo === 'compartilhado' && !espNaHub ? espacoSelecionado() : null;
+    return {tipo:tipo, equipe:equipe, chave:JSON.stringify([tokenAtual(), tipo, equipe ? equipe.id : null])};
+  }
+  function atualizarEscopoAssistente() {
+    var alvo = alvoAssistente();
+    if (chaveAssistente !== alvo.chave) {
+      btnLimpar.click();
+      campo.value = '';
+      ajustarCampo();
+      cacheEventos = {};
+      preencherSugestoes(alvo.tipo);
+      chaveAssistente = alvo.chave;
+    }
+    contextoAssistente.textContent = alvo.equipe ? alvo.equipe.nome :
+      (alvo.tipo === 'profissional' ? 'Profissional' : alvo.tipo === 'pessoal' ? 'Pessoal' : alvo.tipo ? 'Equipes' : '');
+    return alvo;
+  }
+  raiz.addEventListener('nf-assistente-aberto', atualizarEscopoAssistente);
+
+  async function eventosDaJanela(alvo) {
     var ini = new Date(); ini.setHours(0, 0, 0, 0); ini.setDate(ini.getDate() - 7);
     var fim = new Date(); fim.setHours(0, 0, 0, 0); fim.setDate(fim.getDate() + 60);
-    var qs = '?inicio=' + encodeURIComponent(ini.toISOString()) + '&fim=' + encodeURIComponent(fim.toISOString()) + '&tipo=todos';
+    var qs = '?inicio=' + encodeURIComponent(ini.toISOString()) + '&fim=' + encodeURIComponent(fim.toISOString());
+    if (alvo.tipo === 'compartilhado') {
+      if (!alvo.equipe) return {meus:[], recebidos:[]};
+      var equipe = await apiBruta('/agenda' + qs + '&id=' + encodeURIComponent(alvo.equipe.id), 'GET');
+      return {meus:equipe.j.eventos || [], recebidos:[]};
+    }
+    qs += '&tipo=' + (alvo.tipo || 'todos');
     var lista = [];
     try {
       var r = await apiEventosHome(qs, 'GET');
       if (r.dados && r.dados.ok) lista = r.dados.eventos || [];
-      lista.forEach(function (e) { cacheEventos[e.id] = e; });
     } catch (e) {}
     var recebidos = [];
     try {
       var c = await apiEventosHome('/convidados' + qs, 'GET');
       if (c.dados && c.dados.ok) recebidos = c.dados.recebidos || [];
     } catch (e) {}
-    return { meus: lista, recebidos: recebidos };
+    if (alvo.tipo){
+      lista = lista.filter(function(e){ return nfItemDoAmbiente(e, alvo.tipo); });
+      recebidos = recebidos.filter(function(e){ return nfItemDoAmbiente(e, alvo.tipo); });
+    }
+    return {meus:lista, recebidos:recebidos};
   }
   async function avulsosComTarefas() {
     var saida = [];
@@ -12985,10 +13050,24 @@ function escreverTexto(alvo, texto){
     } catch (e) {}
     return saida;
   }
-  async function montarContexto() {
-    var ev = await eventosDaJanela();
+  async function montarContexto(alvo) {
+    var projetos = alvo.tipo === 'compartilhado' ? [] : (dados.projetos || []).filter(function(p){
+      return !alvo.tipo || nfItemDoAmbiente(p, alvo.tipo);
+    });
+    var itens = alvo.tipo === 'compartilhado' ? [] : (dados.itens || []).filter(function(i){
+      return !alvo.tipo || nfItemDoAmbiente(i, alvo.tipo);
+    });
+    if (alvo.equipe){
+      Object.entries(projEsp).forEach(function(par){
+        projetos.push({id:par[0], nome:nomeProj(par[0], par[1].dados)});
+        (par[1].dados.tarefas || []).forEach(function(t){ itens.push(Object.assign({}, t, {projetoId:par[0]})); });
+      });
+    }
+    var ev = await eventosDaJanela(alvo);
+    if (alvoAssistente().chave !== alvo.chave) return null;
+    cacheEventos = Object.fromEntries(ev.meus.map(function(e){ return [e.id, e]; }));
     var agora = new Date();
-    var tarefas = (dados.itens || []).filter(function (i) { return i.status !== 'validado'; })
+    var tarefas = itens.filter(function (i) { return i.status !== 'validado'; })
       .sort(function (a, b) { return String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')); }).slice(0, 200)
       .map(function (i) {
         var o = { id: i.id, t: String(i.texto || '').slice(0, 100), s: i.status, tp: i.tipo };
@@ -12998,7 +13077,7 @@ function escreverTexto(alvo, texto){
         if (i.importante) o.im = 1;
         return o;
       });
-    var notas = (dados.notas || []).slice().sort(function (a, b) { return String(b.atualizadoEm || '').localeCompare(String(a.atualizadoEm || '')); })
+    var notas = (alvo.tipo ? [] : (dados.notas || [])).slice().sort(function (a, b) { return String(b.atualizadoEm || '').localeCompare(String(a.atualizadoEm || '')); })
       .slice(0, 40).map(function (n, idx) {
         return { id: n.id, t: n.titulo || 'Sem título', x: htmlParaTexto(n.html).slice(0, idx < 8 ? 1500 : 120) };
       });
@@ -13013,22 +13092,22 @@ function escreverTexto(alvo, texto){
     });
     return {
       agora: iso16(agora),
-      ambiente: ambiente(),
+      ambiente: alvo.tipo || ambiente(),
       eventos: eventos,
       tarefas: tarefas,
-      projetos: (dados.projetos || []).slice(0, 60).map(function (p) { return { id: p.id, n: p.nome, tp: p.tipo }; }),
+      projetos: projetos.slice(0, 60).map(function (p) { return { id: p.id, n: p.nome, tp: p.tipo }; }),
       notas: notas,
-      avulsos: await avulsosComTarefas()
+      avulsos: alvo.tipo ? [] : await avulsosComTarefas()
     };
   }
 
   /* ---------- executar as ações ---------- */
   function resolverProjeto(idOuNome) {
     if (!idOuNome) return null;
-    var p = acharProjeto(idOuNome);
-    if (p) return p;
-    var n = norm(idOuNome);
-    return (dados.projetos || []).filter(function (x) { return norm(x.nome) === n; })[0] || null;
+    var escopo = alvoAssistente().tipo;
+    var candidatos = (dados.projetos || []).filter(function(p){ return !escopo || nfItemDoAmbiente(p, escopo); });
+    return candidatos.find(function(p){ return p.id === idOuNome; }) ||
+      candidatos.find(function(p){ return norm(p.nome) === norm(idOuNome); }) || null;
   }
   var avulsosCriados = {};     /* nome -> id, para tarefas no projeto avulso criado no mesmo pedido */
   async function listaAvulsos() {
@@ -13351,12 +13430,23 @@ function escreverTexto(alvo, texto){
     }
   };
 
-  async function executarLista(acoes, pai) {
-    var U = { desfazer: [], local: false, eventos: false, avulsos: false, semDesfazer: false };
+  function acaoDoEscopo(a, alvo) {
+    if (!alvo.tipo) return a;
+    if (alvo.tipo === 'compartilhado') throw new Error('Use os controles da equipe para criar ou editar itens.');
+    var classe = a.t.split('_')[0];
+    if (!['evento','projeto','tarefa'].includes(classe)) throw new Error('Esse recurso está na Visão geral.');
+    var item = a.id && (classe === 'tarefa' ? acharItem(a.id) :
+      (classe === 'projeto' ? acharProjeto(a.id) : cacheEventos[a.id]));
+    if (a.id && (!item || !nfItemDoAmbiente(item, alvo.tipo))) throw new Error('O item não pertence a este ambiente.');
+    return Object.assign({}, a, {tipo:alvo.tipo});
+  }
+  async function executarLista(acoes, pai, alvo) {
+    var U = { alvo:alvo, desfazer: [], local: false, eventos: false, avulsos: false, semDesfazer: false };
     var ok = 0;
     for (var i = 0; i < acoes.length; i++) {
-      var a = acoes[i];
       try {
+        if (alvoAssistente().chave !== alvo.chave) break;
+        var a = acaoDoEscopo(acoes[i], alvo);
         var fn = EXEC[a.t];
         if (!fn) throw new Error('Não sei fazer isso ainda.');
         var texto = await fn(a, U);
@@ -13382,6 +13472,7 @@ function escreverTexto(alvo, texto){
     b.innerHTML = ICO.voltar;
     b.appendChild(document.createTextNode('Desfazer'));
     b.addEventListener('click', async function () {
+      if (alvoAssistente().chave !== U.alvo.chave) return;
       b.disabled = true;
       var falhou = 0;
       for (var i = U.desfazer.length - 1; i >= 0; i--) {
@@ -13405,7 +13496,7 @@ function escreverTexto(alvo, texto){
     if (a.t === 'avulso_excluir') return 'Projeto avulso ' + aspas(a.id) + ' e todas as tarefas dele, para todos os participantes (não dá para desfazer)';
     return 'Uma exclusão';
   }
-  function pedirConfirmacao(destrutivas) {
+  function pedirConfirmacao(destrutivas, alvo) {
     var c = h('div', 'nf-as-resultados nf-as-confirma');
     c.appendChild(h('b', null, destrutivas.length === 1 ? 'Confirma a exclusão?' : 'Confirma as ' + destrutivas.length + ' exclusões?'));
     destrutivas.forEach(function (a) {
@@ -13430,7 +13521,7 @@ function escreverTexto(alvo, texto){
       sim.disabled = true;
       nao.disabled = true;
       acoes.remove();
-      var r = await executarLista(destrutivas, c);
+      var r = await executarLista(destrutivas, c, alvo);
       if (!r.U.semDesfazer || r.U.desfazer.length) botaoDesfazer(c, r.U);
     });
     nao.addEventListener('click', function () {
@@ -13443,12 +13534,18 @@ function escreverTexto(alvo, texto){
   async function enviarPedido(texto) {
     if (as.ocupado) return;
     if (semLogin()) { mensagem('ia', 'Entre na sua conta para usar o assistente.'); return; }
+    var alvo = atualizarEscopoAssistente();
+    if (alvo.tipo === 'compartilhado' && !alvo.equipe) {
+      mensagem('ia', 'Abra uma equipe para consultar seus projetos e compromissos.');
+      return;
+    }
     as.ocupado = true;
     btnEnviar.disabled = true;
     mensagem('eu', texto);
     var pensando = mensagem('ia pensando', 'Pensando...');
     try {
-      var contexto = await montarContexto();
+      var contexto = await montarContexto(alvo);
+      if (!contexto || alvoAssistente().chave !== alvo.chave) { pensando.remove(); return; }
       var r = await fetch(URL_CONTA + '/ia/assistente', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokenAtual() },
@@ -13457,6 +13554,7 @@ function escreverTexto(alvo, texto){
       var j = {};
       try { j = await r.json(); } catch (e) {}
       pensando.remove();
+      if (alvoAssistente().chave !== alvo.chave) return;
       if (!r.ok || !j.ok) {
         mensagem('ia', j.erro || 'Não consegui falar com o assistente agora. Tente de novo.');
         return;
@@ -13471,13 +13569,19 @@ function escreverTexto(alvo, texto){
         return;
       }
       var seguras = acoes.filter(function (a) { return !DESTRUTIVAS[a.t]; });
-      var destrutivas = acoes.filter(function (a) { return DESTRUTIVAS[a.t]; });
+      var recusouExclusao = false;
+      var destrutivas = acoes.filter(function (a) {
+        if (!DESTRUTIVAS[a.t]) return false;
+        try { acaoDoEscopo(a, alvo); return true; }
+        catch (e) { recusouExclusao = true; return false; }
+      });
+      if (recusouExclusao) mensagem('ia', 'Só é possível alterar itens do ambiente aberto pelos controles disponíveis.');
       if (seguras.length) {
         var pai = bloco();
-        var res = await executarLista(seguras, pai);
+        var res = await executarLista(seguras, pai, alvo);
         botaoDesfazer(pai, res.U);
       }
-      if (destrutivas.length) pedirConfirmacao(destrutivas);
+      if (destrutivas.length) pedirConfirmacao(destrutivas, alvo);
     } catch (e) {
       pensando.remove();
       mensagem('ia', 'Não consegui falar com o assistente agora. Verifique a internet e tente de novo.');
@@ -13782,14 +13886,6 @@ function escreverTexto(alvo, texto){
     if (maisNovo.colunas) r.colunas = maisNovo.colunas;
     else if (a.colunas || b.colunas) r.colunas = a.colunas || b.colunas;
     return r;
-  };
-
-  /* ---------- botão "Organizar com IA" não faz sentido ao abrir uma tarefa existente ---------- */
-  var abrirCapturaBase = abrirCaptura;
-  abrirCaptura = function (id, pid) {
-    abrirCapturaBase.apply(this, arguments);
-    var b = document.getElementById('btnOrganizarIA');
-    if (b) b.classList.toggle('oculto', !!(typeof editandoId !== 'undefined' && editandoId));
   };
 
   /* ---------- estilo comum ---------- */
@@ -15537,8 +15633,8 @@ function escreverTexto(alvo, texto){
   function enc(x) { return encodeURIComponent(x); }
   function janelaQS(ini, fim) { return '?inicio=' + enc(ini.toISOString()) + '&fim=' + enc(fim.toISOString()); }
 
-  async function eventosPessoais(ini, fim) {
-    var qs = janelaQS(ini, fim) + '&tipo=todos';
+  async function eventosPessoais(ini, fim, tipo) {
+    var qs = janelaQS(ini, fim) + '&tipo=' + (tipo || 'todos');
     var r = await apiEventosHome(qs, 'GET');
     var lista = (r.dados && r.dados.ok && r.dados.eventos) ? r.dados.eventos : [];
     var vinc = {};
@@ -15577,7 +15673,7 @@ function escreverTexto(alvo, texto){
       if (!r.j || !r.j.ok) throw new Error((r.j && r.j.erro) || 'Não foi possível salvar o evento.');
       return r.j.evento;
     }
-    var tipo = destino.projetoId ? (destino.ambiente === 'profissional' ? 'profissional' : 'pessoal') : (existente ? existente.tipo : (d.tipo || 'pessoal'));
+    var tipo = destino.projetoId ? (destino.ambiente === 'profissional' ? 'profissional' : 'pessoal') : (existente ? existente.tipo : (destino.tipo || d.tipo || 'pessoal'));
     var c2 = { titulo: d.titulo, tipo: tipo, inicio: ini, fim: fim, dia_inteiro: !!d.inteiro, local: d.local || '', descricao: d.descricao || '', lembrete_minutos: null, repeticao: 'nenhuma' };
     if (existente) {
       var b = existente.bruto || {};
@@ -16766,10 +16862,30 @@ function escreverTexto(alvo, texto){
 
   var principalCal = null;
   var fontesVistas = {};
+  var escopoCal = null;
+  var equipeCal = null;
+
+  async function destinosDoCalendario(){
+    if (!escopoCal) return destinosPrincipais();
+    if (escopoCal === 'compartilhado'){
+      if (!equipeCal) return [];
+      var destinos = Object.keys(projEsp).map(function(id){
+        var nome = nomeProj(id, projEsp[id].dados);
+        return {id:'proj:' + id, rotulo:nome, kind:'espaco', espacoId:equipeCal.id, projetoId:id, projetoNome:nome, espaco:equipeCal};
+      });
+      if (equipeCal.tipo !== 'projeto') destinos.unshift({id:'esp:' + equipeCal.id, rotulo:equipeCal.nome, kind:'espaco', espacoId:equipeCal.id, espaco:equipeCal});
+      return destinos;
+    }
+    return [{id:'principal', rotulo:escopoCal === 'profissional' ? 'Profissional' : 'Pessoal', kind:'pessoal', tipo:escopoCal, ambiente:escopoCal, projetoId:''}]
+      .concat((dados.projetos || []).filter(function(p){ return nfItemDoAmbiente(p, escopoCal); }).map(function(p){
+        return {id:'proj:' + p.id, rotulo:p.nome, kind:'pessoal', projetoId:p.id, projetoNome:p.nome, tipo:escopoCal, ambiente:escopoCal};
+      }));
+  }
   function legendaPrincipal() {
-    var itens = [{ id: 'principal', rotulo: 'Calendário principal', cor: COR_PRINCIPAL, grupo: 'Principal' }];
+    var itens = escopoCal === 'compartilhado' ? [] : [{ id: 'principal', rotulo: 'Calendário principal', cor: COR_PRINCIPAL, grupo: 'Principal' }];
     var ja = { principal: true };
     (dados.projetos || []).forEach(function (p) {
+      if (escopoCal && !nfItemDoAmbiente(p, escopoCal)) return;
       var id = 'proj:' + p.id;
       ja[id] = true;
       itens.push({ id: id, rotulo: rotuloProj('', p.nome, p.tipo), cor: corProjeto(p.id), grupo: p.tipo === 'profissional' ? 'Projetos profissionais' : 'Projetos pessoais' });
@@ -16780,15 +16896,25 @@ function escreverTexto(alvo, texto){
     return itens;
   }
   async function carregarPrincipal(ini, fim) {
-    var partes = await Promise.all([eventosPessoais(ini, fim), eventosDeTodosOsEspacos(ini, fim)]);
-    var eventos = partes[0].concat(partes[1]);
+    var escopo = escopoCal, equipe = equipeCal;
+    var eventos;
+    if (escopo === 'compartilhado') eventos = equipe ? await eventosDoEspaco(equipe.id, ini, fim) : [];
+    else if (escopo) eventos = (await eventosPessoais(ini, fim, escopo)).filter(function(e){ return nfItemDoAmbiente(e, escopo); });
+    else {
+      var partes = await Promise.all([eventosPessoais(ini, fim), eventosDeTodosOsEspacos(ini, fim)]);
+      eventos = partes[0].concat(partes[1]);
+    }
+    if (escopo !== escopoCal || equipe !== equipeCal) return {eventos:[], tarefas:[], membros:[]};
     var locais = {};
     (dados.projetos || []).forEach(function (p) { locais['proj:' + p.id] = true; });
     eventos.forEach(function (e) {
       if (e.fonteId === 'principal' || locais[e.fonteId]) return;
       fontesVistas[e.fonteId] = { id: e.fonteId, rotulo: e.rotulo || 'Espaço', cor: e.cor };
     });
-    return { eventos: eventos, tarefas: tarefasLocais(ini, fim), membros: [] };
+    var tarefas = escopo === 'compartilhado' ? [] : tarefasLocais(ini, fim).filter(function(t){
+      return !escopo || nfItemDoAmbiente(t, escopo);
+    });
+    return { eventos: eventos, tarefas: tarefas, membros: [] };
   }
   /* para um evento de projeto compartilhado, o calendário dele aparece como opção (Espaço-projeto) */
   function destinosDoEvento(destinos, E) {
@@ -16799,7 +16925,7 @@ function escreverTexto(alvo, texto){
   }
   NFV.destinosDoEvento = destinosDoEvento;
   function abrirEventoPrincipal(E) {
-    destinosPrincipais().then(function (destinos) {
+    destinosDoCalendario().then(function (destinos) {
       NFV.abrirModalEvento({ evento: E, destinos: destinosDoEvento(destinos, E), destinoId: E.origem === 'espaco' ? E.fonteId : E.fonteId, aoSalvar: function () { principalCal.recarregar(); if (typeof carregarEventosHome === 'function') carregarEventosHome(); } });
     });
   }
@@ -16807,15 +16933,18 @@ function escreverTexto(alvo, texto){
     if (info.titulo && !info.detalhar) {
       var ini = iniDia(info.dia); ini.setHours(0, info.minutos || 0, 0, 0);
       try {
-        await NFV.ev.salvar({ kind: 'pessoal', projetoId: '', tipo: 'pessoal' }, { titulo: info.titulo, ini: ini, fim: new Date(ini.getTime() + 3600000), inteiro: false }, null);
+        var destino = (await destinosDoCalendario())[0];
+        if (!destino) throw new Error('Abra uma equipe para adicionar um compromisso.');
+        await NFV.ev.salvar(destino, { tipo:destino.tipo, titulo: info.titulo, ini: ini, fim: new Date(ini.getTime() + 3600000), inteiro: false }, null);
         if (typeof toast === 'function') toast('Evento criado.', false);
         principalCal.recarregar();
         if (typeof carregarEventosHome === 'function') carregarEventosHome();
       } catch (e) { mostrarMsg(e.message, true); }
       return;
     }
-    var destinos = await destinosPrincipais();
-    NFV.abrirModalEvento({ dia: info.dia, minutos: info.minutos, titulo: info.titulo || '', destinos: destinos, destinoId: 'principal', aoSalvar: function () { principalCal.recarregar(); if (typeof carregarEventosHome === 'function') carregarEventosHome(); } });
+    var destinos = await destinosDoCalendario();
+    if (!destinos.length) { mostrarMsg('Abra uma equipe para adicionar um compromisso.', true); return; }
+    NFV.abrirModalEvento({ dia: info.dia, minutos: info.minutos, titulo: info.titulo || '', destinos: destinos, destinoId: destinos[0].id, aoSalvar: function () { principalCal.recarregar(); if (typeof carregarEventosHome === 'function') carregarEventosHome(); } });
   }
   function abrirTarefaPrincipal(t) {
     if (typeof abrirCaptura === 'function' && t.local) abrirCaptura(t.id);
@@ -16844,6 +16973,9 @@ function escreverTexto(alvo, texto){
     if (typeof tokenAtual !== 'function' || !tokenAtual()) return;
     if (typeof o === 'string') o = { modo: o };
     o = o || {};
+    escopoCal = nfEscopoAmbiente();
+    equipeCal = escopoCal === 'compartilhado' && !espNaHub ? espacoSelecionado() : null;
+    fontesVistas = {};
     aberto = true;
     principalCal.definir({ modo: o.modo || 'dia', ref: o.ref || hoje() });
     var sobre = document.documentElement.style.getPropertyValue('--on-acento');
@@ -16875,7 +17007,9 @@ function escreverTexto(alvo, texto){
       var ini = iniDia(r.dia); var inteiro = r.minutos == null;
       if (!inteiro) ini.setHours(0, r.minutos, 0, 0);
       var fim = inteiro ? new Date(ini.getFullYear(), ini.getMonth(), ini.getDate(), 23, 59) : new Date(ini.getTime() + 3600000);
-      await NFV.ev.salvar({ kind: 'pessoal', projetoId: '', tipo: 'pessoal' }, { titulo: r.titulo, ini: ini, fim: fim, inteiro: inteiro }, null);
+      var destino = (await destinosDoCalendario())[0];
+      if (!destino) throw new Error('Abra uma equipe para adicionar um compromisso.');
+      await NFV.ev.salvar(destino, { tipo:destino.tipo, titulo: r.titulo, ini: ini, fim: fim, inteiro: inteiro }, null);
       inRapido.value = '';
       mostrarMsg('Evento "' + r.titulo + '" criado para ' + r.dia.getDate() + ' de ' + MESES[r.dia.getMonth()] + (inteiro ? ' (dia todo).' : ' às ' + pad(Math.floor(r.minutos / 60)) + ':' + pad(r.minutos % 60) + '.'), false);
       principalCal.definir({ ref: r.dia });
@@ -20880,26 +21014,50 @@ function escreverTexto(alvo, texto){
   document.body.appendChild(fab);
 
   var fundo = null;
-  function visivel(id) { var e = document.getElementById(id); return !!e && !e.classList.contains('oculto') && e.offsetParent !== null; }
-  function logado() { return typeof tokenAtual === 'function' && !!tokenAtual(); }
+  var niveis = [100, 120, 145, 170];
+  var nivel = 0;
+  try {
+    var salvo = niveis.indexOf(Number(localStorage.getItem('nowfind_assistente_zoom')));
+    if (salvo >= 0) nivel = salvo;
+  } catch (e) {}
+
   function atualizar() {
-    var mostrar = logado() && !fundo && !visivel('view-entrada') && !visivel('view-hoje');
-    fab.classList.toggle('on', mostrar);
+    fab.classList.toggle('on', typeof tokenAtual === 'function' && !!tokenAtual() && !fundo);
   }
   function abrir(mostrarSugestoes) {
     if (fundo) return;
     fundo = document.createElement('div'); fundo.id = 'nfFabFundo';
     var folha = document.createElement('div'); folha.id = 'nfFabFolha';
-    folha.setAttribute('role', 'dialog'); folha.setAttribute('aria-label', 'Assistente');
+    folha.setAttribute('role', 'dialog'); folha.setAttribute('aria-modal', 'true'); folha.setAttribute('aria-label', 'Assistente');
     var topo = document.createElement('div'); topo.className = 'nf-fab-topo';
     var t = document.createElement('b'); t.textContent = 'Assistente'; topo.appendChild(t);
-    var dir = document.createElement('div'); dir.style.cssText = 'display:flex;gap:8px';
+    var dir = document.createElement('div'); dir.className = 'nf-fab-acoes';
+    var zoom = document.createElement('div'); zoom.className = 'nf-fab-zoom'; zoom.setAttribute('role', 'group'); zoom.setAttribute('aria-label', 'Zoom do assistente');
+    var menos = document.createElement('button'); menos.type = 'button'; menos.textContent = '−'; menos.setAttribute('aria-label', 'Diminuir zoom');
+    var total = document.createElement('button'); total.type = 'button'; total.setAttribute('aria-live', 'polite');
+    var mais = document.createElement('button'); mais.type = 'button'; mais.textContent = '+'; mais.setAttribute('aria-label', 'Aumentar zoom');
+    function aplicarZoom(){
+      var valor = niveis[nivel];
+      folha.style.setProperty('--nf-as-zoom', String(valor / 100));
+      total.textContent = valor + '%';
+      total.setAttribute('aria-label', 'Restaurar zoom. Atual: ' + valor + '%');
+      menos.disabled = nivel === 0;
+      mais.disabled = nivel === niveis.length - 1;
+      try { localStorage.setItem('nowfind_assistente_zoom', String(valor)); } catch (e) {}
+    }
+    menos.onclick = function(){ nivel--; aplicarZoom(); };
+    mais.onclick = function(){ nivel++; aplicarZoom(); };
+    total.onclick = function(){ nivel = 0; aplicarZoom(); };
+    zoom.append(menos,total,mais);
+    dir.appendChild(zoom);
+    aplicarZoom();
     var lim = document.createElement('button'); lim.type = 'button'; lim.textContent = 'Limpar';
     lim.onclick = function () { var o = document.querySelector('.nf-as-limpar'); if (o && !o.hidden) o.click(); };
     var x = document.createElement('button'); x.type = 'button'; x.textContent = 'Fechar'; x.onclick = fechar;
     dir.appendChild(lim); dir.appendChild(x); topo.appendChild(dir);
     folha.appendChild(topo);
     if (mostrarSugestoes === true) {
+      folha.classList.add('tem-sugestoes');
       var sugestoes = document.createElement('div');
       sugestoes.className = 'nf-fab-sugestoes';
       ['Organizar minha semana','Quais tarefas têm prazo hoje?','Criar uma tarefa'].forEach(function(pedido){
@@ -20916,10 +21074,12 @@ function escreverTexto(alvo, texto){
       });
       folha.appendChild(sugestoes);
     }
+    raiz.dispatchEvent(new Event('nf-assistente-aberto'));
     folha.appendChild(raiz);          /* o mesmo assistente (texto, voz, histórico) muda de lugar */
     fundo.appendChild(folha);
     fundo.addEventListener('click', function (e) { if (e.target === fundo) fechar(); });
     document.body.appendChild(fundo);
+    document.body.classList.add('nf-assistente-aberto');
     atualizar();
     setTimeout(function () { var c = document.getElementById('nfAssistCampo'); if (c) c.focus(); }, 80);
   }
@@ -20927,6 +21087,7 @@ function escreverTexto(alvo, texto){
     if (!fundo) return;
     if (origem) origem.insertBefore(raiz, depois && depois.parentNode === origem ? depois : null);
     fundo.remove(); fundo = null;
+    document.body.classList.remove('nf-assistente-aberto');
     atualizar();
     if (fab.classList.contains('on')) fab.focus();
   }
@@ -21422,7 +21583,7 @@ restaurarSessao();
 /* ===== AJUSTES 62 - FIM ===== */
 /* AJUSTES 63 - layout do protótipo: barra superior com busca e blocos do painel */
 (function(){
-  var NOMES_TELA = { hoje:'Painel', projetos:'Projetos', espaco:'Projetos', ia:'IA', revisao:'Revisão semanal', entrada:'Entrada' };
+  var NOMES_TELA = { hoje:'Meu dia', projetos:'Projetos', espaco:'Equipes', ia:'IA', revisao:'Revisão semanal', entrada:'Entrada' };
   var SVG = 'http://www.w3.org/2000/svg';
 
   function svgEl(tag, attrs){
@@ -21430,20 +21591,11 @@ restaurarSessao();
     Object.keys(attrs || {}).forEach(function(k){ n.setAttribute(k, attrs[k]); });
     return n;
   }
-  function anel(pct, tam){
-    var r = (tam - 8) / 2, c = 2 * Math.PI * r;
-    var s = svgEl('svg', { width: tam, height: tam, viewBox: '0 0 ' + tam + ' ' + tam, 'aria-hidden': 'true', 'class': 'nf-anel' });
-    s.appendChild(svgEl('circle', { cx: tam/2, cy: tam/2, r: r, fill: 'none', 'class': 'nf-anel-fundo', 'stroke-width': 5 }));
-    s.appendChild(svgEl('circle', { cx: tam/2, cy: tam/2, r: r, fill: 'none', 'class': 'nf-anel-valor', 'stroke-width': 5,
-      'stroke-linecap': 'round', 'stroke-dasharray': (c * Math.max(0, Math.min(100, pct)) / 100).toFixed(1) + ' ' + c.toFixed(1),
-      transform: 'rotate(-90 ' + tam/2 + ' ' + tam/2 + ')' }));
-    return s;
-  }
-  function tempoDe(i){ return new Date(i.atualizadoEm || i.criadoEm).getTime(); }
   function ehFeita(i){ return i.status === 'realizado' || i.status === 'validado'; }
 
   /* ---------- barra superior ---------- */
   var topo = null, caixaBusca = null, campo = null, sino = null, trilha = null;
+  var chaveBusca = null;
   var telaAtual = 'hoje';
 
   function montarTopo(){
@@ -21466,7 +21618,7 @@ restaurarSessao();
 
     var nova = el('button', 'nf-topo-nova', '+ Nova tarefa');
     nova.type = 'button';
-    nova.addEventListener('click', function(){ abrirCaptura(); });
+    nova.addEventListener('click', abrirNovaTarefa);
 
 
     sino = el('button', 'nf-sino');
@@ -21476,7 +21628,7 @@ restaurarSessao();
       if (document.body.classList.contains('home-aberta')){
         try { abrirAmbientePelaHome('pessoal'); } catch (e) {}
         setTimeout(function(){ try { trocarTela('hoje'); } catch (e) {} }, 250);
-      } else trocarTela('hoje');
+      } else trocarTela(nfEscopoAmbiente() === 'compartilhado' ? 'espaco' : 'hoje');
     });
     var tema = $('nfTemaRapido'), config = $('btnConfigHome');
     if (tema) { tema.classList.add('nf-topo-acao','nf-topo-home'); topo.appendChild(tema); }
@@ -21511,20 +21663,38 @@ restaurarSessao();
     var q = (campo.value || '').trim().toLowerCase();
     caixaBusca.innerHTML = '';
     if (q.length < 2){ caixaBusca.classList.add('oculto'); return; }
+    var escopo = nfEscopoAmbiente();
     var achados = [];
-    (dados.projetos || []).forEach(function(p){
-      if ((p.nome || '').toLowerCase().indexOf(q) >= 0) achados.push({ t: p.nome, s: 'Projeto', f: function(){ trocarTela('projetos'); abrirDetalhe(p.id); } });
-    });
-    (dados.itens || []).forEach(function(i){
-      if ((i.texto || '').toLowerCase().indexOf(q) >= 0){
+    if (escopo === 'compartilhado' && !espNaHub && espacoSelecionado()){
+      Object.keys(projEsp).forEach(function(pid){
+        var projeto = projEsp[pid].dados;
+        var nome = nomeProj(pid, projeto);
+        if (nome.toLowerCase().includes(q)) achados.push({t:nome,s:'Projeto',f:function(){ abrirProjEsp(pid); }});
+        (projeto.tarefas || []).forEach(function(t){
+          if (String(t.texto || '').toLowerCase().includes(q)) achados.push({t:t.texto,s:nome,f:function(){ abrirTarefaEsp(t.id,pid); }});
+        });
+      });
+    } else if (escopo !== 'compartilhado'){
+      (dados.projetos || []).forEach(function(p){
+        if (escopo && !nfItemDoAmbiente(p, escopo)) return;
+        if ((p.nome || '').toLowerCase().includes(q)) achados.push({t:p.nome,s:'Projeto',f:function(){
+          if (!escopo) abrirAmbientePelaHome(p.tipo || 'pessoal');
+          abrirDetalhe(p.id);
+        }});
+      });
+      (dados.itens || []).forEach(function(i){
+        if (escopo && !nfItemDoAmbiente(i, escopo)) return;
+        if (!(i.texto || '').toLowerCase().includes(q)) return;
         var p = i.projetoId ? acharProjeto(i.projetoId) : null;
-        achados.push({ t: i.texto, s: (NOMES[i.status] || i.status) + (p ? ' · ' + p.nome : ''), f: function(){ abrirCaptura(i.id); } });
-      }
-    });
+        achados.push({t:i.texto,s:(NOMES[i.status] || i.status) + (p ? ' · ' + p.nome : ''),f:function(){ abrirCaptura(i.id); }});
+      });
+    }
     (typeof homeEventos !== 'undefined' ? homeEventos : []).forEach(function(ev){
+      if (escopo === 'compartilhado' && (!ev._agenda || espNaHub || ev._agenda.espaco_id !== espacoAtual)) return;
+      if (escopo && escopo !== 'compartilhado' && (ev._agenda || ev.ext || !nfItemDoAmbiente(ev, escopo))) return;
       if (String(ev.titulo || '').toLowerCase().includes(q)) achados.push({t:ev.titulo,s:'Compromisso',f:function(){ criarItemAgendaHome(ev).click(); }});
     });
-    (dados.notas || []).forEach(function(nota){
+    if (!escopo) (dados.notas || []).forEach(function(nota){
       if (String(nota.titulo || '').toLowerCase().includes(q)) achados.push({t:nota.titulo,s:'Nota',f:function(){
         abrirHomeGeral();
         if (window.NFNotasSelecionar) window.NFNotasSelecionar(nota.id);
@@ -21551,9 +21721,25 @@ restaurarSessao();
     var noInicio = document.body.classList.contains('home-aberta') || document.body.classList.contains('na-home');
     trilha.appendChild(el('span', null, noInicio ? 'NowFind' : nomeAmb));
     trilha.appendChild(el('i', null, '/'));
-    trilha.appendChild(el('b', null, noInicio ? 'Início' : (NOMES_TELA[telaAtual] || 'Painel')));
+    trilha.appendChild(el('b', null, noInicio ? 'Início' : (NOMES_TELA[telaAtual] || 'Meu dia')));
+    var escopo = nfEscopoAmbiente();
+    var equipe = escopo === 'compartilhado' && !espNaHub ? espacoSelecionado() : null;
+    var chave = escopo === 'compartilhado' ? (equipe ? equipe.id : 'equipes') : escopo;
+    if (chave !== chaveBusca){
+      chaveBusca = chave;
+      campo.value = '';
+      caixaBusca.replaceChildren();
+      caixaBusca.classList.add('oculto');
+    }
+    campo.placeholder = equipe ? 'Buscar nesta equipe' : escopo ? 'Buscar neste ambiente' : 'Buscar tarefas, projetos, compromissos ou notas...';
+    campo.setAttribute('aria-label', campo.placeholder);
+    var noProjeto = escopo && projEspAberto && !$('view-espaco').classList.contains('oculto') && !$('espProjeto').classList.contains('oculto');
+    topo.querySelector('.nf-topo-nova').hidden = !!noProjeto || (escopo === 'compartilhado' && !equipe);
     var hoje = homeDataLocalISO(new Date());
-    var atrasadas = (dados.itens || []).filter(function(i){
+    var tarefas = escopo === 'compartilhado'
+      ? (equipe ? Object.values(projEsp).flatMap(function(p){ return p.dados.tarefas || []; }) : [])
+      : (dados.itens || []).filter(function(t){ return !escopo || nfItemDoAmbiente(t, escopo); });
+    var atrasadas = tarefas.filter(function(i){
       return !ehFeita(i) && prazoEhData(i.prazo) && i.prazo < hoje;
     }).length;
     sino.innerHTML = '';
@@ -21579,132 +21765,26 @@ restaurarSessao();
     return r;
   };
 
-  /* ---------- painel: anéis, próximo compromisso, semana e velocidade ---------- */
-  function blocoCard(titulo, extra){
-    var c = el('section', 'nf-card' + (extra ? ' ' + extra : ''));
-    c.appendChild(el('h3', null, titulo));
-    return c;
-  }
-
-  function montarExtras(){
-    var raiz = $('painelHoje');
-    if (!raiz) return;
-
-    /* anéis nos cartões de números */
-    var cards = raiz.querySelectorAll('.stats div[data-alvo]');
-    var soma = 0, vals = [];
-    cards.forEach(function(d){ var n = parseInt(d.querySelector('strong').textContent, 10) || 0; vals.push(n); soma += n; });
-    cards.forEach(function(d, k){
-      var velho = d.querySelector('.nf-anel'); if (velho) velho.remove();
-      if (!d.querySelector('.nf-txt')){
-        var cx = el('div', 'nf-txt');
-        while (d.firstChild) cx.appendChild(d.firstChild);
-        d.appendChild(cx);
-      }
-      var pct = soma ? Math.round(vals[k] * 100 / soma) : 0;
-      d.appendChild(anel(pct, 48));
-    });
-
-    /* blocos novos acima da grade */
-    var antigo = raiz.querySelector('.nf-extras'); if (antigo) antigo.remove();
-    var extras = el('div', 'nf-extras');
-
-    /* próximo compromisso */
-    var agora = Date.now();
-    var prox = (typeof homeEventos !== 'undefined' ? homeEventos : [])
-      .filter(function(e){ return new Date(e.inicio).getTime() >= agora; })
-      .sort(function(a, b){ return new Date(a.inicio) - new Date(b.inicio); })[0];
-    var pc = el('section', 'nf-card nf-prox');
-    if (prox){
-      var d = new Date(prox.inicio);
-      var hoje = d.toDateString() === new Date().toDateString();
-      pc.appendChild(el('small', null, 'PRÓXIMO COMPROMISSO'));
-      pc.appendChild(el('strong', null, d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })));
-      pc.appendChild(el('span', null, (prox.titulo || 'Evento') + (hoje ? '' : ' · ' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }))));
-    } else {
-      pc.appendChild(el('small', null, 'PRÓXIMO COMPROMISSO'));
-      pc.appendChild(el('span', null, 'Agenda livre por enquanto.'));
-    }
-    pc.addEventListener('click', function(){ var b = document.querySelector('nav [data-view="calendario"], #btnCalendario'); if (b) b.click(); });
-    extras.appendChild(pc);
-
-    /* sua semana */
-    var dias = [], hojeZero = new Date(); hojeZero.setHours(0, 0, 0, 0);
-    for (var k = 6; k >= 0; k--) dias.push(new Date(hojeZero.getTime() - k * 86400000));
-    var porDia = dias.map(function(di){
-      var ini = di.getTime(), fim = ini + 86400000;
-      return (dados.itens || []).filter(function(i){ return ehFeita(i) && tempoDe(i) >= ini && tempoDe(i) < fim; }).length;
-    });
-    var totalSem = porDia.reduce(function(a, b){ return a + b; }, 0);
-    var sem = blocoCard('Sua semana');
-    sem.appendChild(el('span', 'nf-card-nota', totalSem + (totalSem === 1 ? ' feita' : ' feitas')));
-    var barras = el('div', 'nf-barras');
-    var max = Math.max.apply(null, porDia.concat([1]));
-    porDia.forEach(function(n, k){
-      var col = el('div', 'nf-barra-col');
-      var b = el('div', 'nf-barra' + (k === 6 ? ' hoje' : ''));
-      b.style.height = Math.max(6, Math.round(n * 100 / max)) + '%';
-      b.title = n + (n === 1 ? ' feita' : ' feitas');
-      col.appendChild(b);
-      col.appendChild(el('small', null, ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'][dias[k].getDay()]));
-      barras.appendChild(col);
-    });
-    sem.appendChild(barras);
-    extras.appendChild(sem);
-
-    /* velocidade: concluídas por semana, 5 semanas */
-    var sems = [];
-    for (var w = 4; w >= 0; w--){
-      var fim = hojeZero.getTime() + 86400000 - w * 7 * 86400000, ini = fim - 7 * 86400000;
-      sems.push((dados.itens || []).filter(function(i){ return ehFeita(i) && tempoDe(i) >= ini && tempoDe(i) < fim; }).length);
-    }
-    var vel = blocoCard('Velocidade');
-    var mx = Math.max.apply(null, sems.concat([1]));
-    var W = 220, Hh = 84, pts = sems.map(function(n, k){ return [10 + k * (W - 20) / 4, Hh - 8 - (Hh - 22) * n / mx]; });
-    var sv = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + (Hh + 16), width: '100%', role: 'img', 'aria-label': 'Tarefas concluídas por semana: ' + sems.join(', ') });
-    sv.appendChild(svgEl('polygon', { 'class': 'nf-vel-area', points: '10,' + (Hh - 8) + ' ' + pts.map(function(p){ return p.join(','); }).join(' ') + ' ' + (W - 10) + ',' + (Hh - 8) }));
-    sv.appendChild(svgEl('polyline', { 'class': 'nf-vel-linha', fill: 'none', points: pts.map(function(p){ return p.join(','); }).join(' ') }));
-    var u = pts[pts.length - 1];
-    sv.appendChild(svgEl('circle', { 'class': 'nf-vel-ponto', cx: u[0], cy: u[1], r: 4.5 }));
-    sems.forEach(function(n, k){
-      var t = svgEl('text', { x: pts[k][0], y: Hh + 10, 'text-anchor': 'middle', 'class': 'nf-vel-rot' });
-      t.textContent = 'S' + (k + 1);
-      sv.appendChild(t);
-    });
-    vel.appendChild(el('span', 'nf-card-nota', 'últimas 5 semanas'));
-    vel.appendChild(sv);
-    extras.appendChild(vel);
-
-    var grade = raiz.querySelector('.grade-hoje');
-    raiz.insertBefore(extras, grade);
-
-    /* títulos do protótipo */
-    var h = raiz.querySelector('#listaFoco') && raiz.querySelector('#listaFoco').parentNode.querySelector('.secao h3');
-    if (h){
-      var feitasHoje = (dados.itens || []).filter(function(i){ return ehFeita(i) && tempoDe(i) >= hojeZero.getTime(); }).length;
-      var ativas = (dados.itens || []).filter(function(i){ return i.status === 'afazer' || i.status === 'andamento'; }).length;
-      h.textContent = 'Foco do dia';
-      var pill = h.parentNode.querySelector('.nf-pill');
-      if (!pill){ pill = el('span', 'nf-pill'); h.parentNode.appendChild(pill); }
-      pill.textContent = feitasHoje + ' de ' + (feitasHoje + ativas) + ' feitas';
-    }
-  }
-
   var renderAntes = renderPainelHoje;
   renderPainelHoje = function(){
     renderAntes.apply(this, arguments);
-    try { montarExtras(); atualizarTopo(); } catch (e) {}
+    atualizarTopo();
   };
 
   /* o menu chama a tela de hoje de Painel, como no protótipo */
   function renomearMenu(){
     document.querySelectorAll('nav button[data-view="hoje"]').forEach(function(b){
-      var r = b.querySelector('.nav-rot'); if (r && r.textContent !== 'Painel') r.textContent = 'Painel';
-      if (b.getAttribute('data-tip') !== 'Painel') b.setAttribute('data-tip', 'Painel');
+      var r = b.querySelector('.nav-rot'); if (r && r.textContent !== 'Meu dia') r.textContent = 'Meu dia';
+      if (b.getAttribute('data-tip') !== 'Meu dia') b.setAttribute('data-tip', 'Meu dia');
     });
     var ativo = document.body.classList.contains('home-aberta') || document.body.classList.contains('na-home');
     if (ativo !== renomearMenu.antes){ renomearMenu.antes = ativo; atualizarTopo(); }
   }
+  var renderEspAntes = renderEsp;
+  renderEsp = function(){
+    renderEspAntes.apply(this, arguments);
+    atualizarTopo();
+  };
   setInterval(renomearMenu, 150);
 
   try { montarTopo(); atualizarTopo(); } catch (e) {}
@@ -22101,7 +22181,7 @@ restaurarSessao();
 
   function entrar(tipo, tela){
     try { abrirAmbientePelaHome(tipo); } catch (e) { return; }
-    if (tela) setTimeout(function(){ try { trocarTela(tela); } catch (e) {} }, 250);
+    if (tela && tela !== 'hoje') trocarTela(tela);
   }
 
   function fecharEscolha(){ var o = document.getElementById('nnEscolha'); if (o) o.remove(); }

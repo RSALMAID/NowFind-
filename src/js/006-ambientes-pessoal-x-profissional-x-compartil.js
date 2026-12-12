@@ -41,16 +41,13 @@ document.querySelectorAll('.amb-switch button').forEach(function(b){
   });
 });
 
-/* novas capturas já nascem no ambiente aberto */
-var abrirCapturaBase = abrirCaptura;
-abrirCaptura = function(id, pid){
-  if (ambiente === 'compartilhado' && !id){
-    alert('Os projetos e as tarefas do Espaço chegam na próxima etapa. Por enquanto, crie o espaço e convide as pessoas.');
-    return;
-  }
-  abrirCapturaBase(id, pid);
-  if (!id && !pid) definirSegmento('capTipo', ambiente);
-};
+function nfEscopoAmbiente(){
+  return $('view-home').classList.contains('oculto') ? ambiente : null;
+}
+
+function nfItemDoAmbiente(item, escopo){
+  return (item.tipo || 'pessoal') === escopo;
+}
 
 var abrirAudioBase = abrirAudio;
 abrirAudio = function(){
@@ -61,18 +58,6 @@ abrirAudio = function(){
   abrirAudioBase();
   definirSegmento('audioTipo', ambiente);
 };
-/* se salvar algo do outro ambiente, o app vai junto */
-var salvarDadosBase = salvarDados;
-salvarDados = function(){
-  salvarDadosBase();
-  var recente = null;
-  dados.itens.forEach(function(i){
-    var t = new Date(i.atualizadoEm || i.criadoEm || 0).getTime();
-    if (!recente || t > recente.t) recente = { t: t, tipo: i.tipo };
-  });
-  if (recente && Date.now() - recente.t < 3000) seguirAmbiente(recente.tipo);
-};
-
 /* mostra só o ambiente aberto */
 function renderizar(){
   var todosItens = dados.itens;

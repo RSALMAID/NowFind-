@@ -431,14 +431,9 @@ function botao(texto, classe, acao){
 
 function linhaTags(item){
   var d = el('div', 'tags');
-  var t = el('button', 'tag ' + classeTipo(item.tipo), rotuloTipo(item.tipo));
-  t.addEventListener('click', function(e){
-    e.stopPropagation();
-    item.tipo = item.tipo === 'profissional' ? 'pessoal' : 'profissional';
-    salvarDados();
-    renderizar();
-  });
-  d.appendChild(t);
+  if (!nfEscopoAmbiente()){
+    d.appendChild(el('span', 'tag ' + classeTipo(item.tipo), rotuloTipo(item.tipo)));
+  }
   var p = item.projetoId ? acharProjeto(item.projetoId) : null;
   if (p) d.appendChild(el('span', 'tag t-proj', '📁 ' + p.nome));
   if (item.urgente) d.appendChild(el('span', 'tag t-urg', '🔴 Fazer agora'));
@@ -741,7 +736,7 @@ function renderPainelHoje(){
 
   var boxFoco = $('listaFoco');
   boxFoco.innerHTML = '';
-  if (!foco.length) vazioHoje(boxFoco, 'Nenhuma ação ativa. Capture algo ou mova um cartão para A fazer.');
+  if (!foco.length) vazioHoje(boxFoco, 'Nenhuma tarefa ativa neste ambiente.');
   foco.forEach(function(i){
     var marca = (i.urgente ? '🔴 ' : '') + (i.importante ? '⭐ ' : '');
     boxFoco.appendChild(
@@ -763,25 +758,7 @@ function renderPainelHoje(){
     );
   });
 
-  /* PROJETOS ATIVOS */
-  var boxPr = $('listaProjetosHoje');
-  boxPr.innerHTML = '';
-  var ativos = dados.projetos.filter(function(p){
-    var pr = progresso(p.id);
-    return pr.total === 0 || pr.pct < 100;
-  });
-  if (!ativos.length) vazioHoje(boxPr, 'Nenhum projeto ativo.');
-  ativos.slice(0, 5).forEach(function(p){
-    var pr = progresso(p.id);
-    var l = linhaHoje(p.nome, pr.feitos + ' de ' + pr.total + ' validadas · ' + pr.pct + '%', p.tipo,
-      function(){ trocarTela('projetos'); abrirDetalhe(p.id); });
-    var barra = el('div', 'barra');
-    var prog = el('div', 'prog');
-    prog.style.width = pr.pct + '%';
-    barra.appendChild(prog);
-    l.appendChild(barra);
-    boxPr.appendChild(l);
-  });
+  $('nfPainelAguardando').hidden = !aguardando.length;
 
 }
 /* BARRA LATERAL */

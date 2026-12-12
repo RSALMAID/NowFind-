@@ -157,17 +157,20 @@
   var msgs = h('div', 'nf-as-msgs');
   msgs.setAttribute('aria-live', 'polite');
   var chips = h('div', 'nf-as-chips');
-  [
-    'O que eu tenho hoje?',
-    'Marcar dentista amanhã às 9h',
-    'Criar tarefa: ligar para o cliente até sexta',
-    'Anotar: ideias para a reunião de segunda'
-  ].forEach(function (t) {
-    var b = h('button', null, t);
-    b.type = 'button';
-    b.addEventListener('click', function () { enviarPedido(t); });
-    chips.appendChild(b);
-  });
+  function preencherSugestoes(tipo){
+    var frases = tipo === 'compartilhado'
+      ? ['Quais são as tarefas da equipe?', 'Quais compromissos a equipe tem hoje?']
+      : ['O que eu tenho hoje?', 'Quais tarefas têm prazo hoje?', 'Criar tarefa: ligar para o cliente até sexta'];
+    if (!tipo) frases.push('Anotar: ideias para a reunião de segunda');
+    chips.replaceChildren();
+    frases.forEach(function(t){
+      var b = h('button', null, t);
+      b.type = 'button';
+      b.addEventListener('click', function(){ enviarPedido(t); });
+      chips.appendChild(b);
+    });
+  }
+  preencherSugestoes(null);
   var faixaVoz = h('div', 'nf-as-voz');
   var vozTxt = h('span', null, 'Ouvindo...');
   var btnCancelaVoz = h('button', null, 'Cancelar');
@@ -264,23 +267,55 @@
 
   /* ---------- o que o assistente enxerga ---------- */
   var cacheEventos = {};
-  async function eventosDaJanela() {
-    cacheEventos = {};
+  var chaveAssistente = null;
+  var contextoAssistente = h('p', 'nf-as-contexto');
+  raiz.prepend(contextoAssistente);
+  function alvoAssistente() {
+    var tipo = nfEscopoAmbiente();
+    var equipe = tipo === 'compartilhado' && !espNaHub ? espacoSelecionado() : null;
+    return {tipo:tipo, equipe:equipe, chave:JSON.stringify([tokenAtual(), tipo, equipe ? equipe.id : null])};
+  }
+  function atualizarEscopoAssistente() {
+    var alvo = alvoAssistente();
+    if (chaveAssistente !== alvo.chave) {
+      btnLimpar.click();
+      campo.value = '';
+      ajustarCampo();
+      cacheEventos = {};
+      preencherSugestoes(alvo.tipo);
+      chaveAssistente = alvo.chave;
+    }
+    contextoAssistente.textContent = alvo.equipe ? alvo.equipe.nome :
+      (alvo.tipo === 'profissional' ? 'Profissional' : alvo.tipo === 'pessoal' ? 'Pessoal' : alvo.tipo ? 'Equipes' : '');
+    return alvo;
+  }
+  raiz.addEventListener('nf-assistente-aberto', atualizarEscopoAssistente);
+
+  async function eventosDaJanela(alvo) {
     var ini = new Date(); ini.setHours(0, 0, 0, 0); ini.setDate(ini.getDate() - 7);
     var fim = new Date(); fim.setHours(0, 0, 0, 0); fim.setDate(fim.getDate() + 60);
-    var qs = '?inicio=' + encodeURIComponent(ini.toISOString()) + '&fim=' + encodeURIComponent(fim.toISOString()) + '&tipo=todos';
+    var qs = '?inicio=' + encodeURIComponent(ini.toISOString()) + '&fim=' + encodeURIComponent(fim.toISOString());
+    if (alvo.tipo === 'compartilhado') {
+      if (!alvo.equipe) return {meus:[], recebidos:[]};
+      var equipe = await apiBruta('/agenda' + qs + '&id=' + encodeURIComponent(alvo.equipe.id), 'GET');
+      return {meus:equipe.j.eventos || [], recebidos:[]};
+    }
+    qs += '&tipo=' + (alvo.tipo || 'todos');
     var lista = [];
     try {
       var r = await apiEventosHome(qs, 'GET');
       if (r.dados && r.dados.ok) lista = r.dados.eventos || [];
-      lista.forEach(function (e) { cacheEventos[e.id] = e; });
     } catch (e) {}
     var recebidos = [];
     try {
       var c = await apiEventosHome('/convidados' + qs, 'GET');
       if (c.dados && c.dados.ok) recebidos = c.dados.recebidos || [];
     } catch (e) {}
-    return { meus: lista, recebidos: recebidos };
+    if (alvo.tipo){
+      lista = lista.filter(function(e){ return nfItemDoAmbiente(e, alvo.tipo); });
+      recebidos = recebidos.filter(function(e){ return nfItemDoAmbiente(e, alvo.tipo); });
+    }
+    return {meus:lista, recebidos:recebidos};
   }
   async function avulsosComTarefas() {
     var saida = [];
@@ -304,10 +339,24 @@
     } catch (e) {}
     return saida;
   }
-  async function montarContexto() {
-    var ev = await eventosDaJanela();
+  async function montarContexto(alvo) {
+    var projetos = alvo.tipo === 'compartilhado' ? [] : (dados.projetos || []).filter(function(p){
+      return !alvo.tipo || nfItemDoAmbiente(p, alvo.tipo);
+    });
+    var itens = alvo.tipo === 'compartilhado' ? [] : (dados.itens || []).filter(function(i){
+      return !alvo.tipo || nfItemDoAmbiente(i, alvo.tipo);
+    });
+    if (alvo.equipe){
+      Object.entries(projEsp).forEach(function(par){
+        projetos.push({id:par[0], nome:nomeProj(par[0], par[1].dados)});
+        (par[1].dados.tarefas || []).forEach(function(t){ itens.push(Object.assign({}, t, {projetoId:par[0]})); });
+      });
+    }
+    var ev = await eventosDaJanela(alvo);
+    if (alvoAssistente().chave !== alvo.chave) return null;
+    cacheEventos = Object.fromEntries(ev.meus.map(function(e){ return [e.id, e]; }));
     var agora = new Date();
-    var tarefas = (dados.itens || []).filter(function (i) { return i.status !== 'validado'; })
+    var tarefas = itens.filter(function (i) { return i.status !== 'validado'; })
       .sort(function (a, b) { return String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')); }).slice(0, 200)
       .map(function (i) {
         var o = { id: i.id, t: String(i.texto || '').slice(0, 100), s: i.status, tp: i.tipo };
@@ -317,7 +366,7 @@
         if (i.importante) o.im = 1;
         return o;
       });
-    var notas = (dados.notas || []).slice().sort(function (a, b) { return String(b.atualizadoEm || '').localeCompare(String(a.atualizadoEm || '')); })
+    var notas = (alvo.tipo ? [] : (dados.notas || [])).slice().sort(function (a, b) { return String(b.atualizadoEm || '').localeCompare(String(a.atualizadoEm || '')); })
       .slice(0, 40).map(function (n, idx) {
         return { id: n.id, t: n.titulo || 'Sem título', x: htmlParaTexto(n.html).slice(0, idx < 8 ? 1500 : 120) };
       });
@@ -332,22 +381,22 @@
     });
     return {
       agora: iso16(agora),
-      ambiente: ambiente(),
+      ambiente: alvo.tipo || ambiente(),
       eventos: eventos,
       tarefas: tarefas,
-      projetos: (dados.projetos || []).slice(0, 60).map(function (p) { return { id: p.id, n: p.nome, tp: p.tipo }; }),
+      projetos: projetos.slice(0, 60).map(function (p) { return { id: p.id, n: p.nome, tp: p.tipo }; }),
       notas: notas,
-      avulsos: await avulsosComTarefas()
+      avulsos: alvo.tipo ? [] : await avulsosComTarefas()
     };
   }
 
   /* ---------- executar as ações ---------- */
   function resolverProjeto(idOuNome) {
     if (!idOuNome) return null;
-    var p = acharProjeto(idOuNome);
-    if (p) return p;
-    var n = norm(idOuNome);
-    return (dados.projetos || []).filter(function (x) { return norm(x.nome) === n; })[0] || null;
+    var escopo = alvoAssistente().tipo;
+    var candidatos = (dados.projetos || []).filter(function(p){ return !escopo || nfItemDoAmbiente(p, escopo); });
+    return candidatos.find(function(p){ return p.id === idOuNome; }) ||
+      candidatos.find(function(p){ return norm(p.nome) === norm(idOuNome); }) || null;
   }
   var avulsosCriados = {};     /* nome -> id, para tarefas no projeto avulso criado no mesmo pedido */
   async function listaAvulsos() {
@@ -670,12 +719,23 @@
     }
   };
 
-  async function executarLista(acoes, pai) {
-    var U = { desfazer: [], local: false, eventos: false, avulsos: false, semDesfazer: false };
+  function acaoDoEscopo(a, alvo) {
+    if (!alvo.tipo) return a;
+    if (alvo.tipo === 'compartilhado') throw new Error('Use os controles da equipe para criar ou editar itens.');
+    var classe = a.t.split('_')[0];
+    if (!['evento','projeto','tarefa'].includes(classe)) throw new Error('Esse recurso está na Visão geral.');
+    var item = a.id && (classe === 'tarefa' ? acharItem(a.id) :
+      (classe === 'projeto' ? acharProjeto(a.id) : cacheEventos[a.id]));
+    if (a.id && (!item || !nfItemDoAmbiente(item, alvo.tipo))) throw new Error('O item não pertence a este ambiente.');
+    return Object.assign({}, a, {tipo:alvo.tipo});
+  }
+  async function executarLista(acoes, pai, alvo) {
+    var U = { alvo:alvo, desfazer: [], local: false, eventos: false, avulsos: false, semDesfazer: false };
     var ok = 0;
     for (var i = 0; i < acoes.length; i++) {
-      var a = acoes[i];
       try {
+        if (alvoAssistente().chave !== alvo.chave) break;
+        var a = acaoDoEscopo(acoes[i], alvo);
         var fn = EXEC[a.t];
         if (!fn) throw new Error('Não sei fazer isso ainda.');
         var texto = await fn(a, U);
@@ -701,6 +761,7 @@
     b.innerHTML = ICO.voltar;
     b.appendChild(document.createTextNode('Desfazer'));
     b.addEventListener('click', async function () {
+      if (alvoAssistente().chave !== U.alvo.chave) return;
       b.disabled = true;
       var falhou = 0;
       for (var i = U.desfazer.length - 1; i >= 0; i--) {
@@ -724,7 +785,7 @@
     if (a.t === 'avulso_excluir') return 'Projeto avulso ' + aspas(a.id) + ' e todas as tarefas dele, para todos os participantes (não dá para desfazer)';
     return 'Uma exclusão';
   }
-  function pedirConfirmacao(destrutivas) {
+  function pedirConfirmacao(destrutivas, alvo) {
     var c = h('div', 'nf-as-resultados nf-as-confirma');
     c.appendChild(h('b', null, destrutivas.length === 1 ? 'Confirma a exclusão?' : 'Confirma as ' + destrutivas.length + ' exclusões?'));
     destrutivas.forEach(function (a) {
@@ -749,7 +810,7 @@
       sim.disabled = true;
       nao.disabled = true;
       acoes.remove();
-      var r = await executarLista(destrutivas, c);
+      var r = await executarLista(destrutivas, c, alvo);
       if (!r.U.semDesfazer || r.U.desfazer.length) botaoDesfazer(c, r.U);
     });
     nao.addEventListener('click', function () {
@@ -762,12 +823,18 @@
   async function enviarPedido(texto) {
     if (as.ocupado) return;
     if (semLogin()) { mensagem('ia', 'Entre na sua conta para usar o assistente.'); return; }
+    var alvo = atualizarEscopoAssistente();
+    if (alvo.tipo === 'compartilhado' && !alvo.equipe) {
+      mensagem('ia', 'Abra uma equipe para consultar seus projetos e compromissos.');
+      return;
+    }
     as.ocupado = true;
     btnEnviar.disabled = true;
     mensagem('eu', texto);
     var pensando = mensagem('ia pensando', 'Pensando...');
     try {
-      var contexto = await montarContexto();
+      var contexto = await montarContexto(alvo);
+      if (!contexto || alvoAssistente().chave !== alvo.chave) { pensando.remove(); return; }
       var r = await fetch(URL_CONTA + '/ia/assistente', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokenAtual() },
@@ -776,6 +843,7 @@
       var j = {};
       try { j = await r.json(); } catch (e) {}
       pensando.remove();
+      if (alvoAssistente().chave !== alvo.chave) return;
       if (!r.ok || !j.ok) {
         mensagem('ia', j.erro || 'Não consegui falar com o assistente agora. Tente de novo.');
         return;
@@ -790,13 +858,19 @@
         return;
       }
       var seguras = acoes.filter(function (a) { return !DESTRUTIVAS[a.t]; });
-      var destrutivas = acoes.filter(function (a) { return DESTRUTIVAS[a.t]; });
+      var recusouExclusao = false;
+      var destrutivas = acoes.filter(function (a) {
+        if (!DESTRUTIVAS[a.t]) return false;
+        try { acaoDoEscopo(a, alvo); return true; }
+        catch (e) { recusouExclusao = true; return false; }
+      });
+      if (recusouExclusao) mensagem('ia', 'Só é possível alterar itens do ambiente aberto pelos controles disponíveis.');
       if (seguras.length) {
         var pai = bloco();
-        var res = await executarLista(seguras, pai);
+        var res = await executarLista(seguras, pai, alvo);
         botaoDesfazer(pai, res.U);
       }
-      if (destrutivas.length) pedirConfirmacao(destrutivas);
+      if (destrutivas.length) pedirConfirmacao(destrutivas, alvo);
     } catch (e) {
       pensando.remove();
       mensagem('ia', 'Não consegui falar com o assistente agora. Verifique a internet e tente de novo.');
