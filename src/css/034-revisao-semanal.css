@@ -1,0 +1,12 @@
+
+/* Revisão semanal: quatro quadrantes, sem cores de fundo saturadas. */
+#view-revisao .nf-revisao-matriz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#view-revisao .nf-revisao-matriz .quad{margin:0;min-width:0;background:var(--n-card,var(--card));border:1px solid var(--n-borda,var(--borda));border-radius:10px}
+#view-revisao .nf-revisao-matriz small{color:inherit;opacity:.8}
+#view-revisao .stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#view-revisao .stats>div:nth-child(1){border-top:3px solid #94A3B8}
+#view-revisao .stats>div:nth-child(2){border-top:3px solid #EAB308}
+#view-revisao .stats>div:nth-child(3){border-top:3px solid #F97316}
+#view-revisao .stats>div:nth-child(4){border-top:3px solid #22C55E}
+#view-revisao .stats>div:nth-child(5){border-top:3px solid #3B82F6}
+@media(max-width:700px){#view-revisao .nf-revisao-matriz{grid-template-columns:1fr}#view-revisao .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}

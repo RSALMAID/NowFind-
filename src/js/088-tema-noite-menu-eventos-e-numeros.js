@@ -63,7 +63,6 @@
     menu.appendChild(logo);
     var itens = [
       ['dia', 'Visão geral', function(){ window.scrollTo({top:0}); }, true],
-      ['dia', 'Meu dia', function(){ document.querySelector('.home-agenda').scrollIntoView({block:'start'}); }],
       ['cal', 'Agenda', function(){
         if (window.NowFindCalendario) window.NowFindCalendario.abrir('dia');
       }],
@@ -200,9 +199,6 @@
   document.getElementById('nfNovaTarefaHome').addEventListener('click',function(){ abrirCaptura(); });
   document.getElementById('nfMesCompleto').addEventListener('click',function(){
     if (window.NowFindCalendario) window.NowFindCalendario.abrir({modo:'mes',ref:homeMesExibido});
-  });
-  document.getElementById('nfSugestoesHome').addEventListener('click',function(){
-    if (window.NFAssistenteFlutuante) window.NFAssistenteFlutuante.abrir(true);
   });
   pintar();
   document.addEventListener('nf:tela', pintar);
