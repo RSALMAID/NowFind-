@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NowFind Library</title>
+<meta name="description" content="Sua biblioteca pessoal: escaneie o código de barras do livro, organize por categoria, autor ou estante, marque o que está lendo e acompanhe seus números. Grátis até 50 livros, sem criar conta.">
+<meta name="theme-color" content="#153A4C">
+<link rel="manifest" href="/library/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/assets/brand/nowfind-logo.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/inter-regular.woff" as="font" type="font/woff" crossorigin>
+<style>
+@font-face{font-family:Inter;src:url(/assets/fonts/inter-regular.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(/assets/fonts/inter-bold.woff) format("woff");font-weight:700;font-display:swap}
+:root{color-scheme:light;--atual:#153A4C;--bg:#EFEFEF;--card:#fff;--ink:#13232c;--mut:#5b6a73;--line:#dfe4e7;--nav:#153A4C;--blue:#00638E;--deep:#00065F;--amber:#F59E0B;--soft:#e6eef2;--sh:0 1px 2px rgba(21,58,76,.06),0 8px 24px rgba(21,58,76,.08)}
+:root[data-tema=escuro]{color-scheme:dark;--atual:#F59E0B;--bg:#0f172a;--card:#16213a;--ink:#e9eff4;--mut:#9fb0bf;--line:#26355a;--soft:#1c2a48;--sh:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.3)}
+@media (prefers-color-scheme:dark){:root:not([data-tema=claro]){color-scheme:dark;--atual:#F59E0B;--bg:#0f172a;--card:#16213a;--ink:#e9eff4;--mut:#9fb0bf;--line:#26355a;--soft:#1c2a48;--sh:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.3)}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px))}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.topo{background:var(--nav);color:#fff;position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px)}
+.topo .wrap{display:flex;align-items:center;gap:16px;min-height:64px}
+.marca{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;font-size:19px;flex:none}
+.marca img{width:34px;height:34px;border-radius:9px;background:#fff}
+.marca span b{color:var(--amber)}
+.abas{display:flex;gap:4px;margin-left:12px}
+.abas a{color:#cfe0e8;text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:700;font-size:15px}
+.abas a[aria-current=page]{background:rgba(255,255,255,.14);color:#fff}
+.topo-dir{margin-left:auto;display:flex;align-items:center;gap:12px}
+.uso{font-size:13px;color:#cfe0e8;text-align:right;line-height:1.2}
+.uso i{display:block;width:96px;height:5px;border-radius:9px;background:rgba(255,255,255,.18);margin-top:5px;overflow:hidden}
+.uso i b{display:block;height:100%;background:var(--amber);border-radius:9px}
+.bt{border:0;border-radius:12px;min-height:44px;padding:10px 18px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.bt svg{width:20px;height:20px;flex:none}
+.bt-amb{background:var(--amber);color:#1b1300}
+.bt-nav{background:var(--nav);color:#fff}
+.bt-bor{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.bt-txt{background:transparent;color:var(--blue);padding-inline:8px}
+.bt-perigo{background:#c62828;color:#fff}
+@media (max-width:760px){.abas,.uso,.topo .bt-amb{display:none}}
+</style>
+<header class="topo">
+  <div class="wrap">
+    <a class="marca" href="#biblioteca" aria-label="NowFind Library"><img src="/assets/brand/nowfind-logo.svg" alt="" width="34" height="34"><span>NowFind <b>Library</b></span></a>
+    <nav class="abas" aria-label="Seções">
+      <a href="#biblioteca" data-aba="biblioteca">Biblioteca</a>
+      <a href="#painel" data-aba="painel">Painel</a>
+      <a href="#ajustes" data-aba="ajustes">Ajustes</a>
+    </nav>
+    <div class="topo-dir">
+      <div class="uso" id="uso"><span id="usoTxt">0 de 50 livros grátis</span><i><b id="usoBarra" style="width:0%"></b></i></div>
+      <button class="bt bt-amb" type="button" data-acao="adicionar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Adicionar livro</button>
+    </div>
+  </div>
+</header>
+
+<style>
+main.wrap{padding-top:28px;padding-bottom:40px}
+.vista[hidden]{display:none}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0}
+h2{font-size:20px;margin:0 0 14px}
+.cab{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 20px;margin-bottom:18px}
+.cab p{margin:6px 0 0;color:var(--mut)}
+.filtros{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.campo{display:flex;flex-direction:column;gap:4px}
+.campo label{font-size:13px;font-weight:700;color:var(--mut)}
+.in{width:100%;min-height:44px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:9px 12px;font-size:16px}
+.in:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px rgba(0,99,142,.18)}
+.busca{position:relative}
+.busca svg{position:absolute;left:12px;bottom:12px;width:20px;height:20px;color:var(--mut)}
+.busca .in{padding-left:40px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 18px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;min-height:40px;padding:6px 14px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+.chip em{font-style:normal;font-weight:700;color:var(--mut);font-size:13px}
+.chip[aria-pressed=true]{background:var(--nav);border-color:var(--nav);color:#fff}
+.chip[aria-pressed=true] em{color:#cfe0e8}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.ferr{display:flex;align-items:center;gap:8px;margin-left:auto}
+.alt{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.alt button{border:0;background:transparent;min-width:44px;min-height:40px;display:grid;place-items:center;color:var(--mut)}
+.alt button[aria-pressed=true]{background:var(--soft);color:var(--ink)}
+.alt svg{width:20px;height:20px}
+.grupo{margin-bottom:26px}
+.grupo h3{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:10px;color:var(--mut)}
+.grupo h3 b{color:var(--ink);font-size:18px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 16px}
+.livro{background:none;border:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px}
+.capa{position:relative;aspect-ratio:2/3;border-radius:6px 10px 10px 6px;overflow:hidden;box-shadow:var(--sh);background:var(--soft);transition:transform .15s}
+.livro:hover .capa{transform:translateY(-3px)}
+.capa img{width:100%;height:100%;object-fit:cover;display:block}
+.capa::after{content:"";position:absolute;inset:0 auto 0 0;width:7px;background:linear-gradient(90deg,rgba(0,0,0,.22),rgba(255,255,255,.08) 60%,transparent)}
+.gerada{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:46px 12px 14px 18px;color:#fff}
+#capaPrev .gerada{padding-top:16px}
+.gerada b{font-size:16px;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical}
+.gerada small{font-size:12px;opacity:.85}
+.pilula{position:absolute;left:10px;top:10px;z-index:1;font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.prog{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(0,0,0,.35);z-index:1}
+.prog b{display:block;height:100%;background:var(--amber)}
+.livro .t{font-weight:700;font-size:15px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.livro .a{font-size:13px;color:var(--mut);margin-top:-4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.estrelas{color:var(--amber);font-size:13px;letter-spacing:1px}
+.lista{display:flex;flex-direction:column;gap:8px}
+.linha{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:0;border-radius:14px;padding:10px 14px;text-align:left;box-shadow:var(--sh)}
+.linha .capa{aspect-ratio:2/3;width:48px;border-radius:3px 5px 5px 3px;box-shadow:none}
+.linha .gerada{padding:5px}.linha .gerada b{font-size:8px}.linha .gerada small{display:none}
+.linha .t{font-weight:700;line-height:1.25}
+.linha .a{font-size:14px;color:var(--mut)}
+.linha .st{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;color:#fff;white-space:nowrap}
+.vazio{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:clamp(24px,5vw,56px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center}
+.vazio h2{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0 0 10px}
+.vazio p{color:var(--mut);margin:0 0 20px;max-width:52ch}
+.vazio .bts{display:flex;flex-wrap:wrap;gap:10px}
+.vazio>svg{width:100%;height:auto;max-height:300px}
+.nada{color:var(--mut);padding:28px 0;text-align:center}
+@media (max-width:860px){.filtros{grid-template-columns:repeat(2,minmax(0,1fr))}.filtros .busca{grid-column:1/-1}.vazio{grid-template-columns:minmax(0,1fr)}.vazio>svg{max-height:200px;order:-1}}
+@media (max-width:420px){.grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.ferr{margin-left:0}}
+</style>
+<main class="wrap">
+  <section class="vista" id="v-biblioteca" aria-labelledby="tBib">
+    <div class="cab">
+      <div><h1 id="tBib">Minha biblioteca</h1><p id="resumoBib">Escaneie um livro para começar.</p></div>
+      <div class="ferr">
+        <div class="alt" role="group" aria-label="Modo de exibição">
+          <button type="button" id="modoGrade" aria-pressed="true" aria-label="Grade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+          <button type="button" id="modoLista" aria-pressed="false" aria-label="Lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div id="comLivros">
+      <div class="filtros">
+        <div class="campo busca"><label for="fBusca">Buscar</label><input class="in" id="fBusca" type="search" placeholder="Título, autor, ISBN ou estante" autocomplete="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+        <div class="campo"><label for="fCat">Categoria</label><select class="in" id="fCat"></select></div>
+        <div class="campo"><label for="fAutor">Autor</label><select class="in" id="fAutor"></select></div>
+        <div class="campo"><label for="fGrupo">Separar por</label><select class="in" id="fGrupo"><option value="">Nada</option><option value="status">Status</option><option value="categoria">Categoria</option><option value="autor">Autor</option><option value="estante">Estante</option></select></div>
+        <div class="campo"><label for="fOrdem">Ordenar</label><select class="in" id="fOrdem"><option value="recentes">Mais recentes</option><option value="titulo">Título (A–Z)</option><option value="autor">Autor (A–Z)</option><option value="nota">Melhor nota</option></select></div>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Filtrar por status"></div>
+      <div id="livros"></div>
+    </div>
+    <div class="vazio" id="vazio" hidden>
+      <div>
+        <h2>Sua estante começa com um livro.</h2>
+        <p>Aponte a câmera para o código de barras atrás do livro. Título, autor e capa aparecem sozinhos. Depois é só marcar se você está lendo, já leu ou quer comprar.</p>
+        <div class="bts">
+          <button class="bt bt-amb" type="button" data-acao="escanear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Escanear livro</button>
+          <button class="bt bt-bor" type="button" data-acao="manual">Cadastrar à mão</button>
+          <button class="bt bt-txt" type="button" data-acao="importar">Restaurar um backup</button>
+        </div>
+      </div>
+      <svg viewBox="0 0 420 300" aria-hidden="true">
+        <ellipse cx="210" cy="278" rx="180" ry="14" fill="#153A4C" opacity=".12"/>
+        <rect x="60" y="250" width="300" height="22" rx="4" fill="#153A4C"/>
+        <rect x="70" y="92" width="44" height="158" rx="4" fill="#00638E"/><rect x="70" y="92" width="8" height="158" fill="#00065F" opacity=".35"/>
+        <rect x="82" y="120" width="20" height="4" rx="2" fill="#fff" opacity=".7"/>
+        <rect x="118" y="70" width="38" height="180" rx="4" fill="#F59E0B"/><rect x="118" y="70" width="7" height="180" fill="#8a5a06" opacity=".3"/>
+        <rect x="128" y="100" width="18" height="4" rx="2" fill="#fff" opacity=".8"/>
+        <rect x="160" y="108" width="48" height="142" rx="4" fill="#153A4C"/><rect x="160" y="108" width="8" height="142" fill="#000" opacity=".25"/>
+        <rect x="172" y="134" width="24" height="4" rx="2" fill="#F59E0B"/>
+        <g transform="rotate(14 250 250)"><rect x="226" y="96" width="42" height="154" rx="4" fill="#00065F"/><rect x="236" y="124" width="20" height="4" rx="2" fill="#fff" opacity=".6"/></g>
+        <rect x="292" y="210" width="60" height="40" rx="6" fill="#fff" stroke="#153A4C" stroke-width="3"/>
+        <path d="M302 220v20M308 220v20M313 220v20M320 220v20M326 220v20M333 220v20M340 220v20" stroke="#153A4C" stroke-width="2.4"/>
+        <circle cx="352" cy="96" r="34" fill="#F59E0B"/><path d="M340 96l9 9 16-18" fill="none" stroke="#1b1300" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:16px 18px}
+.kpi span{font-size:13px;font-weight:700;color:var(--mut)}
+.kpi b{display:block;font-size:clamp(26px,3.2vw,36px);line-height:1.1;margin-top:6px}
+.kpi small{color:var(--mut);font-size:13px}
+.kpi.dest{background:var(--nav);color:#fff}.kpi.dest span,.kpi.dest small{color:#cfe0e8}
+.paineis{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+.pn{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:20px}
+.pn p.sub{margin:-8px 0 16px;color:var(--mut);font-size:14px}
+.meses{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:190px;padding-top:18px}
+.mes{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.mes i{display:block;width:100%;max-width:34px;background:var(--blue);border-radius:6px 6px 2px 2px;position:relative;min-height:2px}
+.mes i.agora{background:var(--amber)}
+.mes i em{position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:700}
+.mes small{font-size:12px;color:var(--mut)}
+.metaBox{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center}
+.metaBox svg{width:150px;height:150px}
+.metaBox p{margin:0 0 6px;color:var(--mut)}
+.metaBox strong{font-size:18px}
+.barras{display:flex;flex-direction:column;gap:10px}
+.barra{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:14px}
+.barra span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.barra i{display:block;height:12px;border-radius:9px;background:var(--soft);overflow:hidden}
+.barra i b{display:block;height:100%;border-radius:9px;background:var(--blue)}
+.barra em{font-style:normal;font-weight:700;text-align:right}
+.pilha{display:flex;height:22px;border-radius:9px;overflow:hidden;margin:4px 0 12px;background:var(--soft)}
+.pilha b{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px}
+.leg span{display:inline-flex;align-items:center;gap:6px}.leg i{width:10px;height:10px;border-radius:50%}
+.lendo{display:flex;flex-direction:column;gap:12px}
+.lendo div{display:grid;grid-template-columns:minmax(0,1fr) 3em;gap:4px 10px;font-size:14px}
+.lendo div i{grid-column:1/-1;height:8px;border-radius:9px;background:var(--soft);overflow:hidden}.lendo div i b{display:block;height:100%;background:var(--amber)}
+.lendo em{font-style:normal;font-weight:700;text-align:right}
+.ano{display:flex;align-items:center;gap:8px}
+.ano .in{width:auto}
+@media (max-width:960px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis .kpi.dest{grid-column:1/-1}.paineis{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:420px){.metaBox{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}}
+</style>
+  <section class="vista" id="v-painel" hidden aria-labelledby="tPainel">
+    <div class="cab">
+      <div><h1 id="tPainel">Painel de leitura</h1><p id="painelFrase">Seus números aparecem aqui.</p></div>
+      <div class="ferr ano"><label for="pAno" style="font-weight:700;color:var(--mut);font-size:14px">Ano</label><select class="in" id="pAno"></select></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="paineis">
+      <div class="pn"><h2>Livros terminados por mês</h2><p class="sub" id="mesesSub"></p><div class="meses" id="meses"></div></div>
+      <div class="pn"><h2>Meta do ano</h2><div class="metaBox" id="metaBox"></div></div>
+      <div class="pn"><h2>Como está a biblioteca</h2><div class="pilha" id="pilha"></div><div class="leg" id="pilhaLeg"></div></div>
+      <div class="pn"><h2>Lendo agora</h2><div class="lendo" id="lendoAgora"></div></div>
+      <div class="pn"><h2>Autores mais presentes</h2><div class="barras" id="topAutores"></div></div>
+      <div class="pn"><h2>Categorias</h2><div class="barras" id="topCats"></div></div>
+    </div>
+  </section>
+
+<style>
+.ajustes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ajustes .pn p{color:var(--mut);margin:0 0 14px}
+.linhaBt{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.planoUso{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.planoUso b{font-size:34px;line-height:1}
+.medidor{height:12px;border-radius:9px;background:var(--soft);overflow:hidden;margin-bottom:14px}
+.medidor b{display:block;height:100%;background:var(--amber)}
+.precos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.precos div{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+.precos div.on{border-color:var(--nav);background:var(--soft)}
+.precos span{font-size:13px;font-weight:700;color:var(--mut)}
+.precos strong{display:block;font-size:20px}
+.precos small{color:var(--mut);font-size:13px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:var(--card);min-height:44px;padding:8px 14px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--nav);color:#fff}
+@media (max-width:860px){.ajustes{grid-template-columns:minmax(0,1fr)}}
+</style>
+  <section class="vista" id="v-ajustes" hidden aria-labelledby="tAj">
+    <div class="cab"><div><h1 id="tAj">Ajustes</h1><p>Plano, meta de leitura, backup e privacidade.</p></div></div>
+    <div class="ajustes">
+      <div class="pn">
+        <h2>Seu plano</h2>
+        <div class="planoUso"><b id="ajUso">0</b><span>de 50 livros grátis usados</span></div>
+        <div class="medidor"><b id="ajMedidor" style="width:0%"></b></div>
+        <div class="precos">
+          <div class="on"><span>Grátis</span><strong>Até 50 livros</strong><small>Para sempre, sem conta</small></div>
+          <div><span>Library+</span><strong>R$ 0,10 por livro extra</strong><small>Por mês, acima de 50 · em breve</small></div>
+        </div>
+        <p id="ajPlanoTxt" style="margin:0">Você pode guardar até 50 livros de graça.</p>
+      </div>
+      <div class="pn">
+        <h2>Meta de leitura</h2>
+        <p>Quantos livros você quer terminar por ano.</p>
+        <div class="linhaBt"><input class="in" id="ajMeta" type="number" min="1" max="999" inputmode="numeric" style="max-width:120px"><span>livros por ano</span></div>
+      </div>
+      <div class="pn">
+        <h2>Backup</h2>
+        <p>Sua biblioteca fica só neste aparelho. Baixe um backup de vez em quando e use-o para levar os livros para outro celular ou computador.</p>
+        <div class="linhaBt"><button class="bt bt-nav" type="button" id="ajExportar">Baixar backup</button><button class="bt bt-bor" type="button" data-acao="importar">Restaurar backup</button></div>
+        <p id="ajUltimo" style="margin:12px 0 0;font-size:14px"></p>
+      </div>
+      <div class="pn">
+        <h2>Aparência e app</h2>
+        <p>Instale o Library para abrir como um app, até sem internet.</p>
+        <div class="linhaBt" style="margin-bottom:14px"><div class="seg" role="group" aria-label="Tema"><button type="button" data-tema="auto">Automático</button><button type="button" data-tema="claro">Claro</button><button type="button" data-tema="escuro">Escuro</button></div></div>
+        <div class="linhaBt"><button class="bt bt-amb" type="button" id="ajInstalar" hidden>Instalar o app</button><span id="ajInstalarDica" style="font-size:14px;color:var(--mut)"></span></div>
+      </div>
+      <div class="pn">
+        <h2>Privacidade</h2>
+        <p style="margin-bottom:8px">Não pedimos conta e não recebemos seus livros: tudo fica guardado no seu navegador. A câmera só lê o código de barras e nenhuma imagem é gravada. Para preencher título, autor e capa, só o número ISBN é consultado no Google Livros e na Open Library.</p>
+        <a class="bt bt-txt" href="/privacidade.html#library" style="padding-left:0">Ler a política de privacidade</a>
+      </div>
+      <div class="pn">
+        <h2>Apagar tudo</h2>
+        <p>Remove todos os livros deste aparelho. Não dá para desfazer, a não ser que você tenha um backup.</p>
+        <button class="bt bt-perigo" type="button" id="ajApagar">Apagar minha biblioteca</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<style>
+.rodape{border-top:1px solid var(--line);padding:20px 0 28px;color:var(--mut);font-size:14px}
+.rodape .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+.rodape a{color:var(--mut)}
+.baixo{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:none;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.baixo a,.baixo button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--mut);text-decoration:none;min-height:52px;justify-content:center}
+.baixo svg{width:24px;height:24px}
+.baixo [aria-current=page]{color:var(--atual)}
+.baixo .esc{color:#1b1300}
+.baixo .esc span{width:54px;height:54px;border-radius:18px;background:var(--amber);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px rgba(245,158,11,.45)}
+@media (max-width:760px){.baixo{display:grid}}
+@media (min-width:761px){body{padding-bottom:0}}
+</style>
+<footer class="rodape"><div class="wrap"><span>NowFind Library · parte do <a href="/">NowFind</a></span><a href="/privacidade.html#library">Privacidade</a><a href="/termos.html">Termos</a></div></footer>
+<nav class="baixo" aria-label="Navegação">
+  <a href="#biblioteca" data-aba="biblioteca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a1 1 0 0 1 1-1h3v15M8 4h3v15M14 6l3-1 3 14-3 1z"/><path d="M3 20h18"/></svg>Biblioteca</a>
+  <button type="button" class="esc" data-acao="escanear"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6"/></svg></span>Escanear</button>
+  <a href="#painel" data-aba="painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Painel</a>
+  <a href="#ajustes" data-aba="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</a>
+</nav>
+
+<style>
+.fundo{position:fixed;inset:0;z-index:50;background:rgba(8,20,28,.55);display:grid;place-items:center;padding:16px}
+.janela{background:var(--card);color:var(--ink);border-radius:20px;width:min(640px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.janela header{display:flex;align-items:center;gap:12px;padding:18px 20px 0}
+.janela header h2{margin:0;font-size:21px}
+.janela header .x{margin-left:auto;border:0;background:var(--soft);width:40px;height:40px;border-radius:12px;display:grid;place-items:center}
+.janela .corpo{padding:16px 20px 20px}
+.janela .pe{display:flex;flex-wrap:wrap;gap:10px;padding:0 20px 20px;justify-content:flex-end}
+.janela .pe .esq{margin-right:auto}
+.modos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.modo{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700;font-size:14px;text-align:center}
+.modo svg{width:28px;height:28px;color:var(--blue)}
+.modo[aria-pressed=true]{border-color:var(--nav);background:var(--soft)}
+.form{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px}
+.form .capa{width:120px}
+.form .campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form .cheio{grid-column:1/-1}
+.form textarea.in{min-height:84px;resize:vertical}
+.notaSel{display:flex;gap:4px}
+.notaSel button{border:0;background:none;font-size:26px;line-height:1;color:var(--line);width:40px;height:44px}
+.notaSel button.on{color:var(--amber)}
+.status4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.status4 button{border:1.5px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:6px;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px}
+.status4 button i{width:10px;height:10px;border-radius:50%}
+.status4 button[aria-pressed=true]{border-color:var(--nav);background:var(--nav);color:#fff}
+.aviso{border-radius:12px;padding:10px 12px;font-size:14px;background:var(--soft);margin-bottom:14px}
+.aviso.ruim{background:#fde8e8;color:#7a1414}
+:root[data-tema=escuro] .aviso.ruim{background:#3a1720;color:#ffd5d5}
+.carregando{display:flex;align-items:center;gap:12px;padding:20px 0;color:var(--mut)}
+.carregando i{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--blue);animation:gira 0.8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+@media (max-width:560px){.form{grid-template-columns:minmax(0,1fr)}.form .capa{width:110px;margin:0 auto}.form .campos{grid-template-columns:minmax(0,1fr)}.status4{grid-template-columns:repeat(2,minmax(0,1fr))}.janela{border-radius:18px}}
+.scan{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
+.scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scan .mira{position:absolute;left:50%;top:44%;width:min(78vw,380px);aspect-ratio:2/1;transform:translate(-50%,-50%);border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)}
+.scan .mira::before{content:"";position:absolute;inset:0;border:3px solid var(--amber);border-radius:18px}
+.scan .mira::after{content:"";position:absolute;left:8%;right:8%;top:50%;height:2px;background:#ff3b30;box-shadow:0 0 10px #ff3b30;animation:linha 1.6s ease-in-out infinite alternate}
+@keyframes linha{from{transform:translateY(-36px)}to{transform:translateY(36px)}}
+.scan .txt{position:absolute;left:16px;right:16px;bottom:calc(120px + env(safe-area-inset-bottom,0px));text-align:center;color:#fff;font-weight:700;font-size:17px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.scan .acoes{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:12px;padding:0 16px}
+.scan .acoes .bt{background:rgba(255,255,255,.95);color:#13232c}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:70;background:#13232c;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100vw - 32px)}
+@media (min-width:761px){.toast{bottom:28px}}
+</style>
+<div class="fundo" id="fundo" hidden><div class="janela" role="dialog" aria-modal="true" aria-labelledby="jTitulo" id="janela"></div></div>
+<div class="scan" id="scan" hidden>
+  <video id="video" playsinline muted></video>
+  <div class="mira" aria-hidden="true"></div>
+  <p class="txt" id="scanTxt">Aponte para o código de barras atrás do livro</p>
+  <div class="acoes"><button class="bt" type="button" id="scanDigitar">Digitar ISBN</button><button class="bt" type="button" id="scanFechar">Fechar</button></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<input type="file" id="arqImport" accept="application/json,.json" hidden>
+
+<script>
+{
+const LIMITE = 50, PRECO_EXTRA = 0.10, CHAVE = 'nowfind_library_v1';
+const STATUS = [
+  {id:'lendo', nome:'Lendo', cor:'#00638E'},
+  {id:'lido', nome:'Lido', cor:'#153A4C'},
+  {id:'estante', nome:'Na estante', cor:'#6b7a83'},
+  {id:'comprar', nome:'Quero comprar', cor:'#c97a00'}
+];
+const CATS = ['Romance','Ficção','Fantasia','Suspense','Biografia','Negócios','Autoajuda','Técnico','Didático','História','Filosofia','Religião','Ciência','Infantil','HQ e mangá','Poesia'];
+const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const $ = s => document.querySelector(s);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st = id => STATUS.find(s => s.id === id) || STATUS[2];
+const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const anoDe = s => s ? Number(String(s).slice(0,4)) : null;
+const mesDe = s => s ? Number(String(s).slice(5,7)) - 1 : null;
+const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+
+let dados = {livros:[], meta:12, tema:'auto', modo:'grade', ultimoBackup:null};
+try { const salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (salvo && Array.isArray(salvo.livros)) dados = Object.assign(dados, salvo); } catch (e) {}
+let filtroStatus = '', anoPainel = new Date().getFullYear(), instalar = null;
+
+function salvar() {
+  try { localStorage.setItem(CHAVE, JSON.stringify(dados)); }
+  catch (e) { toast('Não consegui salvar neste aparelho. Baixe um backup.'); }
+}
+let tTimer;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(tTimer); tTimer = setTimeout(() => { t.hidden = true; }, 2800); }
+
+function aplicarTema() {
+  const r = document.documentElement;
+  if (dados.tema === 'claro' || dados.tema === 'escuro') r.dataset.tema = dados.tema; else delete r.dataset.tema;
+  document.querySelectorAll('[data-tema]').forEach(b => { if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', String(b.dataset.tema === dados.tema)); });
+}
+
+function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+const PALETAS = [['#153A4C','#00638E'],['#00065F','#00638E'],['#7a4a00','#F59E0B'],['#1f2f3a','#4b6573'],['#00638E','#2a9bc4'],['#3b2a5c','#00065F'],['#5a3b12','#a8691c']];
+function capaHTML(l, pilula) {
+  const p = PALETAS[hash(l.titulo) % PALETAS.length];
+  const ger = '<div class="gerada" style="background:linear-gradient(160deg,' + p[1] + ',' + p[0] + ')"><b>' + esc(l.titulo) + '</b><small>' + esc((l.autores || [])[0] || '') + '</small></div>';
+  const img = l.capa ? '<img src="' + esc(l.capa) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '';
+  const s = st(l.status);
+  const pil = pilula ? '<span class="pilula" style="background:' + s.cor + '">' + s.nome + '</span>' : '';
+  const pr = l.status === 'lendo' && l.paginas ? '<span class="prog"><b style="width:' + Math.min(100, Math.round((l.paginaAtual || 0) / l.paginas * 100)) + '%"></b></span>' : '';
+  return '<div class="capa">' + ger + img + pil + pr + '</div>';
+}
+const estrelas = n => n ? '<span class="estrelas" aria-label="Nota ' + n + ' de 5">' + '★'.repeat(n) + '<span style="opacity:.3">' + '★'.repeat(5 - n) + '</span></span>' : '';
+
+/* ---------- Biblioteca ---------- */
+function opcoes(sel, lista, rotulo) {
+  const atual = sel.value;
+  sel.innerHTML = '<option value="">' + rotulo + '</option>' + lista.map(v => '<option>' + esc(v) + '</option>').join('');
+  if (lista.includes(atual)) sel.value = atual;
+}
+const unicos = arr => [...new Set(arr.filter(Boolean))].sort((a,b) => a.localeCompare(b,'pt-BR'));
+
+function filtrados() {
+  const q = norm($('#fBusca').value), cat = $('#fCat').value, aut = $('#fAutor').value;
+  let lista = dados.livros.filter(l =>
+    (!filtroStatus || l.status === filtroStatus) &&
+    (!cat || l.categoria === cat) &&
+    (!aut || (l.autores || []).includes(aut)) &&
+    (!q || norm([l.titulo, (l.autores || []).join(' '), l.isbn, (l.estantes || []).join(' '), l.categoria, l.editora].join(' ')).includes(q)));
+  const o = $('#fOrdem').value;
+  const cmp = {
+    recentes: (a,b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''),
+    titulo: (a,b) => a.titulo.localeCompare(b.titulo,'pt-BR'),
+    autor: (a,b) => ((a.autores||[])[0]||'~').localeCompare((b.autores||[])[0]||'~','pt-BR'),
+    nota: (a,b) => (b.nota||0) - (a.nota||0)
+  }[o];
+  return lista.sort(cmp);
+}
+
+function cartao(l) {
+  if (dados.modo === 'lista') {
+    const s = st(l.status);
+    return '<button type="button" class="linha" data-livro="' + esc(l.id) + '">' + capaHTML(l, false) + '<div><div class="t">' + esc(l.titulo) + '</div><div class="a">' + esc((l.autores||[]).join(', ') || 'Autor não informado') + (l.categoria ? ' · ' + esc(l.categoria) : '') + '</div>' + estrelas(l.nota) + '</div><span class="st" style="background:' + s.cor + '">' + s.nome + '</span></button>';
+  }
+  return '<button type="button" class="livro" data-livro="' + esc(l.id) + '">' + capaHTML(l, true) + '<span class="t">' + esc(l.titulo) + '</span><span class="a">' + esc((l.autores||[]).join(', ') || 'Autor não informado') + '</span>' + estrelas(l.nota) + '</button>';
+}
+
+function renderBiblioteca() {
+  const total = dados.livros.length;
+  $('#vazio').hidden = total > 0;
+  $('#comLivros').hidden = total === 0;
+  const n = s => dados.livros.filter(l => l.status === s).length;
+  $('#resumoBib').textContent = total ? total + (total === 1 ? ' livro' : ' livros') + ' · ' + n('lendo') + ' lendo · ' + n('lido') + ' lidos · ' + n('comprar') + ' para comprar' : 'Escaneie um livro para começar.';
+  opcoes($('#fCat'), unicos(dados.livros.map(l => l.categoria)), 'Todas');
+  opcoes($('#fAutor'), unicos(dados.livros.flatMap(l => l.autores || [])), 'Todos');
+  $('#chips').innerHTML = [{id:'', nome:'Todos', cor:''}].concat(STATUS).map(s =>
+    '<button type="button" class="chip" data-status="' + s.id + '" aria-pressed="' + (filtroStatus === s.id) + '">' + (s.cor ? '<i style="background:' + s.cor + '"></i>' : '') + s.nome + ' <em>' + (s.id ? n(s.id) : total) + '</em></button>').join('');
+  $('#modoGrade').setAttribute('aria-pressed', String(dados.modo !== 'lista'));
+  $('#modoLista').setAttribute('aria-pressed', String(dados.modo === 'lista'));
+  if (!total) { $('#livros').innerHTML = ''; return; }
+  const lista = filtrados();
+  if (!lista.length) { $('#livros').innerHTML = '<p class="nada">Nenhum livro com esses filtros.</p>'; return; }
+  const g = $('#fGrupo').value, cls = dados.modo === 'lista' ? 'lista' : 'grade';
+  if (!g) { $('#livros').innerHTML = '<div class="' + cls + '">' + lista.map(cartao).join('') + '</div>'; return; }
+  const grupos = new Map();
+  lista.forEach(l => {
+    const chaves = g === 'status' ? [st(l.status).nome] : g === 'categoria' ? [l.categoria || 'Sem categoria'] : g === 'autor' ? ((l.autores || []).length ? l.autores : ['Autor não informado']) : ((l.estantes || []).length ? l.estantes : ['Sem estante']);
+    chaves.forEach(k => { if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(l); });
+  });
+  const ordem = g === 'status' ? STATUS.map(s => s.nome) : [...grupos.keys()].sort((a,b) => a.localeCompare(b,'pt-BR'));
+  $('#livros').innerHTML = ordem.filter(k => grupos.has(k)).map(k => '<div class="grupo"><h3><b>' + esc(k) + '</b>' + grupos.get(k).length + '</h3><div class="' + cls + '">' + grupos.get(k).map(cartao).join('') + '</div></div>').join('');
+}
+
+/* ---------- Painel ---------- */
+function renderPainel() {
+  const L = dados.livros, ano = anoPainel;
+  const anos = unicos(L.map(l => anoDe(l.fim)).filter(Boolean).map(String).concat(String(new Date().getFullYear()))).sort((a,b) => b - a);
+  $('#pAno').innerHTML = anos.map(a => '<option' + (Number(a) === ano ? ' selected' : '') + '>' + a + '</option>').join('');
+  const lidosAno = L.filter(l => l.status === 'lido' && anoDe(l.fim) === ano);
+  const paginasAno = lidosAno.reduce((s,l) => s + (Number(l.paginas) || 0), 0);
+  const lendo = L.filter(l => l.status === 'lendo');
+  const comprar = L.filter(l => l.status === 'comprar').length;
+  const dias = lidosAno.filter(l => l.inicio && l.fim).map(l => Math.max(1, Math.round((new Date(l.fim) - new Date(l.inicio)) / 864e5)));
+  const mediaDias = dias.length ? Math.round(dias.reduce((a,b) => a + b, 0) / dias.length) : null;
+  const notas = L.filter(l => l.nota).map(l => l.nota);
+  const meta = Number(dados.meta) || 12;
+  $('#painelFrase').textContent = L.length ? (lidosAno.length ? 'Você terminou ' + lidosAno.length + (lidosAno.length === 1 ? ' livro' : ' livros') + ' em ' + ano + ', com ' + paginasAno.toLocaleString('pt-BR') + ' páginas lidas.' : 'Nenhum livro terminado em ' + ano + ' ainda. Marque um livro como lido para ver seus números.') : 'Adicione livros para ver seus números.';
+  $('#kpis').innerHTML = [
+    ['Lidos em ' + ano, lidosAno.length, 'meta de ' + meta, true],
+    ['Páginas lidas', paginasAno.toLocaleString('pt-BR'), mediaDias ? 'média de ' + mediaDias + (mediaDias === 1 ? ' dia' : ' dias') + ' por livro' : 'em ' + ano],
+    ['Lendo agora', lendo.length, lendo.length === 1 ? 'livro' : 'livros'],
+    ['Na biblioteca', L.length, 'de ' + LIMITE + ' grátis'],
+    ['Quero comprar', comprar, notas.length ? 'nota média dos lidos: ' + (notas.reduce((a,b)=>a+b,0)/notas.length).toFixed(1).replace('.',',') : 'na lista de desejos']
+  ].map(k => '<div class="kpi' + (k[3] ? ' dest' : '') + '"><span>' + k[0] + '</span><b>' + k[1] + '</b><small>' + k[2] + '</small></div>').join('');
+  const porMes = MESES.map((m,i) => lidosAno.filter(l => mesDe(l.fim) === i).length);
+  const max = Math.max(1, ...porMes), mesAtual = ano === new Date().getFullYear() ? new Date().getMonth() : -1;
+  $('#mesesSub').textContent = lidosAno.length ? 'Melhor mês: ' + MESES[porMes.indexOf(Math.max(...porMes))] + ' de ' + ano : 'Os livros marcados como lidos entram no mês em que você terminou.';
+  $('#meses').innerHTML = porMes.map((v,i) => '<div class="mes"><i class="' + (i === mesAtual ? 'agora' : '') + '" style="height:' + (v / max * 100) + '%">' + (v ? '<em>' + v + '</em>' : '') + '</i><small>' + MESES[i] + '</small></div>').join('');
+  const pct = Math.min(1, lidosAno.length / meta), r = 60, c = 2 * Math.PI * r;
+  const fimAno = new Date(ano, 11, 31), ritmo = ano === new Date().getFullYear() ? Math.max(0, meta - lidosAno.length) : 0;
+  const semanas = Math.max(1, Math.ceil((fimAno - new Date()) / 6048e5));
+  $('#metaBox').innerHTML = '<svg viewBox="0 0 150 150" role="img" aria-label="' + Math.round(pct*100) + '% da meta"><circle cx="75" cy="75" r="' + r + '" fill="none" stroke="var(--soft)" stroke-width="16"/><circle cx="75" cy="75" r="' + r + '" fill="none" stroke="var(--amber)" stroke-width="16" stroke-linecap="round" stroke-dasharray="' + (c*pct) + ' ' + c + '" transform="rotate(-90 75 75)"/><text x="75" y="72" text-anchor="middle" font-size="30" font-weight="700" fill="currentColor">' + Math.round(pct*100) + '%</text><text x="75" y="96" text-anchor="middle" font-size="13" fill="var(--mut)">' + lidosAno.length + ' de ' + meta + '</text></svg><div><p>Meta de ' + ano + '</p><strong>' + (pct >= 1 ? 'Meta batida!' : ritmo ? 'Faltam ' + ritmo + (ritmo === 1 ? ' livro' : ' livros') : 'Faltaram ' + (meta - lidosAno.length)) + '</strong><p style="margin-top:8px">' + (pct < 1 && ritmo ? (ritmo >= semanas ? 'Cerca de ' + Math.ceil(ritmo / semanas) + ' livros por semana até o fim do ano.' : 'Cerca de 1 livro a cada ' + Math.round(semanas / ritmo) + (Math.round(semanas / ritmo) === 1 ? ' semana' : ' semanas') + ' para chegar lá.') : 'Mude a meta em Ajustes.') + '</p></div>';
+  const tot = Math.max(1, L.length);
+  $('#pilha').innerHTML = STATUS.map(s => { const v = L.filter(l => l.status === s.id).length; return v ? '<b style="width:' + (v/tot*100) + '%;background:' + s.cor + '" title="' + s.nome + ': ' + v + '"></b>' : ''; }).join('');
+  $('#pilhaLeg').innerHTML = STATUS.map(s => '<span><i style="background:' + s.cor + '"></i>' + s.nome + ' <b>' + L.filter(l => l.status === s.id).length + '</b></span>').join('');
+  $('#lendoAgora').innerHTML = lendo.length ? lendo.map(l => { const p = l.paginas ? Math.min(100, Math.round((l.paginaAtual || 0) / l.paginas * 100)) : 0; return '<div><span>' + esc(l.titulo) + '</span><em>' + (l.paginas ? p + '%' : '') + '</em><i><b style="width:' + p + '%"></b></i></div>'; }).join('') : '<p class="sub" style="margin:0">Nenhum livro marcado como lendo.</p>';
+  const barras = (pares, vazio) => { if (!pares.length) return '<p class="sub" style="margin:0">' + vazio + '</p>'; const m = pares[0][1]; return pares.map(p => '<div class="barra"><span title="' + esc(p[0]) + '">' + esc(p[0]) + '</span><i><b style="width:' + (p[1]/m*100) + '%"></b></i><em>' + p[1] + '</em></div>').join(''); };
+  const contar = arr => [...arr.reduce((m,k) => m.set(k, (m.get(k)||0) + 1), new Map())].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0],'pt-BR')).slice(0,6);
+  $('#topAutores').innerHTML = barras(contar(L.flatMap(l => l.autores || [])), 'Os autores aparecem conforme você adiciona livros.');
+  $('#topCats').innerHTML = barras(contar(L.map(l => l.categoria).filter(Boolean)), 'Dê uma categoria aos livros para ver a divisão.');
+}
+
+/* ---------- Ajustes ---------- */
+function renderUso() {
+  const n = dados.livros.length, p = Math.min(100, n / LIMITE * 100);
+  $('#usoTxt').textContent = n + ' de ' + LIMITE + ' livros grátis';
+  $('#usoBarra').style.width = p + '%';
+  $('#ajUso').textContent = n;
+  $('#ajMedidor').style.width = p + '%';
+  const livres = LIMITE - n;
+  $('#ajPlanoTxt').textContent = livres > 0 ? 'Ainda cabem ' + livres + (livres === 1 ? ' livro' : ' livros') + ' no plano grátis.' : 'Você chegou aos ' + LIMITE + ' livros grátis. O Library+ (R$ ' + PRECO_EXTRA.toFixed(2).replace('.',',') + ' por livro extra por mês) abre em breve.';
+}
+function renderAjustes() {
+  $('#ajMeta').value = dados.meta;
+  $('#ajUltimo').textContent = dados.ultimoBackup ? 'Último backup baixado em ' + new Date(dados.ultimoBackup).toLocaleDateString('pt-BR') + '.' : 'Você ainda não baixou nenhum backup.';
+  aplicarTema();
+}
+
+/* ---------- Rotas ---------- */
+const ABAS = ['biblioteca','painel','ajustes'];
+function rota() {
+  const a = ABAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'biblioteca';
+  ABAS.forEach(x => { $('#v-' + x).hidden = x !== a; });
+  document.querySelectorAll('[data-aba]').forEach(el => { if (el.dataset.aba === a) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current'); });
+  tudo();
+}
+function tudo() { renderUso(); if (!$('#v-biblioteca').hidden) renderBiblioteca(); if (!$('#v-painel').hidden) renderPainel(); if (!$('#v-ajustes').hidden) renderAjustes(); }
+
+/* ---------- Janela ---------- */
+let aoFechar = null;
+function abrirJanela(html, fechar) {
+  if (aoFechar) { const f = aoFechar; aoFechar = null; f(); }
+  $('#janela').innerHTML = html; $('#fundo').hidden = false; aoFechar = fechar || null;
+  document.body.style.overflow = 'hidden';
+  const foco = $('#janela').querySelector('[autofocus]') || $('#janela').querySelector('input,button:not(.x)');
+  if (foco) setTimeout(() => foco.focus(), 30);
+}
+function fecharJanela() { $('#fundo').hidden = true; $('#janela').innerHTML = ''; document.body.style.overflow = ''; if (aoFechar) { const f = aoFechar; aoFechar = null; f(); } }
+const cabJ = t => '<header><h2 id="jTitulo">' + t + '</h2><button type="button" class="x" data-fechar aria-label="Fechar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>';
+
+function confirmar(titulo, texto, rotulo, acao) {
+  abrirJanela(cabJ(titulo) + '<div class="corpo"><p style="margin:0">' + texto + '</p></div><div class="pe"><button type="button" class="bt bt-bor" data-fechar>Cancelar</button><button type="button" class="bt bt-perigo" id="jSim">' + rotulo + '</button></div>');
+  $('#jSim').onclick = () => { fecharJanela(); acao(); };
+}
+
+function janelaPlano() {
+  abrirJanela(cabJ('Você chegou aos ' + LIMITE + ' livros grátis') + '<div class="corpo"><p style="margin-top:0">Que estante! O plano grátis guarda até ' + LIMITE + ' livros. Para ir além, o <b>Library+</b> vai custar <b>R$ ' + PRECO_EXTRA.toFixed(2).replace('.',',') + ' por livro extra por mês</b>: com 80 livros, por exemplo, seriam R$ ' + (30*PRECO_EXTRA).toFixed(2).replace('.',',') + ' por mês.</p><div class="aviso">O Library+ abre em breve. Até lá, você pode liberar espaço removendo livros que não quer mais acompanhar.</div></div><div class="pe"><button type="button" class="bt bt-nav" data-fechar>Entendi</button></div>');
+}
+
+function janelaAdicionar(modo) {
+  if (dados.livros.length >= LIMITE) { janelaPlano(); return; }
+  modo = modo || 'escanear';
+  const m = (id, txt, svg) => '<button type="button" class="modo" data-modo="' + id + '" aria-pressed="' + (modo === id) + '">' + svg + txt + '</button>';
+  abrirJanela(cabJ('Adicionar livro') + '<div class="corpo"><div class="modos">' +
+    m('escanear','Escanear','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>') +
+    m('isbn','Digitar ISBN','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg>') +
+    m('manual','À mão','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>') +
+    '</div><div id="addCorpo"></div></div>');
+  modoAdicionar(modo);
+}
+function modoAdicionar(modo) {
+  document.querySelectorAll('.modo').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modo === modo)));
+  const c = $('#addCorpo');
+  if (modo === 'escanear') {
+    c.innerHTML = '<p style="margin-top:0;color:var(--mut)">Use a câmera traseira e enquadre o código de barras que fica atrás do livro, perto do preço. Funciona melhor com boa luz.</p><button type="button" class="bt bt-amb" id="addAbrirCam" style="width:100%">Abrir a câmera</button>';
+    $('#addAbrirCam').onclick = () => { fecharJanela(); abrirScanner(); };
+  } else if (modo === 'isbn') {
+    c.innerHTML = '<form id="formIsbn"><div class="campo"><label for="isbnIn">ISBN (10 ou 13 números)</label><input class="in" id="isbnIn" inputmode="numeric" autocomplete="off" placeholder="978..." autofocus></div><p id="isbnMsg" style="color:var(--mut);font-size:14px;margin:8px 0 12px">Fica no verso do livro, acima do código de barras, ou na página de créditos.</p><button class="bt bt-nav" type="submit" style="width:100%">Buscar livro</button></form>';
+    $('#isbnIn').focus();
+    $('#formIsbn').onsubmit = e => { e.preventDefault(); const v = limparIsbn($('#isbnIn').value); if (!v) { $('#isbnMsg').textContent = 'Esse número não parece um ISBN. Confira os dígitos.'; return; } fecharJanela(); encontrado(v); };
+  } else {
+    fecharJanela(); janelaLivro({status:'estante'}, true);
+  }
+}
+
+/* ---------- ISBN e busca ---------- */
+function limparIsbn(txt) {
+  const s = String(txt || '').toUpperCase().replace(/[^0-9X]/g, '');
+  if (/^97[89]\d{10}$/.test(s)) return s;
+  if (/^\d{9}[\dX]$/.test(s)) { const base = '978' + s.slice(0,9); let soma = 0; for (let i = 0; i < 12; i++) soma += Number(base[i]) * (i % 2 ? 3 : 1); return base + ((10 - soma % 10) % 10); }
+  if (/^\d{13}$/.test(s)) return s;
+  return null;
+}
+async function obter(url) {
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 9000);
+  try { const r = await fetch(url, {signal: ctrl.signal}); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); }
+}
+async function buscarLivro(isbn) {
+  let livro = null;
+  try {
+    const g = await obter('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn);
+    const v = g.items && g.items[0] && g.items[0].volumeInfo;
+    if (v) {
+      const img = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail);
+      livro = {titulo: v.title + (v.subtitle ? ': ' + v.subtitle : ''), autores: v.authors || [], paginas: v.pageCount || null, editora: v.publisher || '', ano: (v.publishedDate || '').slice(0,4), categoria: '', capa: img ? img.replace('http://','https://').replace('&edge=curl','') : ''};
+    }
+  } catch (e) {}
+  if (!livro || !livro.capa || !livro.paginas) {
+    try {
+      const o = await obter('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data');
+      const d = o['ISBN:' + isbn];
+      if (d) {
+        const ol = {titulo: d.title + (d.subtitle ? ': ' + d.subtitle : ''), autores: (d.authors || []).map(a => a.name), paginas: d.number_of_pages || null, editora: (d.publishers || [])[0] ? d.publishers[0].name : '', ano: String(d.publish_date || '').match(/\d{4}/) ? String(d.publish_date).match(/\d{4}/)[0] : '', capa: d.cover ? (d.cover.medium || d.cover.large || '').replace('http://','https://') : ''};
+        livro = livro ? Object.assign({}, ol, Object.fromEntries(Object.entries(livro).filter(([k,v]) => v && (!Array.isArray(v) || v.length)))) : ol;
+      }
+    } catch (e) {}
+  }
+  return livro;
+}
+async function encontrado(isbn) {
+  const ja = dados.livros.find(l => l.isbn === isbn);
+  if (ja) { toast('Esse livro já está na sua biblioteca'); janelaLivro(ja, false); return; }
+  if (dados.livros.length >= LIMITE) { janelaPlano(); return; }
+  abrirJanela(cabJ('Procurando o livro') + '<div class="corpo"><div class="carregando"><i></i>Buscando o ISBN ' + esc(isbn) + '…</div></div>');
+  const achado = await buscarLivro(isbn);
+  if ($('#fundo').hidden) return;
+  if (achado && achado.titulo) janelaLivro(Object.assign({isbn, status:'estante'}, achado), true);
+  else janelaLivro({isbn, status:'estante'}, true, 'Não encontrei esse ISBN nas bases públicas. Preencha os dados abaixo e ele entra na sua biblioteca do mesmo jeito.');
+}
+
+/* ---------- Formulário do livro ---------- */
+function janelaLivro(l, novo, aviso) {
+  const cats = unicos(CATS.concat(dados.livros.map(x => x.categoria)));
+  const estantes = unicos(dados.livros.flatMap(x => x.estantes || []));
+  abrirJanela(cabJ(novo ? 'Confirmar livro' : 'Editar livro') + '<form id="formLivro"><div class="corpo">' + (aviso ? '<div class="aviso">' + esc(aviso) + '</div>' : (novo && l.titulo ? '<div class="aviso">Encontrei este livro. Confira os dados e escolha o status.</div>' : '')) +
+  '<div class="form"><div id="capaPrev">' + capaHTML({titulo: l.titulo || 'Novo livro', autores: l.autores, capa: l.capa, status: l.status}, false) + '</div><div class="campos">' +
+  '<div class="campo cheio"><label for="lTitulo">Título</label><input class="in" id="lTitulo" required value="' + esc(l.titulo || '') + '"' + (l.titulo ? '' : ' autofocus') + '></div>' +
+  '<div class="campo cheio"><label for="lAutores">Autor ou autores (separe por vírgula)</label><input class="in" id="lAutores" value="' + esc((l.autores || []).join(', ')) + '"></div>' +
+  '<div class="campo cheio"><label>Status</label><div class="status4" id="lStatus">' + STATUS.map(s => '<button type="button" data-st="' + s.id + '" aria-pressed="' + (l.status === s.id) + '"><i style="background:' + s.cor + '"></i>' + s.nome + '</button>').join('') + '</div></div>' +
+  '<div class="campo"><label for="lCat">Categoria</label><input class="in" id="lCat" list="listaCats" value="' + esc(l.categoria || '') + '" placeholder="Ex.: Romance"><datalist id="listaCats">' + cats.map(c => '<option value="' + esc(c) + '">').join('') + '</datalist></div>' +
+  '<div class="campo"><label for="lEst">Estantes (separe por vírgula)</label><input class="in" id="lEst" list="listaEst" value="' + esc((l.estantes || []).join(', ')) + '" placeholder="Ex.: Clube do livro"><datalist id="listaEst">' + estantes.map(c => '<option value="' + esc(c) + '">').join('') + '</datalist></div>' +
+  '<div class="campo"><label for="lPag">Páginas</label><input class="in" id="lPag" type="number" min="1" inputmode="numeric" value="' + esc(l.paginas || '') + '"></div>' +
+  '<div class="campo" id="cAtual"><label for="lAtual">Estou na página</label><input class="in" id="lAtual" type="number" min="0" inputmode="numeric" value="' + esc(l.paginaAtual || '') + '"></div>' +
+  '<div class="campo" id="cIni"><label for="lIni">Comecei em</label><input class="in" id="lIni" type="date" value="' + esc(l.inicio || '') + '"></div>' +
+  '<div class="campo" id="cFim"><label for="lFim">Terminei em</label><input class="in" id="lFim" type="date" value="' + esc(l.fim || '') + '"></div>' +
+  '<div class="campo cheio" id="cNota"><label>Minha nota</label><div class="notaSel" id="lNota">' + [1,2,3,4,5].map(n => '<button type="button" data-n="' + n + '" class="' + ((l.nota || 0) >= n ? 'on' : '') + '" aria-label="' + n + ' de 5">★</button>').join('') + '</div></div>' +
+  '<div class="campo cheio"><label for="lObs">Anotações</label><textarea class="in" id="lObs" placeholder="Trechos, ideias, quem indicou…">' + esc(l.obs || '') + '</textarea></div>' +
+  '<div class="campo"><label for="lIsbn">ISBN</label><input class="in" id="lIsbn" inputmode="numeric" value="' + esc(l.isbn || '') + '"></div>' +
+  '<div class="campo"><label for="lEd">Editora e ano</label><input class="in" id="lEd" value="' + esc([l.editora, l.ano].filter(Boolean).join(', ')) + '"></div>' +
+  '<div class="campo cheio"><label for="lCapa">Endereço da imagem da capa (opcional)</label><input class="in" id="lCapa" inputmode="url" value="' + esc(l.capa || '') + '" placeholder="https://..."></div>' +
+  '</div></div></div><div class="pe">' + (novo ? '' : '<button type="button" class="bt bt-txt esq" id="lExcluir" style="color:#c62828">Remover</button>') + '<button type="button" class="bt bt-bor" data-fechar>Cancelar</button><button type="submit" class="bt bt-amb">' + (novo ? 'Guardar na biblioteca' : 'Salvar') + '</button></div></form>');
+  let status = l.status || 'estante', nota = l.nota || 0;
+  const vis = () => { $('#cAtual').hidden = status !== 'lendo'; $('#cIni').hidden = !(status === 'lendo' || status === 'lido'); $('#cFim').hidden = status !== 'lido'; $('#cNota').hidden = status !== 'lido'; };
+  vis();
+  $('#lStatus').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) return; status = b.dataset.st; document.querySelectorAll('#lStatus button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); if (status === 'lido' && !$('#lFim').value) $('#lFim').value = hoje(); if (status === 'lendo' && !$('#lIni').value) $('#lIni').value = hoje(); vis(); };
+  $('#lNota').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; nota = Number(b.dataset.n) === nota ? 0 : Number(b.dataset.n); document.querySelectorAll('#lNota button').forEach(x => x.classList.toggle('on', Number(x.dataset.n) <= nota)); };
+  const prev = () => { $('#capaPrev').innerHTML = capaHTML({titulo: $('#lTitulo').value || 'Novo livro', autores: [$('#lAutores').value.split(',')[0]], capa: $('#lCapa').value.trim(), status}, false); };
+  $('#lTitulo').oninput = prev; $('#lCapa').onchange = prev;
+  if (!novo) $('#lExcluir').onclick = () => confirmar('Remover este livro?', 'O livro <b>' + esc(l.titulo) + '</b> sai da sua biblioteca.', 'Remover', () => { dados.livros = dados.livros.filter(x => x.id !== l.id); salvar(); tudo(); toast('Livro removido'); });
+  $('#formLivro').onsubmit = e => {
+    e.preventDefault();
+    const titulo = $('#lTitulo').value.trim(); if (!titulo) { $('#lTitulo').focus(); return; }
+    if (novo && dados.livros.length >= LIMITE) { janelaPlano(); return; }
+    const lista = s => s.split(',').map(x => x.trim()).filter(Boolean);
+    const ed = $('#lEd').value.split(','), anoEd = (ed.length > 1 && /^\s*\d{4}\s*$/.test(ed[ed.length-1])) ? ed.pop().trim() : '';
+    const pag = Number($('#lPag').value) || null;
+    const reg = Object.assign({}, l, {
+      id: l.id || novoId(), titulo, autores: lista($('#lAutores').value), status, categoria: $('#lCat').value.trim(), estantes: lista($('#lEst').value),
+      paginas: pag, paginaAtual: status === 'lendo' ? Math.min(pag || Infinity, Number($('#lAtual').value) || 0) : (status === 'lido' ? pag : l.paginaAtual || 0),
+      inicio: status === 'lendo' || status === 'lido' ? $('#lIni').value : '', fim: status === 'lido' ? ($('#lFim').value || hoje()) : '',
+      nota: status === 'lido' ? nota : (l.nota || 0), obs: $('#lObs').value.trim(), isbn: limparIsbn($('#lIsbn').value) || $('#lIsbn').value.trim(),
+      editora: ed.join(',').trim(), ano: anoEd || l.ano || '', capa: $('#lCapa').value.trim(), criadoEm: l.criadoEm || new Date().toISOString(), atualizadoEm: new Date().toISOString()
+    });
+    const i = dados.livros.findIndex(x => x.id === reg.id);
+    if (i >= 0) dados.livros[i] = reg; else dados.livros.push(reg);
+    salvar(); fecharJanela(); tudo();
+    toast(novo ? 'Livro guardado na biblioteca' : 'Alterações salvas');
+  };
+}
+
+/* ---------- Câmera ---------- */
+let fluxo = null, leitor = null, laco = null, lido = false;
+function carregarScript(src) { return new Promise((ok, erro) => { if (window.ZXing) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro; document.head.appendChild(s); }); }
+async function abrirScanner() {
+  if (dados.livros.length >= LIMITE) { janelaPlano(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Este navegador não libera a câmera. Digite o ISBN.'); janelaAdicionar('isbn'); return; }
+  lido = false; $('#scan').hidden = false; $('#scanTxt').textContent = 'Abrindo a câmera…';
+  const video = $('#video');
+  try {
+    fluxo = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
+    video.srcObject = fluxo; await video.play();
+  } catch (e) { fecharScanner(); toast('Não consegui abrir a câmera. Libere o acesso ou digite o ISBN.'); janelaAdicionar('isbn'); return; }
+  $('#scanTxt').textContent = 'Aponte para o código de barras atrás do livro';
+  let nativo = null;
+  try { if ('BarcodeDetector' in window) { const f = await BarcodeDetector.getSupportedFormats(); if (f.includes('ean_13')) nativo = new BarcodeDetector({formats: ['ean_13','ean_8','upc_a','qr_code'].filter(x => f.includes(x))}); } } catch (e) {}
+  if (nativo) {
+    const passo = async () => { if (!fluxo || lido) return; try { const r = await nativo.detect(video); if (r.length && achou(r[0].rawValue)) return; } catch (e) {} laco = setTimeout(passo, 180); };
+    passo();
+  } else {
+    try {
+      await carregarScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js');
+      const dicas = new Map(); dicas.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.QR_CODE]); dicas.set(ZXing.DecodeHintType.TRY_HARDER, true);
+      leitor = new ZXing.BrowserMultiFormatReader(dicas, 200);
+      if (!fluxo) return;
+      leitor.decodeFromStream(fluxo, video, (res) => { if (res && !lido) achou(res.getText()); });
+    } catch (e) { fecharScanner(); toast('O leitor não carregou. Digite o ISBN.'); janelaAdicionar('isbn'); }
+  }
+}
+function achou(txt) {
+  const isbn = limparIsbn(txt);
+  if (!isbn) { $('#scanTxt').textContent = 'Esse código não é de um livro. Procure o que começa com 978 ou 979.'; return false; }
+  lido = true; try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+  fecharScanner(); encontrado(isbn); return true;
+}
+function fecharScanner() {
+  clearTimeout(laco); laco = null;
+  try { if (leitor) leitor.reset(); } catch (e) {} leitor = null;
+  if (fluxo) fluxo.getTracks().forEach(t => t.stop()); fluxo = null;
+  $('#video').srcObject = null; $('#scan').hidden = true;
+}
+
+/* ---------- Backup ---------- */
+function exportar() {
+  const blob = new Blob([JSON.stringify({app:'NowFind Library', versao:1, exportadoEm:new Date().toISOString(), livros:dados.livros, meta:dados.meta}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'nowfind-library-' + hoje() + '.json';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  dados.ultimoBackup = new Date().toISOString(); salvar(); renderAjustes(); toast('Backup baixado');
+}
+function importar(arquivo) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result); if (!d || !Array.isArray(d.livros)) throw 0;
+      const ok = d.livros.filter(l => l && typeof l.titulo === 'string').map(l => Object.assign({}, l, {id: String(l.id || novoId()), autores: Array.isArray(l.autores) ? l.autores.map(String) : [], estantes: Array.isArray(l.estantes) ? l.estantes.map(String) : [], status: STATUS.some(s => s.id === l.status) ? l.status : 'estante'}));
+      const ids = new Set(dados.livros.map(l => l.id)); let novos = ok.filter(l => !ids.has(l.id));
+      const cabe = Math.max(0, LIMITE - dados.livros.length), sobra = novos.length - cabe;
+      novos = novos.slice(0, cabe); dados.livros = dados.livros.concat(novos); if (d.meta) dados.meta = Number(d.meta) || dados.meta;
+      salvar(); tudo(); toast(novos.length + (novos.length === 1 ? ' livro restaurado' : ' livros restaurados') + (sobra > 0 ? ' · ' + sobra + ' passaram do limite grátis' : ''));
+    } catch (e) { toast('Esse arquivo não é um backup do Library'); }
+  };
+  r.readAsText(arquivo);
+}
+
+/* ---------- Eventos ---------- */
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('[data-fechar]') || t === $('#fundo')) { fecharJanela(); return; }
+  const ac = t.closest('[data-acao]');
+  if (ac) { const a = ac.dataset.acao; if (a === 'adicionar') janelaAdicionar('escanear'); else if (a === 'escanear') abrirScanner(); else if (a === 'manual') janelaAdicionar('manual'); else if (a === 'importar') $('#arqImport').click(); return; }
+  const md = t.closest('[data-modo]'); if (md) { modoAdicionar(md.dataset.modo); return; }
+  const lv = t.closest('[data-livro]'); if (lv) { const l = dados.livros.find(x => x.id === lv.dataset.livro); if (l) janelaLivro(l, false); return; }
+  const ch = t.closest('[data-status]'); if (ch) { filtroStatus = ch.dataset.status; renderBiblioteca(); return; }
+  const tm = t.closest('button[data-tema]'); if (tm) { dados.tema = tm.dataset.tema; salvar(); aplicarTema(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#scan').hidden) fecharScanner(); else if (!$('#fundo').hidden) fecharJanela(); } });
+['#fBusca','#fCat','#fAutor','#fGrupo','#fOrdem'].forEach(s => $(s).addEventListener(s === '#fBusca' ? 'input' : 'change', renderBiblioteca));
+$('#modoGrade').onclick = () => { dados.modo = 'grade'; salvar(); renderBiblioteca(); };
+$('#modoLista').onclick = () => { dados.modo = 'lista'; salvar(); renderBiblioteca(); };
+$('#pAno').onchange = () => { anoPainel = Number($('#pAno').value); renderPainel(); };
+$('#ajMeta').onchange = () => { const v = Math.max(1, Math.min(999, Number($('#ajMeta').value) || 12)); dados.meta = v; $('#ajMeta').value = v; salvar(); toast('Meta atualizada'); };
+$('#ajExportar').onclick = exportar;
+$('#arqImport').onchange = e => { const f = e.target.files[0]; if (f) importar(f); e.target.value = ''; };
+$('#ajApagar').onclick = () => confirmar('Apagar toda a biblioteca?', 'Os ' + dados.livros.length + ' livros saem deste aparelho. Se quiser guardá-los, baixe um backup antes.', 'Apagar tudo', () => { dados.livros = []; salvar(); tudo(); toast('Biblioteca apagada'); });
+$('#scanFechar').onclick = fecharScanner;
+$('#scanDigitar').onclick = () => { fecharScanner(); janelaAdicionar('isbn'); };
+window.addEventListener('hashchange', rota);
+
+/* ---------- App instalável ---------- */
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; $('#ajInstalar').hidden = false; $('#ajInstalarDica').textContent = ''; });
+$('#ajInstalar').onclick = async () => { if (!instalar) return; instalar.prompt(); try { await instalar.userChoice; } catch (e) {} instalar = null; $('#ajInstalar').hidden = true; };
+const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), instalado = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+$('#ajInstalarDica').textContent = instalado ? 'O Library já está instalado neste aparelho.' : ios ? 'No iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".' : 'Se o botão não aparecer, use o menu do navegador e escolha "Instalar app".';
+if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('/library/sw.js', {scope: '/library/'}).catch(() => {}); });
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+
+aplicarTema();
+rota();
+}
+</script>
+</body>
+</html>
