@@ -55,7 +55,30 @@ async function checkWidth(page, width, theme) {
     fundo: getComputedStyle(title.closest('#nfProximo')).backgroundColor
   }));
   assert.notEqual(coresEvento.texto, coresEvento.fundo);
-  if (width >= 900) await page.locator('#nnMenu').getByRole('button',{name:'Visão geral'}).waitFor();
+  await page.locator('#nnMenu .nn-item.on').waitFor({state:'attached'});
+  const fundoAntes = await geometry(page, '#app');
+  await page.locator('#btnConfigHome').click();
+  await page.locator('#cfgAcento button[data-v="ac_vermelho"]').click();
+  const cores = await page.evaluate(() => {
+    const amostra = document.createElement('div');
+    amostra.style.backgroundColor = 'var(--azul)';
+    document.body.append(amostra);
+    const destaque = getComputedStyle(amostra).backgroundColor;
+    amostra.remove();
+    return {
+      destaque,
+      tarefa: getComputedStyle(document.querySelector('.nf-topo-nova')).backgroundColor,
+      menu: getComputedStyle(document.querySelector('#nnMenu .nn-item.on')).backgroundColor,
+      calendario: getComputedStyle(document.querySelector('#homeCalendario .selecionado')).backgroundColor,
+      sugestoes: getComputedStyle(document.getElementById('nfSugestoesHome')).backgroundColor
+    };
+  });
+  assert.equal(cores.destaque, 'rgb(220, 38, 38)');
+  for (const cor of Object.values(cores)) assert.equal(cor, cores.destaque);
+  assert.equal((await geometry(page, '#app')).background, fundoAntes.background);
+  await page.locator('#cfgAcento button[data-v="noite"]').click();
+  await page.locator('#btnFecharConfig').click();
+  await page.locator('#cfgAcento').waitFor({state:'hidden'});
   if (directory) await page.screenshot({path:`${directory}/inicio-${width}-${theme}.png`});
   await page.getByRole('button',{name:'Ver sugestões'}).click();
   const assistenteHome = page.getByRole('dialog',{name:'Assistente',exact:true});

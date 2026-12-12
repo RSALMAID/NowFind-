@@ -3873,6 +3873,7 @@ function aplicarConfig(){
 
   raiz.setProperty('--azul', cor.a);
   raiz.setProperty('--azul2', cor.b);
+  raiz.setProperty('--sobre-destaque', luz(cor.a) > 0.179 ? '#000000' : '#ffffff');
 
   var txNav = textoSobre(cor.a, cor.b);
   raiz.setProperty('--on-acento', txNav);
