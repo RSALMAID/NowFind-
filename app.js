@@ -964,22 +964,21 @@ function alternar(item, campo){
 }
 
 function renderRevisao(){
-  function contar(st){ return dados.itens.filter(function(i){ return i.status === st; }).length; }
-  $('rvEntrada').textContent = contar('entrada');
+  var itens = dados.itens.filter(function(i){ return (i.tipo || 'pessoal') === ambiente; });
+  function contar(st){ return itens.filter(function(i){ return i.status === st; }).length; }
+  $('rvEntrada').textContent = contar('afazer');
+  $('rvRealizados').textContent = contar('realizado');
   $('rvAndamento').textContent = contar('andamento');
   $('rvAguardando').textContent = contar('aguardando');
-  var limite = Date.now() - 7 * 86400000;
-  $('rvValidados').textContent = dados.itens.filter(function(i){
-    return i.status === 'validado' && new Date(i.atualizadoEm || i.criadoEm).getTime() >= limite;
-  }).length;
+  $('rvValidados').textContent = contar('validado');
 
-  var q = { q1: [], q2: [], q4: [] };
-  dados.itens.filter(function(i){ return ATIVOS.indexOf(i.status) >= 0; }).forEach(function(i){
-    var k = i.urgente ? 'q1' : (i.importante ? 'q2' : 'q4');
+  var q = { q1: [], q2: [], q3: [], q4: [] };
+  itens.filter(function(i){ return ['afazer','andamento','aguardando'].includes(i.status); }).forEach(function(i){
+    var k = i.urgente ? (i.importante ? 'q1' : 'q3') : (i.importante ? 'q2' : 'q4');
     q[k].push(i);
   });
 
-  ['q1','q2','q4'].forEach(function(k){
+  ['q1','q2','q3','q4'].forEach(function(k){
     var box = $(k);
     box.innerHTML = '';
     $(k + 'n').textContent = q[k].length;
@@ -21137,7 +21136,7 @@ function escreverTexto(alvo, texto){
     atualizar();
     if (fab.classList.contains('on')) fab.focus();
   }
-  fab.addEventListener('click', abrir);
+  fab.addEventListener('click', function(){ abrir(true); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fundo) { var g = document.querySelector('#nfAssist .nf-as-voz.ativo'); if (!g) fechar(); } });
   document.addEventListener('nf:tela', atualizar);
   atualizar();
@@ -21985,7 +21984,7 @@ restaurarSessao();
 
     /* por situação */
     var st = card('Por situação');
-    var cores = { afazer: '#9AA7B0', andamento: '#4F8CFF', aguardando: '#8B5CF6', realizado: '#22B573', validado: '#4F5FFF' };
+    var cores = { afazer: '#9AA7B0', andamento: '#EAB308', aguardando: '#F97316', realizado: '#22C55E', validado: '#3B82F6' };
     var cont = {}; d.tarefas.forEach(function(x){ cont[x.t.status] = (cont[x.t.status] || 0) + 1; });
     var mxs = Math.max.apply(null, Object.keys(cores).map(function(k){ return cont[k] || 0; }).concat([1]));
     Object.keys(cores).forEach(function(k){ st.appendChild(barraH(NOMES[k] || k, cont[k] || 0, mxs, cores[k])); });
@@ -22044,7 +22043,8 @@ restaurarSessao();
   trocarTela = function(nome){
     montar();
     if (view && (nome === 'relatorios' || nome === 'time')){
-      modo = nome;
+      modo = 'relatorios';
+      nome = 'relatorios';
       var r = antes.call(this, 'revisao');
       var rv = $('view-revisao'); if (rv) rv.classList.add('oculto');
       view.classList.remove('oculto');
@@ -22060,9 +22060,8 @@ restaurarSessao();
   function atualizarMenu(){
     if (!montar()) return;
     novoBotao('relatorios', 'projetos');
-    novoBotao('time', 'relatorios');
     var t = document.querySelector('nav [data-view="time"]');
-    if (t) t.classList.toggle('nf-fora', ambAtual() !== 'compartilhado');
+    if (t) t.remove();
   }
   atualizarMenu();
   document.addEventListener('nf:tela', atualizarMenu);
@@ -22272,7 +22271,6 @@ restaurarSessao();
     menu.appendChild(logo);
     var itens = [
       ['dia', 'Visão geral', function(){ window.scrollTo({top:0}); }, true],
-      ['dia', 'Meu dia', function(){ document.querySelector('.home-agenda').scrollIntoView({block:'start'}); }],
       ['cal', 'Agenda', function(){
         if (window.NowFindCalendario) window.NowFindCalendario.abrir('dia');
       }],
@@ -22409,9 +22407,6 @@ restaurarSessao();
   document.getElementById('nfNovaTarefaHome').addEventListener('click',function(){ abrirCaptura(); });
   document.getElementById('nfMesCompleto').addEventListener('click',function(){
     if (window.NowFindCalendario) window.NowFindCalendario.abrir({modo:'mes',ref:homeMesExibido});
-  });
-  document.getElementById('nfSugestoesHome').addEventListener('click',function(){
-    if (window.NFAssistenteFlutuante) window.NFAssistenteFlutuante.abrir(true);
   });
   pintar();
   document.addEventListener('nf:tela', pintar);

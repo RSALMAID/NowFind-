@@ -146,7 +146,7 @@
 
     /* por situação */
     var st = card('Por situação');
-    var cores = { afazer: '#9AA7B0', andamento: '#4F8CFF', aguardando: '#8B5CF6', realizado: '#22B573', validado: '#4F5FFF' };
+    var cores = { afazer: '#9AA7B0', andamento: '#EAB308', aguardando: '#F97316', realizado: '#22C55E', validado: '#3B82F6' };
     var cont = {}; d.tarefas.forEach(function(x){ cont[x.t.status] = (cont[x.t.status] || 0) + 1; });
     var mxs = Math.max.apply(null, Object.keys(cores).map(function(k){ return cont[k] || 0; }).concat([1]));
     Object.keys(cores).forEach(function(k){ st.appendChild(barraH(NOMES[k] || k, cont[k] || 0, mxs, cores[k])); });
@@ -205,7 +205,8 @@
   trocarTela = function(nome){
     montar();
     if (view && (nome === 'relatorios' || nome === 'time')){
-      modo = nome;
+      modo = 'relatorios';
+      nome = 'relatorios';
       var r = antes.call(this, 'revisao');
       var rv = $('view-revisao'); if (rv) rv.classList.add('oculto');
       view.classList.remove('oculto');
@@ -221,9 +222,8 @@
   function atualizarMenu(){
     if (!montar()) return;
     novoBotao('relatorios', 'projetos');
-    novoBotao('time', 'relatorios');
     var t = document.querySelector('nav [data-view="time"]');
-    if (t) t.classList.toggle('nf-fora', ambAtual() !== 'compartilhado');
+    if (t) t.remove();
   }
   atualizarMenu();
   document.addEventListener('nf:tela', atualizarMenu);

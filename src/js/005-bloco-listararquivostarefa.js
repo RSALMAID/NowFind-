@@ -370,22 +370,21 @@ function alternar(item, campo){
 }
 
 function renderRevisao(){
-  function contar(st){ return dados.itens.filter(function(i){ return i.status === st; }).length; }
-  $('rvEntrada').textContent = contar('entrada');
+  var itens = dados.itens.filter(function(i){ return (i.tipo || 'pessoal') === ambiente; });
+  function contar(st){ return itens.filter(function(i){ return i.status === st; }).length; }
+  $('rvEntrada').textContent = contar('afazer');
+  $('rvRealizados').textContent = contar('realizado');
   $('rvAndamento').textContent = contar('andamento');
   $('rvAguardando').textContent = contar('aguardando');
-  var limite = Date.now() - 7 * 86400000;
-  $('rvValidados').textContent = dados.itens.filter(function(i){
-    return i.status === 'validado' && new Date(i.atualizadoEm || i.criadoEm).getTime() >= limite;
-  }).length;
+  $('rvValidados').textContent = contar('validado');
 
-  var q = { q1: [], q2: [], q4: [] };
-  dados.itens.filter(function(i){ return ATIVOS.indexOf(i.status) >= 0; }).forEach(function(i){
-    var k = i.urgente ? 'q1' : (i.importante ? 'q2' : 'q4');
+  var q = { q1: [], q2: [], q3: [], q4: [] };
+  itens.filter(function(i){ return ['afazer','andamento','aguardando'].includes(i.status); }).forEach(function(i){
+    var k = i.urgente ? (i.importante ? 'q1' : 'q3') : (i.importante ? 'q2' : 'q4');
     q[k].push(i);
   });
 
-  ['q1','q2','q4'].forEach(function(k){
+  ['q1','q2','q3','q4'].forEach(function(k){
     var box = $(k);
     box.innerHTML = '';
     $(k + 'n').textContent = q[k].length;

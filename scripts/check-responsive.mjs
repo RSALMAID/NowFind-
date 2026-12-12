@@ -55,7 +55,7 @@ async function checkWidth(page, width, theme) {
   assert.equal(await tarefasAbertas.getByText('Revisar cronograma de demonstração').count(), 0);
   const abertas = await geometry(page, '.nf-home-abertas');
   assert.ok(abertas.left >= -1 && abertas.right <= width + 1);
-  if (width >= 900) assert.ok(abertas.top >= (await geometry(page, '.nf-home-ia-convite')).bottom);
+  assert.equal(await page.locator('.nf-home-ia-convite').count(), 0);
   const columns = await page.locator('#homeCalendario').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
   assert.equal(columns, 7, 'O calendário deve manter sete colunas');
   assert.ok(calendar.left >= -1 && calendar.right <= width + 1, 'O calendário deve caber na tela');
@@ -81,8 +81,7 @@ async function checkWidth(page, width, theme) {
       destaque,
       tarefa: getComputedStyle(document.querySelector('.nf-topo-nova')).backgroundColor,
       menu: getComputedStyle(document.querySelector('#nnMenu .nn-item.on')).backgroundColor,
-      calendario: getComputedStyle(document.querySelector('#homeCalendario .selecionado')).backgroundColor,
-      sugestoes: getComputedStyle(document.getElementById('nfSugestoesHome')).backgroundColor
+      calendario: getComputedStyle(document.querySelector('#homeCalendario .selecionado')).backgroundColor
     };
   });
   assert.equal(cores.destaque, 'rgb(220, 38, 38)');
@@ -106,7 +105,7 @@ async function checkWidth(page, width, theme) {
     await modal.getByRole('heading', {name:'Nova tarefa',exact:true}).waitFor();
     await modal.getByRole('button', {name:'Fechar',exact:true}).click();
   }
-  await page.getByRole('button',{name:'Ver sugestões'}).click();
+  await page.getByRole('button',{name:'Abrir o assistente'}).click();
   const assistenteHome = page.getByRole('dialog',{name:'Assistente',exact:true});
   await assistenteHome.getByRole('button',{name:'Organizar minha semana'}).click();
   assert.equal(await page.locator('#nfAssistCampo').inputValue(),'Organizar minha semana');
