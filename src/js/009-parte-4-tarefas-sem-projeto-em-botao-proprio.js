@@ -68,7 +68,7 @@ function abrirSemProjeto(){
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn-semproj ' + cls;
-    b.innerHTML = '<span class="sp-rot">📋 Tarefas sem projeto</span><span class="sp-n oculto">0</span>';
+    b.innerHTML = '<span class="sp-rot">📋 ' + (cls === 'semproj-lat' ? 'Sem projeto' : 'Tarefas sem projeto') + '</span><span class="sp-n oculto">0</span>';
     b.addEventListener('click', abrirSemProjeto);
     return b;
   }

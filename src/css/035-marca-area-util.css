@@ -2,9 +2,9 @@
 /* Marca persistente e área de trabalho sem limite artificial de largura. */
 @media(min-width:900px){
   body:is(.tema-nowfind,.tema-noite)[class] #app.app{width:100%;max-width:none;margin:0;box-sizing:border-box}
-  body:is(.tema-nowfind,.tema-noite):not(.home-aberta)[class] #app.app{padding-left:184px!important}
-  body:is(.tema-nowfind,.tema-noite):not(.home-aberta)[class] #app>nav{width:184px;box-sizing:border-box;padding:12px 9px}
-  body:is(.tema-nowfind,.tema-noite).home-aberta[class]{--nf-home-menu:184px;--nf-home-gutter:14px}
+  body:is(.tema-nowfind,.tema-noite):not(.home-aberta)[class] #app.app{padding-left:232px!important}
+  body:is(.tema-nowfind,.tema-noite):not(.home-aberta)[class] #app>nav{width:232px;box-sizing:border-box;padding:12px 9px}
+  body:is(.tema-nowfind,.tema-noite).home-aberta[class]{--nf-home-menu:232px;--nf-home-gutter:14px}
   body:is(.tema-nowfind,.tema-noite)[class] #app>main{width:100%;max-width:none;min-width:0;box-sizing:border-box;padding-inline:14px}
   body:is(.tema-nowfind,.tema-noite):not(.home-aberta)[class] #app>nav .lateral-logo{justify-content:flex-start;padding-inline:4px}
   body:is(.tema-nowfind,.tema-noite):not(.home-aberta)[class] #app>nav .lateral-logo>div:last-child{display:block!important;min-width:0}
@@ -67,3 +67,22 @@ body.fundo-personalizado[class] #app.app,body.fundo-personalizado[class] #app>ma
 }
 #view-home #nfListas .nf-ls-entrada input {min-width:0}
 #view-home #nfListas .nf-ls-aba {max-width:100%;overflow-wrap:anywhere}
+@media(min-width:900px){
+ body[class]:not(.home-aberta) #app>nav:is(nav) :is(.nav-item,#navCalendario,#btnVoltarHome,.semproj-lat,#btnConfigLateral,#btnPerfilLateral){
+   box-sizing:border-box;width:100%!important;min-height:44px!important;height:auto!important;margin:0!important;
+   padding:6px 8px!important;gap:10px!important;align-items:center!important;justify-content:flex-start!important;
+   font:600 14px/1.3 Inter,system-ui!important;border-radius:11px!important;
+ }
+ body[class] #app>nav #btnVoltarHome .voltar-rot{max-width:none!important;width:auto!important;white-space:nowrap}
+ body[class] #app>nav #btnVoltarHome .voltar-ico{box-shadow:none!important}
+ body[class] #app>nav .semproj-lat .sp-rot{gap:10px!important;align-items:center;min-width:0}
+ body[class] #app>nav .semproj-lat .sp-n{margin-left:auto;align-self:center;position:static!important;background:var(--n-bg)!important;color:var(--n-tx)!important}
+ body[class] #app>nav :is(.semproj-lat,#btnConfigLateral,#btnPerfilLateral) :is(.nf-emo,#avatarLateral){
+   display:inline-flex!important;align-items:center;justify-content:center;width:32px!important;height:32px!important;flex:0 0 32px;
+ }
+ body[class] #app>nav #btnConfigLateral .nf-rot,body[class] #app>nav #btnPerfilLateral #nomeLateral{
+   display:block!important;font:600 14px/1.3 Inter,system-ui!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ }
+ body[class] #app>nav .lateral-rodape{padding-inline:0!important}
+ body[class]:not(.home-aberta) #app>nav .lateral-logo.so-desktop{padding-inline:7px!important;gap:9px!important}
+}

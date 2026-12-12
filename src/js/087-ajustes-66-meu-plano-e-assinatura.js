@@ -15,7 +15,7 @@
 
   function montar(){
     if (caixa) return true;
-    var topo = document.querySelector('#modalConfig .folha-topo');
+    var topo = document.getElementById('cfgMenu');
     if (!topo) return false;
     caixa = el('section', 'nf-plano');
     topo.parentNode.insertBefore(caixa, topo.nextSibling);
@@ -116,10 +116,28 @@
     desenhar();
     api('/assinatura').then(function(r){
       if (r && r.ok){ estado = r; desenhar(); }
-      else if (caixa) { caixa.innerHTML = ''; }
-    }).catch(function(){ if (caixa) caixa.innerHTML = ''; });
+      else if (caixa) { caixa.textContent = 'Não foi possível carregar a assinatura. Reabra a seção para tentar novamente.'; }
+    }).catch(function(){ if (caixa) caixa.textContent = 'Não foi possível carregar a assinatura. Reabra a seção para tentar novamente.'; });
   }
 
-  var abrir = document.getElementById('btnConfig');
-  if (abrir) abrir.addEventListener('click', carregar);
+  var menu = document.getElementById('cfgMenu');
+  var folha = menu.parentElement;
+  function selecionar(painel){
+    folha.dataset.painel = painel;
+    folha.scrollTop = 0;
+    Array.from(menu.children).forEach(function(b){
+      b.setAttribute('aria-pressed', String(b.dataset.painel === painel));
+    });
+    if (painel === 'plano') {
+      estado = null;
+      carregar();
+    }
+  }
+  menu.addEventListener('click', function(e){
+    var botao = e.target.closest('button');
+    if (botao && botao.dataset.painel !== folha.dataset.painel) selecionar(botao.dataset.painel);
+  });
+  new MutationObserver(function(){
+    if ($('modalConfig').classList.contains('oculto')) selecionar('visual');
+  }).observe($('modalConfig'), {attributes:true, attributeFilter:['class']});
 })();

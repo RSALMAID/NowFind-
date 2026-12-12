@@ -2476,9 +2476,14 @@ function montarPaletas(){
   neutro.type = 'button';
   neutro.className = 'cfg-cor';
   neutro.dataset.v = 'neutro';
-  neutro.textContent = 'Neutro';
+  neutro.title = 'Neutro';
+  neutro.innerHTML = '<span class="cfg-bola"><b>✓</b></span>';
   fundos.appendChild(neutro);
-  Array.from(cor.children).forEach(b => fundos.appendChild(b.cloneNode(true)));
+  Array.from(cor.children).forEach(function(b){
+    var amostra = b.cloneNode(true);
+    amostra.firstChild.style.background = 'color-mix(in srgb,' + PALETA[b.dataset.v].a + ' 19%,var(--n-bg))';
+    fundos.appendChild(amostra);
+  });
   var fu = $('cfgTema');
   if(fu){
     fu.className = 'cfg-fundos';
@@ -2525,7 +2530,7 @@ function aplicarConfig(){
   var c = lerConfig();
   visualAplicado = chaveVisual();
   var rotulos = {home:'Início', pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Equipes'};
-  $('cfgAmbiente').textContent = 'Aparência · ' + (rotulos[visualAplicado] || 'Equipe atual');
+  $('cfgAmbiente').textContent = 'Ambiente · ' + (rotulos[visualAplicado] || 'Equipe atual');
   var tinta = LISTA_CORES.find(x => x[0] === c.fundo);
   if (tinta) document.body.style.setProperty('--nf-fundo', 'color-mix(in srgb,'+tinta[2]+' 19%,var(--n-bg))');
   else document.body.style.removeProperty('--nf-fundo');
@@ -2582,7 +2587,13 @@ function aplicarConfig(){
     var caixa = $(par[0]);
     if(!caixa) return;
     caixa.querySelectorAll('button').forEach(function(b){
-      b.classList.toggle('sel', b.getAttribute('data-v') === c[par[1]]);
+      var selecionado = b.getAttribute('data-v') === c[par[1]];
+      b.classList.toggle('sel', selecionado);
+      b.setAttribute('aria-pressed', String(selecionado));
+      if (par[1] === 'acento' || par[1] === 'fundo'){
+        b.setAttribute('aria-label', b.title);
+        if (selecionado) $(par[1] === 'acento' ? 'nomeAcento' : 'nomeFundo').textContent = b.title;
+      }
     });
   });
 

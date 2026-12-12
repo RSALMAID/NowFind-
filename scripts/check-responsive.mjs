@@ -96,6 +96,14 @@ async function checkWidth(page, width, theme) {
   assert.notEqual((await geometry(page,'#app')).background, fundoAntes.background);
   if (directory && width === 1440) await page.screenshot({path:directory+'/cores.png'});
   await page.locator('#cfgFundo button[data-v="neutro"]').click();
+  await page.route('**/api/conta/assinatura', route => route.fulfill({json:{
+    ok:true, plano:'equipe', pagamento_ligado:true, precos:{pro:{mensal:40,anual:350}}
+  }}));
+  await page.locator('#cfgMenu [data-painel="plano"]').click();
+  await page.locator('.nf-plano-atual').waitFor();
+  assert.ok(await page.locator('#cfgVisual').isHidden());
+  await page.locator('#cfgMenu [data-painel="visual"]').click();
+  assert.ok(await page.locator('.nf-plano').isHidden());
   await page.locator('#arquivoNotas').click();
   assert.equal(await page.locator('#homeNotaTitulo').inputValue(),'Bloco de notas de demonstração');
   await page.locator('#fecharNotas').click();
@@ -141,6 +149,7 @@ async function checkWidth(page, width, theme) {
       return route.fulfill({json:{ok:true,agendas,proximos60dias:0}});
     });
     await page.locator('#btnConfigHome').click();
+    await page.locator('#cfgMenu [data-painel="conta"]').click();
     await page.locator('#cfgAgExtSec button').click();
     const externa = page.getByRole('dialog',{name:'Agenda externa',exact:true});
     await externa.getByPlaceholder('Nome (ex.: Família)').fill('Agenda fictícia');
@@ -207,6 +216,8 @@ async function checkWidth(page, width, theme) {
     const marca = page.locator('nav .lateral-logo b');
     assert.equal(await marca.textContent(), 'NowFind');
     assert.ok(await marca.isVisible(), 'Nome da marca deve permanecer visível no ambiente');
+    const eixos = await page.locator('#app>nav :is(.nav-rot,.voltar-rot,.nf-rot,#nomeLateral):visible').evaluateAll(els => els.map(el => el.getBoundingClientRect().left));
+    assert.ok(eixos.length >= 6 && Math.max(...eixos)-Math.min(...eixos) <= 1, 'Rótulos alinhados na lateral');
     const dimensoes = await page.evaluate(() => {
       const nav = document.querySelector('#app>nav').getBoundingClientRect();
       const main = document.querySelector('#app>main').getBoundingClientRect();
