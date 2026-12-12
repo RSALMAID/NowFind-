@@ -57,7 +57,7 @@ async function checkWidth(page, width, theme) {
   assert.notEqual(coresEvento.texto, coresEvento.fundo);
   if (width >= 900) await page.locator('#nnMenu').getByRole('button',{name:'Visão geral'}).waitFor();
   await page.locator('#btnConfigHome').click();
-  await page.locator('#cfgAcento button[data-v="vermelho"]').click();
+  await page.locator('#cfgAcento button[data-v="ac_vermelho"]').click();
   const cores = await page.evaluate(() => {
     const amostra = document.createElement('div');
     amostra.style.backgroundColor = 'var(--azul)';
