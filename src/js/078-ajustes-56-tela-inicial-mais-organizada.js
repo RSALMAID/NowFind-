@@ -17,11 +17,14 @@
     /* anotações vazias não ocupam um paredão */
     '.home-notas.nf-sem-paginas{min-height:0}',
     '.home-notas.nf-sem-paginas .nota-editor,.home-notas.nf-sem-paginas .nota-pagina-area{min-height:150px!important}',
-    /* celular: o que se usa todo dia vem primeiro, o calendário depois */
+    /* celular: calendário e agenda primeiro, com listas e próximos eventos abaixo */
     '@media (max-width:760px){',
     '#view-home .home-grade-principal{display:flex!important;flex-direction:column;gap:0}',
     '#view-home .home-grade-principal>.home-coluna-lateral{display:contents}',
-    '#view-home .home-grade-principal>.home-calendario-card{order:3}',
+    '#view-home .home-grade-principal>.home-calendario-card{order:0}',
+    '#view-home .home-coluna-lateral .home-agenda{order:1}',
+    '#view-home .home-coluna-lateral #nfProximo{order:2}',
+    '#view-home .home-coluna-lateral #nfListas{order:3}',
     '#view-home .home-ambientes{grid-template-columns:1fr 1fr!important}',
     '}'
   ].join('\n');

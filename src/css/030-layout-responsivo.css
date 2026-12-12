@@ -143,3 +143,75 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-cabecalho
   #view-relatorios .rel-kpi {padding:10px}
   #view-relatorios .rel-kpi strong {font-size:24px}
 }
+
+@media (max-width:760px) {
+  #view-home .home-grade-principal {
+    align-items:stretch;
+  }
+  #view-home .home-calendario-card {
+    box-sizing:border-box;
+    width:100%;
+    max-width:100%;
+  }
+  #view-home .home-calendario-card .home-card-topo,
+  #view-home .home-calendario-card .cal-acoes {
+    flex-wrap:wrap;
+    min-width:0;
+  }
+  #view-home .home-calendario-card .home-card-topo > div {
+    max-width:100%;
+  }
+}
+
+/* Meu dia: calendário e agenda são os primeiros elementos de trabalho. */
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-cabecalho {
+  padding:4px 0 12px !important;
+  background:transparent !important;
+  border:0 !important;
+  border-radius:0 !important;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-cabecalho::before {
+  display:none !important;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-card,
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .nf-ls {
+  border-radius:12px !important;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-card-topo {
+  align-items:center;
+  padding-bottom:8px;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-card-topo h2 {
+  font-size:16px;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia {
+  min-height:44px;
+  padding:3px;
+}
+#view-home .cal-grade {
+  grid-auto-rows:minmax(44px,auto);
+}
+#view-home .cal-dia-numero {
+  width:24px;
+  height:24px;
+  margin-bottom:0;
+}
+#view-home .cal-filtros {
+  margin-block:8px;
+}
+#view-home .home-coluna-lateral .home-agenda {order:0}
+#view-home .home-coluna-lateral #nnProximos {order:4}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-ambiente:hover {
+  background:var(--n-hover) !important;
+}
+#view-home .nf-cal-abrir {
+  border:1px solid var(--n-borda);
+  background:var(--n-card2);
+  color:var(--n-tx);
+  box-shadow:none;
+}
+@media (max-width:760px) {
+  #view-home .home-grade-principal {align-items:stretch}
+  #view-home .home-grade-principal .home-calendario-card {padding:10px}
+  #view-home .home-cab-acoes {flex-wrap:wrap}
+}
