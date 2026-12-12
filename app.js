@@ -22317,6 +22317,40 @@ restaurarSessao();
     inicio.insertBefore(menu, inicio.querySelector('.home-grade-principal'));
   }
 
+  function montarLinhaTarefa(t, tag) {
+    var linha = mk(tag, 'nf-home-prioridade');
+    var titulo = t.texto || 'Tarefa sem título';
+    var concluir = mk('button', 'nf-home-concluir');
+    concluir.type = 'button';
+    concluir.setAttribute('aria-label', 'Concluir: ' + titulo);
+    concluir.addEventListener('click', function(){ mover(t.id, 'realizado'); });
+    var editar = mk('button', 'nf-home-editar', titulo);
+    editar.type = 'button';
+    editar.addEventListener('click', function(){ abrirCaptura(t.id); });
+    linha.append(concluir, editar);
+    return linha;
+  }
+
+  function resumirOutrasTarefas(abertas, prioridades) {
+    var lista = document.getElementById('nfHomeAbertas');
+    var vazio = document.getElementById('nfHomeAbertasVazio');
+    var idsPrioritarios = new Set(prioridades.map(function(t){ return t.id; }));
+    var outras = abertas.filter(function(t){ return !idsPrioritarios.has(t.id); });
+    outras.sort(function(a,b){
+      return String(a.prazo || '9999').localeCompare(String(b.prazo || '9999'))
+        || Number(b.status === 'andamento') - Number(a.status === 'andamento');
+    });
+    vazio.hidden = outras.length > 0;
+    lista.replaceChildren();
+    outras.slice(0, 3).forEach(function(t){
+      var linha = montarLinhaTarefa(t, 'li');
+      var estado = t.status === 'andamento' ? 'Em andamento'
+        : t.status === 'aguardando' ? 'Aguardando' : 'Pendente';
+      linha.appendChild(mk('small', null, estado));
+      lista.appendChild(linha);
+    });
+  }
+
   function resumo() {
     var bloco = document.getElementById('nfHomeIndicadores');
     var lista = document.getElementById('nfHomePrioridades');
@@ -22343,21 +22377,14 @@ restaurarSessao();
     });
     lista.replaceChildren();
     if (!foco.length) lista.appendChild(mk('p','nf-home-sem-prioridade','Nenhuma tarefa prioritária ou com prazo até hoje.'));
-    foco.slice(0,4).forEach(function(t){
-      var linha = mk('div','nf-home-prioridade');
-      var concluir = mk('button','nf-home-concluir');
-      concluir.type = 'button';
-      concluir.setAttribute('aria-label','Concluir: ' + (t.texto || 'Tarefa sem título'));
-      concluir.addEventListener('click',function(){ mover(t.id,'realizado'); });
-      var editar = mk('button','nf-home-editar',t.texto || 'Tarefa sem título');
-      editar.type = 'button';
-      editar.addEventListener('click',function(){ abrirCaptura(t.id); });
-      linha.appendChild(concluir);
-      linha.appendChild(editar);
+    var prioridades = foco.slice(0,4);
+    prioridades.forEach(function(t){
+      var linha = montarLinhaTarefa(t, 'div');
       if (t.prazo && t.prazo <= dia) linha.appendChild(mk('small','nf-home-prazo',t.prazo === dia ? 'Hoje' : 'Atrasada'));
       if (t.urgente || t.importante) linha.appendChild(mk('small','nf-home-alta','Alta'));
       lista.appendChild(linha);
     });
+    resumirOutrasTarefas(abertas, prioridades);
   }
 
   function pintar(){
@@ -22379,6 +22406,7 @@ restaurarSessao();
     if (document.body.classList.contains('home-aberta')) { montarMenu(); resumo(); }
     return resultado;
   };
+  document.getElementById('nfNovaTarefaHome').addEventListener('click',function(){ abrirCaptura(); });
   document.getElementById('nfMesCompleto').addEventListener('click',function(){
     if (window.NowFindCalendario) window.NowFindCalendario.abrir({modo:'mes',ref:homeMesExibido});
   });
