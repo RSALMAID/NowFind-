@@ -196,14 +196,6 @@
     return r;
   };
 
-  /* ---------- botão "Organizar com IA" não faz sentido ao abrir uma tarefa existente ---------- */
-  var abrirCapturaBase = abrirCaptura;
-  abrirCaptura = function (id, pid) {
-    abrirCapturaBase.apply(this, arguments);
-    var b = document.getElementById('btnOrganizarIA');
-    if (b) b.classList.toggle('oculto', !!(typeof editandoId !== 'undefined' && editandoId));
-  };
-
   /* ---------- estilo comum ---------- */
   var estilo = document.createElement('style');
   estilo.id = 'nfEstiloVisoes';

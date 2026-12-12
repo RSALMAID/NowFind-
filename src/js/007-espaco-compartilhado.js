@@ -1383,7 +1383,7 @@ function respMarcados(){
   return r;
 }
 
-function abrirTarefaEsp(tid, pid){
+function abrirTarefaEsp(tid, pid, escolherProjeto){
   var reg = projEsp[pid];
   if (!reg) return;
   tarefaProj = pid;
@@ -1392,6 +1392,14 @@ function abrirTarefaEsp(tid, pid){
 
   $('teTitulo').textContent = t ? 'Editar tarefa' : 'Nova tarefa';
   $('teNome').value = t ? t.texto : '';
+  $('teNome').setCustomValidity('');
+  $('teMaisOpcoes').open = !!t;
+  var equipe = espacoSelecionado();
+  var origem = equipe ? equipe.nome : 'Equipe';
+  var projeto = nomeProj(pid, reg.dados);
+  $('teContexto').textContent = origem + (!escolherProjeto && !ehAvulso() ? ' / ' + projeto : '');
+  $('teCampoProjeto').hidden = !escolherProjeto && (!t || ehAvulso());
+  $('btnSalvarTarefaEsp').textContent = t ? 'Salvar alterações' : 'Criar tarefa';
   edDesc.definir(t ? t.descricao : '');
   $('teStatus').value = t ? t.status : 'afazer';
   $('tePrio').value = t ? (t.prioridade || 'geral') : 'geral';
@@ -1414,7 +1422,11 @@ function abrirTarefaEsp(tid, pid){
 
 function salvarTarefaEsp(){
   var titulo = $('teNome').value.trim();
-  if (!titulo){ alert('Escreva o título da tarefa.'); return; }
+  if (!titulo){
+    $('teNome').setCustomValidity('Escreva o título da tarefa.');
+    $('teNome').reportValidity();
+    return;
+  }
 
   var origem = projEsp[tarefaProj];
   var destinoId = $('teProjeto').value || tarefaProj;
@@ -1542,22 +1554,19 @@ $('btnFecharTarefaEsp').addEventListener('click', function(){ esconder('modalTar
 $('btnSalvarTarefaEsp').addEventListener('click', salvarTarefaEsp);
 $('btnExcluirTarefaEsp').addEventListener('click', excluirTarefaEsp);
 
-/* o botão + do menu: dentro de um projeto cria tarefa; dentro de um espaço cria projeto */
-var abrirCapturaEsp = abrirCaptura;
-abrirCaptura = function(id, pid){
-  if (ambiente === 'compartilhado' && !id){
-    trocarTela('espaco');
-    if (espNaHub || !espacoSelecionado() || !espCarregado){
-      toast('Abra um espaço ou um projeto primeiro.', true);
-    } else if (projEspAberto){
-      abrirTarefaEsp(null, projEspAberto);
-    } else if (!ehAvulso()){
-      $('btnNovoProjEsp').click();
-    }
+function abrirNovaTarefa(){
+  if (nfEscopoAmbiente() !== 'compartilhado'){
+    abrirCaptura(null, projetoAberto && !$('modalDetalhe').classList.contains('oculto') ? projetoAberto : null);
     return;
   }
-  abrirCapturaEsp(id, pid);
-};
+  if (espNaHub || !espacoSelecionado() || !espCarregado) return;
+  var primeiro = idsOrdenados()[0];
+  if (!primeiro){
+    toast('Crie um projeto nesta equipe para adicionar tarefas.', true);
+    return;
+  }
+  abrirTarefaEsp(null, projEspAberto || primeiro, !projEspAberto && idsOrdenados().length > 1);
+}
 
 /* ao abrir o app já no ambiente compartilhado */
 var abrirAppEspBase = abrirApp;

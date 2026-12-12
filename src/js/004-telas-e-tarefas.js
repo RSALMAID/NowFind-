@@ -25,12 +25,17 @@ function lerSegmento(id){
 }
 
 /* CAPTURA / EDIÇÃO DE ITEM */
-function opcoesProjetos(valor){
+var capturaTipoFixo = null;
+var capturaProjetoFixo = null;
+
+function opcoesProjetos(valor, tipo){
+  tipo = tipo || capturaTipoFixo || lerSegmento('capTipo');
   var s = $('capProjeto');
   s.innerHTML = '';
   var o = el('option', null, 'Sem projeto'); o.value = ''; s.appendChild(o);
   dados.projetos.forEach(function(p){
-    var op = el('option', null, p.nome + ' · ' + (p.tipo === 'profissional' ? 'Profissional' : 'Pessoal'));
+    if ((p.tipo || 'pessoal') !== tipo && !(editandoId && p.id === valor)) return;
+    var op = el('option', null, p.nome);
     op.value = p.id; s.appendChild(op);
   });
   s.value = valor || '';
@@ -44,13 +49,23 @@ $('resultadoIA').innerHTML = '';
 
   var item = id ? acharItem(id) : null;
   editandoId = item ? id : null;
-  capturaDireta = !item && !!pid;
+  capturaDireta = !item;
   var proj = pid ? acharProjeto(pid) : null;
-  $('capTitulo').textContent = item ? 'Editar item' : (proj ? 'Nova tarefa em ' + proj.nome : 'O que está na sua cabeça?');
-  $('btnSalvarCaptura').textContent = item ? 'Salvar alterações' : (proj ? 'Adicionar ao projeto' : 'Salvar na Entrada');
+  var tipo = item ? (item.tipo || 'pessoal') : (proj ? (proj.tipo || 'pessoal') : (nfEscopoAmbiente() || 'pessoal'));
+  capturaTipoFixo = item || proj || nfEscopoAmbiente() ? tipo : null;
+  capturaProjetoFixo = proj ? proj.id : null;
+  $('capTitulo').textContent = item ? 'Editar tarefa' : 'Nova tarefa';
+  $('btnSalvarCaptura').textContent = item ? 'Salvar alterações' : 'Criar tarefa';
   $('txtCaptura').value = item ? item.texto : '';
-  definirSegmento('capTipo', item ? item.tipo : (proj ? proj.tipo : 'pessoal'));
-  opcoesProjetos(item ? item.projetoId : (pid || ''));
+  $('capImportante').checked = !!item?.importante;
+  $('capUrgente').checked = !!item?.urgente;
+  $('capMaisOpcoes').open = $('capImportante').checked || $('capUrgente').checked;
+  $('capDestino').hidden = !!capturaTipoFixo;
+  $('capCampoProjeto').hidden = !!capturaProjetoFixo;
+  $('capContexto').textContent = capturaTipoFixo ? (tipo === 'profissional' ? 'Profissional' : 'Pessoal') + (proj ? ' / ' + proj.nome : '') : '';
+  $('txtCaptura').setCustomValidity('');
+  definirSegmento('capTipo', tipo);
+  opcoesProjetos(item ? item.projetoId : (pid || ''), tipo);
   $('btnExcluirItem').classList.toggle('oculto', !item);
   $('blocoAnexosTarefa')
   .classList
@@ -91,10 +106,16 @@ if(item && item.analiseIA){
 
 function salvarCaptura(){
   var texto = $('txtCaptura').value.trim();
-  if (!texto){ alert('Escreva alguma coisa.'); return; }
+  if (!texto){
+    $('txtCaptura').setCustomValidity('Escreva o título da tarefa.');
+    $('txtCaptura').reportValidity();
+    return;
+  }
 
-  var tipo = lerSegmento('capTipo');
-  var pid = $('capProjeto').value || null;
+  var tipo = capturaTipoFixo || lerSegmento('capTipo');
+  var pid = capturaProjetoFixo || $('capProjeto').value || null;
+  var projeto = pid && acharProjeto(pid);
+  if (pid && (!projeto || (projeto.tipo || 'pessoal') !== tipo) && pid !== acharItem(editandoId)?.projetoId) return;
   var campoPrazo = $('capPrazo');
   var pz = campoPrazo ? (campoPrazo.value || null) : null;
 
@@ -103,7 +124,10 @@ function salvarCaptura(){
 
   if (editandoId){
     var it = acharItem(editandoId);
+    if (!it) return;
     it.texto = texto;
+    it.urgente = $('capUrgente').checked;
+    it.importante = $('capImportante').checked;
     it.tipo = tipo;
     it.projetoId = pid;
     it.atualizadoEm = agora();
@@ -115,14 +139,14 @@ function salvarCaptura(){
     if (analiseParaSalvar) it.analiseIA = analiseParaSalvar;
   } else {
     dados.itens.unshift({
-      id: String(Date.now()),
+      id: novoId('t'),
       texto: texto,
       tipo: tipo,
       projetoId: pid,
       origem: 'texto',
       status: capturaDireta ? 'afazer' : 'entrada',
-      urgente: false,
-      importante: false,
+      urgente: $('capUrgente').checked,
+      importante: $('capImportante').checked,
       prazo: pz,
       analiseIA: analiseParaSalvar,
       criadoEm: agora()
@@ -130,7 +154,6 @@ function salvarCaptura(){
   }
 
   ultimaAnaliseIA = null;
-  if (typeof seguirAmbiente === 'function') seguirAmbiente(tipo);
   salvarDados();
 
   $('resultadoIA').classList.add('oculto');

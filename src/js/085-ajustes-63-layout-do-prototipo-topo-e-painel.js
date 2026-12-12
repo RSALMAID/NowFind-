@@ -1,6 +1,6 @@
 /* AJUSTES 63 - layout do protótipo: barra superior com busca e blocos do painel */
 (function(){
-  var NOMES_TELA = { hoje:'Painel', projetos:'Projetos', espaco:'Projetos', ia:'IA', revisao:'Revisão semanal', entrada:'Entrada' };
+  var NOMES_TELA = { hoje:'Meu dia', projetos:'Projetos', espaco:'Equipes', ia:'IA', revisao:'Revisão semanal', entrada:'Entrada' };
   var SVG = 'http://www.w3.org/2000/svg';
 
   function svgEl(tag, attrs){
@@ -8,20 +8,11 @@
     Object.keys(attrs || {}).forEach(function(k){ n.setAttribute(k, attrs[k]); });
     return n;
   }
-  function anel(pct, tam){
-    var r = (tam - 8) / 2, c = 2 * Math.PI * r;
-    var s = svgEl('svg', { width: tam, height: tam, viewBox: '0 0 ' + tam + ' ' + tam, 'aria-hidden': 'true', 'class': 'nf-anel' });
-    s.appendChild(svgEl('circle', { cx: tam/2, cy: tam/2, r: r, fill: 'none', 'class': 'nf-anel-fundo', 'stroke-width': 5 }));
-    s.appendChild(svgEl('circle', { cx: tam/2, cy: tam/2, r: r, fill: 'none', 'class': 'nf-anel-valor', 'stroke-width': 5,
-      'stroke-linecap': 'round', 'stroke-dasharray': (c * Math.max(0, Math.min(100, pct)) / 100).toFixed(1) + ' ' + c.toFixed(1),
-      transform: 'rotate(-90 ' + tam/2 + ' ' + tam/2 + ')' }));
-    return s;
-  }
-  function tempoDe(i){ return new Date(i.atualizadoEm || i.criadoEm).getTime(); }
   function ehFeita(i){ return i.status === 'realizado' || i.status === 'validado'; }
 
   /* ---------- barra superior ---------- */
   var topo = null, caixaBusca = null, campo = null, sino = null, trilha = null;
+  var chaveBusca = null;
   var telaAtual = 'hoje';
 
   function montarTopo(){
@@ -44,7 +35,7 @@
 
     var nova = el('button', 'nf-topo-nova', '+ Nova tarefa');
     nova.type = 'button';
-    nova.addEventListener('click', function(){ abrirCaptura(); });
+    nova.addEventListener('click', abrirNovaTarefa);
 
 
     sino = el('button', 'nf-sino');
@@ -54,7 +45,7 @@
       if (document.body.classList.contains('home-aberta')){
         try { abrirAmbientePelaHome('pessoal'); } catch (e) {}
         setTimeout(function(){ try { trocarTela('hoje'); } catch (e) {} }, 250);
-      } else trocarTela('hoje');
+      } else trocarTela(nfEscopoAmbiente() === 'compartilhado' ? 'espaco' : 'hoje');
     });
     var tema = $('nfTemaRapido'), config = $('btnConfigHome');
     if (tema) { tema.classList.add('nf-topo-acao','nf-topo-home'); topo.appendChild(tema); }
@@ -89,20 +80,39 @@
     var q = (campo.value || '').trim().toLowerCase();
     caixaBusca.innerHTML = '';
     if (q.length < 2){ caixaBusca.classList.add('oculto'); return; }
+    var escopo = nfEscopoAmbiente();
     var achados = [];
-    (dados.projetos || []).forEach(function(p){
-      if ((p.nome || '').toLowerCase().indexOf(q) >= 0) achados.push({ t: p.nome, s: 'Projeto', f: function(){ trocarTela('projetos'); abrirDetalhe(p.id); } });
-    });
-    (dados.itens || []).forEach(function(i){
-      if ((i.texto || '').toLowerCase().indexOf(q) >= 0){
+    if (escopo === 'compartilhado' && !espNaHub && espacoSelecionado()){
+      Object.keys(projEsp).forEach(function(pid){
+        var projeto = projEsp[pid].dados;
+        var nome = nomeProj(pid, projeto);
+        if (nome.toLowerCase().includes(q)) achados.push({t:nome,s:'Projeto',f:function(){ abrirProjEsp(pid); }});
+        (projeto.tarefas || []).forEach(function(t){
+          if (String(t.texto || '').toLowerCase().includes(q)) achados.push({t:t.texto,s:nome,f:function(){ abrirTarefaEsp(t.id,pid); }});
+        });
+      });
+    } else if (escopo !== 'compartilhado'){
+      (dados.projetos || []).forEach(function(p){
+        if (escopo && !nfItemDoAmbiente(p, escopo)) return;
+        if ((p.nome || '').toLowerCase().includes(q)) achados.push({t:p.nome,s:'Projeto',f:function(){
+          abrirAmbientePelaHome(p.tipo || 'pessoal');
+          trocarTela('projetos');
+          abrirDetalhe(p.id);
+        }});
+      });
+      (dados.itens || []).forEach(function(i){
+        if (escopo && !nfItemDoAmbiente(i, escopo)) return;
+        if (!(i.texto || '').toLowerCase().includes(q)) return;
         var p = i.projetoId ? acharProjeto(i.projetoId) : null;
-        achados.push({ t: i.texto, s: (NOMES[i.status] || i.status) + (p ? ' · ' + p.nome : ''), f: function(){ abrirCaptura(i.id); } });
-      }
-    });
+        achados.push({t:i.texto,s:(NOMES[i.status] || i.status) + (p ? ' · ' + p.nome : ''),f:function(){ abrirCaptura(i.id); }});
+      });
+    }
     (typeof homeEventos !== 'undefined' ? homeEventos : []).forEach(function(ev){
+      if (escopo === 'compartilhado' && (!ev._agenda || espNaHub || ev._agenda.espaco_id !== espacoAtual)) return;
+      if (escopo && escopo !== 'compartilhado' && (ev._agenda || ev.ext || !nfItemDoAmbiente(ev, escopo))) return;
       if (String(ev.titulo || '').toLowerCase().includes(q)) achados.push({t:ev.titulo,s:'Compromisso',f:function(){ criarItemAgendaHome(ev).click(); }});
     });
-    (dados.notas || []).forEach(function(nota){
+    if (!escopo) (dados.notas || []).forEach(function(nota){
       if (String(nota.titulo || '').toLowerCase().includes(q)) achados.push({t:nota.titulo,s:'Nota',f:function(){
         abrirHomeGeral();
         if (window.NFNotasSelecionar) window.NFNotasSelecionar(nota.id);
@@ -129,9 +139,24 @@
     var noInicio = document.body.classList.contains('home-aberta') || document.body.classList.contains('na-home');
     trilha.appendChild(el('span', null, noInicio ? 'NowFind' : nomeAmb));
     trilha.appendChild(el('i', null, '/'));
-    trilha.appendChild(el('b', null, noInicio ? 'Início' : (NOMES_TELA[telaAtual] || 'Painel')));
+    trilha.appendChild(el('b', null, noInicio ? 'Início' : (NOMES_TELA[telaAtual] || 'Meu dia')));
+    var escopo = nfEscopoAmbiente();
+    var equipe = escopo === 'compartilhado' && !espNaHub ? espacoSelecionado() : null;
+    var chave = escopo === 'compartilhado' ? (equipe ? equipe.id : 'equipes') : escopo;
+    if (chave !== chaveBusca){
+      chaveBusca = chave;
+      campo.value = '';
+      caixaBusca.replaceChildren();
+      caixaBusca.classList.add('oculto');
+    }
+    campo.placeholder = equipe ? 'Buscar nesta equipe' : escopo ? 'Buscar neste ambiente' : 'Buscar tarefas, projetos, compromissos ou notas...';
+    campo.setAttribute('aria-label', campo.placeholder);
+    topo.querySelector('.nf-topo-nova').hidden = escopo === 'compartilhado' && (!equipe || (!!projEspAberto && !$('espProjeto').classList.contains('oculto')));
     var hoje = homeDataLocalISO(new Date());
-    var atrasadas = (dados.itens || []).filter(function(i){
+    var tarefas = escopo === 'compartilhado'
+      ? (equipe ? Object.values(projEsp).flatMap(function(p){ return p.dados.tarefas || []; }) : [])
+      : (dados.itens || []).filter(function(t){ return !escopo || nfItemDoAmbiente(t, escopo); });
+    var atrasadas = tarefas.filter(function(i){
       return !ehFeita(i) && prazoEhData(i.prazo) && i.prazo < hoje;
     }).length;
     sino.innerHTML = '';
@@ -157,132 +182,26 @@
     return r;
   };
 
-  /* ---------- painel: anéis, próximo compromisso, semana e velocidade ---------- */
-  function blocoCard(titulo, extra){
-    var c = el('section', 'nf-card' + (extra ? ' ' + extra : ''));
-    c.appendChild(el('h3', null, titulo));
-    return c;
-  }
-
-  function montarExtras(){
-    var raiz = $('painelHoje');
-    if (!raiz) return;
-
-    /* anéis nos cartões de números */
-    var cards = raiz.querySelectorAll('.stats div[data-alvo]');
-    var soma = 0, vals = [];
-    cards.forEach(function(d){ var n = parseInt(d.querySelector('strong').textContent, 10) || 0; vals.push(n); soma += n; });
-    cards.forEach(function(d, k){
-      var velho = d.querySelector('.nf-anel'); if (velho) velho.remove();
-      if (!d.querySelector('.nf-txt')){
-        var cx = el('div', 'nf-txt');
-        while (d.firstChild) cx.appendChild(d.firstChild);
-        d.appendChild(cx);
-      }
-      var pct = soma ? Math.round(vals[k] * 100 / soma) : 0;
-      d.appendChild(anel(pct, 48));
-    });
-
-    /* blocos novos acima da grade */
-    var antigo = raiz.querySelector('.nf-extras'); if (antigo) antigo.remove();
-    var extras = el('div', 'nf-extras');
-
-    /* próximo compromisso */
-    var agora = Date.now();
-    var prox = (typeof homeEventos !== 'undefined' ? homeEventos : [])
-      .filter(function(e){ return new Date(e.inicio).getTime() >= agora; })
-      .sort(function(a, b){ return new Date(a.inicio) - new Date(b.inicio); })[0];
-    var pc = el('section', 'nf-card nf-prox');
-    if (prox){
-      var d = new Date(prox.inicio);
-      var hoje = d.toDateString() === new Date().toDateString();
-      pc.appendChild(el('small', null, 'PRÓXIMO COMPROMISSO'));
-      pc.appendChild(el('strong', null, d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })));
-      pc.appendChild(el('span', null, (prox.titulo || 'Evento') + (hoje ? '' : ' · ' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }))));
-    } else {
-      pc.appendChild(el('small', null, 'PRÓXIMO COMPROMISSO'));
-      pc.appendChild(el('span', null, 'Agenda livre por enquanto.'));
-    }
-    pc.addEventListener('click', function(){ var b = document.querySelector('nav [data-view="calendario"], #btnCalendario'); if (b) b.click(); });
-    extras.appendChild(pc);
-
-    /* sua semana */
-    var dias = [], hojeZero = new Date(); hojeZero.setHours(0, 0, 0, 0);
-    for (var k = 6; k >= 0; k--) dias.push(new Date(hojeZero.getTime() - k * 86400000));
-    var porDia = dias.map(function(di){
-      var ini = di.getTime(), fim = ini + 86400000;
-      return (dados.itens || []).filter(function(i){ return ehFeita(i) && tempoDe(i) >= ini && tempoDe(i) < fim; }).length;
-    });
-    var totalSem = porDia.reduce(function(a, b){ return a + b; }, 0);
-    var sem = blocoCard('Sua semana');
-    sem.appendChild(el('span', 'nf-card-nota', totalSem + (totalSem === 1 ? ' feita' : ' feitas')));
-    var barras = el('div', 'nf-barras');
-    var max = Math.max.apply(null, porDia.concat([1]));
-    porDia.forEach(function(n, k){
-      var col = el('div', 'nf-barra-col');
-      var b = el('div', 'nf-barra' + (k === 6 ? ' hoje' : ''));
-      b.style.height = Math.max(6, Math.round(n * 100 / max)) + '%';
-      b.title = n + (n === 1 ? ' feita' : ' feitas');
-      col.appendChild(b);
-      col.appendChild(el('small', null, ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'][dias[k].getDay()]));
-      barras.appendChild(col);
-    });
-    sem.appendChild(barras);
-    extras.appendChild(sem);
-
-    /* velocidade: concluídas por semana, 5 semanas */
-    var sems = [];
-    for (var w = 4; w >= 0; w--){
-      var fim = hojeZero.getTime() + 86400000 - w * 7 * 86400000, ini = fim - 7 * 86400000;
-      sems.push((dados.itens || []).filter(function(i){ return ehFeita(i) && tempoDe(i) >= ini && tempoDe(i) < fim; }).length);
-    }
-    var vel = blocoCard('Velocidade');
-    var mx = Math.max.apply(null, sems.concat([1]));
-    var W = 220, Hh = 84, pts = sems.map(function(n, k){ return [10 + k * (W - 20) / 4, Hh - 8 - (Hh - 22) * n / mx]; });
-    var sv = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + (Hh + 16), width: '100%', role: 'img', 'aria-label': 'Tarefas concluídas por semana: ' + sems.join(', ') });
-    sv.appendChild(svgEl('polygon', { 'class': 'nf-vel-area', points: '10,' + (Hh - 8) + ' ' + pts.map(function(p){ return p.join(','); }).join(' ') + ' ' + (W - 10) + ',' + (Hh - 8) }));
-    sv.appendChild(svgEl('polyline', { 'class': 'nf-vel-linha', fill: 'none', points: pts.map(function(p){ return p.join(','); }).join(' ') }));
-    var u = pts[pts.length - 1];
-    sv.appendChild(svgEl('circle', { 'class': 'nf-vel-ponto', cx: u[0], cy: u[1], r: 4.5 }));
-    sems.forEach(function(n, k){
-      var t = svgEl('text', { x: pts[k][0], y: Hh + 10, 'text-anchor': 'middle', 'class': 'nf-vel-rot' });
-      t.textContent = 'S' + (k + 1);
-      sv.appendChild(t);
-    });
-    vel.appendChild(el('span', 'nf-card-nota', 'últimas 5 semanas'));
-    vel.appendChild(sv);
-    extras.appendChild(vel);
-
-    var grade = raiz.querySelector('.grade-hoje');
-    raiz.insertBefore(extras, grade);
-
-    /* títulos do protótipo */
-    var h = raiz.querySelector('#listaFoco') && raiz.querySelector('#listaFoco').parentNode.querySelector('.secao h3');
-    if (h){
-      var feitasHoje = (dados.itens || []).filter(function(i){ return ehFeita(i) && tempoDe(i) >= hojeZero.getTime(); }).length;
-      var ativas = (dados.itens || []).filter(function(i){ return i.status === 'afazer' || i.status === 'andamento'; }).length;
-      h.textContent = 'Foco do dia';
-      var pill = h.parentNode.querySelector('.nf-pill');
-      if (!pill){ pill = el('span', 'nf-pill'); h.parentNode.appendChild(pill); }
-      pill.textContent = feitasHoje + ' de ' + (feitasHoje + ativas) + ' feitas';
-    }
-  }
-
   var renderAntes = renderPainelHoje;
   renderPainelHoje = function(){
     renderAntes.apply(this, arguments);
-    try { montarExtras(); atualizarTopo(); } catch (e) {}
+    atualizarTopo();
   };
 
   /* o menu chama a tela de hoje de Painel, como no protótipo */
   function renomearMenu(){
     document.querySelectorAll('nav button[data-view="hoje"]').forEach(function(b){
-      var r = b.querySelector('.nav-rot'); if (r && r.textContent !== 'Painel') r.textContent = 'Painel';
-      if (b.getAttribute('data-tip') !== 'Painel') b.setAttribute('data-tip', 'Painel');
+      var r = b.querySelector('.nav-rot'); if (r && r.textContent !== 'Meu dia') r.textContent = 'Meu dia';
+      if (b.getAttribute('data-tip') !== 'Meu dia') b.setAttribute('data-tip', 'Meu dia');
     });
     var ativo = document.body.classList.contains('home-aberta') || document.body.classList.contains('na-home');
     if (ativo !== renomearMenu.antes){ renomearMenu.antes = ativo; atualizarTopo(); }
   }
+  var renderEspAntes = renderEsp;
+  renderEsp = function(){
+    renderEspAntes.apply(this, arguments);
+    atualizarTopo();
+  };
   setInterval(renomearMenu, 150);
 
   try { montarTopo(); atualizarTopo(); } catch (e) {}

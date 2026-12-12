@@ -70,13 +70,25 @@ $('btnOrganizarAudioIA').addEventListener(
   organizarAudioComIA
 );
 
-$('btnMais').addEventListener('click', function(){ abrirCaptura(); });
+
 $('btnFecharCaptura').addEventListener('click', function(){ esconder('modalCaptura'); });
 $('btnSalvarCaptura').addEventListener('click', salvarCaptura);
 $('btnExcluirItem').addEventListener('click', excluirItem);
-$('capProjeto').addEventListener('change', function(){
-  var p = acharProjeto(this.value);
-  if (p) definirSegmento('capTipo', p.tipo);
+$('capTipo').addEventListener('click', function(e){
+  if (!capturaTipoFixo && e.target.closest('button')) opcoesProjetos('');
+});
+$('txtCaptura').addEventListener('input', function(){ this.setCustomValidity(''); });
+$('teNome').addEventListener('input', function(){ this.setCustomValidity(''); });
+[['modalCaptura','btnSalvarCaptura'],['modalTarefaEsp','btnSalvarTarefaEsp']].forEach(function(par){
+  $(par[0]).addEventListener('keydown', function(e){
+    if (e.key === 'Escape'){
+      e.preventDefault();
+      esconder(par[0]);
+    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.target.id === 'teNome')){
+      e.preventDefault();
+      $(par[1]).click();
+    }
+  });
 });
 
 document.querySelectorAll('.em-breve').forEach(function(b){

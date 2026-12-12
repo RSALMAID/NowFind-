@@ -43,7 +43,11 @@ async function checkWidth(page, width, theme) {
   const barraHome = await geometry(page,'.nf-topo');
   const foco = await geometry(page,'.nf-home-foco');
   assert.ok(barraHome.bottom <= foco.top + 1);
-  if (width >= 900) assert.ok(foco.left >= calendar.right);
+  if (width >= 900) {
+    assert.ok(foco.left >= calendar.right);
+    assert.ok((await geometry(page, '.home-coluna-lateral .home-agenda')).left >= calendar.right);
+    assert.ok((await geometry(page, '.home-grade-secundaria')).top - calendar.bottom < 80);
+  }
   const columns = await page.locator('#homeCalendario').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
   assert.equal(columns, 7, 'O calendário deve manter sete colunas');
   assert.ok(calendar.left >= -1 && calendar.right <= width + 1, 'O calendário deve caber na tela');
@@ -84,6 +88,11 @@ async function checkWidth(page, width, theme) {
   const assistenteHome = page.getByRole('dialog',{name:'Assistente',exact:true});
   await assistenteHome.getByRole('button',{name:'Organizar minha semana'}).click();
   assert.equal(await page.locator('#nfAssistCampo').inputValue(),'Organizar minha semana');
+  const fonte = () => page.locator('#nfAssistCampo').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  const fonteInicial = await fonte();
+  await assistenteHome.getByRole('button',{name:'Aumentar zoom'}).click();
+  assert.ok(await fonte() > fonteInicial);
+  await assistenteHome.getByRole('button',{name:'Restaurar zoom. Atual: 120%'}).waitFor();
   await assistenteHome.getByRole('button',{name:'Fechar',exact:true}).click();
 
   if (width === 1440 && theme === 'nowfind') {
@@ -122,6 +131,25 @@ async function checkWidth(page, width, theme) {
     await agenda.waitFor({state:'hidden'});
     await page.locator('#nnMenu').getByRole('button', {name:'Equipes', exact:true}).click();
     await page.locator('#espHub').getByRole('button', {name:/Espaço fictício/}).click();
+    await page.route('**/api/conta/espacos/projetos**', route => {
+      if (route.request().method() === 'POST') return route.fulfill({json:{ok:true,versao:2}});
+      const conteudo = JSON.stringify({nome:'Projeto da equipe fictícia',tarefas:[],removidas:[]});
+      return route.fulfill({json:{ok:true,projetos:[{id:'projeto-equipe',versao:1,conteudo}]}});
+    });
+    await page.locator('#view-espaco #btnVoltarHub').click();
+    await page.locator('#espHub').getByRole('button', {name:/Espaço fictício/}).click();
+    await page.getByText('Projeto da equipe fictícia',{exact:true}).first().click();
+    await page.locator('#btnNovaTarefaProj').click();
+    const tarefaEquipe = page.getByRole('dialog',{name:'Nova tarefa',exact:true});
+    await tarefaEquipe.getByText('Espaço fictício / Projeto da equipe fictícia').waitFor();
+    assert.ok(!(await tarefaEquipe.locator('#teCampoProjeto').isVisible()));
+    await tarefaEquipe.getByLabel('Título da tarefa').fill('Tarefa compartilhada fictícia');
+    const gravacaoEquipe = page.waitForRequest(req => req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/espacos/projetos'));
+    await tarefaEquipe.getByRole('button',{name:'Criar tarefa',exact:true}).click();
+    const gravada = (await gravacaoEquipe).postDataJSON();
+    assert.equal(gravada.projeto_id, 'projeto-equipe');
+    assert.equal(gravada.espaco_id, 'demo-espaco');
+    assert.equal(JSON.parse(gravada.conteudo).tarefas[0].status, 'afazer');
     const opened = page.waitForRequest(r => new URL(r.url()).pathname.endsWith('/diagnostico/lista'));
     await page.getByRole('button', {name:'Diagnóstico de riscos', exact:true}).click();
     assert.equal(new URL((await opened).url()).searchParams.get('espaco'), 'demo-espaco');
@@ -133,6 +161,32 @@ async function checkWidth(page, width, theme) {
   }
   await page.locator('#nnMenu').getByRole('button', {name:'Tarefas', exact:true}).click();
   await page.locator('#nnEscolha').getByRole('button', {name:'Pessoal', exact:true}).click();
+  assert.ok(!(await page.locator('#btnMais').isVisible()));
+  assert.ok(!(await page.locator('#view-hoje .captura').isVisible()));
+  if (width === 390 || width === 1440) {
+    const busca = page.getByRole('searchbox', {name:'Buscar neste ambiente'});
+    await busca.fill('cronograma');
+    await page.getByText('Nada encontrado.', {exact:true}).waitFor();
+    await busca.fill('Projeto pessoal fictício');
+    await page.locator('.nf-busca-res').getByRole('button',{name:/Projeto pessoal fictício/}).click();
+    await page.locator('#btnNovaTarefa').click();
+    const tarefa = page.getByRole('dialog',{name:'Nova tarefa',exact:true});
+    await tarefa.getByText('Pessoal / Projeto pessoal fictício').waitFor();
+    assert.ok(!(await page.locator('#capDestino').isVisible()));
+    assert.ok(!(await page.locator('#capCampoProjeto').isVisible()));
+    const nome = 'Tarefa de teste ' + width + ' ' + theme;
+    await tarefa.getByLabel('Título da tarefa').fill(nome);
+    const gravacao = page.waitForRequest(req => {
+      if (req.method() !== 'POST' || !new URL(req.url()).pathname.endsWith('/dados')) return false;
+      const conteudo = req.postDataJSON().conteudo;
+      return typeof conteudo === 'string' && conteudo.includes(nome);
+    });
+    await tarefa.getByRole('button',{name:'Criar tarefa',exact:true}).click();
+    const dados = JSON.parse((await gravacao).postDataJSON().conteudo);
+    const salva = dados.itens.find(item => item.texto === nome);
+    assert.deepEqual([salva.tipo, salva.projetoId, salva.status], ['pessoal','demo-pessoal','afazer']);
+    await page.locator('#btnFecharDetalhe').click();
+  }
   await page.locator('nav [data-view="relatorios"]').click();
   await page.getByRole('heading', {name:'Relatórios', exact:true}).waitFor();
   const toolbar = await geometry(page, '.nf-topo');
@@ -160,6 +214,22 @@ async function checkWidth(page, width, theme) {
   await fab.click();
   const dialog = page.getByRole('dialog', {name:'Assistente', exact:true});
   await dialog.waitFor();
+  await dialog.getByRole('button',{name:'Restaurar zoom. Atual: 120%'}).waitFor();
+  await dialog.getByText('Pessoal',{exact:true}).waitFor();
+  if (width === 1440 && theme === 'nowfind') {
+    await page.route('**/api/conta/ia/assistente', route => route.fulfill({json:{ok:true,resposta:'Consulta fictícia.',acoes:[]}}));
+    const pedido = page.waitForRequest(req => new URL(req.url()).pathname.endsWith('/ia/assistente'));
+    await page.locator('#nfAssistCampo').fill('Quais tarefas tenho neste ambiente?');
+    await page.locator('#nfAssistEnviar').click();
+    const contexto = (await pedido).postDataJSON().contexto;
+    assert.equal(contexto.ambiente, 'pessoal');
+    assert.ok(contexto.tarefas.length);
+    assert.ok(contexto.tarefas.every(t => t.tp === 'pessoal'));
+    assert.ok(contexto.projetos.every(p => p.tp === 'pessoal'));
+    assert.deepEqual(contexto.notas, []);
+    assert.deepEqual(contexto.avulsos, []);
+    await dialog.getByText('Consulta fictícia.', {exact:true}).waitFor();
+  }
   const sheet = await geometry(page, '#nfFabFolha');
   assert.ok(sheet.left >= -1 && sheet.right <= width + 1, 'O painel do assistente deve caber na tela');
   await dialog.getByRole('button', {name:'Fechar', exact:true}).click();
