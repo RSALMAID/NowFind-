@@ -9,7 +9,7 @@
   var btnNova = document.getElementById('btnNovaNotaHome');
   var btnExcluir = document.getElementById('btnExcluirNotaHome');
   var btnTarefa = document.getElementById('btnNotaParaTarefa');
-  if (!lista || !titulo || !conteudo || !barra || !btnNova || document.getElementById('btnNotaCorrigir')) return;
+  if (!lista || !titulo || !conteudo || !barra || !btnNova || document.getElementById('btnNotaAuto')) return;
 
   /* as páginas entram na sincronização entre aparelhos */
   if (typeof LISTAS_SYNC !== 'undefined' && LISTAS_SYNC.indexOf('notas') < 0) LISTAS_SYNC.push('notas');
@@ -39,7 +39,6 @@
 
   var atual = null;
   var timer = null;
-  var desfazerHtml = null;
   var fixa = false; /* mantém a mensagem da correção até a pessoa voltar a digitar */
 
   function agoraISO() { return new Date().toISOString(); }
@@ -129,15 +128,12 @@
     titulo.disabled = !sim;
     conteudo.setAttribute('contenteditable', sim ? 'true' : 'false');
     btnExcluir.disabled = !sim;
-    btnCorrigir.disabled = !sim;
     if (!sim) btnTarefa.disabled = true;
   }
   function selecionar(id) {
     gravarAgora();
     var n = achar(id);
     atual = n ? n.id : null;
-    desfazerHtml = null;
-    btnDesfazer.hidden = true;
     if (!n) {
       titulo.value = '';
       conteudo.innerHTML = '';
@@ -178,8 +174,6 @@
   conteudo.addEventListener('input', function () {
     fixa = false;
     agendarGravacao();
-    btnDesfazer.hidden = true;
-    desfazerHtml = null;
   });
   window.addEventListener('beforeunload', gravarAgora);
   document.addEventListener('visibilitychange', function () {
@@ -269,26 +263,9 @@
   btnAuto.type = 'button';
   btnAuto.id = 'btnNotaAuto';
   btnAuto.title = 'Corrigir palavras comuns automaticamente enquanto você digita';
-  var btnCorrigir = document.createElement('button');
-  btnCorrigir.type = 'button';
-  btnCorrigir.id = 'btnNotaCorrigir';
-  btnCorrigir.className = 'nf-ia';
-  btnCorrigir.disabled = true;
-  btnCorrigir.title = 'Corrigir ortografia e pontuação da página com IA';
-  btnCorrigir.innerHTML = '<span class="nf-robo nf-robo-parado" aria-hidden="true"></span>Corrigir';
-  var btnDesfazer = document.createElement('button');
-  btnDesfazer.type = 'button';
-  btnDesfazer.id = 'btnNotaDesfazer';
-  btnDesfazer.hidden = true;
-  btnDesfazer.title = 'Voltar ao texto antes da correção';
-  btnDesfazer.textContent = '↶ Desfazer correção';
   barra.appendChild(sep);
   barra.appendChild(btnAuto);
-  barra.appendChild(btnCorrigir);
-  barra.appendChild(btnDesfazer);
-  [btnAuto, btnCorrigir, btnDesfazer].forEach(function (b) {
-    b.addEventListener('mousedown', function (e) { e.preventDefault(); });
-  });
+  btnAuto.addEventListener('mousedown', function (e) { e.preventDefault(); });
 
   var autoLigada = true;
   try { autoLigada = localStorage.getItem('nowfind_autocorrecao') !== '0'; } catch (e) {}
@@ -385,71 +362,6 @@
     agendarGravacao();
   });
   conteudo.addEventListener('click', function () { ultimaAuto = null; });
-
-  /* ---------- correção completa por IA ---------- */
-  function nosDeTexto() {
-    var saida = [];
-    var it = document.createTreeWalker(conteudo, NodeFilter.SHOW_TEXT, null);
-    var n;
-    while ((n = it.nextNode())) if (n.nodeValue.trim()) saida.push(n);
-    return saida;
-  }
-  btnCorrigir.addEventListener('click', async function () {
-    if (conteudo.getAttribute('contenteditable') !== 'true') return;
-    gravarAgora();
-    var nos = nosDeTexto();
-    if (!nos.length) { msg('Escreva algo para corrigir.', 'erro'); return; }
-    var textos = nos.map(function (n) { return n.nodeValue; });
-    var rotuloAntes = btnCorrigir.innerHTML;
-    btnCorrigir.disabled = true;
-    btnCorrigir.textContent = 'Corrigindo...';
-    msg('A IA está revisando o texto...');
-    try {
-      var r = await fetch(URL_CONTA + '/ia/corrigir', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokenAtual() },
-        body: JSON.stringify({ blocos: textos })
-      });
-      var j = {};
-      try { j = await r.json(); } catch (e) {}
-      if (!r.ok || !j.ok) throw new Error(j.erro || 'Não foi possível corrigir agora.');
-      var antesHtml = conteudo.innerHTML;
-      var mudou = 0;
-      nos.forEach(function (no, i) {
-        var orig = textos[i];
-        var novo = String(j.blocos[i] == null ? orig : j.blocos[i]);
-        var lead = (orig.match(/^\s*/) || [''])[0];
-        var trail = (orig.match(/\s*$/) || [''])[0];
-        var final = lead + novo.trim() + trail;
-        if (final !== orig) {
-          no.nodeValue = final;
-          mudou++;
-        }
-      });
-      if (mudou) {
-        desfazerHtml = antesHtml;
-        btnDesfazer.hidden = false;
-        fixa = false;
-        agendarGravacao();
-        msgFixa(mudou === 1 ? '1 trecho corrigido' : mudou + ' trechos corrigidos', 'aviso');
-      } else {
-        msgFixa('Nada para corrigir. O texto já está certo.', 'aviso');
-      }
-    } catch (e) {
-      msgFixa(e.message || 'Não foi possível corrigir agora.', 'erro');
-    } finally {
-      btnCorrigir.disabled = false;
-      btnCorrigir.innerHTML = rotuloAntes;
-    }
-  });
-  btnDesfazer.addEventListener('click', function () {
-    if (desfazerHtml === null) return;
-    conteudo.innerHTML = sanear(desfazerHtml);
-    desfazerHtml = null;
-    btnDesfazer.hidden = true;
-    agendarGravacao();
-    msgFixa('Correção desfeita', 'aviso');
-  });
 
   /* ---------- mantém a lista em dia quando os dados mudam (login, sincronização) ---------- */
   var renderizarBase = renderizar;

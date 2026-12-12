@@ -21,7 +21,7 @@
     '@media (max-width:760px){',
     '#view-home .home-grade-principal{display:flex!important;flex-direction:column;gap:0}',
     '#view-home .home-grade-principal>.home-coluna-lateral{display:contents}',
-    '#view-home .home-grade-principal>.home-calendario-card{order:0}',
+    '#view-home .home-grade-principal>.nf-home-centro{order:0}',
     '#view-home .home-coluna-lateral .home-agenda{order:1}',
     '#view-home .home-coluna-lateral #nfProximo{order:2}',
     '#view-home .home-coluna-lateral #nfListas{order:3}',

@@ -6,8 +6,8 @@ import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const CSP="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob: data:; worker-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; manifest-src 'none'";
-const STATIC=/^\/(?:index\.html|app\.js|app\.css|contato\.js|favicon\.png|logo-icone\.png|logo-moldura\.png|apple-touch-icon\.png|icon-192\.png|icon-512\.png|assets\/brand\/[a-z0-9-]+\.svg)$/;
-const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',png:'image/png',svg:'image/svg+xml'};
+const STATIC=/^\/(?:index\.html|app\.js|app\.css|contato\.js|favicon\.png|logo-icone\.png|logo-moldura\.png|apple-touch-icon\.png|icon-192\.png|icon-512\.png|assets\/brand\/[a-z0-9-]+\.svg|assets\/fonts\/inter-(?:regular|bold)\.woff)$/;
+const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',png:'image/png',svg:'image/svg+xml',woff:'font/woff'};
 const PREFIX='/api/conta';
 const iso=(d)=>d.toISOString();
 const today=(hour)=>{const d=new Date(); d.setHours(hour,0,0,0); return iso(d)};
@@ -75,7 +75,21 @@ export function createPreview(){
     if(p===PREFIX+'/eventos/excluir'&&m==='POST'){
      const b=await body(req);events=events.filter(e=>e.id!==b.id);return json(200,{ok:true});
     }
-    const reads={'/espacos':{espacos:[]},'/eventos/projetos':{projetos:[]},'/eventos/convites':{convites:[]},'/eventos/lembretes':{lembretes:[]},'/espacos/agenda/todos':{eventos:[]},'/espacos/chat/resumo':{resumo:[],espacos:[]},'/agenda-externa':{agendas:[]}};
+    const espaco={id:'demo-espaco',nome:'Espaço fictício',tipo:'espaco',papel:'dono',dono_id:user.id};
+    const membros=[{id:user.id,usuario_id:user.id,nome:user.nome,papel:'dono'}];
+    if(m==='GET'&&url.searchParams.get('id')===espaco.id){
+     if(p===PREFIX+'/espacos/membros')return json(200,{ok:true,membros});
+     if(p===PREFIX+'/espacos/projetos')return json(200,{ok:true,projetos:[]});
+    }
+    if(m==='GET'&&url.searchParams.get('espaco')===espaco.id){
+     if(p===PREFIX+'/diagnostico/lista')return json(200,{ok:true,registros:[],membros});
+     if(p===PREFIX+'/diagnostico/tarefas')return json(200,{ok:true,tarefas:[]});
+    }
+    if(m==='POST'&&p===PREFIX+'/diagnostico/snapshot'){
+     const b=await body(req);
+     return b.espaco_id===espaco.id ? json(200,{ok:true,historico:[]}) : fail(403,'Espaço fictício inválido.');
+    }
+    const reads={'/espacos':{espacos:[espaco]},'/eventos/projetos':{projetos:[]},'/eventos/convites':{convites:[]},'/eventos/lembretes':{lembretes:[]},'/espacos/agenda/todos':{eventos:[]},'/espacos/chat/resumo':{resumo:[],espacos:[]},'/agenda-externa':{agendas:[]}};
     const key=p.slice(PREFIX.length);
     if(m==='GET'&&p.startsWith(PREFIX+'/')&&Object.hasOwn(reads,key))return json(200,{ok:true,...reads[key]});
     if(m==='POST'&&p===PREFIX+'/sair')return json(200,{ok:true});

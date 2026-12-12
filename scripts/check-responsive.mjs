@@ -25,11 +25,16 @@ async function geometry(page, selector) {
 async function checkWidth(page, width, theme) {
   await page.goto(origin);
   await page.locator('#view-home').waitFor({state:'visible'});
-  await page.locator('#btnConfigHome').click();
-  await page.locator(`#cfgTema button[data-v="${theme}"]`).click();
-  await page.locator('#btnFecharConfig').click();
+  const themeButton = page.locator('#nfTemaRapido');
+  await themeButton.waitFor();
+  const isActive = () => page.locator('body').evaluate((body, value) => body.classList.contains('tema-' + value), theme);
+  await themeButton.click();
+  if (!(await isActive())) await themeButton.click();
+  assert.equal(await page.locator('.home-ambientes, .home-ia, #homeDiagnostico').count(), 0);
   assert.ok(await page.locator('body').evaluate((body, value) => body.classList.contains('tema-' + value), theme));
 
+  await page.locator('#nfHomeIndicadores .nf-home-kpi').nth(2).waitFor();
+  assert.ok(await page.getByRole('heading',{name:'Minhas prioridades'}).isVisible());
   const day = page.locator('#homeCalendario .cal-dia').first();
   await day.waitFor({state:'visible'});
   const calendar = await geometry(page, '#homeCalendario');
@@ -39,7 +44,20 @@ async function checkWidth(page, width, theme) {
   assert.ok(await page.locator('#homeListaNotas').isVisible(), 'O bloco de notas deve aparecer no início');
   if (directory) await page.screenshot({path:`${directory}/inicio-${width}-${theme}.png`});
 
-  await page.locator('[data-home-ambiente="pessoal"]').click();
+  if (width === 1440) {
+    await page.locator('#nnMenu').getByRole('button', {name:'Equipe', exact:true}).click();
+    await page.locator('#espHub').getByRole('button', {name:/Espaço fictício/}).click();
+    const opened = page.waitForRequest(r => new URL(r.url()).pathname.endsWith('/diagnostico/lista'));
+    await page.getByRole('button', {name:'Diagnóstico de riscos', exact:true}).click();
+    assert.equal(new URL((await opened).url()).searchParams.get('espaco'), 'demo-espaco');
+    const diagnosis = page.getByRole('dialog', {name:'Diagnóstico de riscos e impactos'});
+    await diagnosis.waitFor();
+    await diagnosis.getByRole('button', {name:'Espaço', exact:true}).click();
+    await page.goto(origin);
+    await page.locator('#view-home').waitFor({state:'visible'});
+  }
+  await page.locator('#nnMenu').getByRole('button', {name:'Tarefas', exact:true}).click();
+  await page.locator('#nnEscolha').getByRole('button', {name:'Pessoal', exact:true}).click();
   await page.locator('nav [data-view="relatorios"]').click();
   await page.getByRole('heading', {name:'Relatórios', exact:true}).waitFor();
   const toolbar = await geometry(page, '.nf-topo');

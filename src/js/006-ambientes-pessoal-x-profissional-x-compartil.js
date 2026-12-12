@@ -2489,7 +2489,7 @@ function montarPaletas(){
       pre.innerHTML = '<i style="background:' + p.card + ';border-color:' + p.borda + '"></i><i style="background:' + p.card + ';border-color:' + p.borda + '"></i>';
       var nome = document.createElement('span');
       nome.className = 'cfg-nome';
-      nome.textContent = p.n;
+      nome.textContent = k === 'noite' ? 'Noite' : 'Dia';
       b.appendChild(pre); b.appendChild(nome);
       fu.appendChild(b);
     });
@@ -2517,6 +2517,12 @@ function montarPaletas(){
 function aplicarConfig(){
 
   var c = lerConfig();
+  var temaRapido = $('nfTemaRapido');
+  if (temaRapido) {
+    var escuro = c.tema === 'noite';
+    temaRapido.textContent = escuro ? 'Dia' : 'Noite';
+    temaRapido.setAttribute('aria-label', escuro ? 'Ativar tema Dia' : 'Ativar tema Noite');
+  }
   var cor = PALETA[c.acento];
   var fundo = PALETA[c.tema];
   var raiz = document.documentElement.style;
@@ -2562,6 +2568,14 @@ function aplicarConfig(){
 }
 
 montarPaletas();
+
+var temaRapidoHome = $('nfTemaRapido');
+if (temaRapidoHome) temaRapidoHome.addEventListener('click', function(){
+  var visual = lerConfig();
+  visual.tema = visual.tema === 'noite' ? 'nowfind' : 'noite';
+  salvarDados();
+  aplicarConfig();
+});
 
 GRUPOS_CFG.forEach(function(par){
   var caixa = $(par[0]);
