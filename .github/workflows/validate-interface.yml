@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'api/**'
       - 'assets/brand/**'
       - 'index.html'
       - 'app.js'
@@ -33,12 +34,17 @@ jobs:
           node build.mjs
           git diff --exit-code -- app.js app.css index.html
           node --check app.js
-          node --test tests/*.test.mjs
+          node --test tests/*.test.mjs api/tests/documentos.test.mjs
       - name: Instalar Chromium do Playwright
         run: |
-          npm install --no-save --no-package-lock playwright@1.62.1
+          npm install --no-save --no-package-lock playwright@1.62.1 wrangler@4.173.1
           npx --no-install playwright install --with-deps chromium
-      - name: Testar calendário, relatórios e assistente com dados fictícios
+      - name: Testar Documentos em D1 e R2 locais
+        env:
+          WRANGLER_SEND_METRICS: "false"
+          CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: "false"
+        run: node api/scripts/test-documentos-local.mjs
+      - name: Testar calendário, relatórios, documentos e assistente com dados fictícios
         run: node scripts/check-responsive.mjs
       - uses: actions/upload-artifact@v4
         if: always()

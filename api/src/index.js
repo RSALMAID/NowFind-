@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { documentosEquipe, limparDocumentos } from "./documentos.mjs";
 /* ===== LEMBRETES COM A TELA FECHADA (push) E AGENDA NO CELULAR (.ics): funções ===== */
 const NF_ENC = new TextEncoder();
 /* plano vigente da pessoa: se a data de validade passou, volta para o Grátis.
@@ -624,6 +625,9 @@ export default {
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(nfExecutarLembretes(env));
     const instante = new Date(controller.scheduledTime);
+    if (env.NF_DOCUMENTOS === "ativo" && instante.getUTCMinutes() === 17) {
+      ctx.waitUntil(limparDocumentos(env).catch(() => console.error("documentos_limpeza_indisponivel")));
+    }
     if (env.ASAAS_CONCILIACAO === "diagnostico" && instante.getUTCHours() === 6 && instante.getUTCMinutes() === 0) {
       ctx.waitUntil(nfConciliarAssinaturas(env).then(r => { if (r) console.log("asaas_conciliacao", JSON.stringify(r)); }).catch(() => console.error("asaas_conciliacao_indisponivel")));
     }
@@ -4481,6 +4485,11 @@ return json({
 
       const u = await usuarioDaSessao();
       if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
+
+      const documentos = "/api/conta/espacos/documentos";
+      if (url.pathname === documentos || url.pathname.startsWith(documentos + "/")) {
+        return documentosEquipe(request, env, url, u.id, cors);
+      }
 
       /* papel de quem está logado: 'dono', 'membro' ou null */
       const papelNoEspaco = async (espacoId) => {
