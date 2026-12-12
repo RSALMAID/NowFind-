@@ -6,6 +6,8 @@
   var NOME = MOVEL ? 'Agenda do celular' : 'Agenda externa';
   var URL_AX = URL_CONTA + '/agenda-externa';
   var cache = null;
+  var geracao = 0;
+  function invalidarCache() { cache = null; geracao++; }
 
   async function api(caminho, metodo, corpo, sessao) {
     var r = await fetch(URL_AX + caminho, { method: metodo || 'GET', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (sessao || tokenAtual()) }, body: corpo ? JSON.stringify(corpo) : undefined });
@@ -23,15 +25,16 @@
   };
   async function juntar() {
     var sessao = tokenAtual();
-    if (!sessao) { cache = null; return; }
+    if (!sessao) { invalidarCache(); return; }
     var mes = homeMesExibido.getTime();
+    var consulta = geracao;
     var periodo = homeIntervaloGrade(homeMesExibido);
     var lista;
     if (cache && cache.sessao === sessao && cache.mes === mes && Date.now() - cache.quando < 120000) lista = cache.eventos;
     else {
       var x = await api('/eventos?inicio=' + encodeURIComponent(periodo.inicio.toISOString()) +
         '&fim=' + encodeURIComponent(periodo.fim.toISOString()), 'GET', null, sessao);
-      if (tokenAtual() !== sessao || homeMesExibido.getTime() !== mes || !x.j.ok) return;
+      if (consulta !== geracao || tokenAtual() !== sessao || homeMesExibido.getTime() !== mes || !x.j.ok) return;
       lista = x.j.eventos || [];
       cache = { sessao: sessao, mes: mes, quando: Date.now(), eventos: lista };
       if ((x.j.erros || []).length && typeof toast === 'function') toast('Não consegui ler: ' + x.j.erros.join(', ') + '.', true);
@@ -79,7 +82,14 @@
         var b2 = h('small', null, a.ultimo_erro ? 'Erro: ' + a.ultimo_erro : (a.ultimo_ok_em ? 'Lida com sucesso' : 'Aguardando')); b2.style.cssText = 'opacity:.7;' + (a.ultimo_erro ? 'color:#E5202E;opacity:1' : '');
         t.appendChild(b1); t.appendChild(b2);
         var rm = h('button', 'nf-v-btn', 'Remover'); rm.type = 'button';
-        rm.onclick = async function () { if (!confirm('Remover "' + a.nome + '" do NowFind? A agenda original não é afetada.')) return; await api('/remover', 'POST', { id: a.id }); cache.chave = ''; await pintar(); await recarregar(); };
+        rm.onclick = async function () {
+          if (!confirm('Remover "' + a.nome + '" do NowFind? A agenda original não é afetada.')) return;
+          var removida = await api('/remover', 'POST', { id: a.id });
+          if (!removida.j.ok) { msg.textContent = removida.j.erro || 'Não consegui remover a agenda.'; return; }
+          invalidarCache();
+          await pintar();
+          await recarregar();
+        };
         l.appendChild(t); l.appendChild(rm); lista.appendChild(l);
       });
       if (!(x.j.agendas || []).length) lista.appendChild(h('div', 'nf-dica', 'Nenhuma agenda conectada ainda.'));
@@ -91,7 +101,7 @@
       ad.disabled = false;
       if (!x.j.ok) { msg.textContent = x.j.erro || 'Não consegui conectar.'; return; }
       msg.textContent = 'Conectada. ' + x.j.proximos60dias + ' compromisso(s) nos próximos 60 dias.';
-      link.value = ''; nome.value = ''; cache.chave = '';
+      link.value = ''; nome.value = ''; invalidarCache();
       await pintar(); await recarregar();
     };
     pintar();

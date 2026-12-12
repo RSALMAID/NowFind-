@@ -86,6 +86,30 @@ async function checkWidth(page, width, theme) {
   assert.equal(await page.locator('#nfAssistCampo').inputValue(),'Organizar minha semana');
   await assistenteHome.getByRole('button',{name:'Fechar',exact:true}).click();
 
+  if (width === 1440 && theme === 'nowfind') {
+    let conectada = false;
+    await page.route('**/api/conta/agenda-externa/**', async route => {
+      const url = new URL(route.request().url());
+      assert.equal(url.origin, origin);
+      if (url.pathname.endsWith('/eventos')) return route.fulfill({json:{ok:true,eventos:[]}});
+      if (url.pathname.endsWith('/adicionar')) conectada = true;
+      if (url.pathname.endsWith('/remover')) conectada = false;
+      const agendas = conectada ? [{id:'demo', nome:'Agenda fictícia'}] : [];
+      return route.fulfill({json:{ok:true,agendas,proximos60dias:0}});
+    });
+    await page.locator('#btnConfigHome').click();
+    await page.locator('#cfgAgExtSec button').click();
+    const externa = page.getByRole('dialog',{name:'Agenda externa',exact:true});
+    await externa.getByPlaceholder('Nome (ex.: Família)').fill('Agenda fictícia');
+    await externa.getByPlaceholder('Cole o link da agenda (webcal:// ou https://...)').fill('https://calendar.example.invalid/demo.ics');
+    await externa.getByRole('button',{name:'Conectar',exact:true}).click();
+    await externa.getByText('Agenda fictícia', {exact:true}).waitFor();
+    page.once('dialog', prompt => prompt.accept());
+    await externa.getByRole('button',{name:'Remover',exact:true}).click();
+    await externa.getByText('Nenhuma agenda conectada ainda.').waitFor();
+    await externa.getByRole('button',{name:'Fechar',exact:true}).click();
+  }
+
   if (width === 1440) {
     await page.locator('#nnMenu').getByRole('button',{name:'Agenda',exact:true}).click();
     const agenda = page.getByRole('dialog',{name:'Calendário',exact:true});
