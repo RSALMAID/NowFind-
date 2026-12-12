@@ -19640,8 +19640,7 @@ function escreverTexto(alvo, texto){
     mais: svg('<path d="M12 5v14M5 12h14"/>')
   };
   var cab = document.querySelector('#view-home .home-cabecalho');
-  var acoes = cab && cab.querySelector('.home-cab-acoes');
-  if (!cab || !acoes) return;
+  if (!cab) return;
   /* ícones no lugar dos emojis */
   var bCfg = document.getElementById('btnConfigHome');
   if (bCfg) bCfg.innerHTML = ICO.engrenagem + '<span>Configurações</span>';

@@ -35,6 +35,7 @@ async function checkWidth(page, width, theme) {
 
   await page.locator('#nfHomeIndicadores .nf-home-kpi').nth(2).waitFor();
   assert.ok(await page.getByRole('heading',{name:'Minhas prioridades'}).isVisible());
+  await page.getByRole('heading',{name:'Próximos compromissos',exact:true}).waitFor();
   const day = page.locator('#homeCalendario .cal-dia').first();
   await day.waitFor({state:'visible'});
   const calendar = await geometry(page, '#homeCalendario');
