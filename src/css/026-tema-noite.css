@@ -113,6 +113,7 @@ body:is(.tema-noite,.tema-nowfind).home-aberta[class] .home-coluna-lateral>*{wid
     background:linear-gradient(180deg,var(--n-side1),var(--n-side2)) !important;border:0 !important;border-right:1px solid var(--n-linha) !important;border-radius:0;box-shadow:none}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo{display:flex !important;align-items:center;gap:8px;min-height:42px;margin:0 0 10px;padding:0;background:transparent !important}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo small{display:none}
+  body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .lateral-logo b{color:var(--n-tx)}
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button,
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav button.nav-item,
   body:is(.tema-noite,.tema-nowfind):not(.home-aberta)[class] nav .btn-semproj{display:flex !important;flex-direction:row !important;align-items:center !important;justify-content:flex-start !important;gap:12px;
