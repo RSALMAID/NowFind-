@@ -41,14 +41,16 @@ function vincularArraste(){
       onEnd:function(evt){
         var id = evt.item.getAttribute('data-id');
         var novo = evt.to.getAttribute('data-status');
+        var anterior = evt.from.getAttribute('data-status');
         if (!id || !novo) return;
-        if (novo === evt.from.getAttribute('data-status')) {
-          // A ordem continua sendo por data, como antes de arrastar.
-          $('aba-quadro').nfAssinatura = null;
-          renderKanban();
-          return;
-        }
-        moverTarefa(id, novo);
+        var quadro = $('aba-quadro');
+        // O Sortable ainda está finalizando o gesto quando dispara onEnd.
+        queueMicrotask(function(){
+          if (!quadro.contains(area)) return;
+          quadro.nfAssinatura = null;
+          if (novo === anterior) renderKanban();
+          else moverTarefa(id, novo);
+        });
       }
     });
   });
