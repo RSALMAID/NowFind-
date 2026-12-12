@@ -65,8 +65,7 @@
       ['dia', 'Visão geral', function(){ window.scrollTo({top:0}); }, true],
       ['dia', 'Meu dia', function(){ document.querySelector('.home-agenda').scrollIntoView({block:'start'}); }],
       ['cal', 'Agenda', function(){
-        var calendario = document.querySelector('.nf-cal-abrir');
-        if (calendario) calendario.click();
+        if (window.NowFindCalendario) window.NowFindCalendario.abrir('dia');
       }],
       ['tar', 'Tarefas', function(e){ escolher(e.currentTarget, 'hoje'); }],
       ['proj', 'Projetos', function(e){ escolher(e.currentTarget, 'projetos'); }],

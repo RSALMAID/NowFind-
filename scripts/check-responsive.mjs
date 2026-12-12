@@ -56,6 +56,15 @@ async function checkWidth(page, width, theme) {
   await assistenteHome.getByRole('button',{name:'Fechar',exact:true}).click();
 
   if (width === 1440) {
+    await page.locator('#nnMenu').getByRole('button',{name:'Agenda',exact:true}).click();
+    const agenda = page.getByRole('dialog',{name:'Calendário',exact:true});
+    await agenda.waitFor();
+    await page.keyboard.press('Escape');
+    await agenda.waitFor({state:'hidden'});
+    await page.getByRole('button',{name:'Abrir calendário mensal'}).click();
+    await agenda.waitFor();
+    await page.keyboard.press('Escape');
+    await agenda.waitFor({state:'hidden'});
     await page.locator('#nnMenu').getByRole('button', {name:'Equipes', exact:true}).click();
     await page.locator('#espHub').getByRole('button', {name:/Espaço fictício/}).click();
     const opened = page.waitForRequest(r => new URL(r.url()).pathname.endsWith('/diagnostico/lista'));
