@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NowFind Library</title>
-<meta name="description" content="Sua biblioteca pessoal: escaneie o código de barras do livro, organize por categoria, autor ou estante, marque o que está lendo e acompanhe seus números. Grátis até 50 livros, sem criar conta.">
+<meta name="description" content="Sua biblioteca pessoal: escaneie o código de barras do livro, organize por categoria, autor ou estante, marque o que está lendo e acompanhe seus números. Grátis até 50 livros, com a mesma conta do NowFind.">
 <meta name="theme-color" content="#153A4C">
 <link rel="manifest" href="/library/manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/assets/brand/nowfind-logo.svg">
@@ -25,6 +25,9 @@ button{cursor:pointer}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px))}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html.sem-sessao .topo,html.sem-sessao main,html.sem-sessao .rodape,html.sem-sessao .baixo{display:none!important}
+html:not(.sem-sessao) #auth{display:none}
+html.sem-sessao body{padding-bottom:0}
 </style>
 </head>
 <body>
@@ -49,8 +52,67 @@ button{cursor:pointer}
 .bt-bor{background:transparent;border:2px solid var(--line);color:var(--ink)}
 .bt-txt{background:transparent;color:var(--blue);padding-inline:8px}
 .bt-perigo{background:#c62828;color:#fff}
-@media (max-width:760px){.abas,.uso,.topo .bt-amb{display:none}}
+.eu{position:relative;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--nav);display:grid;place-items:center;font-weight:700;text-decoration:none;flex:none}
+.eu i{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;border:2px solid var(--nav);background:#22a06b}
+.eu i.salvando{background:var(--amber)}.eu i.offline{background:#9aa7b0}
+@media (max-width:760px){.abas,.uso,.topo .bt-amb{display:none}.topo-dir{margin-left:auto}}
 </style>
+<script>try{if(!localStorage.getItem('nowfind_token')||!localStorage.getItem('nowfind_usuario'))document.documentElement.classList.add('sem-sessao')}catch(e){document.documentElement.classList.add('sem-sessao')}</script>
+
+<style>
+#auth{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--bg)}
+.au-arte{background:var(--nav);color:#fff;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding-top:max(clamp(28px,5vw,64px),env(safe-area-inset-top,0px))}
+.au-arte h1{font-size:clamp(32px,4.4vw,52px);line-height:1.05;margin:0 0 14px;color:#fff}
+.au-arte p{color:#cfe0e8;max-width:46ch;margin:0;font-size:17px}
+.au-arte svg{width:100%;max-width:440px;height:auto;align-self:center}
+.au-arte ul{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:8px;color:#e6eef2}
+.au-arte li{display:flex;gap:10px;align-items:center}.au-arte li b{width:22px;height:22px;border-radius:50%;background:var(--amber);color:#1b1300;display:grid;place-items:center;font-size:13px;flex:none}
+.au-lado{display:grid;place-items:center;padding:clamp(20px,4vw,48px) max(16px,4vw)}
+.au-caixa{width:min(420px,100%)}
+.au-caixa h2{font-size:28px;margin:0 0 6px}
+.au-caixa>p{color:var(--mut);margin:0 0 20px}
+.au-abas{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:20px}
+.au-abas button{border:0;background:none;min-height:42px;border-radius:11px;font-weight:700;color:var(--mut)}
+.au-abas button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+#formAuth{display:grid;gap:12px}
+.au-ok{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--mut)}
+.au-ok input{width:20px;height:20px;margin-top:1px;flex:none;accent-color:var(--nav)}
+.au-ok a,.au-links a{color:var(--blue)}
+.au-msg{border-radius:12px;padding:10px 12px;font-size:14px;background:#fde8e8;color:#7a1414}
+.au-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:14px;margin-top:6px}
+#auth .bt{width:100%;min-height:48px;font-size:16px}
+@media (max-width:860px){#auth{grid-template-columns:minmax(0,1fr)}.au-arte svg,.au-arte ul{display:none}.au-arte{gap:20px}}
+</style>
+<section id="auth" aria-labelledby="auTitulo">
+  <div class="au-arte">
+    <a class="marca" href="/" aria-label="NowFind"><img src="/assets/brand/nowfind-logo.svg" alt="" width="34" height="34"><span>NowFind <b>Library</b></span></a>
+    <div>
+      <h1>Sua biblioteca, em qualquer aparelho.</h1>
+      <p>Escaneie o livro, organize do seu jeito e acompanhe o que está lendo. Tudo fica guardado na sua conta, protegido por senha.</p>
+      <ul><li><b>1</b>Mesma conta do NowFind</li><li><b>2</b>Grátis até 50 livros</li><li><b>3</b>Celular e computador sincronizados</li></ul>
+    </div>
+    <svg viewBox="0 0 420 220" aria-hidden="true"><rect x="40" y="190" width="340" height="18" rx="4" fill="#0b2633"/><rect x="60" y="62" width="44" height="128" rx="4" fill="#00638E"/><rect x="108" y="40" width="38" height="150" rx="4" fill="#F59E0B"/><rect x="150" y="80" width="48" height="110" rx="4" fill="#e6eef2"/><g transform="rotate(14 230 190)"><rect x="210" y="58" width="42" height="132" rx="4" fill="#00065F"/></g><rect x="290" y="120" width="70" height="70" rx="12" fill="#fff"/><rect x="306" y="146" width="38" height="30" rx="5" fill="#153A4C"/><path d="M313 146v-9a12 12 0 0 1 24 0v9" fill="none" stroke="#153A4C" stroke-width="6"/><circle cx="325" cy="160" r="4" fill="#F59E0B"/></svg>
+  </div>
+  <div class="au-lado">
+    <div class="au-caixa">
+      <h2 id="auTitulo">Entrar no Library</h2>
+      <p id="auDesc">Use o e-mail e a senha da sua conta NowFind.</p>
+      <div class="au-abas" role="group" aria-label="Entrar ou criar conta"><button type="button" id="auAbaEntrar" aria-pressed="true">Entrar</button><button type="button" id="auAbaCriar" aria-pressed="false">Criar conta</button></div>
+      <form id="formAuth" novalidate>
+        <div class="campo" id="auCNome" hidden><label for="auNome">Nome</label><input class="in" id="auNome" autocomplete="name"></div>
+        <div class="campo"><label for="auEmail">E-mail</label><input class="in" id="auEmail" type="email" autocomplete="email" inputmode="email"></div>
+        <div class="campo"><label for="auSenha">Senha</label><input class="in" id="auSenha" type="password" autocomplete="current-password"></div>
+        <div class="campo" id="auCConf" hidden><label for="auConf">Confirme a senha</label><input class="in" id="auConf" type="password" autocomplete="new-password"></div>
+        <div class="campo" id="auCCod" hidden><label for="auCod">Código de convite (se você recebeu um)</label><input class="in" id="auCod" autocomplete="off"></div>
+        <label class="au-ok" id="auCAceite" hidden><input type="checkbox" id="auAceite"><span>Li e aceito os <a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
+        <div class="au-msg" id="auMsg" role="alert" hidden></div>
+        <button class="bt bt-amb" type="submit" id="auBotao">Entrar</button>
+        <div class="au-links"><a href="/#entrar" id="auEsqueci">Esqueci a senha</a><a href="/">Conhecer o NowFind</a></div>
+      </form>
+    </div>
+  </div>
+</section>
+
 <header class="topo">
   <div class="wrap">
     <a class="marca" href="#biblioteca" aria-label="NowFind Library"><img src="/assets/brand/nowfind-logo.svg" alt="" width="34" height="34"><span>NowFind <b>Library</b></span></a>
@@ -61,6 +123,7 @@ button{cursor:pointer}
     </nav>
     <div class="topo-dir">
       <div class="uso" id="uso"><span id="usoTxt">0 de 50 livros grátis</span><i><b id="usoBarra" style="width:0%"></b></i></div>
+      <a class="eu" href="#ajustes" id="euBt" aria-label="Sua conta"><span id="euIni">?</span><i id="euSync" title="Sincronizado"></i></a>
       <button class="bt bt-amb" type="button" data-acao="adicionar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Adicionar livro</button>
     </div>
   </div>
@@ -254,11 +317,18 @@ h2{font-size:20px;margin:0 0 14px}
     <div class="cab"><div><h1 id="tAj">Ajustes</h1><p>Plano, meta de leitura, backup e privacidade.</p></div></div>
     <div class="ajustes">
       <div class="pn">
+        <h2>Sua conta</h2>
+        <p style="margin-bottom:6px"><b id="ajNome" style="color:var(--ink)"></b><br><span id="ajEmail"></span></p>
+        <p id="ajSync" style="font-size:14px"></p>
+        <div class="linhaBt"><button class="bt bt-nav" type="button" id="ajSincronizar">Sincronizar agora</button><button class="bt bt-bor" type="button" id="ajSair">Sair</button></div>
+        <p style="margin:12px 0 0;font-size:14px">É a mesma conta do NowFind. Para excluir a conta e todos os dados, use a <a href="/excluir-conta.html" style="color:var(--blue)">página de exclusão</a>.</p>
+      </div>
+      <div class="pn">
         <h2>Seu plano</h2>
         <div class="planoUso"><b id="ajUso">0</b><span>de 50 livros grátis usados</span></div>
         <div class="medidor"><b id="ajMedidor" style="width:0%"></b></div>
         <div class="precos">
-          <div class="on"><span>Grátis</span><strong>Até 50 livros</strong><small>Para sempre, sem conta</small></div>
+          <div class="on"><span>Grátis</span><strong>Até 50 livros</strong><small>Para sempre</small></div>
           <div><span>Library+</span><strong>R$ 0,10 por livro extra</strong><small>Por mês, acima de 50 · em breve</small></div>
         </div>
         <p id="ajPlanoTxt" style="margin:0">Você pode guardar até 50 livros de graça.</p>
@@ -270,7 +340,7 @@ h2{font-size:20px;margin:0 0 14px}
       </div>
       <div class="pn">
         <h2>Backup</h2>
-        <p>Sua biblioteca fica só neste aparelho. Baixe um backup de vez em quando e use-o para levar os livros para outro celular ou computador.</p>
+        <p>Sua biblioteca já fica salva na conta. O backup é uma cópia extra em arquivo, que fica com você.</p>
         <div class="linhaBt"><button class="bt bt-nav" type="button" id="ajExportar">Baixar backup</button><button class="bt bt-bor" type="button" data-acao="importar">Restaurar backup</button></div>
         <p id="ajUltimo" style="margin:12px 0 0;font-size:14px"></p>
       </div>
@@ -282,12 +352,12 @@ h2{font-size:20px;margin:0 0 14px}
       </div>
       <div class="pn">
         <h2>Privacidade</h2>
-        <p style="margin-bottom:8px">Não pedimos conta e não recebemos seus livros: tudo fica guardado no seu navegador. A câmera só lê o código de barras e nenhuma imagem é gravada. Para preencher título, autor e capa, só o número ISBN é consultado no Google Livros e na Open Library.</p>
+        <p style="margin-bottom:8px">Seus livros ficam guardados na sua conta, protegidos por senha, com uma cópia neste aparelho para funcionar sem internet. Sua lista é privada: não aparece para ninguém e não é usada para anúncios. A câmera só lê o código de barras e nenhuma imagem é gravada. Para preencher título, autor e capa, só o número ISBN é consultado no Google Livros e na Open Library.</p>
         <a class="bt bt-txt" href="/privacidade.html#library" style="padding-left:0">Ler a política de privacidade</a>
       </div>
       <div class="pn">
         <h2>Apagar tudo</h2>
-        <p>Remove todos os livros deste aparelho. Não dá para desfazer, a não ser que você tenha um backup.</p>
+        <p>Remove todos os livros da sua conta e deste aparelho. Não dá para desfazer, a não ser que você tenha um backup.</p>
         <button class="bt bt-perigo" type="button" id="ajApagar">Apagar minha biblioteca</button>
       </div>
     </div>
@@ -389,14 +459,21 @@ const mesDe = s => s ? Number(String(s).slice(5,7)) - 1 : null;
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 
-let dados = {livros:[], meta:12, tema:'auto', modo:'grade', ultimoBackup:null};
-try { const salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (salvo && Array.isArray(salvo.livros)) dados = Object.assign(dados, salvo); } catch (e) {}
+const URL_CONTA = 'https://nowfind-ia.raul-almeida-siqueira.workers.dev/api/conta';
+const padrao = () => ({livros:[], excluidos:{}, meta:12, prefsEm:'', tema:'auto', modo:'grade', ultimoBackup:null});
+let dados = padrao(), usuario = null;
 let filtroStatus = '', anoPainel = new Date().getFullYear(), instalar = null;
-
-function salvar() {
-  try { localStorage.setItem(CHAVE, JSON.stringify(dados)); }
+const chaveLocal = () => CHAVE + '_' + (usuario ? usuario.id : 'anon');
+function carregarLocal() {
+  dados = padrao();
+  try { const salvo = JSON.parse(localStorage.getItem(chaveLocal()) || 'null'); if (salvo && Array.isArray(salvo.livros)) dados = Object.assign(dados, salvo); } catch (e) {}
+  if (!dados.excluidos || typeof dados.excluidos !== 'object') dados.excluidos = {};
+}
+function salvarLocal() {
+  try { localStorage.setItem(chaveLocal(), JSON.stringify(dados)); }
   catch (e) { toast('Não consegui salvar neste aparelho. Baixe um backup.'); }
 }
+function salvar() { salvarLocal(); agendarSync(); }
 let tTimer;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(tTimer); tTimer = setTimeout(() => { t.hidden = true; }, 2800); }
 
@@ -663,7 +740,7 @@ function janelaLivro(l, novo, aviso) {
   $('#lNota').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; nota = Number(b.dataset.n) === nota ? 0 : Number(b.dataset.n); document.querySelectorAll('#lNota button').forEach(x => x.classList.toggle('on', Number(x.dataset.n) <= nota)); };
   const prev = () => { $('#capaPrev').innerHTML = capaHTML({titulo: $('#lTitulo').value || 'Novo livro', autores: [$('#lAutores').value.split(',')[0]], capa: $('#lCapa').value.trim(), status}, false); };
   $('#lTitulo').oninput = prev; $('#lCapa').onchange = prev;
-  if (!novo) $('#lExcluir').onclick = () => confirmar('Remover este livro?', 'O livro <b>' + esc(l.titulo) + '</b> sai da sua biblioteca.', 'Remover', () => { dados.livros = dados.livros.filter(x => x.id !== l.id); salvar(); tudo(); toast('Livro removido'); });
+  if (!novo) $('#lExcluir').onclick = () => confirmar('Remover este livro?', 'O livro <b>' + esc(l.titulo) + '</b> sai da sua biblioteca.', 'Remover', () => { dados.livros = dados.livros.filter(x => x.id !== l.id); dados.excluidos[l.id] = new Date().toISOString(); salvar(); tudo(); toast('Livro removido'); });
   $('#formLivro').onsubmit = e => {
     e.preventDefault();
     const titulo = $('#lTitulo').value.trim(); if (!titulo) { $('#lTitulo').focus(); return; }
@@ -738,10 +815,11 @@ function importar(arquivo) {
   r.onload = () => {
     try {
       const d = JSON.parse(r.result); if (!d || !Array.isArray(d.livros)) throw 0;
-      const ok = d.livros.filter(l => l && typeof l.titulo === 'string').map(l => Object.assign({}, l, {id: String(l.id || novoId()), autores: Array.isArray(l.autores) ? l.autores.map(String) : [], estantes: Array.isArray(l.estantes) ? l.estantes.map(String) : [], status: STATUS.some(s => s.id === l.status) ? l.status : 'estante'}));
+      const agoraImp = new Date().toISOString();
+      const ok = d.livros.filter(l => l && typeof l.titulo === 'string').map(l => Object.assign({}, l, {id: String(l.id || novoId()), atualizadoEm: agoraImp, autores: Array.isArray(l.autores) ? l.autores.map(String) : [], estantes: Array.isArray(l.estantes) ? l.estantes.map(String) : [], status: STATUS.some(s => s.id === l.status) ? l.status : 'estante'}));
       const ids = new Set(dados.livros.map(l => l.id)); let novos = ok.filter(l => !ids.has(l.id));
       const cabe = Math.max(0, LIMITE - dados.livros.length), sobra = novos.length - cabe;
-      novos = novos.slice(0, cabe); dados.livros = dados.livros.concat(novos); if (d.meta) dados.meta = Number(d.meta) || dados.meta;
+      novos = novos.slice(0, cabe); novos.forEach(l => { delete dados.excluidos[l.id]; }); dados.livros = dados.livros.concat(novos); if (d.meta) { dados.meta = Number(d.meta) || dados.meta; dados.prefsEm = agoraImp; }
       salvar(); tudo(); toast(novos.length + (novos.length === 1 ? ' livro restaurado' : ' livros restaurados') + (sobra > 0 ? ' · ' + sobra + ' passaram do limite grátis' : ''));
     } catch (e) { toast('Esse arquivo não é um backup do Library'); }
   };
@@ -764,10 +842,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#s
 $('#modoGrade').onclick = () => { dados.modo = 'grade'; salvar(); renderBiblioteca(); };
 $('#modoLista').onclick = () => { dados.modo = 'lista'; salvar(); renderBiblioteca(); };
 $('#pAno').onchange = () => { anoPainel = Number($('#pAno').value); renderPainel(); };
-$('#ajMeta').onchange = () => { const v = Math.max(1, Math.min(999, Number($('#ajMeta').value) || 12)); dados.meta = v; $('#ajMeta').value = v; salvar(); toast('Meta atualizada'); };
+$('#ajMeta').onchange = () => { const v = Math.max(1, Math.min(999, Number($('#ajMeta').value) || 12)); dados.meta = v; dados.prefsEm = new Date().toISOString(); $('#ajMeta').value = v; salvar(); toast('Meta atualizada'); };
 $('#ajExportar').onclick = exportar;
 $('#arqImport').onchange = e => { const f = e.target.files[0]; if (f) importar(f); e.target.value = ''; };
-$('#ajApagar').onclick = () => confirmar('Apagar toda a biblioteca?', 'Os ' + dados.livros.length + ' livros saem deste aparelho. Se quiser guardá-los, baixe um backup antes.', 'Apagar tudo', () => { dados.livros = []; salvar(); tudo(); toast('Biblioteca apagada'); });
+$('#ajApagar').onclick = () => confirmar('Apagar toda a biblioteca?', 'Os ' + dados.livros.length + ' livros saem deste aparelho. Se quiser guardá-los, baixe um backup antes.', 'Apagar tudo', () => { const agora = new Date().toISOString(); dados.livros.forEach(l => { dados.excluidos[l.id] = agora; }); dados.livros = []; salvar(); tudo(); toast('Biblioteca apagada'); });
 $('#scanFechar').onclick = fecharScanner;
 $('#scanDigitar').onclick = () => { fecharScanner(); janelaAdicionar('isbn'); };
 window.addEventListener('hashchange', rota);
@@ -780,8 +858,143 @@ $('#ajInstalarDica').textContent = instalado ? 'O Library já está instalado ne
 if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('/library/sw.js', {scope: '/library/'}).catch(() => {}); });
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 
+/* ---------- Conta e sincronização ---------- */
+let modoCad = false, syncOcupado = false, syncDeNovo = false, syncTimer = null, estadoSync = 'ok';
+const token = () => { try { return localStorage.getItem('nowfind_token'); } catch (e) { return null; } };
+function marcarSync(e) {
+  estadoSync = e;
+  const t = {ok: 'Tudo salvo na sua conta.', salvando: 'Salvando na sua conta…', offline: 'Sem conexão agora. Suas mudanças estão guardadas neste aparelho e sobem quando a internet voltar.'}[e];
+  const i = $('#euSync'); i.className = e === 'ok' ? '' : e; i.title = t;
+  if ($('#ajSync')) $('#ajSync').textContent = t;
+}
+function agendarSync() { if (!usuario) return; clearTimeout(syncTimer); marcarSync('salvando'); syncTimer = setTimeout(sincronizar, 1200); }
+function mesclarLib(loc, rem) {
+  const exc = Object.assign({}, rem.excluidos || {});
+  Object.entries(loc.excluidos || {}).forEach(([k, v]) => { if (!exc[k] || v > exc[k]) exc[k] = v; });
+  const velho = new Date(Date.now() - 180 * 864e5).toISOString();
+  Object.keys(exc).forEach(k => { if (exc[k] < velho) delete exc[k]; });
+  const mapa = new Map();
+  (rem.livros || []).concat(loc.livros || []).forEach(l => { if (!l || !l.id) return; const x = mapa.get(l.id); if (!x || String(l.atualizadoEm || '') >= String(x.atualizadoEm || '')) mapa.set(l.id, l); });
+  const livros = [...mapa.values()].filter(l => !(exc[l.id] && exc[l.id] >= String(l.atualizadoEm || '')));
+  const pref = String(loc.prefsEm || '') >= String(rem.prefsEm || '') ? loc : rem;
+  return {livros, excluidos: exc, meta: Number(pref.meta) || 12, prefsEm: pref.prefsEm || ''};
+}
+const assinatura = b => JSON.stringify([(b.livros || []).map(l => l.id + '|' + (l.atualizadoEm || '')).sort(), Object.keys(b.excluidos || {}).sort(), b.meta || 12, b.prefsEm || '']);
+async function chamar(caminho, opcoes) {
+  const r = await fetch(URL_CONTA + caminho, Object.assign({}, opcoes, {headers: Object.assign({'Authorization': 'Bearer ' + token()}, (opcoes && opcoes.headers) || {})}));
+  if (r.status === 401) { sairLocal('Sua sessão expirou. Entre de novo.'); throw new Error('401'); }
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  return {r, j};
+}
+async function sincronizar() {
+  if (!usuario || !token()) return;
+  if (syncOcupado) { syncDeNovo = true; return; }
+  syncOcupado = true; marcarSync('salvando');
+  try {
+    let {j} = await chamar('/dados');
+    if (!j.ok) throw new Error(j.erro || 'falha');
+    let nuvem = {conteudo: j.conteudo, atualizado_em: j.atualizado_em};
+    for (let tentativa = 0; tentativa < 4; tentativa++) {
+      let remoto = {}; try { remoto = nuvem.conteudo ? JSON.parse(nuvem.conteudo) || {} : {}; } catch (e) { remoto = {}; }
+      if (typeof remoto !== 'object' || Array.isArray(remoto)) throw new Error('dados inválidos');
+      const libR = remoto.library || {};
+      const m = mesclarLib(dados, libR);
+      const antes = assinatura(dados);
+      dados.livros = m.livros; dados.excluidos = m.excluidos; dados.meta = m.meta; dados.prefsEm = m.prefsEm;
+      salvarLocal(); if (assinatura(m) !== antes) tudo();
+      if (assinatura(libR) === assinatura(m)) break;
+      remoto.library = Object.assign({versao: 1}, m);
+      const res = await chamar('/dados', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({conteudo: JSON.stringify(remoto), base: nuvem.atualizado_em || ''})});
+      if (res.r.ok && res.j.ok) break;
+      if (res.r.status === 409 && res.j.conflito) { nuvem = {conteudo: res.j.conteudo, atualizado_em: res.j.atualizado_em}; continue; }
+      throw new Error(res.j.erro || 'falha');
+    }
+    marcarSync('ok');
+  } catch (e) { if (usuario) marcarSync('offline'); }
+  finally { syncOcupado = false; if (syncDeNovo) { syncDeNovo = false; agendarSync(); } }
+}
+function iniciarSessao(u) {
+  usuario = u;
+  document.documentElement.classList.remove('sem-sessao');
+  carregarLocal();
+  try {
+    const velho = JSON.parse(localStorage.getItem(CHAVE) || 'null');
+    if (velho && Array.isArray(velho.livros) && velho.livros.length) {
+      const m = mesclarLib(dados, {livros: velho.livros.slice(0, LIMITE)});
+      dados.livros = m.livros; dados.excluidos = m.excluidos;
+      ['tema','modo','meta'].forEach(k => { if (velho[k] != null) dados[k] = velho[k]; });
+      salvarLocal(); toast('Os livros deste aparelho foram para a sua conta');
+    }
+    localStorage.removeItem(CHAVE);
+  } catch (e) {}
+  const primeiro = String(u.nome || u.email || '?').trim();
+  $('#euIni').textContent = primeiro.charAt(0).toUpperCase();
+  $('#ajNome').textContent = u.nome || ''; $('#ajEmail').textContent = u.email || '';
+  aplicarTema(); rota(); sincronizar();
+}
+function sairLocal(msg) {
+  try { localStorage.removeItem(chaveLocal()); localStorage.removeItem('nowfind_token'); localStorage.removeItem('nowfind_usuario'); localStorage.removeItem('nowfind_sessao'); } catch (e) {}
+  usuario = null; dados = padrao(); fecharJanela();
+  document.documentElement.classList.add('sem-sessao');
+  trocarModo(false);
+  if (msg) mostrarMsg(msg);
+}
+async function sair() {
+  clearTimeout(syncTimer);
+  if (estadoSync !== 'ok') { await sincronizar(); }
+  if (estadoSync !== 'ok') { confirmar('Sair sem salvar?', 'Algumas mudanças ainda não subiram para a sua conta, porque você está sem internet. Se sair agora, elas se perdem.', 'Sair mesmo assim', fazerSaida); return; }
+  fazerSaida();
+}
+async function fazerSaida() { const t = token(); try { if (t) await fetch(URL_CONTA + '/sair', {method: 'POST', headers: {'Authorization': 'Bearer ' + t}}); } catch (e) {} sairLocal(); }
+function mostrarMsg(t) { $('#auMsg').textContent = t || ''; $('#auMsg').hidden = !t; }
+function trocarModo(cad) {
+  modoCad = cad;
+  $('#auAbaEntrar').setAttribute('aria-pressed', String(!cad)); $('#auAbaCriar').setAttribute('aria-pressed', String(cad));
+  ['#auCNome','#auCConf','#auCCod','#auCAceite'].forEach(s => { $(s).hidden = !cad; });
+  $('#auTitulo').textContent = cad ? 'Criar sua conta' : 'Entrar no Library';
+  $('#auDesc').textContent = cad ? 'A conta vale para o Library e para o NowFind.' : 'Use o e-mail e a senha da sua conta NowFind.';
+  $('#auBotao').textContent = cad ? 'Criar minha conta' : 'Entrar';
+  $('#auSenha').autocomplete = cad ? 'new-password' : 'current-password';
+  $('#auEsqueci').hidden = cad;
+  mostrarMsg('');
+}
+$('#auAbaEntrar').onclick = () => trocarModo(false);
+$('#auAbaCriar').onclick = () => trocarModo(true);
+$('#formAuth').onsubmit = async e => {
+  e.preventDefault();
+  const nome = $('#auNome').value.trim(), email = $('#auEmail').value.trim().toLowerCase(), senha = $('#auSenha').value, conf = $('#auConf').value, codigo = $('#auCod').value.trim();
+  if (!email || !senha) return mostrarMsg('Preencha e-mail e senha.');
+  if (modoCad) {
+    if (!nome) return mostrarMsg('Digite seu nome.');
+    if (senha.length < 8) return mostrarMsg('A senha precisa ter pelo menos 8 caracteres.');
+    if (senha !== conf) return mostrarMsg('As senhas não conferem.');
+    if (!$('#auAceite').checked) return mostrarMsg('Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.');
+  }
+  const bt = $('#auBotao'), txt = bt.textContent; bt.disabled = true; bt.textContent = 'Aguarde…'; mostrarMsg('');
+  try {
+    const corpo = modoCad ? {nome, email, senha, confirmar: conf, aceite: true, codigo} : {email, senha};
+    const r = await fetch(URL_CONTA + (modoCad ? '/cadastro' : '/login'), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corpo)});
+    let j = {}; try { j = await r.json(); } catch (x) {}
+    if (!r.ok || !j.ok) { mostrarMsg(j.erro || 'Não foi possível entrar.'); return; }
+    localStorage.setItem('nowfind_token', j.token);
+    localStorage.setItem('nowfind_usuario', JSON.stringify(j.usuario));
+    $('#auSenha').value = ''; $('#auConf').value = '';
+    iniciarSessao(j.usuario);
+    if (modoCad) toast('Conta criada. Bem-vindo ao Library!');
+  } catch (x) { mostrarMsg('Sem conexão com o servidor. Tente de novo.'); }
+  finally { bt.disabled = false; bt.textContent = txt; }
+};
+$('#ajSair').onclick = sair;
+$('#ajSincronizar').onclick = () => { sincronizar(); };
+window.addEventListener('online', () => { if (usuario) sincronizar(); });
+document.addEventListener('visibilitychange', () => { if (usuario && document.visibilityState === 'visible') sincronizar(); });
+async function verificarSessao() { try { await chamar('/eu'); } catch (e) {} }
+
 aplicarTema();
-rota();
+let salvoU = null;
+try { salvoU = JSON.parse(localStorage.getItem('nowfind_usuario') || 'null'); } catch (e) {}
+if (token() && salvoU && salvoU.id) { iniciarSessao(salvoU); verificarSessao(); }
+else { document.documentElement.classList.add('sem-sessao'); trocarModo(location.hash === '#criar-conta'); }
 }
 </script>
 </body>
