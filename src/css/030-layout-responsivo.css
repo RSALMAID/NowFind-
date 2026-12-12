@@ -143,3 +143,22 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-cabecalho
   #view-relatorios .rel-kpi {padding:10px}
   #view-relatorios .rel-kpi strong {font-size:24px}
 }
+
+@media (max-width:760px) {
+  #view-home .home-grade-principal {
+    align-items:stretch;
+  }
+  #view-home .home-calendario-card {
+    box-sizing:border-box;
+    width:100%;
+    max-width:100%;
+  }
+  #view-home .home-calendario-card .home-card-topo,
+  #view-home .home-calendario-card .cal-acoes {
+    flex-wrap:wrap;
+    min-width:0;
+  }
+  #view-home .home-calendario-card .home-card-topo > div {
+    max-width:100%;
+  }
+}
