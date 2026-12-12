@@ -5,6 +5,9 @@ começa logo após o calendário. O Kanban preserva os nós dos cartões em
 atualizações que não mudam o quadro. Ao reconstruir o quadro, desliga as
 instâncias antigas de arraste e monta as novas colunas em um único fragmento.
 
+A fonte principal é local e as fontes alternativas carregam ao serem escolhidas.
+O carregamento inicial usa o último tema do aparelho.
+
 As consultas periódicas aguardam a conclusão da anterior e usam intervalos
 variáveis para distribuir os picos. Abas em segundo plano cancelam os próximos
 disparos. A sincronização iniciada por uma edição continua sendo agendada ao

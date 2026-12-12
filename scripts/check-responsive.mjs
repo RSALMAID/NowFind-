@@ -182,14 +182,11 @@ async function checkWidth(page, width, theme) {
       assert.equal(await card.evaluate(el => getComputedStyle(el).borderTopColor), cor);
       assert.equal(await card.evaluate(el => getComputedStyle(el).borderInlineStartColor), cor);
     }
-    const quadroEstavel = await page.evaluate(() => {
-      const cartao = document.querySelector('#aba-quadro .card-esp');
-      const quadro = document.getElementById('aba-quadro');
-      renderKanban();
-      renderKanban();
-      return quadro.contains(cartao);
-    });
-    assert.ok(quadroEstavel, 'Um quadro idêntico deve preservar a instância do cartão');
+    const cartao = await page.locator('#aba-quadro .card-esp').first().elementHandle();
+    const abaQuadro = page.locator('#abasProj button[data-aba="quadro"]');
+    await abaQuadro.click();
+    await abaQuadro.click();
+    assert.ok(await cartao.evaluate(el => el.isConnected), 'Um quadro idêntico deve preservar a instância do cartão');
     await page.locator('#btnNovaTarefaProj').click();
     const tarefa = page.getByRole('dialog',{name:'Nova tarefa',exact:true});
     await tarefa.getByText('Pessoal / Projeto pessoal fictício').waitFor();
