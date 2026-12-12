@@ -149,6 +149,7 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-evento.pro
 .nf-home-prioridade .nf-home-alta {background:#fde9e9;color:#a12222}
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home #nfProximo {
   order:2;
+  color:var(--n-tx);
   padding:16px;
   background:var(--n-card) !important;
   border-color:var(--n-borda) !important;
@@ -163,7 +164,8 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home #nfProximo {
 .nf-prox-ico {flex:none;color:var(--nf-home-blue)}
 .nf-prox-ico svg {display:block;width:22px;height:22px}
 .nf-prox-info {min-width:0;overflow-wrap:anywhere}
-.nf-prox-info small {font:inherit;font-size:12px;color:var(--n-mut);letter-spacing:0}
+body:is(.tema-nowfind,.tema-noite)[class] #view-home .nf-prox-info strong {display:block;font:600 14px/1.4 Inter,system-ui,sans-serif;color:var(--n-tx)}
+body:is(.tema-nowfind,.tema-noite)[class] #view-home .nf-prox-info small {display:block;font:400 12px/1.4 Inter,system-ui,sans-serif;color:var(--n-mut);letter-spacing:0}
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .nf-home-ia-convite {
   order:4;
   padding:16px;
@@ -201,3 +203,5 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .nf-home-ia-con
   #view-home .cal-grade {grid-auto-rows:minmax(45px,auto)}
   body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia {padding:2px}
 }
+
+#view-home .home-grade-secundaria > #nfListas {grid-column:1 / -1}

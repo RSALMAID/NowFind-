@@ -19726,8 +19726,8 @@ function escreverTexto(alvo, texto){
 /* ===== AJUSTES 55 - LISTAS DO DIA A DIA (compras etc.) COM VOZ ===== */
 (function () {
   if (window.NFListas) return;
-  var aside = document.querySelector('#view-home .home-coluna-lateral');
-  if (!aside) return;
+  var grade = document.querySelector('#view-home .home-grade-secundaria');
+  if (!grade) return;
   window.NFListas = true;
   if (typeof LISTAS_SYNC !== 'undefined' && LISTAS_SYNC.indexOf('listas') < 0) LISTAS_SYNC.push('listas');
 
@@ -19825,8 +19825,7 @@ function escreverTexto(alvo, texto){
 
   var secao = document.createElement('section');
   secao.className = 'home-card nf-ls'; secao.id = 'nfListas';
-  var prox = document.getElementById('nfProximo');
-  if (prox && prox.nextSibling) aside.insertBefore(secao, prox.nextSibling); else aside.appendChild(secao);
+  grade.appendChild(secao);
 
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function aviso(msg, erro, comDesfazer) {
