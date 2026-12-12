@@ -157,17 +157,20 @@
   var msgs = h('div', 'nf-as-msgs');
   msgs.setAttribute('aria-live', 'polite');
   var chips = h('div', 'nf-as-chips');
-  [
-    'O que eu tenho hoje?',
-    'Marcar dentista amanhã às 9h',
-    'Criar tarefa: ligar para o cliente até sexta',
-    'Anotar: ideias para a reunião de segunda'
-  ].forEach(function (t) {
-    var b = h('button', null, t);
-    b.type = 'button';
-    b.addEventListener('click', function () { enviarPedido(t); });
-    chips.appendChild(b);
-  });
+  function preencherSugestoes(tipo){
+    var frases = tipo === 'compartilhado'
+      ? ['Quais são as tarefas da equipe?', 'Quais compromissos a equipe tem hoje?']
+      : ['O que eu tenho hoje?', 'Quais tarefas têm prazo hoje?', 'Criar tarefa: ligar para o cliente até sexta'];
+    if (!tipo) frases.push('Anotar: ideias para a reunião de segunda');
+    chips.replaceChildren();
+    frases.forEach(function(t){
+      var b = h('button', null, t);
+      b.type = 'button';
+      b.addEventListener('click', function(){ enviarPedido(t); });
+      chips.appendChild(b);
+    });
+  }
+  preencherSugestoes(null);
   var faixaVoz = h('div', 'nf-as-voz');
   var vozTxt = h('span', null, 'Ouvindo...');
   var btnCancelaVoz = h('button', null, 'Cancelar');
@@ -279,6 +282,7 @@
       campo.value = '';
       ajustarCampo();
       cacheEventos = {};
+      preencherSugestoes(alvo.tipo);
       chaveAssistente = alvo.chave;
     }
     contextoAssistente.textContent = alvo.equipe ? alvo.equipe.nome :

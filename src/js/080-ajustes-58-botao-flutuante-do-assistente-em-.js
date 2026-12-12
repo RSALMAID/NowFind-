@@ -74,6 +74,7 @@
     dir.appendChild(lim); dir.appendChild(x); topo.appendChild(dir);
     folha.appendChild(topo);
     if (mostrarSugestoes === true) {
+      folha.classList.add('tem-sugestoes');
       var sugestoes = document.createElement('div');
       sugestoes.className = 'nf-fab-sugestoes';
       ['Organizar minha semana','Quais tarefas têm prazo hoje?','Criar uma tarefa'].forEach(function(pedido){

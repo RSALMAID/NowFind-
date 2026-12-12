@@ -171,6 +171,7 @@ async function checkWidth(page, width, theme) {
     await page.getByText('Nada encontrado.', {exact:true}).waitFor();
     await busca.fill('Projeto pessoal fictício');
     await page.locator('.nf-busca-res').getByRole('button',{name:/Projeto pessoal fictício/}).click();
+    await page.locator('#view-espaco #espProjeto').waitFor();
     await page.locator('#btnNovaTarefaProj').click();
     const tarefa = page.getByRole('dialog',{name:'Nova tarefa',exact:true});
     await tarefa.getByText('Pessoal / Projeto pessoal fictício').waitFor();

@@ -95,8 +95,7 @@
       (dados.projetos || []).forEach(function(p){
         if (escopo && !nfItemDoAmbiente(p, escopo)) return;
         if ((p.nome || '').toLowerCase().includes(q)) achados.push({t:p.nome,s:'Projeto',f:function(){
-          abrirAmbientePelaHome(p.tipo || 'pessoal');
-          trocarTela('projetos');
+          if (!escopo) abrirAmbientePelaHome(p.tipo || 'pessoal');
           abrirDetalhe(p.id);
         }});
       });

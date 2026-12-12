@@ -12868,17 +12868,20 @@ function escreverTexto(alvo, texto){
   var msgs = h('div', 'nf-as-msgs');
   msgs.setAttribute('aria-live', 'polite');
   var chips = h('div', 'nf-as-chips');
-  [
-    'O que eu tenho hoje?',
-    'Marcar dentista amanhã às 9h',
-    'Criar tarefa: ligar para o cliente até sexta',
-    'Anotar: ideias para a reunião de segunda'
-  ].forEach(function (t) {
-    var b = h('button', null, t);
-    b.type = 'button';
-    b.addEventListener('click', function () { enviarPedido(t); });
-    chips.appendChild(b);
-  });
+  function preencherSugestoes(tipo){
+    var frases = tipo === 'compartilhado'
+      ? ['Quais são as tarefas da equipe?', 'Quais compromissos a equipe tem hoje?']
+      : ['O que eu tenho hoje?', 'Quais tarefas têm prazo hoje?', 'Criar tarefa: ligar para o cliente até sexta'];
+    if (!tipo) frases.push('Anotar: ideias para a reunião de segunda');
+    chips.replaceChildren();
+    frases.forEach(function(t){
+      var b = h('button', null, t);
+      b.type = 'button';
+      b.addEventListener('click', function(){ enviarPedido(t); });
+      chips.appendChild(b);
+    });
+  }
+  preencherSugestoes(null);
   var faixaVoz = h('div', 'nf-as-voz');
   var vozTxt = h('span', null, 'Ouvindo...');
   var btnCancelaVoz = h('button', null, 'Cancelar');
@@ -12990,6 +12993,7 @@ function escreverTexto(alvo, texto){
       campo.value = '';
       ajustarCampo();
       cacheEventos = {};
+      preencherSugestoes(alvo.tipo);
       chaveAssistente = alvo.chave;
     }
     contextoAssistente.textContent = alvo.equipe ? alvo.equipe.nome :
@@ -21053,6 +21057,7 @@ function escreverTexto(alvo, texto){
     dir.appendChild(lim); dir.appendChild(x); topo.appendChild(dir);
     folha.appendChild(topo);
     if (mostrarSugestoes === true) {
+      folha.classList.add('tem-sugestoes');
       var sugestoes = document.createElement('div');
       sugestoes.className = 'nf-fab-sugestoes';
       ['Organizar minha semana','Quais tarefas têm prazo hoje?','Criar uma tarefa'].forEach(function(pedido){
@@ -21673,8 +21678,7 @@ restaurarSessao();
       (dados.projetos || []).forEach(function(p){
         if (escopo && !nfItemDoAmbiente(p, escopo)) return;
         if ((p.nome || '').toLowerCase().includes(q)) achados.push({t:p.nome,s:'Projeto',f:function(){
-          abrirAmbientePelaHome(p.tipo || 'pessoal');
-          trocarTela('projetos');
+          if (!escopo) abrirAmbientePelaHome(p.tipo || 'pessoal');
           abrirDetalhe(p.id);
         }});
       });
@@ -22177,7 +22181,7 @@ restaurarSessao();
 
   function entrar(tipo, tela){
     try { abrirAmbientePelaHome(tipo); } catch (e) { return; }
-    if (tela) setTimeout(function(){ try { trocarTela(tela); } catch (e) {} }, 250);
+    if (tela && tela !== 'hoje') trocarTela(tela);
   }
 
   function fecharEscolha(){ var o = document.getElementById('nnEscolha'); if (o) o.remove(); }

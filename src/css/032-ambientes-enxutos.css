@@ -83,3 +83,6 @@ body #nfFabFolha .nf-as-contexto {font-size:var(--nf-as-fonte);line-height:1.4}
 #nfFabFolha .nf-as-contexto {margin:0 0 6px;color:var(--n-mut,var(--texto))}
 
 body[class] #app:has(#view-espaco:not(.oculto) #espHub:not(.oculto)) > nav #navCalendario {display:none !important}
+
+#nfFabFolha .nf-as-msg.ia .nf-robo {width:calc(27px * var(--nf-as-zoom,1));height:calc(27px * var(--nf-as-zoom,1))}
+#nfFabFolha.tem-sugestoes .nf-as-chips {display:none}

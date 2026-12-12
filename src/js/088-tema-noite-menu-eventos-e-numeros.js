@@ -27,7 +27,7 @@
 
   function entrar(tipo, tela){
     try { abrirAmbientePelaHome(tipo); } catch (e) { return; }
-    if (tela) setTimeout(function(){ try { trocarTela(tela); } catch (e) {} }, 250);
+    if (tela && tela !== 'hoje') trocarTela(tela);
   }
 
   function fecharEscolha(){ var o = document.getElementById('nnEscolha'); if (o) o.remove(); }
