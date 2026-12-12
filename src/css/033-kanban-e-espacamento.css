@@ -17,3 +17,15 @@ body[class] .cards[data-status] > .card {
   border-inline-start-width:3px !important;
 }
 body[class] #painelHoje .stats > div[data-alvo] {--c:var(--nf-status) !important}
+
+#view-home .nf-home-abertas {order:5;padding:14px 16px}
+.nf-home-abertas-topo {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#view-home .nf-home-abertas h2 {margin:0;color:var(--nf-home-label);font-size:clamp(16px,1.25vw,20px)}
+.nf-home-abertas-topo button {flex:none}
+#nfHomeAbertas {list-style:none;padding:0;margin:0}
+#nfHomeAbertasVazio {margin:6px 0 0}
+.nf-home-abertas .nf-home-editar {font-size:14px}
+.nf-home-abertas .nf-home-prioridade small {white-space:nowrap}
+@media(max-width:899px){
+  #view-home .home-coluna-lateral .nf-home-abertas {order:3}
+}

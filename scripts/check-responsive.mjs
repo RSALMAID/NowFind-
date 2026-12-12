@@ -49,6 +49,13 @@ async function checkWidth(page, width, theme) {
     const notas = await geometry(page, '.home-notas');
     assert.ok(notas.top - calendar.bottom < 32 && Math.abs(notas.left - calendar.left) < 3);
   }
+  const tarefasAbertas = page.getByRole('region', {name:'Outras tarefas abertas'});
+  await tarefasAbertas.getByRole('button', {name:'Teste afazer',exact:true}).waitFor();
+  assert.equal(await tarefasAbertas.locator('li').count(), 3);
+  assert.equal(await tarefasAbertas.getByText('Revisar cronograma de demonstração').count(), 0);
+  const abertas = await geometry(page, '.nf-home-abertas');
+  assert.ok(abertas.left >= -1 && abertas.right <= width + 1);
+  if (width >= 900) assert.ok(abertas.top >= (await geometry(page, '.nf-home-ia-convite')).bottom);
   const columns = await page.locator('#homeCalendario').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
   assert.equal(columns, 7, 'O calendário deve manter sete colunas');
   assert.ok(calendar.left >= -1 && calendar.right <= width + 1, 'O calendário deve caber na tela');
@@ -85,6 +92,20 @@ async function checkWidth(page, width, theme) {
   await page.locator('#btnFecharConfig').click();
   await page.locator('#cfgAcento').waitFor({state:'hidden'});
   if (directory) await page.screenshot({path:`${directory}/inicio-${width}-${theme}.png`});
+  if (width === 320 && theme === 'nowfind') {
+    const modal = page.locator('#modalCaptura');
+    await tarefasAbertas.getByRole('button', {name:'Teste afazer',exact:true}).click();
+    await modal.getByRole('heading', {name:'Editar tarefa'}).waitFor();
+    assert.equal(await modal.getByLabel('Título da tarefa').inputValue(), 'Teste afazer');
+    await modal.getByRole('button', {name:'Fechar',exact:true}).click();
+    for (const fase of ['afazer','andamento','aguardando']) {
+      await tarefasAbertas.getByRole('button', {name:'Concluir: Teste ' + fase,exact:true}).click();
+    }
+    await tarefasAbertas.getByText('Nenhuma outra tarefa aberta.').waitFor();
+    await tarefasAbertas.getByRole('button', {name:'Nova tarefa na Visão geral'}).click();
+    await modal.getByRole('heading', {name:'Nova tarefa',exact:true}).waitFor();
+    await modal.getByRole('button', {name:'Fechar',exact:true}).click();
+  }
   await page.getByRole('button',{name:'Ver sugestões'}).click();
   const assistenteHome = page.getByRole('dialog',{name:'Assistente',exact:true});
   await assistenteHome.getByRole('button',{name:'Organizar minha semana'}).click();
