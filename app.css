@@ -3561,13 +3561,13 @@ nav .nf-fora{display:none !important}
 @media(max-width:780px){.rel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rel-grade{grid-template-columns:1fr}}
 /* ===== TEMAS "NOWFIND NOITE" (escuro) e "NOWFIND" (claro): o mesmo layout, só mudam as cores ===== */
 body:is(.tema-noite,.tema-nowfind){--n-az:var(--azul,#4F5FFF);--n-az2:color-mix(in srgb,var(--azul,#4F5FFF) 55%,#8B5CF6);--on-acento:#fff;--grad-acento:linear-gradient(135deg,var(--n-az),var(--n-az2))}
-body.tema-noite{--n-bg:#0A1020;--n-side1:#0E1633;--n-side2:#0A1020;--n-card:#111A3C;--n-card2:#18244A;--n-borda:#222F55;--n-linha:#1C2748;
-  --n-tx:#EAF0FF;--n-mut:#9AA8CC;--n-sub:#8FA0D6;--n-item:#C9D3F2;--n-in:#0E1633;--n-hover:rgba(255,255,255,.07);--n-sel-bg:#EAF0FF;--n-sel-tx:#0A1020;--n-ico:rgba(143,160,214,.16);
-  --tx:#EAF0FF;--texto:#9AA8CC;--card:#111A3C;--borda:#222F55}
-body.tema-nowfind{--n-bg:#EEF1F7;--n-side1:#FFFFFF;--n-side2:#F7F9FD;--n-card:#FFFFFF;--n-card2:#F1F4FA;--n-borda:#D9DFEA;--n-linha:#E4E9F2;
-  --n-tx:#14213D;--n-mut:#5B6785;--n-sub:var(--n-az);--n-item:#2B3656;--n-in:#FFFFFF;--n-hover:#EEF1F8;--n-sel-bg:#14213D;--n-sel-tx:#FFFFFF;--n-ico:#EEF1F8;
-  --tx:#14213D;--texto:#5B6785;--card:#FFFFFF;--borda:#D9DFEA}
-body.tema-noite,body.tema-noite #app{background:radial-gradient(1200px 600px at 70% -10%,rgba(79,95,255,.16),transparent 60%),#0A1020 !important;color:var(--n-tx)}
+body.tema-noite{--n-bg:#0F172A;--n-side1:#111827;--n-side2:#111827;--n-card:#1E293B;--n-card2:#263449;--n-borda:#334155;--n-linha:#303C50;
+  --n-tx:#F8FAFC;--n-mut:#B3C1D2;--n-sub:#93C5FD;--n-item:#D5DFEC;--n-in:#182234;--n-hover:#253349;--n-sel-bg:#E2E8F0;--n-sel-tx:#0F172A;--n-ico:#263449;
+  --tx:var(--n-tx);--texto:var(--n-mut);--card:var(--n-card);--borda:var(--n-borda)}
+body.tema-nowfind{--n-bg:#F4F6FA;--n-side1:#FFFFFF;--n-side2:#FFFFFF;--n-card:#FFFFFF;--n-card2:#EEF2F7;--n-borda:#D8E0EB;--n-linha:#E2E8F0;
+  --n-tx:#14213D;--n-mut:#56657D;--n-sub:#2859A4;--n-item:#33445F;--n-in:#FFFFFF;--n-hover:#EDF2F9;--n-sel-bg:#162B51;--n-sel-tx:#FFFFFF;--n-ico:#EEF2F7;
+  --tx:var(--n-tx);--texto:var(--n-mut);--card:var(--n-card);--borda:var(--n-borda)}
+body.tema-noite,body.tema-noite #app{background:var(--n-bg) !important;color:var(--n-tx)}
 body.tema-nowfind,body.tema-nowfind #app{background:var(--n-bg) !important;color:var(--n-tx)}
 
 /* menu lateral da tela inicial (criado por script; só aparece no computador e na tela inicial) */
@@ -3580,10 +3580,10 @@ body.tema-nowfind,body.tema-nowfind #app{background:var(--n-bg) !important;color
 }
 #nnMenu .nn-logo{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:var(--n-tx);font-size:18px}
 #nnMenu .nn-logo img{display:block;width:36px;height:36px}
-#nnMenu .nn-item{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:var(--n-item);font:600 14px/1 Inter,system-ui,sans-serif;cursor:pointer;text-align:left}
+#nnMenu .nn-item{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--n-item);font:600 14px/1 Inter,system-ui,sans-serif;cursor:pointer;text-align:left}
 #nnMenu .nn-item svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #nnMenu .nn-item:hover{background:var(--n-hover);color:var(--n-tx)}
-#nnMenu .nn-item.on{background:linear-gradient(135deg,var(--n-az),#6F7BFF);color:#fff;box-shadow:0 6px 18px rgba(79,95,255,.35)}
+#nnMenu .nn-item.on{background:#244475;color:#fff}
 #nnMenu .nn-user{display:flex;align-items:center;gap:10px;margin-top:auto;padding:10px 6px 0;border-top:1px solid var(--n-linha);color:var(--n-tx)}
 #nnMenu .nn-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--n-az),var(--n-az2));display:grid;place-items:center;font-weight:800}
 #nnMenu .nn-user b{display:block;font-size:14px}
@@ -3594,7 +3594,7 @@ body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-cabecalho
   background:linear-gradient(90deg,#0E1533 0%,rgba(14,21,51,.92) 34%,rgba(14,21,51,0) 70%),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 900 200%22 preserveAspectRatio=%22xMaxYMid slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22c%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23141B3F%22/%3E%3Cstop offset=%221%22 stop-color=%22%232B2F78%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m1%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%233A3F8F%22/%3E%3Cstop offset=%221%22 stop-color=%22%23171C4A%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22m2%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23262B6B%22/%3E%3Cstop offset=%221%22 stop-color=%22%230D1233%22/%3E%3C/linearGradient%3E%3CradialGradient id=%22l%22 cx=%22.5%22 cy=%22.5%22 r=%22.5%22%3E%3Cstop offset=%220%22 stop-color=%22%23fff%22 stop-opacity=%22.9%22/%3E%3Cstop offset=%22.35%22 stop-color=%22%23cdd6ff%22 stop-opacity=%22.35%22/%3E%3Cstop offset=%221%22 stop-color=%22%238da0ff%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width=%22900%22 height=%22200%22 fill=%22url(%23c)%22/%3E%3Ccircle cx=%22640%22 cy=%2252%22 r=%2260%22 fill=%22url(%23l)%22/%3E%3Ccircle cx=%22640%22 cy=%2252%22 r=%2213%22 fill=%22%23f4f6ff%22/%3E%3Cg fill=%22%23fff%22 opacity=%22.7%22%3E%3Ccircle cx=%22520%22 cy=%2230%22 r=%221.2%22/%3E%3Ccircle cx=%22560%22 cy=%2270%22 r=%221%22/%3E%3Ccircle cx=%22740%22 cy=%2226%22 r=%221.3%22/%3E%3Ccircle cx=%22800%22 cy=%2264%22 r=%221%22/%3E%3Ccircle cx=%22860%22 cy=%2230%22 r=%221.2%22/%3E%3Ccircle cx=%22470%22 cy=%2260%22 r=%221%22/%3E%3C/g%3E%3Cpath d=%22M300 200 L430 105 L470 130 L560 70 L650 150 L720 100 L810 160 L900 120 L900 200Z%22 fill=%22url(%23m1)%22/%3E%3Cpath d=%22M380 200 L500 140 L600 175 L700 128 L790 180 L900 150 L900 200Z%22 fill=%22url(%23m2)%22/%3E%3Cpath d=%22M0 200 L0 190 L200 188 L420 196 L900 192 L900 200Z%22 fill=%22%230A0F28%22/%3E%3C/svg%3E") right bottom/auto 100% no-repeat,#10173A !important;box-shadow:none !important;color:#fff !important;padding:24px 28px !important}
 body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-cabecalho::before{content:"";display:block !important;position:absolute;left:0;top:18px;bottom:18px;width:4px;border-radius:0 4px 4px 0;background:linear-gradient(180deg,var(--n-az),var(--n-az2))}
 body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-cabecalho::after{display:none !important}
-body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-saudacao small,body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-saudacao p{display:none !important}
+body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-saudacao p{display:block !important;color:var(--n-mut) !important;margin:4px 0 0;font-size:13px}
 body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-saudacao h1{color:#fff !important;font:800 32px/1.15 Poppins,Inter,sans-serif !important;margin:0}
 body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-saudacao h1::after{content:" 👋"}
 body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-saudacao::after{content:"Que tal organizar seu próximo desafio?";display:block;margin-top:6px;color:#C7D1F2;font-size:15px}
@@ -4020,4 +4020,57 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-cabecalho
   #view-home .home-calendario-card .home-card-topo > div {
     max-width:100%;
   }
+}
+
+/* Meu dia: calendário e agenda são os primeiros elementos de trabalho. */
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-cabecalho {
+  padding:4px 0 12px !important;
+  background:transparent !important;
+  border:0 !important;
+  border-radius:0 !important;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-cabecalho::before {
+  display:none !important;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-card,
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .nf-ls {
+  border-radius:12px !important;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-card-topo {
+  align-items:center;
+  padding-bottom:8px;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-card-topo h2 {
+  font-size:16px;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia {
+  min-height:44px;
+  padding:3px;
+}
+#view-home .cal-grade {
+  grid-auto-rows:minmax(44px,auto);
+}
+#view-home .cal-dia-numero {
+  width:24px;
+  height:24px;
+  margin-bottom:0;
+}
+#view-home .cal-filtros {
+  margin-block:8px;
+}
+#view-home .home-coluna-lateral .home-agenda {order:0}
+#view-home .home-coluna-lateral #nnProximos {order:4}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-ambiente:hover {
+  background:var(--n-hover) !important;
+}
+#view-home .nf-cal-abrir {
+  border:1px solid var(--n-borda);
+  background:var(--n-card2);
+  color:var(--n-tx);
+  box-shadow:none;
+}
+@media (max-width:760px) {
+  #view-home .home-grade-principal {align-items:stretch}
+  #view-home .home-grade-principal .home-calendario-card {padding:10px}
+  #view-home .home-cab-acoes {flex-wrap:wrap}
 }

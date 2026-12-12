@@ -223,20 +223,7 @@ function homePrimeiroNome(){
 
 function atualizarCabecalhoHome(){
   var agora = new Date();
-  var hora = agora.getHours();
-  var saudacao = 'Boa noite';
-
-  if (hora >= 5 && hora < 12){
-    saudacao = 'Bom dia';
-  } else if (hora >= 12 && hora < 18){
-    saudacao = 'Boa tarde';
-  }
-
-  var primeiroNome = homePrimeiroNome();
-
-  $('homeSaudacao').textContent =
-    saudacao +
-    (primeiroNome ? ', ' + primeiroNome : '');
+  $('homeSaudacao').textContent = 'Meu dia';
 
   $('homeDataCompleta').textContent =
     homeFormatarDataCompleta(agora);
