@@ -103,26 +103,15 @@ function homeMesmaData(a, b){
   );
 }
 
-function homeInicioSemanaSegunda(data){
-  var d = new Date(data);
-  var dia = d.getDay();
-  var diferenca = dia === 0 ? -6 : 1 - dia;
-
-  d.setDate(d.getDate() + diferenca);
-  d.setHours(0, 0, 0, 0);
-
-  return d;
-}
-
-function homeFimSemanaDomingo(data){
-  var d = new Date(
-    homeInicioSemanaSegunda(data)
-  );
-
-  d.setDate(d.getDate() + 6);
-  d.setHours(23, 59, 59, 999);
-
-  return d;
+function homeIntervaloGrade(mes){
+  var inicio = new Date(mes.getFullYear(),mes.getMonth(),1);
+  var deslocamento = inicio.getDay();
+  inicio.setDate(inicio.getDate() - deslocamento);
+  var diasNoMes = new Date(mes.getFullYear(),mes.getMonth()+1,0).getDate();
+  var dias = Math.ceil((deslocamento + diasNoMes) / 7) * 7;
+  var fim = new Date(inicio);
+  fim.setDate(fim.getDate()+dias);
+  return {inicio:inicio,fim:fim,dias:dias};
 }
 
 function homeDataParaCampo(data){
@@ -223,7 +212,7 @@ function homePrimeiroNome(){
 
 function atualizarCabecalhoHome(){
   var agora = new Date();
-  $('homeSaudacao').textContent = 'Meu dia';
+  $('homeSaudacao').textContent = 'Visão geral';
 
   $('homeDataCompleta').textContent =
     homeFormatarDataCompleta(agora);

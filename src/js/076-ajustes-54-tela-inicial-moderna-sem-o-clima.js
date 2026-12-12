@@ -74,15 +74,6 @@
 
   function fmtHora(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function mesmoDia(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
-  function cont(ms) {
-    var m = Math.round(ms / 60000);
-    if (m <= 0) return 'agora';
-    if (m < 60) return 'em ' + m + ' min';
-    var hh = Math.floor(m / 60), mm = m % 60;
-    if (hh < 24) return 'em ' + hh + ' h' + (mm ? ' ' + mm + ' min' : '');
-    return 'em ' + Math.round(hh / 24) + (Math.round(hh / 24) === 1 ? ' dia' : ' dias');
-  }
-  function tituloDe(ev) { return ev._proj && ev._proj.rotulo ? ev._proj.rotulo + ' · ' + ev.titulo : ev.titulo; }
   function contagens() {
     var hoje = new Date(), n = { eventos: 0, prazos: 0, atrasadas: 0 };
     (typeof homeEventos !== 'undefined' ? homeEventos : []).forEach(function (ev) {
@@ -112,24 +103,34 @@
   function pintarProximo() {
     if (!prox) return;
     var agora = new Date();
-    var lista = (typeof homeEventos !== 'undefined' ? homeEventos : []).filter(function (ev) {
-      return !Number(ev.dia_inteiro) && new Date(ev.fim) > agora && !isNaN(new Date(ev.inicio).getTime());
-    }).sort(function (a, b) { return new Date(a.inicio) - new Date(b.inicio); });
-    var ev = lista[0];
-    prox.textContent = '';
-    var peq = document.createElement('small'); peq.textContent = 'PRÓXIMO COMPROMISSO'; prox.appendChild(peq);
-    var t = document.createElement('h3');
-    if (!ev) {
-      t.textContent = 'Nada marcado por enquanto'; prox.appendChild(t);
-      var q0 = document.createElement('div'); q0.className = 'nf-prox-qdo'; q0.textContent = 'Use "+ Evento" para marcar o próximo compromisso.'; prox.appendChild(q0);
-    } else {
-      var ini = new Date(ev.inicio), fim = new Date(ev.fim), rolando = ini <= agora;
-      t.textContent = tituloDe(ev); prox.appendChild(t);
-      var q = document.createElement('div'); q.className = 'nf-prox-qdo';
-      var dia = mesmoDia(ini, agora) ? 'hoje' : (mesmoDia(ini, new Date(agora.getTime() + 86400000)) ? 'amanhã' : ini.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
-      q.textContent = dia + ', ' + fmtHora(ini) + ' às ' + fmtHora(fim) + (ev.local ? ' · ' + ev.local : ''); prox.appendChild(q);
-      var c = document.createElement('span'); c.className = 'nf-prox-cont'; c.textContent = rolando ? 'Acontecendo agora' : cont(ini - agora); prox.appendChild(c);
+    var amanha = new Date(agora);
+    amanha.setDate(amanha.getDate()+1);
+    var lista = (typeof homeEventos === 'undefined' ? [] : homeEventos).filter(function(ev){
+      return new Date(ev.fim) > agora && Number.isFinite(new Date(ev.inicio).getTime());
+    }).sort(function(a,b){ return new Date(a.inicio)-new Date(b.inicio); }).slice(0,3);
+    prox.replaceChildren(el('h2', null, 'Próximos compromissos'));
+    prox.classList.toggle('nf-vazio', !lista.length);
+    if (!lista.length) {
+      prox.appendChild(el('p','nf-home-sem-prioridade','Nenhum compromisso próximo.'));
+      var criar = el('button','mini-btn','+ Evento');
+      criar.type = 'button';
+      criar.addEventListener('click',function(){ abrirNovoEventoHome(homeDataSelecionada); });
+      prox.appendChild(criar);
     }
+    lista.forEach(function(ev){
+      var ini = new Date(ev.inicio), fim = new Date(ev.fim);
+      var dia = mesmoDia(ini,agora) ? 'Hoje' : mesmoDia(ini,amanha) ? 'Amanhã' :
+        ini.toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+      var texto = el('span','nf-prox-info');
+      texto.appendChild(el('strong',null,ev.titulo || 'Evento'));
+      texto.appendChild(el('small',null,dia + (Number(ev.dia_inteiro) ? ' · Dia todo' : ', ' + fmtHora(ini) + ' – ' + fmtHora(fim))));
+      var botao = criarItemAgendaHome(ev);
+      botao.className = 'nf-prox-item';
+      var ic = el('span','nf-prox-ico');
+      ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v5m8-5v5M4 10h16"/></svg>';
+      botao.replaceChildren(ic,texto);
+      prox.appendChild(botao);
+    });
   }
   function pintar() { try { pintarHero(); pintarProximo(); } catch (e) {} }
   /* atualiza quando os eventos mudam e a cada minuto */

@@ -22,23 +22,9 @@ function renderizarCalendarioHome(){
       homeMesExibido.getFullYear();
   }
 
-  var primeiroDiaMes =
-    new Date(
-      homeMesExibido.getFullYear(),
-      homeMesExibido.getMonth(),
-      1
-    );
-
-  var inicioGrade =
-    homeInicioSemanaSegunda(
-      primeiroDiaMes
-    );
-
-  /*
-    Exibimos sempre seis semanas,
-    totalizando 42 dias.
-  */
-  for (var i = 0; i < 42; i++){
+  var periodo = homeIntervaloGrade(homeMesExibido);
+  var inicioGrade = periodo.inicio;
+  for (var i = 0; i < periodo.dias; i++){
     var data =
       new Date(inicioGrade);
 

@@ -3862,7 +3862,9 @@ function aplicarConfig(){
   var temaRapido = $('nfTemaRapido');
   if (temaRapido) {
     var escuro = c.tema === 'noite';
-    temaRapido.textContent = escuro ? 'Dia' : 'Noite';
+    temaRapido.innerHTML = escuro
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3 9 9 0 1 0 21 13Z"/></svg>';
     temaRapido.setAttribute('aria-label', escuro ? 'Ativar tema Dia' : 'Ativar tema Noite');
   }
   var cor = PALETA[c.acento];
@@ -6257,26 +6259,15 @@ function homeMesmaData(a, b){
   );
 }
 
-function homeInicioSemanaSegunda(data){
-  var d = new Date(data);
-  var dia = d.getDay();
-  var diferenca = dia === 0 ? -6 : 1 - dia;
-
-  d.setDate(d.getDate() + diferenca);
-  d.setHours(0, 0, 0, 0);
-
-  return d;
-}
-
-function homeFimSemanaDomingo(data){
-  var d = new Date(
-    homeInicioSemanaSegunda(data)
-  );
-
-  d.setDate(d.getDate() + 6);
-  d.setHours(23, 59, 59, 999);
-
-  return d;
+function homeIntervaloGrade(mes){
+  var inicio = new Date(mes.getFullYear(),mes.getMonth(),1);
+  var deslocamento = inicio.getDay();
+  inicio.setDate(inicio.getDate() - deslocamento);
+  var diasNoMes = new Date(mes.getFullYear(),mes.getMonth()+1,0).getDate();
+  var dias = Math.ceil((deslocamento + diasNoMes) / 7) * 7;
+  var fim = new Date(inicio);
+  fim.setDate(fim.getDate()+dias);
+  return {inicio:inicio,fim:fim,dias:dias};
 }
 
 function homeDataParaCampo(data){
@@ -6377,7 +6368,7 @@ function homePrimeiroNome(){
 
 function atualizarCabecalhoHome(){
   var agora = new Date();
-  $('homeSaudacao').textContent = 'Meu dia';
+  $('homeSaudacao').textContent = 'Visão geral';
 
   $('homeDataCompleta').textContent =
     homeFormatarDataCompleta(agora);
@@ -6424,40 +6415,9 @@ async function carregarEventosHome(){
 
   homeEventosCarregando = true;
 
-  var primeiroDia = homeInicioMes(
-    homeMesExibido
-  );
-
-  var inicioConsulta =
-    homeInicioSemanaSegunda(
-      primeiroDia
-    );
-
-  var ultimoDia = new Date(
-    homeMesExibido.getFullYear(),
-    homeMesExibido.getMonth() + 1,
-    0
-  );
-
-  var fimConsulta =
-    homeFimSemanaDomingo(
-      ultimoDia
-    );
-
-  /*
-    A API trabalha com período de fim exclusivo.
-    Portanto, avançamos para o começo do dia seguinte.
-  */
-  fimConsulta.setDate(
-    fimConsulta.getDate() + 1
-  );
-
-  fimConsulta.setHours(
-    0,
-    0,
-    0,
-    0
-  );
+  var periodo = homeIntervaloGrade(homeMesExibido);
+  var inicioConsulta = periodo.inicio;
+  var fimConsulta = periodo.fim;
 
   var caminho =
     '?inicio=' +
@@ -6617,23 +6577,9 @@ function renderizarCalendarioHome(){
       homeMesExibido.getFullYear();
   }
 
-  var primeiroDiaMes =
-    new Date(
-      homeMesExibido.getFullYear(),
-      homeMesExibido.getMonth(),
-      1
-    );
-
-  var inicioGrade =
-    homeInicioSemanaSegunda(
-      primeiroDiaMes
-    );
-
-  /*
-    Exibimos sempre seis semanas,
-    totalizando 42 dias.
-  */
-  for (var i = 0; i < 42; i++){
+  var periodo = homeIntervaloGrade(homeMesExibido);
+  var inicioGrade = periodo.inicio;
+  for (var i = 0; i < periodo.dias; i++){
     var data =
       new Date(inicioGrade);
 
@@ -11986,12 +11932,9 @@ function escreverTexto(alvo, texto){
         await new Promise(function (r) { setTimeout(r, 100); });
         espera++;
       }
-      var primeiroDia = homeInicioMes(homeMesExibido);
-      var ini = homeInicioSemanaSegunda(primeiroDia);
-      var ultimo = new Date(homeMesExibido.getFullYear(), homeMesExibido.getMonth() + 1, 0);
-      var fimD = homeFimSemanaDomingo(ultimo);
-      fimD.setDate(fimD.getDate() + 1);
-      fimD.setHours(0, 0, 0, 0);
+      var periodo = homeIntervaloGrade(homeMesExibido);
+      var ini = periodo.inicio;
+      var fimD = periodo.fim;
       var caminho = '/convidados?inicio=' + encodeURIComponent(ini.toISOString()) +
         '&fim=' + encodeURIComponent(fimD.toISOString()) +
         (homeFiltroCalendario && homeFiltroCalendario !== 'todos' ? '&tipo=' + encodeURIComponent(homeFiltroCalendario) : '');
@@ -12558,6 +12501,7 @@ function escreverTexto(alvo, texto){
     if (atual && !achar(atual)) selecionar(null);
     else desenharLista();
   };
+  window.NFNotasSelecionar = selecionar;
   habilitar(false);
   desenharLista();
 })();
@@ -19714,15 +19658,6 @@ function escreverTexto(alvo, texto){
 
   function fmtHora(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function mesmoDia(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
-  function cont(ms) {
-    var m = Math.round(ms / 60000);
-    if (m <= 0) return 'agora';
-    if (m < 60) return 'em ' + m + ' min';
-    var hh = Math.floor(m / 60), mm = m % 60;
-    if (hh < 24) return 'em ' + hh + ' h' + (mm ? ' ' + mm + ' min' : '');
-    return 'em ' + Math.round(hh / 24) + (Math.round(hh / 24) === 1 ? ' dia' : ' dias');
-  }
-  function tituloDe(ev) { return ev._proj && ev._proj.rotulo ? ev._proj.rotulo + ' · ' + ev.titulo : ev.titulo; }
   function contagens() {
     var hoje = new Date(), n = { eventos: 0, prazos: 0, atrasadas: 0 };
     (typeof homeEventos !== 'undefined' ? homeEventos : []).forEach(function (ev) {
@@ -19752,24 +19687,34 @@ function escreverTexto(alvo, texto){
   function pintarProximo() {
     if (!prox) return;
     var agora = new Date();
-    var lista = (typeof homeEventos !== 'undefined' ? homeEventos : []).filter(function (ev) {
-      return !Number(ev.dia_inteiro) && new Date(ev.fim) > agora && !isNaN(new Date(ev.inicio).getTime());
-    }).sort(function (a, b) { return new Date(a.inicio) - new Date(b.inicio); });
-    var ev = lista[0];
-    prox.textContent = '';
-    var peq = document.createElement('small'); peq.textContent = 'PRÓXIMO COMPROMISSO'; prox.appendChild(peq);
-    var t = document.createElement('h3');
-    if (!ev) {
-      t.textContent = 'Nada marcado por enquanto'; prox.appendChild(t);
-      var q0 = document.createElement('div'); q0.className = 'nf-prox-qdo'; q0.textContent = 'Use "+ Evento" para marcar o próximo compromisso.'; prox.appendChild(q0);
-    } else {
-      var ini = new Date(ev.inicio), fim = new Date(ev.fim), rolando = ini <= agora;
-      t.textContent = tituloDe(ev); prox.appendChild(t);
-      var q = document.createElement('div'); q.className = 'nf-prox-qdo';
-      var dia = mesmoDia(ini, agora) ? 'hoje' : (mesmoDia(ini, new Date(agora.getTime() + 86400000)) ? 'amanhã' : ini.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
-      q.textContent = dia + ', ' + fmtHora(ini) + ' às ' + fmtHora(fim) + (ev.local ? ' · ' + ev.local : ''); prox.appendChild(q);
-      var c = document.createElement('span'); c.className = 'nf-prox-cont'; c.textContent = rolando ? 'Acontecendo agora' : cont(ini - agora); prox.appendChild(c);
+    var amanha = new Date(agora);
+    amanha.setDate(amanha.getDate()+1);
+    var lista = (typeof homeEventos === 'undefined' ? [] : homeEventos).filter(function(ev){
+      return new Date(ev.fim) > agora && Number.isFinite(new Date(ev.inicio).getTime());
+    }).sort(function(a,b){ return new Date(a.inicio)-new Date(b.inicio); }).slice(0,3);
+    prox.replaceChildren(el('h2', null, 'Próximos compromissos'));
+    prox.classList.toggle('nf-vazio', !lista.length);
+    if (!lista.length) {
+      prox.appendChild(el('p','nf-home-sem-prioridade','Nenhum compromisso próximo.'));
+      var criar = el('button','mini-btn','+ Evento');
+      criar.type = 'button';
+      criar.addEventListener('click',function(){ abrirNovoEventoHome(homeDataSelecionada); });
+      prox.appendChild(criar);
     }
+    lista.forEach(function(ev){
+      var ini = new Date(ev.inicio), fim = new Date(ev.fim);
+      var dia = mesmoDia(ini,agora) ? 'Hoje' : mesmoDia(ini,amanha) ? 'Amanhã' :
+        ini.toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+      var texto = el('span','nf-prox-info');
+      texto.appendChild(el('strong',null,ev.titulo || 'Evento'));
+      texto.appendChild(el('small',null,dia + (Number(ev.dia_inteiro) ? ' · Dia todo' : ', ' + fmtHora(ini) + ' – ' + fmtHora(fim))));
+      var botao = criarItemAgendaHome(ev);
+      botao.className = 'nf-prox-item';
+      var ic = el('span','nf-prox-ico');
+      ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v5m8-5v5M4 10h16"/></svg>';
+      botao.replaceChildren(ic,texto);
+      prox.appendChild(botao);
+    });
   }
   function pintar() { try { pintarHero(); pintarProximo(); } catch (e) {} }
   /* atualiza quando os eventos mudam e a cada minuto */
@@ -20942,7 +20887,7 @@ function escreverTexto(alvo, texto){
     var mostrar = logado() && !fundo && !visivel('view-entrada') && !visivel('view-hoje');
     fab.classList.toggle('on', mostrar);
   }
-  function abrir() {
+  function abrir(mostrarSugestoes) {
     if (fundo) return;
     fundo = document.createElement('div'); fundo.id = 'nfFabFundo';
     var folha = document.createElement('div'); folha.id = 'nfFabFolha';
@@ -20955,6 +20900,23 @@ function escreverTexto(alvo, texto){
     var x = document.createElement('button'); x.type = 'button'; x.textContent = 'Fechar'; x.onclick = fechar;
     dir.appendChild(lim); dir.appendChild(x); topo.appendChild(dir);
     folha.appendChild(topo);
+    if (mostrarSugestoes === true) {
+      var sugestoes = document.createElement('div');
+      sugestoes.className = 'nf-fab-sugestoes';
+      ['Organizar minha semana','Quais tarefas têm prazo hoje?','Criar uma tarefa'].forEach(function(pedido){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = pedido;
+        b.onclick = function(){
+          var campo = document.getElementById('nfAssistCampo');
+          campo.value = pedido;
+          campo.dispatchEvent(new Event('input',{bubbles:true}));
+          campo.focus();
+        };
+        sugestoes.appendChild(b);
+      });
+      folha.appendChild(sugestoes);
+    }
     folha.appendChild(raiz);          /* o mesmo assistente (texto, voz, histórico) muda de lugar */
     fundo.appendChild(folha);
     fundo.addEventListener('click', function (e) { if (e.target === fundo) fechar(); });
@@ -21485,17 +21447,17 @@ restaurarSessao();
     var busca = el('div', 'nf-busca');
     campo = el('input');
     campo.type = 'search';
-    campo.placeholder = 'Buscar tarefas e projetos...';
-    campo.setAttribute('aria-label', 'Buscar tarefas e projetos');
+    campo.placeholder = 'Buscar tarefas, projetos, compromissos ou notas...';
+    campo.setAttribute('aria-label', 'Buscar tarefas, projetos, compromissos ou notas');
     caixaBusca = el('div', 'nf-busca-res oculto');
     busca.appendChild(campo);
     busca.appendChild(caixaBusca);
     topo.appendChild(busca);
 
-    var nova = el('button', 'nf-topo-nova', '+ Tarefa');
+    var nova = el('button', 'nf-topo-nova', '+ Nova tarefa');
     nova.type = 'button';
     nova.addEventListener('click', function(){ abrirCaptura(); });
-    topo.appendChild(nova);
+
 
     sino = el('button', 'nf-sino');
     sino.type = 'button';
@@ -21506,7 +21468,18 @@ restaurarSessao();
         setTimeout(function(){ try { trocarTela('hoje'); } catch (e) {} }, 250);
       } else trocarTela('hoje');
     });
+    var tema = $('nfTemaRapido'), config = $('btnConfigHome');
+    if (tema) { tema.classList.add('nf-topo-acao','nf-topo-home'); topo.appendChild(tema); }
+    if (config) {
+      config.classList.add('nf-topo-acao','nf-topo-home');
+      config.replaceChildren(svgEl('svg', {viewBox:'0 0 24 24', fill:'none', stroke:'currentColor','stroke-width':1.7,'aria-hidden':'true'}));
+      var paleta = config.firstChild;
+      paleta.appendChild(svgEl('path',{d:'M12 3a9 9 0 1 0 0 18h1.3a1.7 1.7 0 0 0 1.2-2.9 1.7 1.7 0 0 1 1.2-2.9h2.1c2 0 3.2-1.4 3.2-3.2A9 9 0 0 0 12 3Z'}));
+      [[7,11],[10,7],[15,7],[18,11]].forEach(function(p){paleta.appendChild(svgEl('circle',{cx:p[0],cy:p[1],r:1,fill:'currentColor',stroke:'none'}));});
+      topo.appendChild(config);
+    }
     topo.appendChild(sino);
+    topo.appendChild(nova);
 
     main.insertBefore(topo, main.firstChild);
 
@@ -21537,6 +21510,16 @@ restaurarSessao();
         var p = i.projetoId ? acharProjeto(i.projetoId) : null;
         achados.push({ t: i.texto, s: (NOMES[i.status] || i.status) + (p ? ' · ' + p.nome : ''), f: function(){ abrirCaptura(i.id); } });
       }
+    });
+    (typeof homeEventos !== 'undefined' ? homeEventos : []).forEach(function(ev){
+      if (String(ev.titulo || '').toLowerCase().includes(q)) achados.push({t:ev.titulo,s:'Compromisso',f:function(){ criarItemAgendaHome(ev).click(); }});
+    });
+    (dados.notas || []).forEach(function(nota){
+      if (String(nota.titulo || '').toLowerCase().includes(q)) achados.push({t:nota.titulo,s:'Nota',f:function(){
+        abrirHomeGeral();
+        if (window.NFNotasSelecionar) window.NFNotasSelecionar(nota.id);
+        document.querySelector('.home-notas').scrollIntoView({block:'start'});
+      }});
     });
     if (!achados.length) caixaBusca.appendChild(el('div', 'nf-busca-vazio', 'Nada encontrado.'));
     achados.slice(0, 8).forEach(function(a){
@@ -22137,10 +22120,13 @@ restaurarSessao();
     menu = mk('div', null); menu.id = 'nnMenu'; menu.setAttribute('role', 'navigation'); menu.setAttribute('aria-label', 'Menu principal');
     var logo = mk('div', 'nn-logo');
     var im = document.createElement('img'); im.src = '/assets/brand/nowfind-logo.svg'; im.alt = ''; logo.appendChild(im);
-    logo.appendChild(mk('b', null, 'NowFind'));
+    var marca = mk('b',null,'Now');
+    marca.appendChild(mk('span','nn-find','Find'));
+    logo.appendChild(marca);
     menu.appendChild(logo);
     var itens = [
-      ['dia', 'Meu dia', function(){ window.scrollTo({top:0}); }, true],
+      ['dia', 'Visão geral', function(){ window.scrollTo({top:0}); }, true],
+      ['dia', 'Meu dia', function(){ document.querySelector('.home-agenda').scrollIntoView({block:'start'}); }],
       ['cal', 'Agenda', function(){
         var calendario = document.querySelector('.nf-cal-abrir');
         if (calendario) calendario.click();
@@ -22153,16 +22139,29 @@ restaurarSessao();
       }],
       ['conhecimento', 'Conhecimento', function(){ document.getElementById('btnAdicionarReferencia').click(); }],
       ['entrada', 'Caixa de entrada', function(e){ escolher(e.currentTarget, 'entrada'); }],
-      ['esp', 'Equipe', function(){ entrar('compartilhado'); }],
+      ['esp', 'Equipes', function(){ entrar('compartilhado'); }],
       ['cfg', 'Configurações', function(){ var b = document.getElementById('btnConfigHome'); if (b) b.click(); }]
     ];
     itens.forEach(function(it){
       var b = mk('button', 'nn-item' + (it[3] ? ' on' : '')); b.type = 'button';
-      if (['dia', 'conhecimento', 'cfg'].includes(it[0])) b.setAttribute('data-desktop', '');
+      if (it[3] || it[0] === 'cfg') b.setAttribute('data-desktop', '');
+      b.dataset.nav = it[0];
       if (it[3]) b.setAttribute('aria-current','page');
       b.appendChild(ico(it[0])); b.appendChild(mk('span', null, it[1]));
       b.addEventListener('click', it[2]);
       menu.appendChild(b);
+    });
+    var tituloEspacos = mk('div','nn-esp-rot','Espaços de trabalho');
+    var equipes = menu.querySelector('[data-nav="esp"]');
+    menu.insertBefore(tituloEspacos,equipes);
+    [['Pessoal','pessoal'],['Profissional','profissional']].forEach(function(par){
+      var item = mk('button','nn-item',null);
+      item.type = 'button';
+      item.setAttribute('data-desktop','');
+      item.appendChild(ico(par[1] === 'pessoal' ? 'dia' : 'proj'));
+      item.appendChild(mk('span',null,par[0]));
+      item.addEventListener('click',function(){ entrar(par[1],'hoje'); });
+      menu.insertBefore(item,equipes);
     });
     var u = mk('div', 'nn-user'); u.id = 'nnUser';
     u.appendChild(mk('span', 'nn-av', 'R'));
@@ -22200,14 +22199,19 @@ restaurarSessao();
     lista.replaceChildren();
     if (!foco.length) lista.appendChild(mk('p','nf-home-sem-prioridade','Nenhuma tarefa prioritária ou com prazo até hoje.'));
     foco.slice(0,4).forEach(function(t){
-      var b = mk('button','nf-home-prioridade');
-      b.type = 'button';
-      b.appendChild(ico('check'));
-      b.appendChild(mk('span',null,t.texto || 'Tarefa sem título'));
-      if (t.prazo && t.prazo <= dia) b.appendChild(mk('small',null,t.prazo === dia ? 'Hoje' : 'Atrasada'));
-      else if (t.urgente) b.appendChild(mk('small',null,'Urgente'));
-      b.addEventListener('click',function(){ abrirCaptura(t.id); });
-      lista.appendChild(b);
+      var linha = mk('div','nf-home-prioridade');
+      var concluir = mk('button','nf-home-concluir');
+      concluir.type = 'button';
+      concluir.setAttribute('aria-label','Concluir: ' + (t.texto || 'Tarefa sem título'));
+      concluir.addEventListener('click',function(){ mover(t.id,'realizado'); });
+      var editar = mk('button','nf-home-editar',t.texto || 'Tarefa sem título');
+      editar.type = 'button';
+      editar.addEventListener('click',function(){ abrirCaptura(t.id); });
+      linha.appendChild(concluir);
+      linha.appendChild(editar);
+      if (t.prazo && t.prazo <= dia) linha.appendChild(mk('small','nf-home-prazo',t.prazo === dia ? 'Hoje' : 'Atrasada'));
+      if (t.urgente || t.importante) linha.appendChild(mk('small','nf-home-alta','Alta'));
+      lista.appendChild(linha);
     });
   }
 
@@ -22230,6 +22234,12 @@ restaurarSessao();
     if (document.body.classList.contains('home-aberta')) resumo();
     return resultado;
   };
+  document.getElementById('nfMesCompleto').addEventListener('click',function(){
+    if (window.NowFindCalendario) window.NowFindCalendario.abrir({modo:'mes',ref:homeMesExibido});
+  });
+  document.getElementById('nfSugestoesHome').addEventListener('click',function(){
+    if (window.NFAssistenteFlutuante) window.NFAssistenteFlutuante.abrir(true);
+  });
   pintar();
   setInterval(pintar,700);
 })();

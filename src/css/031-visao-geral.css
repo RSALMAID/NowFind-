@@ -1,0 +1,203 @@
+/* Proporções da referência de Visão geral. Densidade menor no celular. */
+body.home-aberta {
+  --nf-home-menu: clamp(180px, 17.1vw, 286px);
+  --nf-home-gutter: clamp(16px, 1.55vw, 26px);
+  --nf-home-blue: #1875fa;
+  --nf-home-label: #0c1b35;
+}
+body.tema-noite.home-aberta { --nf-home-label: #f8fafc; }
+body.home-aberta .nf-topo .nf-trilha {display:none}
+body:not(.home-aberta) .nf-topo .nf-topo-home {display:none}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] .nf-topo {
+  gap:12px;
+  background:var(--n-side1);
+  padding:10px var(--nf-home-gutter);
+  margin:0 calc(-1 * var(--nf-home-gutter)) 16px;
+  border-color:var(--n-borda);
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] .nf-busca {
+  flex:1 1 180px;
+  max-width:none;
+  margin:0;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] .nf-busca input {
+  border-radius:8px;
+  background:var(--n-bg);
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] .nf-topo-acao,
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] .nf-topo .nf-sino {
+  display:grid;place-items:center;
+  width:40px;height:40px;
+  flex:none;
+  padding:0;border:1px solid var(--n-borda);border-radius:8px;
+  background:var(--n-bg);color:var(--n-item);
+}
+.nf-topo-acao svg {width:22px;height:22px}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] .nf-topo-nova {
+  background:var(--nf-home-blue);color:#fff;border-radius:8px;
+  white-space:nowrap;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] main {
+  padding:0 var(--nf-home-gutter) 28px;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-cabecalho {
+  display:block;
+  margin:0 0 12px;
+  padding:0 !important;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-saudacao h1 {
+  font-size:clamp(28px,2.55vw,42px) !important;
+  letter-spacing:-.035em;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-saudacao p {
+  font-size:clamp(13px,1.1vw,17px);
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-grade-principal {
+  grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);
+  gap:16px;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-grade-secundaria {
+  grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-coluna-lateral {
+  gap:14px;
+}
+#view-home #nfHomeIndicadores {gap:12px;margin-bottom:16px}
+#view-home .nf-home-kpi {
+  min-height:76px;
+  padding:12px;
+  gap:12px;
+  border-radius:10px;
+}
+#view-home .nf-home-kpi svg {color:var(--nf-home-blue);stroke:currentColor;width:24px;height:24px}
+#view-home .nf-home-kpi span {color:var(--nf-home-label)}
+#view-home .nf-home-kpi strong {font-size:clamp(19px,2.15vw,36px);line-height:1.12}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-calendario-card {
+  padding:0;
+  overflow:hidden;
+}
+#view-home .nf-home-cal-topo {
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  align-items:center;
+  padding:15px;
+  border-bottom:1px solid var(--n-borda);
+}
+#view-home .nf-home-cal-setas {display:flex;gap:8px}
+#view-home .nf-home-cal-topo h2 {margin:0;font-size:clamp(16px,1.55vw,25px);color:var(--nf-home-label)}
+#view-home .nf-home-cal-topo .cal-acoes {margin-left:auto}
+#view-home .nf-home-cal-topo button {
+  min-height:32px;
+  padding:2px 9px;
+  border:1px solid var(--n-borda);
+  border-radius:7px;
+  background:var(--n-bg);
+  color:var(--n-tx);
+  font-size:13px;
+}
+#view-home .cal-semana {
+  margin:0;
+  gap:0;
+  border-bottom:1px solid var(--n-borda);
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-semana span {
+  padding:9px 0;
+  color:var(--n-tx) !important;
+  font-size:12px;
+  border-right:1px solid var(--n-linha);
+}
+#view-home .cal-grade {gap:0;grid-auto-rows:minmax(clamp(58px,5.2vw,88px),auto)}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia {
+  padding:6px;
+  min-height:0;
+  border-color:var(--n-borda) !important;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia.selecionado {
+  color:#fff !important;background:var(--nf-home-blue) !important;border-radius:8px !important;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia-numero {
+  margin:0;
+  font-size:clamp(12px,1.1vw,16px);
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia.selecionado .cal-dia-numero {
+  background:transparent !important;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-evento {
+  padding:2px 3px;
+  min-width:0;
+  border-radius:4px;
+  background:#cde1ff !important;color:#123b77 !important;
+  font-size:9px;
+}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-evento.profissional {
+  background:#e3ddff !important;color:#3d2c80 !important;
+}
+#view-home .cal-evento-hora {display:none}
+#view-home .cal-evento-titulo {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#view-home .nf-home-foco {order:0;padding:16px}
+#view-home .nf-home-foco h2,
+#view-home #nfProximo h2,
+#view-home .nf-home-ia-convite h2 {font-size:clamp(16px,1.5vw,25px);color:var(--nf-home-label)}
+#view-home .nf-home-prioridade {min-height:42px}
+#view-home .nf-home-prioridade:last-child,
+#view-home .nf-prox-item:last-child {border-bottom:0}
+.nf-home-concluir {width:16px;height:16px;flex:none;border-radius:3px;border:1px solid var(--n-mut);background:transparent}
+.nf-home-concluir:hover {background:#1875fa26;border-color:var(--nf-home-blue)}
+.nf-home-editar {flex:1;min-width:0;overflow-wrap:anywhere;padding:4px 0;background:none;border:0;color:inherit;text-align:left}
+.nf-home-prioridade small {padding:2px 5px;border-radius:4px;background:#dbeafe;color:#14468a}
+.nf-home-prioridade .nf-home-alta {background:#fde9e9;color:#a12222}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home #nfProximo {
+  order:2;
+  padding:16px;
+  background:var(--n-card) !important;
+  border-color:var(--n-borda) !important;
+}
+#view-home #nfProximo h2 {margin:0 0 8px}
+.nf-prox-item {
+  display:flex;align-items:center;gap:12px;
+  width:100%;padding:9px 0;
+  color:var(--n-tx);background:none;border:0;border-bottom:1px solid var(--n-linha);
+  text-align:left;
+}
+.nf-prox-ico {flex:none;color:var(--nf-home-blue)}
+.nf-prox-ico svg {display:block;width:22px;height:22px}
+.nf-prox-info {min-width:0;overflow-wrap:anywhere}
+.nf-prox-info small {font:inherit;font-size:12px;color:var(--n-mut);letter-spacing:0}
+body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .nf-home-ia-convite {
+  order:4;
+  padding:16px;
+  background:color-mix(in srgb,var(--n-card) 90%,#8570f3) !important;
+  border-color:color-mix(in srgb,var(--n-borda) 65%,#8570f3) !important;
+}
+.nf-home-ia-convite h2,
+.nf-home-ia-convite > div {display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.nf-home-ia-convite > div {justify-content:space-between;flex-wrap:wrap;margin:0}
+.nf-home-ia-convite p {color:var(--n-mut);font-size:13px}
+#nfSugestoesHome {padding:7px 10px;border:0;border-radius:7px;color:#fff;background:var(--nf-home-blue);font-size:13px;font-weight:700}
+.nf-fab-sugestoes {display:flex;gap:8px;flex-wrap:wrap}
+#nfFabFolha .nf-fab-sugestoes button {padding:7px;border-radius:7px;border:1px solid var(--borda);background:var(--card);color:var(--tx)}
+.nn-find {color:#1875fa}
+.nn-esp-rot {padding:13px 10px 2px;margin-top:8px;border-top:1px solid var(--n-linha);color:var(--n-mut);font-size:12px}
+@media(min-width:900px){
+  body:is(.tema-noite,.tema-nowfind).home-aberta[class] #nnMenu {width:var(--nf-home-menu);padding:12px 11px}
+  body:is(.tema-noite,.tema-nowfind).home-aberta[class] #app.app {padding-left:var(--nf-home-menu) !important}
+  #nnMenu .nn-logo {margin:4px 8px 24px;font-size:24px;letter-spacing:-.035em;gap:8px}
+  #nnMenu .nn-logo img {width:34px;height:34px}
+  #nnMenu .nn-item.on {background:#1875fa}
+}
+@media(max-width:899px){
+  #nnMenu .nn-esp-rot {display:none}
+  body:is(.tema-nowfind,.tema-noite).home-aberta[class] .nf-busca {order:1;flex-basis:100%}
+  body:is(.tema-nowfind,.tema-noite).home-aberta[class] .nf-topo .nf-sino {margin-left:0}
+  body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-grade-principal {
+    grid-template-columns:minmax(0,1fr);
+  }
+  body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .home-grade-secundaria {grid-template-columns:minmax(0,1fr)}
+  #view-home .nf-home-foco {order:1}
+  #view-home .nf-home-cal-topo {padding:8px;gap:6px}
+  #view-home .nf-home-kpi {gap:4px;padding:7px;min-height:66px}
+  #view-home .nf-home-kpi svg {width:16px;height:16px}
+  #view-home .cal-grade {grid-auto-rows:minmax(45px,auto)}
+  body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-dia {padding:2px}
+}

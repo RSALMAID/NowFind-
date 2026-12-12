@@ -188,12 +188,9 @@
         await new Promise(function (r) { setTimeout(r, 100); });
         espera++;
       }
-      var primeiroDia = homeInicioMes(homeMesExibido);
-      var ini = homeInicioSemanaSegunda(primeiroDia);
-      var ultimo = new Date(homeMesExibido.getFullYear(), homeMesExibido.getMonth() + 1, 0);
-      var fimD = homeFimSemanaDomingo(ultimo);
-      fimD.setDate(fimD.getDate() + 1);
-      fimD.setHours(0, 0, 0, 0);
+      var periodo = homeIntervaloGrade(homeMesExibido);
+      var ini = periodo.inicio;
+      var fimD = periodo.fim;
       var caminho = '/convidados?inicio=' + encodeURIComponent(ini.toISOString()) +
         '&fim=' + encodeURIComponent(fimD.toISOString()) +
         (homeFiltroCalendario && homeFiltroCalendario !== 'todos' ? '&tipo=' + encodeURIComponent(homeFiltroCalendario) : '');
