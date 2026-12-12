@@ -3752,6 +3752,11 @@ function ambienteAtual(){
   return (typeof ambiente === 'undefined') ? 'pessoal' : ambiente;
 }
 
+function acentoDoAmbiente(amb){
+  var acento = dados.configs?.[amb]?.acento;
+  return LISTA_CORES.some(x => x[0] === acento) ? acento : configPadrao().acento;
+}
+
 function chaveVisual(){
   var escopo = nfEscopoAmbiente();
   if (escopo === 'compartilhado' && typeof espacoAtual !== 'undefined' && espacoAtual && !espNaHub)
@@ -3790,9 +3795,8 @@ function lerConfig(){
   if(c.tema === 'escuro') c.tema = 'fosco';
   if(c.tema === 'royal') c.tema = 'azul';
   if(!PALETA[c.tema]) c.tema = 'branco';
-  if(!ACENTOS[c.acento]) c.acento = 'azul';
   if(LISTA_FUNDOS.indexOf(c.tema) < 0) c.tema = 'noite';
-  if(!LISTA_CORES.some(function(x){ return x[0] === c.acento; })) c.acento = 'noite';
+  c.acento = acentoDoAmbiente(amb);
   if(!FONTES_MAP[c.fonte]) c.fonte = 'padrao';
   return c;
 }
@@ -22345,9 +22349,9 @@ restaurarSessao();
     if (aberto && aberto.getAttribute('data-tela') === tela) return;
     var box = mk('div', null); box.id = 'nnEscolha'; box.setAttribute('data-tela', tela);
     box.appendChild(mk('small', null, 'Em qual ambiente?'));
-    [['pessoal', 'Pessoal', '#8B5CF6'], ['profissional', 'Profissional', '#2F7DF6']].forEach(function(a){
+    [['pessoal', 'Pessoal'], ['profissional', 'Profissional']].forEach(function(a){
       var b = mk('button', null); b.type = 'button';
-      var d = mk('i'); d.style.background = a[2]; b.appendChild(d); b.appendChild(document.createTextNode(a[1]));
+      var d = mk('i'); d.style.background = PALETA[acentoDoAmbiente(a[0])].a; b.appendChild(d); b.appendChild(document.createTextNode(a[1]));
       b.addEventListener('click', function(){ fecharEscolha(); entrar(a[0], tela); });
       box.appendChild(b);
     });

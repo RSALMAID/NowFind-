@@ -327,6 +327,20 @@ async function checkWidth(page, width, theme) {
   assert.ok(sheet.left >= -1 && sheet.right <= width + 1, 'O painel do assistente deve caber na tela');
   await dialog.getByRole('button', {name:'Fechar', exact:true}).click();
   await dialog.waitFor({state:'hidden'});
+  if (width >= 900) {
+    for (const [nome,cor] of [['Pessoal','ac_vermelho'],['Profissional','ac_verde']]) {
+      await page.locator('#btnVoltarHome').click();
+      await page.locator('#nnMenu [data-nav=proj]').click();
+      await page.locator('#nnEscolha').getByRole('button',{name:nome}).click();
+      await page.locator('#btnConfigLateral').click();
+      await page.locator('#cfgAcento [data-v='+cor+']').click();
+      await page.locator('#btnFecharConfig').click();
+    }
+    await page.locator('#btnVoltarHome').click();
+    await page.locator('#nnMenu [data-nav=proj]').click();
+    assert.deepEqual(await page.locator('#nnEscolha i').evaluateAll(xs => xs.map(x => getComputedStyle(x).backgroundColor)),
+      ['rgb(220, 38, 38)','rgb(22, 163, 74)']);
+  }
 }
 
 try {
