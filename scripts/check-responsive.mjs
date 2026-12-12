@@ -33,6 +33,8 @@ async function checkWidth(page, width, theme) {
   assert.equal(await page.locator('.home-ambientes, .home-ia, #homeDiagnostico').count(), 0);
   assert.ok(await page.locator('body').evaluate((body, value) => body.classList.contains('tema-' + value), theme));
 
+  await page.locator('#nfHomeIndicadores .nf-home-kpi').nth(2).waitFor();
+  assert.ok(await page.getByRole('heading',{name:'Minhas prioridades'}).isVisible());
   const day = page.locator('#homeCalendario .cal-dia').first();
   await day.waitFor({state:'visible'});
   const calendar = await geometry(page, '#homeCalendario');
@@ -43,7 +45,7 @@ async function checkWidth(page, width, theme) {
   if (directory) await page.screenshot({path:`${directory}/inicio-${width}-${theme}.png`});
 
   if (width === 1440) {
-    await page.locator('#nnMenu').getByRole('button', {name:'Espaços', exact:true}).click();
+    await page.locator('#nnMenu').getByRole('button', {name:'Equipe', exact:true}).click();
     await page.locator('#espHub').getByRole('button', {name:/Espaço fictício/}).click();
     const opened = page.waitForRequest(r => new URL(r.url()).pathname.endsWith('/diagnostico/lista'));
     await page.getByRole('button', {name:'Diagnóstico de riscos', exact:true}).click();

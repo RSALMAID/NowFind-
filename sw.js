@@ -11,6 +11,8 @@ var CASCA = [
   '/logo-icone.png',
   '/logo-moldura.png',
   '/assets/brand/nowfind-logo.svg',
+  '/assets/fonts/inter-regular.woff',
+  '/assets/fonts/inter-bold.woff',
   '/assets/brand/nowfind-wordmark.svg',
   '/assets/brand/robo-parado.svg',
   '/assets/brand/robo-parado-estatico.svg',
