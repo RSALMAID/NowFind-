@@ -41,7 +41,7 @@
     }
 
     ajustarTopo();
-    setInterval(ajustarTopo, 400);
+    document.addEventListener('nf:tela', ajustarTopo);
   })();
   /* ===== AJUSTES 22 - FIM ===== */
       

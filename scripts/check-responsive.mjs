@@ -46,7 +46,8 @@ async function checkWidth(page, width, theme) {
   if (width >= 900) {
     assert.ok(foco.left >= calendar.right);
     assert.ok((await geometry(page, '.home-coluna-lateral .home-agenda')).left >= calendar.right);
-    assert.ok((await geometry(page, '.home-grade-secundaria')).top - calendar.bottom < 80);
+    const notas = await geometry(page, '.home-notas');
+    assert.ok(notas.top - calendar.bottom < 32 && Math.abs(notas.left - calendar.left) < 3);
   }
   const columns = await page.locator('#homeCalendario').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
   assert.equal(columns, 7, 'O calendário deve manter sete colunas');
@@ -172,6 +173,20 @@ async function checkWidth(page, width, theme) {
     await busca.fill('Projeto pessoal fictício');
     await page.locator('.nf-busca-res').getByRole('button',{name:/Projeto pessoal fictício/}).click();
     await page.locator('#view-espaco #espProjeto').waitFor();
+    const fases = {
+      afazer:'rgb(135, 148, 168)', andamento:'rgb(233, 185, 73)', aguardando:'rgb(240, 135, 57)',
+      realizado:'rgb(34, 154, 100)', validado:'rgb(59, 130, 246)'
+    };
+    for (const [fase, cor] of Object.entries(fases)) {
+      const card = page.locator('#aba-quadro .card-esp[data-fase="' + fase + '"]').first();
+      assert.equal(await card.evaluate(el => getComputedStyle(el).borderTopColor), cor);
+      assert.equal(await card.evaluate(el => getComputedStyle(el).borderInlineStartColor), cor);
+    }
+    const cartao = await page.locator('#aba-quadro .card-esp').first().elementHandle();
+    const abaQuadro = page.locator('#abasProj button[data-aba="quadro"]');
+    await abaQuadro.click();
+    await abaQuadro.click();
+    assert.ok(await cartao.evaluate(el => el.isConnected), 'Um quadro idêntico deve preservar a instância do cartão');
     await page.locator('#btnNovaTarefaProj').click();
     const tarefa = page.getByRole('dialog',{name:'Nova tarefa',exact:true});
     await tarefa.getByText('Pessoal / Projeto pessoal fictício').waitFor();

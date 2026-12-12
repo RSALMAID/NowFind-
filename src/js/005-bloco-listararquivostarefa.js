@@ -450,6 +450,7 @@ function cartao(item, botoes, extra){
 );
 
   c.setAttribute('data-id', item.id);
+  c.setAttribute('data-fase', item.status);
   if (extra) c.appendChild(extra);
   c.appendChild(linhaTags(item));
   c.appendChild(el('small', null, dataCurta(item.criadoEm)));
@@ -682,13 +683,6 @@ function ativarArrastar(){
   });
 }
 
-function carregarSortable(){
-  if (window.Sortable) return;
-  var s = document.createElement('script');
-  s.src = 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js';
-  s.onload = function(){ if (usuario) renderizar(); };
-  document.head.appendChild(s);
-}
 /* PAINEL HOJE */
 
 function linhaHoje(titulo, detalhe, tipo, aoClicar){

@@ -324,12 +324,12 @@
     var cfg = cfgDe(pid);
     STATUS_ESP.forEach(function (s, i) {
       var c = cfg[s[0]] || {};
-      s[1] = c.nome ? c.nome : PADRAO[i][1];
-      s[2] = c.cor ? c.cor : PADRAO[i][2];
+      if (i < PADRAO.length) s[1] = c.nome || PADRAO[i][1];
+      if (i >= PADRAO.length && c.cor) s[2] = c.cor;
     });
   }
   function restaurarPadrao() {
-    STATUS_ESP.forEach(function (s, i) { s[1] = PADRAO[i][1]; s[2] = PADRAO[i][2]; });
+    PADRAO.forEach(function(s, i){ STATUS_ESP[i][1] = s[1]; STATUS_ESP[i][2] = s[2]; });
   }
   function contarStatus(pid, st) {
     return NFV.tarefas(pid).filter(function (t) { return t.status === st; }).length;
@@ -375,7 +375,7 @@
   renderKanban = function () {
     var pid = pidAberto();
     aplicarConfig(pid);
-    renderKanbanBase.apply(this, arguments);
+    if (renderKanbanBase.apply(this, arguments) === false) return false;
     var caixa = document.getElementById('aba-quadro');
     if (!caixa || !pid) return;
     var cfg = cfgDe(pid);
@@ -388,7 +388,7 @@
       var c = cfg[st] || {};
       if (c.oculta) { col.style.display = 'none'; ocultas++; return; }
       var lim = limiteDe(pid, st);
-      var total = contarStatus(pid, st);
+      var total = lim ? contarStatus(pid, st) : 0;
       var n = col.querySelector('.col-n');
       if (lim && n) {
         n.textContent = total + '/' + lim;
@@ -452,7 +452,7 @@
     folha.setAttribute('role', 'dialog');
     folha.setAttribute('aria-label', 'Colunas do quadro');
     folha.appendChild(h('h3', null, 'Colunas do quadro'));
-    folha.appendChild(h('p', 'nf-dica', 'Renomeie, escolha a cor, defina o limite de trabalho em andamento (WIP) ou oculte colunas. Vale só para este projeto. Limite 0 significa sem limite.'));
+    folha.appendChild(h('p', 'nf-dica', 'Renomeie, defina o limite de trabalho em andamento (WIP) ou oculte colunas. Vale só para este projeto. Limite 0 significa sem limite.'));
     var cab = h('div', 'nf-v-col-linha nf-cab');
     ['Cor', 'Nome', 'Limite', 'Mostrar'].forEach(function (t) { cab.appendChild(h('span', null, t)); });
     folha.appendChild(cab);
@@ -463,7 +463,8 @@
       l.setAttribute('data-status', p[0]);
       var cor = document.createElement('input');
       cor.type = 'color';
-      cor.value = c.cor || p[2];
+      cor.value = p[2];
+      cor.disabled = true;
       cor.setAttribute('aria-label', 'Cor da coluna ' + p[1]);
       var nome = document.createElement('input');
       nome.type = 'text';
@@ -516,7 +517,6 @@
         var c = {};
         var nome = f.nome.value.trim();
         if (nome && nome !== p[1]) c.nome = nome.slice(0, 30);
-        if (f.cor.value && f.cor.value.toLowerCase() !== String(p[2]).toLowerCase()) c.cor = f.cor.value;
         var w = Math.max(0, Math.min(99, Math.floor(Number(f.wip.value) || 0)));
         if (w) c.wip = w;
         if (!f.mostrar.checked) c.oculta = true;

@@ -9,6 +9,8 @@ function alternarNavegacaoHome(homeAberta){
     homeAberta
   );
 
+  nfAvisarTela();
+
   var nav =
     document.querySelector('nav');
 

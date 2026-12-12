@@ -1507,7 +1507,6 @@
     if (ref && ref.nextSibling) nav.insertBefore(b, ref.nextSibling); else nav.appendChild(b);
   }
   botaoNoMenu();
-  new MutationObserver(function () { botaoNoMenu(); }).observe(document.body, { childList: true, subtree: true });
 
   /* ======================================================================
      TELA INICIAL: o calendário da frente mostra os eventos dos projetos

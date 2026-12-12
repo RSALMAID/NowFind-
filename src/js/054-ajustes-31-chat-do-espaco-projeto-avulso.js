@@ -8,7 +8,7 @@
   var resumoCarregado = false;
   var chat = null;
   var INTERVALO_CHAT = 4000;
-  var INTERVALO_RESUMO = 30000;
+
   var LIMITE_ARQUIVO = 1000000;   /* 1 MB */
   var LIMITE_IMAGEM = 900000;     /* a foto é reduzida até caber aqui */
   var TIPOS_IMAGEM = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -1112,13 +1112,12 @@
     } catch (e) {}
   }
 
-  setInterval(carregarResumo, INTERVALO_RESUMO);
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'visible') return;
-    carregarResumo();
-    if (chat) buscarNovas();
+  nfAgendarConsulta(carregarResumo, 300000, function(){
+    return !!usuario && (chat || (ambiente === 'compartilhado' && !$('view-espaco').classList.contains('oculto')));
   });
-  setTimeout(carregarResumo, 3000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && chat) buscarNovas();
+  });
 })();
 /* ===== AJUSTES 31 - FIM ===== */
 

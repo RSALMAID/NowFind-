@@ -276,9 +276,11 @@
       if (!r.j.ok) return;
       var lista = r.j.convites || [];
       var antes = convitesRecebidos.length;
-      convitesRecebidos = lista;
-      desenharConvites();
-      marcarConvitesNaHome();
+      if (JSON.stringify(lista) !== JSON.stringify(convitesRecebidos)){
+        convitesRecebidos = lista;
+        desenharConvites();
+        marcarConvitesNaHome();
+      }
       if (convitesVistos !== null && lista.length > antes && typeof toast === 'function') {
         toast('✉ Você recebeu um convite para "' + lista[0].espaco_nome + '".', false);
       }
@@ -286,18 +288,10 @@
     } catch (e) {}
   }
 
-  var carregarEspacosBase = carregarEspacos;
-  carregarEspacos = async function () {
-    await carregarEspacosBase();
-    carregarConvites();
-  };
-  setInterval(function () {
-    if (document.visibilityState === 'visible') carregarConvites();
-  }, 30000);
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') carregarConvites();
+  nfAgendarConsulta(carregarConvites, 600000, function(){
+    return !!usuario && (!nfEscopoAmbiente() ||
+      (ambiente === 'compartilhado' && !$('view-espaco').classList.contains('oculto') && espNaHub));
   });
-  setTimeout(carregarConvites, 2500);
 })();
 /* ===== AJUSTES 37 - FIM ===== */
     

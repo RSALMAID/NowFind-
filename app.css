@@ -4480,3 +4480,22 @@ body[class] #app:has(#view-espaco:not(.oculto) #espHub:not(.oculto)) > nav #navC
 
 #nfFabFolha .nf-as-msg.ia .nf-robo {width:calc(27px * var(--nf-as-zoom,1));height:calc(27px * var(--nf-as-zoom,1))}
 #nfFabFolha.tem-sugestoes .nf-as-chips {display:none}
+#view-home .nf-home-centro > .home-notas {margin-top:16px}
+@media(max-width:899px){
+  #view-home .nf-home-centro {display:contents}
+  #view-home .nf-home-centro > .home-notas {order:5}
+  #view-home .home-coluna-lateral .nf-home-foco {order:1}
+  #view-home .home-grade-principal {row-gap:12px}
+}
+
+[data-fase="afazer"],[data-status="afazer"],[data-alvo="afazer"] {--nf-status:#8794a8}
+[data-fase="andamento"],[data-status="andamento"],[data-alvo="andamento"] {--nf-status:#e9b949}
+[data-fase="aguardando"],[data-status="aguardando"],[data-alvo="aguardando"] {--nf-status:#f08739}
+[data-fase="realizado"],[data-status="realizado"],[data-alvo="realizado"] {--nf-status:#229a64}
+[data-fase="validado"],[data-status="validado"],[data-alvo="validado"] {--nf-status:#3b82f6}
+body[class] #aba-quadro .card-esp[data-fase],
+body[class] .cards[data-status] > .card {
+  border:1px solid var(--nf-status,var(--st,var(--borda))) !important;
+  border-inline-start-width:3px !important;
+}
+body[class] #painelHoje .stats > div[data-alvo] {--c:var(--nf-status) !important}

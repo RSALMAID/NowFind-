@@ -224,12 +224,8 @@
       verificar();
     };
 
-    setInterval(verificar, 15000);
-    setInterval(carregar, 120000);
-    document.addEventListener('visibilitychange', function(){
-      if (!document.hidden) carregar();
-    });
-    setTimeout(carregar, 2500);
+    setInterval(function(){ if (document.visibilityState === 'visible') verificar(); }, 15000);
+    nfAgendarConsulta(carregar, 600000, function(){ return !!usuario; });
   })();
   /* ===== LEMBRETES - FIM ===== */
     

@@ -23,11 +23,11 @@ var rascunhoAdd = { pid: null, valor: '' };
 var menuAberto = null;
 
 var STATUS_ESP = [
-  ['afazer', 'A fazer', '#8A96A3'],
-  ['andamento', 'Em andamento', '#00638E'],
-  ['aguardando', 'Aguardando', '#8B5CF6'],
-  ['realizado', 'Realizado', '#153A4C'],
-  ['validado', 'Validado', '#00065F']
+  ['afazer', 'A fazer', '#8794A8'],
+  ['andamento', 'Em andamento', '#E9B949'],
+  ['aguardando', 'Aguardando', '#F08739'],
+  ['realizado', 'Realizado', '#229A64'],
+  ['validado', 'Verificado', '#3B82F6']
 ];
 
 var CORES_AV = ['#4F46E5', '#DB2777', '#D97706', '#059669', '#0891B2', '#DC2626', '#7C3AED', '#65A30D'];
@@ -736,8 +736,11 @@ async function carregarProjetosEsp(silencioso){
     var r = await apiBruta('/projetos?id=' + encodeURIComponent(esp.id));
     if (!mesmoEspacoDaSessao(esp.id, sessao) || projEsp !== conjunto || gravacoesPendentes.has(esp.id)) return;
     if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível carregar os projetos.');
+    var lista = r.j.projetos || [];
+    if (espCarregado && espDoCache === esp.id && lista.length === Object.keys(conjunto).length &&
+      lista.every(function(p){ return conjunto[p.id] && conjunto[p.id].versao === p.versao; })) return;
     var novo = {};
-    (r.j.projetos || []).forEach(function(p){
+    lista.forEach(function(p){
       try { novo[p.id] = { versao: p.versao, dados: normalizarProj(JSON.parse(p.conteudo)) }; } catch(e){}
     });
     projEsp = novo;
@@ -954,8 +957,10 @@ function renderProjeto(){
   var reg = projEsp[id];
   if (!reg) return;
   var esp = espacoSelecionado();
-  $('projEspaco').textContent = esp ? (ehAvulso() ? 'PROJETO AVULSO' : esp.nome.toUpperCase()) : 'ESPAÇO';
-  $('projTitulo').textContent = nomeProj(id, reg.dados);
+  var tituloEspaco = esp ? (ehAvulso() ? 'PROJETO AVULSO' : esp.nome.toUpperCase()) : 'ESPAÇO';
+  var tituloProjeto = nomeProj(id, reg.dados);
+  if ($('projEspaco').textContent !== tituloEspaco) $('projEspaco').textContent = tituloEspaco;
+  if ($('projTitulo').textContent !== tituloProjeto) $('projTitulo').textContent = tituloProjeto;
   if (abaProj === 'quadro') renderKanban();
   else if (abaProj === 'lista') renderListaProj();
   else if (abaProj === 'painel') renderPainelProj();
@@ -974,6 +979,7 @@ function cardTarefa(pid, t, mostrarStatus){
   var c = el('div', 'card-esp' + (atras ? ' atrasada' : ''));
   c.style.setProperty('--st', si[2]);
   c.setAttribute('data-id', t.id);
+  c.setAttribute('data-fase', t.status);
 
   var topo = el('div', 'ce-topo');
   var chip = el('span', 'chip-status');
@@ -1103,14 +1109,26 @@ function renderKanban(){
   var pid = projEspAberto;
   var reg = projEsp[pid];
   if (!box || !reg) return;
+  var tarefas = reg.dados.tarefas;
+  var assinatura = JSON.stringify([tokenAtual(), ambiente, espacoAtual, pid, soMinhas, STATUS_ESP,
+    window.NFV?.config?.(pid), tarefas, espMembros, homeDataLocalISO(new Date())]);
+  if (box.nfAssinatura === assinatura) return false;
+  if (box.querySelector('.sortable-chosen')) return false;
+  box.nfAssinatura = assinatura;
   guardarRascunho();
-  box.innerHTML = '';
+  var rolagem = box.scrollLeft;
+  box.querySelectorAll('.cards-esp').forEach(function(area){ area.nfSortable?.destroy(); });
+  var fragmento = document.createDocumentFragment();
   box.className = 'quadro-esp';
+  var porFase = new Map();
+  tarefas.forEach(function(t){
+    if (soMinhas && !minha(t)) return;
+    if (!porFase.has(t.status)) porFase.set(t.status, []);
+    porFase.get(t.status).push(t);
+  });
 
   STATUS_ESP.forEach(function(s){
-    var tarefas = ordenarPorData(reg.dados.tarefas.filter(function(t){
-      return t.status === s[0] && (!soMinhas || minha(t));
-    }));
+    var tarefas = ordenarPorData(porFase.get(s[0]) || []);
     var col = el('div', 'col-esp');
     var topo = el('div', 'col-topo');
     var ponto = el('i', 'col-pt st');
@@ -1126,11 +1144,14 @@ function renderKanban(){
     col.appendChild(area);
 
     if (s[0] === 'afazer') col.appendChild(compositor(pid));
-    box.appendChild(col);
+    fragmento.appendChild(col);
   });
 
+  box.replaceChildren(fragmento);
+  box.scrollLeft = rolagem;
   ativarArrastar();
   devolverFoco(box);
+  return true;
 }
 
 /* arrastar entre colunas (usa a biblioteca que o app já carrega) */
@@ -1606,13 +1627,15 @@ abrirApp = function(u){
 };
 
 /* atualiza sozinho o que outras pessoas alteraram, sem atrapalhar quem está digitando */
-function atualizarEspacoAberto(){
-  if (ambiente !== 'compartilhado' || document.visibilityState !== 'visible') return;
+async function atualizarEspacoAberto(){
+  if (ambiente !== 'compartilhado' || document.visibilityState !== 'visible' || $('view-espaco').classList.contains('oculto')) return;
   var at = document.activeElement;
-  if (at && at.classList && at.classList.contains('add-input') && at.value) return;
-  if (espNaHub) carregarEspacos();
-  else if (espacoSelecionado()) carregarProjetosEsp(true);
+  if (at && (at.closest('#espProjeto input, #espProjeto textarea, #espProjeto [contenteditable], .modal:not(.oculto), .nf-v-modal') ||
+    $('aba-quadro').querySelector('.sortable-chosen'))) return;
+  if (espNaHub) await carregarEspacos();
+  else if (espacoSelecionado()) await carregarProjetosEsp(true);
 }
-setInterval(atualizarEspacoAberto, 30000);
-document.addEventListener('visibilitychange', atualizarEspacoAberto);
+nfAgendarConsulta(atualizarEspacoAberto, 90000, function(){
+  return ambiente === 'compartilhado' && !$('view-espaco').classList.contains('oculto');
+});
   

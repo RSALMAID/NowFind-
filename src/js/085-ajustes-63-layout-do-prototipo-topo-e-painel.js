@@ -13,6 +13,7 @@
   /* ---------- barra superior ---------- */
   var topo = null, caixaBusca = null, campo = null, sino = null, trilha = null;
   var chaveBusca = null;
+  var contagemSino = null;
   var telaAtual = 'hoje';
 
   function montarTopo(){
@@ -41,6 +42,7 @@
     sino = el('button', 'nf-sino');
     sino.type = 'button';
     sino.setAttribute('aria-label', 'Tarefas atrasadas');
+    sino.appendChild(svgIcone());
     sino.addEventListener('click', function(){
       if (document.body.classList.contains('home-aberta')){
         try { abrirAmbientePelaHome('pessoal'); } catch (e) {}
@@ -134,11 +136,12 @@
     if (!topo) return;
     var amb = (typeof ambiente !== 'undefined' && ambiente) ? ambiente : 'pessoal';
     var nomeAmb = { pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Espaços' }[amb] || 'NowFind';
-    trilha.innerHTML = '';
     var noInicio = document.body.classList.contains('home-aberta') || document.body.classList.contains('na-home');
-    trilha.appendChild(el('span', null, noInicio ? 'NowFind' : nomeAmb));
-    trilha.appendChild(el('i', null, '/'));
-    trilha.appendChild(el('b', null, noInicio ? 'Início' : (NOMES_TELA[telaAtual] || 'Meu dia')));
+    var local = noInicio ? 'NowFind' : nomeAmb;
+    var nomeTela = noInicio ? 'Início' : (NOMES_TELA[telaAtual] || 'Meu dia');
+    if (trilha.querySelector('span')?.textContent !== local || trilha.querySelector('b')?.textContent !== nomeTela){
+      trilha.replaceChildren(el('span',null,local), el('i',null,'/'), el('b',null,nomeTela));
+    }
     var escopo = nfEscopoAmbiente();
     var equipe = escopo === 'compartilhado' && !espNaHub ? espacoSelecionado() : null;
     var chave = escopo === 'compartilhado' ? (equipe ? equipe.id : 'equipes') : escopo;
@@ -159,8 +162,9 @@
     var atrasadas = tarefas.filter(function(i){
       return !ehFeita(i) && prazoEhData(i.prazo) && i.prazo < hoje;
     }).length;
-    sino.innerHTML = '';
-    sino.appendChild(svgIcone());
+    if (contagemSino === atrasadas) return;
+    contagemSino = atrasadas;
+    sino.querySelector('.nf-sino-n')?.remove();
     if (atrasadas){
       sino.appendChild(el('span', 'nf-sino-n', String(atrasadas > 9 ? '9+' : atrasadas)));
       sino.title = atrasadas + (atrasadas === 1 ? ' tarefa atrasada' : ' tarefas atrasadas');
@@ -179,6 +183,7 @@
     var r = trocarTelaAntes.apply(this, arguments);
     montarTopo();
     atualizarTopo();
+    nfAvisarTela();
     return r;
   };
 
@@ -188,27 +193,18 @@
     atualizarTopo();
   };
 
-  /* o menu chama a tela de hoje de Painel, como no protótipo */
   function renomearMenu(){
-    document.querySelectorAll('nav button[data-view="hoje"]').forEach(function(b){
-      var r = b.querySelector('.nav-rot'); if (r && r.textContent !== 'Meu dia') r.textContent = 'Meu dia';
-      if (b.getAttribute('data-tip') !== 'Meu dia') b.setAttribute('data-tip', 'Meu dia');
-    });
-    var ativo = document.body.classList.contains('home-aberta') || document.body.classList.contains('na-home');
-    if (ativo !== renomearMenu.antes){ renomearMenu.antes = ativo; atualizarTopo(); }
+    var b = document.querySelector('nav button[data-view="hoje"]');
+    var r = b && b.querySelector('.nav-rot');
+    if (r) r.textContent = 'Meu dia';
+    if (b) b.setAttribute('data-tip', 'Meu dia');
   }
   var renderEspAntes = renderEsp;
   renderEsp = function(){
     renderEspAntes.apply(this, arguments);
     atualizarTopo();
   };
-  setInterval(renomearMenu, 150);
-
-  try { montarTopo(); atualizarTopo(); } catch (e) {}
-
-  /* o topo aparece já na primeira tela que o app mostrar */
-  var tenta = setInterval(function(){
-    var app = $('app');
-    if (app && !app.classList.contains('oculto')){ montarTopo(); atualizarTopo(); clearInterval(tenta); }
-  }, 400);
+  renomearMenu();
+  montarTopo();
+  document.addEventListener('nf:tela', atualizarTopo);
 })();
