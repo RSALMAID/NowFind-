@@ -130,8 +130,9 @@
     trilha.appendChild(el('span', null, noInicio ? 'NowFind' : nomeAmb));
     trilha.appendChild(el('i', null, '/'));
     trilha.appendChild(el('b', null, noInicio ? 'Início' : (NOMES_TELA[telaAtual] || 'Painel')));
+    var hoje = homeDataLocalISO(new Date());
     var atrasadas = (dados.itens || []).filter(function(i){
-      return !ehFeita(i) && prazoEhData(i.prazo) && i.prazo < new Date().toISOString().slice(0, 10);
+      return !ehFeita(i) && prazoEhData(i.prazo) && i.prazo < hoje;
     }).length;
     sino.innerHTML = '';
     sino.appendChild(svgIcone());

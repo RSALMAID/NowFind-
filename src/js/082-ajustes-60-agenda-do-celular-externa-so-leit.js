@@ -5,10 +5,10 @@
   var MOVEL = !!(window.NowFindCelular && window.NowFindCelular.movel);
   var NOME = MOVEL ? 'Agenda do celular' : 'Agenda externa';
   var URL_AX = URL_CONTA + '/agenda-externa';
-  var cache = { chave: '', quando: 0, eventos: [] };
+  var cache = null;
 
-  async function api(caminho, metodo, corpo) {
-    var r = await fetch(URL_AX + caminho, { method: metodo || 'GET', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokenAtual() }, body: corpo ? JSON.stringify(corpo) : undefined });
+  async function api(caminho, metodo, corpo, sessao) {
+    var r = await fetch(URL_AX + caminho, { method: metodo || 'GET', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (sessao || tokenAtual()) }, body: corpo ? JSON.stringify(corpo) : undefined });
     var j = {}; try { j = await r.json(); } catch (e) {}
     return { status: r.status, j: j };
   }
@@ -22,17 +22,18 @@
     return r;
   };
   async function juntar() {
-    if (typeof tokenAtual !== 'function' || !tokenAtual() || typeof homeEventos === 'undefined') return;
-    var m = (typeof homeMesExibido !== 'undefined' && homeMesExibido) ? homeMesExibido : new Date();
-    var ini = new Date(m.getFullYear(), m.getMonth(), 1 - 14), fim = new Date(m.getFullYear(), m.getMonth() + 1, 1 + 14);
-    var chave = ini.toISOString().slice(0, 10) + '|' + fim.toISOString().slice(0, 10);
+    var sessao = tokenAtual();
+    if (!sessao) { cache = null; return; }
+    var mes = homeMesExibido.getTime();
+    var periodo = homeIntervaloGrade(homeMesExibido);
     var lista;
-    if (cache.chave === chave && Date.now() - cache.quando < 120000) lista = cache.eventos;
+    if (cache && cache.sessao === sessao && cache.mes === mes && Date.now() - cache.quando < 120000) lista = cache.eventos;
     else {
-      var x = await api('/eventos?inicio=' + encodeURIComponent(ini.toISOString()) + '&fim=' + encodeURIComponent(fim.toISOString()), 'GET');
-      if (!x.j.ok) return;
+      var x = await api('/eventos?inicio=' + encodeURIComponent(periodo.inicio.toISOString()) +
+        '&fim=' + encodeURIComponent(periodo.fim.toISOString()), 'GET', null, sessao);
+      if (tokenAtual() !== sessao || homeMesExibido.getTime() !== mes || !x.j.ok) return;
       lista = x.j.eventos || [];
-      cache = { chave: chave, quando: Date.now(), eventos: lista };
+      cache = { sessao: sessao, mes: mes, quando: Date.now(), eventos: lista };
       if ((x.j.erros || []).length && typeof toast === 'function') toast('Não consegui ler: ' + x.j.erros.join(', ') + '.', true);
     }
     if (!lista.length) return;

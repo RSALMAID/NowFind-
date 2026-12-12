@@ -9,7 +9,6 @@
 
   function ambAtual(){ return (typeof ambiente !== 'undefined' && ambiente) ? ambiente : 'pessoal'; }
   function feita(t){ return t.status === 'realizado' || t.status === 'validado'; }
-  function hojeISO(){ return new Date().toISOString().slice(0, 10); }
   function quando(t){ return new Date(t.concluidoEm || t.atualizadoEm || t.criadoEm || 0).getTime(); }
 
   /* junta as tarefas do ambiente aberto */
@@ -64,11 +63,12 @@
       c.appendChild(el('p', 'dica', 'Abra um Espaço para ver as pessoas do Time e a carga de cada uma.'));
       raiz.appendChild(c); return;
     }
+    var hoje = homeDataLocalISO(new Date());
     var linhas = membros.map(function(m){
       var minhas = d.tarefas.filter(function(x){ return x.resp.indexOf(m.id) >= 0; });
       var abertas = minhas.filter(function(x){ return !feita(x.t); }).length;
       var feitas = minhas.length - abertas;
-      var atras = minhas.filter(function(x){ return !feita(x.t) && x.t.prazo && x.t.prazo < hojeISO(); }).length;
+      var atras = minhas.filter(function(x){ return !feita(x.t) && prazoEhData(x.t.prazo) && x.t.prazo < hoje; }).length;
       return { m: m, abertas: abertas, feitas: feitas, atras: atras };
     });
     var max = Math.max.apply(null, linhas.map(function(x){ return x.abertas + x.feitas; }).concat([1]));
@@ -107,9 +107,9 @@
 
     if (modo === 'time'){ secaoTime(view, d); return; }
 
-    var hoje = hojeISO(), agora = Date.now();
+    var hoje = homeDataLocalISO(new Date()), agora = Date.now();
     var abertas = d.tarefas.filter(function(x){ return !feita(x.t); });
-    var atras = abertas.filter(function(x){ return x.t.prazo && x.t.prazo < hoje; });
+    var atras = abertas.filter(function(x){ return prazoEhData(x.t.prazo) && x.t.prazo < hoje; });
     var feitas30 = d.tarefas.filter(function(x){ return feita(x.t) && agora - quando(x.t) < 30 * 86400000; });
     var total = d.tarefas.length;
     var pctFeitas = total ? Math.round((total - abertas.length) * 100 / total) : 0;
