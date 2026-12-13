@@ -424,6 +424,15 @@ h2{font-size:20px;margin:0 0 14px}
 .status4 button i{width:10px;height:10px;border-radius:50%}
 .status4 button[aria-pressed=true]{border-color:var(--nav);background:var(--nav);color:#fff}
 .aviso{border-radius:12px;padding:10px 12px;font-size:14px;background:var(--soft);margin-bottom:14px}
+.sug-campo{position:relative}
+.sug-dica{color:var(--mut);font-size:13px}
+.sug{position:absolute;left:0;right:0;top:calc(100% - 18px);z-index:5;background:var(--card);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);max-height:340px;overflow:auto;padding:6px}
+.sug button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:6px;border-radius:10px;min-height:56px}
+.sug button:hover,.sug button:focus-visible{background:var(--soft)}
+.sug img,.sug i{width:40px;height:60px;border-radius:3px;object-fit:cover;background:var(--soft);display:block}
+.sug b{display:block;font-size:14px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sug span{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug p{margin:8px;color:var(--mut);font-size:14px}
 .aviso.ruim{background:#fde8e8;color:#7a1414}
 :root[data-tema=escuro] .aviso.ruim{background:#3a1720;color:#ffd5d5}
 .carregando{display:flex;align-items:center;gap:12px;padding:20px 0;color:var(--mut)}
@@ -847,7 +856,7 @@ function janelaLivro(l, novo, aviso) {
   const estantes = unicos(dados.livros.flatMap(x => x.estantes || []));
   abrirJanela(cabJ(novo ? 'Confirmar livro' : 'Editar livro') + '<form id="formLivro"><div class="corpo">' + (aviso ? '<div class="aviso">' + esc(aviso) + '</div>' : (novo && l.titulo ? '<div class="aviso">' + (!l.capa && !l.paginas ? 'Encontrei o livro, mas as bases públicas não têm a capa nem o número de páginas desta edição. Toque em <b>Foto da capa</b> e preencha as páginas.' : !l.capa ? 'Encontrei o livro, mas as bases públicas não têm a capa desta edição. Toque em <b>Foto da capa</b> para usar uma foto.' : !l.paginas ? 'Encontrei o livro, mas as bases públicas não têm o número de páginas desta edição. Preencha abaixo.' : 'Encontrei este livro. Confira os dados e escolha o status.') + '</div>' : '')) +
   '<div class="form"><div><div id="capaPrev">' + capaHTML({titulo: l.titulo || 'Novo livro', autores: l.autores, capa: l.capa, status: l.status}, false) + '</div><button type="button" class="bt bt-bor" id="lFotoCapa" style="width:120px;margin-top:10px;font-size:14px;padding:8px">' + (l.capa ? 'Trocar capa' : 'Foto da capa') + '</button></div><div class="campos">' +
-  '<div class="campo cheio"><label for="lTitulo">Título</label><input class="in" id="lTitulo" required value="' + esc(l.titulo || '') + '"' + (l.titulo ? '' : ' autofocus') + '></div>' +
+  '<div class="campo cheio sug-campo"><label for="lTitulo">Título</label><input class="in" id="lTitulo" required autocomplete="off" value="' + esc(l.titulo || '') + '"' + (l.titulo ? '' : ' autofocus') + ' aria-autocomplete="list" aria-controls="sugLista"><div class="sug" id="sugLista" role="listbox" hidden></div>' + (novo ? '<small class="sug-dica">Digite o título: sugestões com capa aparecem aqui embaixo.</small>' : '') + '</div>' +
   '<div class="campo cheio"><label for="lAutores">Autor ou autores (separe por vírgula)</label><input class="in" id="lAutores" value="' + esc((l.autores || []).join(', ')) + '"></div>' +
   '<div class="campo cheio"><label>Status</label><div class="status4" id="lStatus">' + STATUS.map(s => '<button type="button" data-st="' + s.id + '" aria-pressed="' + (l.status === s.id) + '"><i style="background:' + s.cor + '"></i>' + s.nome + '</button>').join('') + '</div></div>' +
   '<div class="campo"><label for="lCat">Categoria</label><input class="in" id="lCat" list="listaCats" value="' + esc(l.categoria || '') + '" placeholder="Ex.: Romance"><datalist id="listaCats">' + cats.map(c => '<option value="' + esc(c) + '">').join('') + '</datalist></div>' +
@@ -868,7 +877,48 @@ function janelaLivro(l, novo, aviso) {
   $('#lStatus').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) return; status = b.dataset.st; document.querySelectorAll('#lStatus button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); if (status === 'lido' && !$('#lFim').value) $('#lFim').value = hoje(); if (status === 'lendo' && !$('#lIni').value) $('#lIni').value = hoje(); vis(); };
   $('#lNota').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; nota = Number(b.dataset.n) === nota ? 0 : Number(b.dataset.n); document.querySelectorAll('#lNota button').forEach(x => x.classList.toggle('on', Number(x.dataset.n) <= nota)); };
   const prev = () => { $('#capaPrev').innerHTML = capaHTML({titulo: $('#lTitulo').value || 'Novo livro', autores: [$('#lAutores').value.split(',')[0]], capa: capaAtual, status}, false); };
-  $('#lTitulo').oninput = prev; $('#lCapa').onchange = () => { const v = $('#lCapa').value.trim(); if (v || !/^data:/.test(capaAtual)) capaAtual = v; prev(); };
+  $('#lTitulo').oninput = () => { prev(); if (novo) sugerir(); };
+  /* sugestões enquanto digita o título (Open Library, com preferência para edições em português) */
+  let sugTimer = null, sugVez = 0, sugDados = [];
+  const sugLista = $('#sugLista');
+  const limparTitulo = t => String(t || '').replace(/\s*\((em )?portugu[eê]s[^)]*\)\s*/i, ' ').replace(/\s+/g, ' ').trim();
+  function sugerir() {
+    clearTimeout(sugTimer);
+    const q = $('#lTitulo').value.trim();
+    if (q.length < 3) { sugLista.hidden = true; return; }
+    sugTimer = setTimeout(async () => {
+      const vez = ++sugVez;
+      sugLista.innerHTML = '<p>Buscando livros…</p>'; sugLista.hidden = false;
+      try {
+        const autor = $('#lAutores').value.split(',')[0].trim();
+        const o = await obter('https://openlibrary.org/search.json?q=' + encodeURIComponent(q + (autor ? ' ' + autor : '')) + '&lang=pt&limit=8&fields=title,author_name,cover_i,number_of_pages_median,first_publish_year,subject,editions,editions.title,editions.cover_i,editions.isbn,editions.number_of_pages,editions.publishers,editions.publish_date');
+        if (vez !== sugVez || !$('#sugLista')) return;
+        sugDados = ((o && o.docs) || []).map(d => {
+          const ed = (d.editions && d.editions.docs && d.editions.docs[0]) || {};
+          const capa = ed.cover_i || d.cover_i;
+          const ano = String(ed.publish_date || '').match(/\d{4}/);
+          return {titulo: limparTitulo(ed.title || d.title), autores: d.author_name || [], paginas: ed.number_of_pages || d.number_of_pages_median || '', ano: ano ? ano[0] : (d.first_publish_year ? String(d.first_publish_year) : ''), editora: (ed.publishers || [])[0] || '', isbn: (ed.isbn || []).find(x => /^97[89]\d{10}$/.test(x)) || '', capaP: capa ? 'https://covers.openlibrary.org/b/id/' + capa + '-S.jpg' : '', capa: capa ? 'https://covers.openlibrary.org/b/id/' + capa + '-L.jpg' : '', assuntos: (d.subject || []).slice(0, 40)};
+        }).filter(x => x.titulo);
+        sugLista.innerHTML = sugDados.length ? sugDados.map((x, n) => '<button type="button" role="option" data-sug="' + n + '">' + (x.capaP ? '<img src="' + esc(x.capaP) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<i></i>') + '<div><b>' + esc(x.titulo) + '</b><span>' + esc([(x.autores || [])[0], x.ano, x.paginas ? x.paginas + ' págs.' : ''].filter(Boolean).join(' · ')) + '</span></div></button>').join('') : '<p>Nenhum livro encontrado com esse título. Continue preenchendo à mão.</p>';
+      } catch (e) { if (vez === sugVez && $('#sugLista')) sugLista.innerHTML = '<p>Não consegui buscar agora. Continue preenchendo à mão.</p>'; }
+    }, 450);
+  }
+  sugLista.onclick = e => {
+    const b = e.target.closest('[data-sug]'); if (!b) return;
+    const x = sugDados[Number(b.dataset.sug)]; if (!x) return;
+    $('#lTitulo').value = x.titulo;
+    if (x.autores.length) $('#lAutores').value = x.autores.join(', ');
+    if (x.paginas) $('#lPag').value = x.paginas;
+    if (!$('#lCat').value.trim()) $('#lCat').value = categoriaDe(x.assuntos, x.titulo);
+    if (!$('#lIsbn').value.trim() && x.isbn) $('#lIsbn').value = x.isbn;
+    if (!$('#lEd').value.trim()) $('#lEd').value = [x.editora, x.ano].filter(Boolean).join(', ');
+    if (x.capa && !/^data:/.test(capaAtual)) { capaAtual = x.capa; $('#lCapa').value = x.capa; $('#lFotoCapa').textContent = 'Trocar capa'; }
+    sugLista.hidden = true; prev();
+  };
+  $('#lTitulo').addEventListener('keydown', e => { if (e.key === 'Escape' && !sugLista.hidden) { e.stopPropagation(); sugLista.hidden = true; } });
+  let sugTocando = false;
+  sugLista.addEventListener('pointerdown', () => { sugTocando = true; });
+  $('#lTitulo').addEventListener('blur', () => setTimeout(() => { if (sugTocando) { sugTocando = false; return; } if ($('#sugLista')) $('#sugLista').hidden = true; }, 250)); $('#lCapa').onchange = () => { const v = $('#lCapa').value.trim(); if (v || !/^data:/.test(capaAtual)) capaAtual = v; prev(); };
   $('#lFotoCapa').onclick = () => { $('#arqCapa').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { capaAtual = await fotoParaCapa(f); $('#lCapa').value = ''; $('#lCapa').placeholder = 'Usando a foto tirada no app'; $('#lFotoCapa').textContent = 'Trocar capa'; prev(); } catch (x) { toast('Não consegui usar essa foto'); } }; $('#arqCapa').click(); };
   if (!novo) $('#lExcluir').onclick = () => confirmar('Remover este livro?', 'O livro <b>' + esc(l.titulo) + '</b> sai da sua biblioteca.', 'Remover', () => { dados.livros = dados.livros.filter(x => x.id !== l.id); dados.excluidos[l.id] = new Date().toISOString(); salvar(); tudo(); toast('Livro removido'); });
   $('#formLivro').onsubmit = e => {
