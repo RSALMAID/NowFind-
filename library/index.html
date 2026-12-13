@@ -227,6 +227,14 @@ h2{font-size:20px;margin:0 0 14px}
 <main class="wrap">
 <style>
 .ini{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.ini-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.noticias{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.noticias a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 8px;margin:0 -8px;border-radius:12px;text-decoration:none;color:var(--ink)}
+.noticias a:hover,.noticias a:focus-visible{background:var(--soft)}
+.noticias b{font-size:15px;line-height:1.3;grid-column:1/-1}
+.noticias span{font-size:13px;color:var(--mut)}
+.noticias li+li{border-top:1px solid var(--line)}
+.fonte-n{font-size:12px;font-weight:400;color:var(--mut)}
 .ini-ola{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
 .ini-ola h1{margin:0}
 .ola blockquote{margin:10px 0 0;max-width:62ch}
@@ -270,10 +278,15 @@ h2{font-size:20px;margin:0 0 14px}
           <button class="bt bt-bor" type="button" data-acao="manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar por título</button>
         </div>
       </div>
-      <div class="pn"><h2>Continue lendo <a href="#biblioteca" data-filtro="lendo">Ver todos</a></h2><div id="iniLendo"></div></div>
-      <div class="pn"><h2>Meta do ano</h2><div id="iniMeta"></div><div class="numeros" id="iniNum" style="margin-top:16px"></div></div>
-      <div class="pn"><h2>Quero comprar <a href="#biblioteca" data-filtro="comprar">Ver lista</a></h2><div id="iniComprar"></div></div>
-      <div class="pn"><h2>Adicionados recentemente <a href="#biblioteca" data-filtro="">Ver todos</a></h2><div id="iniRecentes"></div></div>
+      <div class="ini-col">
+        <div class="pn"><h2>Continue lendo <a href="#biblioteca" data-filtro="lendo">Ver todos</a></h2><div id="iniLendo"></div></div>
+        <div class="pn"><h2>Do mundo literário <span class="fonte-n">Google Notícias</span></h2><div id="iniNoticias"><p class="vazio-p">Carregando notícias…</p></div></div>
+        <div class="pn"><h2>Quero comprar <a href="#biblioteca" data-filtro="comprar">Ver lista</a></h2><div id="iniComprar"></div></div>
+      </div>
+      <div class="ini-col">
+        <div class="pn"><h2>Meta do ano</h2><div id="iniMeta"></div><div class="numeros" id="iniNum" style="margin-top:16px"></div></div>
+        <div class="pn"><h2>Adicionados recentemente <a href="#biblioteca" data-filtro="">Ver todos</a></h2><div id="iniRecentes"></div></div>
+      </div>
     </div>
   </section>
 
@@ -823,7 +836,36 @@ function renderInicio() {
   const comprar = L.filter(l => l.status === 'comprar');
   $('#iniComprar').innerHTML = comprar.length ? '<div class="faixa">' + comprar.map(capaBotao).join('') + '</div>' : '<p class="vazio-p">Viu um livro que quer ter? Escaneie ou busque e marque como <b>Quero comprar</b>.</p>';
   const recentes = L.slice().sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || ''))).slice(0, 10);
+  renderNoticias();
   $('#iniRecentes').innerHTML = recentes.length ? '<div class="faixa">' + recentes.map(capaBotao).join('') + '</div>' : '<p class="vazio-p">Sua estante está vazia. Comece escaneando o código de barras de um livro.</p>';
+}
+
+/* notícias do mundo literário (Google Notícias por meio do rss2json), guardadas por 3 horas */
+const NOTICIAS_RSS = 'https://news.google.com/rss/search?q=' + encodeURIComponent('(literatura OR "mercado editorial" OR "prêmio Jabuti" OR "Bienal do Livro" OR "Flip" OR escritora OR escritor) when:7d') + '&hl=pt-BR&gl=BR&ceid=BR:pt-419';
+function quandoFoi(d) {
+  const min = Math.max(1, Math.round((Date.now() - d.getTime()) / 60000));
+  if (min < 60) return 'há ' + min + ' min'; const h = Math.round(min / 60); if (h < 24) return 'há ' + h + (h === 1 ? ' hora' : ' horas');
+  const dias = Math.round(h / 24); return dias === 1 ? 'ontem' : 'há ' + dias + ' dias';
+}
+let noticiasPedidas = false;
+async function renderNoticias() {
+  const box = $('#iniNoticias'); if (!box) return;
+  let cache = null; try { cache = JSON.parse(localStorage.getItem('nowfind_library_noticias') || 'null'); } catch (e) {}
+  const mostrar = itens => { box.innerHTML = itens.length ? '<ul class="noticias">' + itens.map(n => '<li><a href="' + esc(n.link) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(n.titulo) + '</b><span>' + esc(n.fonte) + '</span><span>' + esc(quandoFoi(new Date(n.data))) + '</span></a></li>').join('') + '</ul>' : '<p class="vazio-p">Nenhuma notícia agora. Volte mais tarde.</p>'; };
+  if (cache && Date.now() - cache.em < 3 * 3600e3 && cache.itens) { mostrar(cache.itens); return; }
+  if (cache && cache.itens) mostrar(cache.itens);
+  if (noticiasPedidas) return; noticiasPedidas = true;
+  try {
+    const j = await obter('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(NOTICIAS_RSS));
+    const vistos = new Set();
+    const itens = ((j && j.items) || []).map(i => {
+      const partes = String(i.title || '').split(' - '); const fonte = partes.length > 1 ? partes.pop() : (i.author || '');
+      return {titulo: partes.join(' - ').trim(), fonte: fonte.trim(), link: /^https:\/\//.test(i.link || '') ? i.link : '', data: String(i.pubDate || '').replace(' ', 'T') + 'Z'};
+    }).filter(n => n.titulo && n.link && !vistos.has(n.titulo) && vistos.add(n.titulo)).slice(0, 7);
+    try { localStorage.setItem('nowfind_library_noticias', JSON.stringify({em: Date.now(), itens})); } catch (e) {}
+    mostrar(itens);
+  } catch (e) { if (!cache) box.innerHTML = '<p class="vazio-p">Não consegui carregar as notícias agora.</p>'; }
+  finally { noticiasPedidas = false; }
 }
 
 /* ---------- Ajustes ---------- */
