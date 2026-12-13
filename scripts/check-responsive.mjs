@@ -440,6 +440,15 @@ async function checkWidth(page, width, theme) {
     assert.deepEqual(await page.locator('#nnEscolha i').evaluateAll(xs => xs.map(x => getComputedStyle(x).backgroundColor)),
       ['rgb(220, 38, 38)','rgb(22, 163, 74)']);
     await page.locator('#btnNovoEventoHome').evaluate(b=>b.click());
+    await page.locator('#avisosEvento').click();
+    await page.locator('.nf-cel-folha [data-sec=avisos]').waitFor();
+    await page.getByRole('checkbox',{name:'Som com o app aberto'}).check();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('nf_som_agenda')),'1');
+    await page.locator('.nf-cel-folha').getByRole('button',{name:'Fechar',exact:true}).click();
+    await page.locator('#eventoHomeLembrete').selectOption('');
+    assert.equal(await page.locator('#avisosEvento').isVisible(),false);
+    await page.locator('#eventoHomeLembrete').selectOption('0');
+    assert.equal(await page.locator('#avisosEvento').isVisible(),true);
     const tipos = page.locator('#eventoHomeTipos .evento-tipo');
     for (const [i,cor] of ['rgb(220, 38, 38)','rgb(22, 163, 74)'].entries()){
       await tipos.nth(i).click();

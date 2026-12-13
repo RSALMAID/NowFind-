@@ -2236,9 +2236,24 @@ body.na-home section.home-card header.home-card-topo #btnAdicionarReferencia {
    POPUPS DE LEMBRETE
    ========================================================= */
 
+#modalEventoHome #avisosEvento{
+  display:block;
+  width:100%;
+  padding:10px 12px;
+  border:1px solid var(--borda);
+  border-radius:12px;
+  background:var(--card);
+  color:var(--tx);
+  font:inherit;
+  font-size:13px;
+  font-weight:600;
+  text-align:left;
+  cursor:pointer;
+}
+#modalEventoHome #avisosEvento.oculto{display:none}
 .home-lembretes{
   position:fixed;
-  z-index:220;
+  z-index:100060;
   right:20px;
   bottom:22px;
   display:flex;
