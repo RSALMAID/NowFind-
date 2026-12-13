@@ -59,7 +59,7 @@ renderLateral = function(){
     var ic = l.querySelector('i');
     if (!e || !ic) return;
     ic.className = 'lat-av';
-    ic.style.background = corDe(e.id);
+    pintarIconeEspaco(ic, e);
     ic.textContent = inicial(e.nome);
   });
 };
@@ -70,7 +70,8 @@ renderEsp = function(){
   renderEspP4();
   var esp = espacoSelecionado();
   var av = $('espAvatar');
-  if (av) av.style.background = (ambiente === 'compartilhado' && esp && !espNaHub) ? corDe(esp.id) : '';
+  if (av && ambiente === 'compartilhado' && esp && !espNaHub) pintarIconeEspaco(av, esp);
+  else if (av) { av.style.background = ''; av.style.color = ''; }
 };
 
 /* ---------- sem estrelas nos cartões, nem pastinhas no Hoje ---------- */

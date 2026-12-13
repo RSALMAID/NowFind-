@@ -2380,6 +2380,21 @@ function acentoDoAmbiente(amb){
   return LISTA_CORES.some(x => x[0] === acento) ? acento : configPadrao().acento;
 }
 
+function corDoEspaco(id){
+  return PALETA[acentoDoAmbiente('equipe:' + id)].a;
+}
+
+function pintarIconeEspaco(icone, espaco){
+  if (espaco.tipo === 'projeto') {
+    icone.style.background = corDe(espaco.id);
+    icone.style.color = '';
+    return;
+  }
+  var cor = corDoEspaco(espaco.id);
+  icone.style.background = cor;
+  icone.style.color = luz(cor) > 0.179 ? '#000000' : '#ffffff';
+}
+
 function chaveVisual(){
   var escopo = nfEscopoAmbiente();
   if (escopo === 'compartilhado' && typeof espacoAtual !== 'undefined' && espacoAtual && !espNaHub)
@@ -2533,6 +2548,10 @@ function aplicarConfig(){
 
   var c = lerConfig();
   visualAplicado = chaveVisual();
+  if (visualAplicado.startsWith('equipe:') && $('espAvatar')) {
+    var atual = espacoSelecionado();
+    if (atual) pintarIconeEspaco($('espAvatar'), atual);
+  }
   var rotulos = {home:'Início', pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Equipes'};
   $('cfgAmbiente').textContent = 'Ambiente · ' + (rotulos[visualAplicado] || 'Equipe atual');
   var tinta = LISTA_CORES.find(x => x[0] === c.fundo);

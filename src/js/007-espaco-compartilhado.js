@@ -466,7 +466,7 @@ function cardEspaco(e){
   c.type = 'button';
   var topo = el('div', 'pc-topo');
   var av = el('span', 'pc-av', inicial(e.nome));
-  av.style.background = corDe(e.id);
+  pintarIconeEspaco(av, e);
   topo.appendChild(av);
   topo.appendChild(el('span', 'pc-nome', e.nome));
   topo.appendChild(el('span', 'pc-selo', e.papel === 'dono' ? 'DONO' : 'CONVIDADO'));
@@ -513,7 +513,7 @@ function menuEspacos(){
     espacos.filter(function(e){ return e.tipo !== 'projeto'; }).forEach(function(e){
       itens.push({
         rot: e.nome + (e.papel === 'dono' ? '' : ' · convidado'),
-        cor: corDe(e.id),
+        cor: e.tipo === 'projeto' ? corDe(e.id) : corDoEspaco(e.id),
         inicial: inicial(e.nome),
         marcado: e.id === espacoAtual,
         aoClicar: function(){ if (e.id !== espacoAtual) entrarEspaco(e.id); }

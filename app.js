@@ -3763,6 +3763,21 @@ function acentoDoAmbiente(amb){
   return LISTA_CORES.some(x => x[0] === acento) ? acento : configPadrao().acento;
 }
 
+function corDoEspaco(id){
+  return PALETA[acentoDoAmbiente('equipe:' + id)].a;
+}
+
+function pintarIconeEspaco(icone, espaco){
+  if (espaco.tipo === 'projeto') {
+    icone.style.background = corDe(espaco.id);
+    icone.style.color = '';
+    return;
+  }
+  var cor = corDoEspaco(espaco.id);
+  icone.style.background = cor;
+  icone.style.color = luz(cor) > 0.179 ? '#000000' : '#ffffff';
+}
+
 function chaveVisual(){
   var escopo = nfEscopoAmbiente();
   if (escopo === 'compartilhado' && typeof espacoAtual !== 'undefined' && espacoAtual && !espNaHub)
@@ -3916,6 +3931,10 @@ function aplicarConfig(){
 
   var c = lerConfig();
   visualAplicado = chaveVisual();
+  if (visualAplicado.startsWith('equipe:') && $('espAvatar')) {
+    var atual = espacoSelecionado();
+    if (atual) pintarIconeEspaco($('espAvatar'), atual);
+  }
   var rotulos = {home:'Início', pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Equipes'};
   $('cfgAmbiente').textContent = 'Ambiente · ' + (rotulos[visualAplicado] || 'Equipe atual');
   var tinta = LISTA_CORES.find(x => x[0] === c.fundo);
@@ -4521,7 +4540,7 @@ function cardEspaco(e){
   c.type = 'button';
   var topo = el('div', 'pc-topo');
   var av = el('span', 'pc-av', inicial(e.nome));
-  av.style.background = corDe(e.id);
+  pintarIconeEspaco(av, e);
   topo.appendChild(av);
   topo.appendChild(el('span', 'pc-nome', e.nome));
   topo.appendChild(el('span', 'pc-selo', e.papel === 'dono' ? 'DONO' : 'CONVIDADO'));
@@ -4568,7 +4587,7 @@ function menuEspacos(){
     espacos.filter(function(e){ return e.tipo !== 'projeto'; }).forEach(function(e){
       itens.push({
         rot: e.nome + (e.papel === 'dono' ? '' : ' · convidado'),
-        cor: corDe(e.id),
+        cor: e.tipo === 'projeto' ? corDe(e.id) : corDoEspaco(e.id),
         inicial: inicial(e.nome),
         marcado: e.id === espacoAtual,
         aoClicar: function(){ if (e.id !== espacoAtual) entrarEspaco(e.id); }
@@ -6249,7 +6268,7 @@ renderLateral = function(){
     var ic = l.querySelector('i');
     if (!e || !ic) return;
     ic.className = 'lat-av';
-    ic.style.background = corDe(e.id);
+    pintarIconeEspaco(ic, e);
     ic.textContent = inicial(e.nome);
   });
 };
@@ -6260,7 +6279,8 @@ renderEsp = function(){
   renderEspP4();
   var esp = espacoSelecionado();
   var av = $('espAvatar');
-  if (av) av.style.background = (ambiente === 'compartilhado' && esp && !espNaHub) ? corDe(esp.id) : '';
+  if (av && ambiente === 'compartilhado' && esp && !espNaHub) pintarIconeEspaco(av, esp);
+  else if (av) { av.style.background = ''; av.style.color = ''; }
 };
 
 /* ---------- sem estrelas nos cartões, nem pastinhas no Hoje ---------- */
@@ -10534,7 +10554,7 @@ function escreverTexto(alvo, texto){
     var av = document.createElement('span');
     av.className = 'nf-chat-av';
     av.textContent = typeof inicial === 'function' ? inicial(esp.nome) : esp.nome.charAt(0).toUpperCase();
-    av.style.background = typeof corDe === 'function' ? corDe(esp.id) : '#4F46E5';
+    pintarIconeEspaco(av, esp);
     var tit = document.createElement('div');
     tit.className = 'nf-chat-tit';
     var rotulo = document.createElement('small');
