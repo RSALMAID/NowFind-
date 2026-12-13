@@ -423,8 +423,8 @@ h2{font-size:20px;margin:0 0 14px}
 .scan .mira::before{content:"";position:absolute;inset:0;border:3px solid var(--amber);border-radius:18px}
 .scan .mira::after{content:"";position:absolute;left:8%;right:8%;top:50%;height:2px;background:#ff3b30;box-shadow:0 0 10px #ff3b30;animation:linha 1.6s ease-in-out infinite alternate}
 @keyframes linha{from{transform:translateY(-36px)}to{transform:translateY(36px)}}
-.scan .txt{position:absolute;left:16px;right:16px;bottom:calc(120px + env(safe-area-inset-bottom,0px));text-align:center;color:#fff;font-weight:700;font-size:17px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
-.scan .acoes{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:12px;padding:0 16px}
+.scan .txt{position:absolute;left:16px;right:16px;bottom:calc(140px + env(safe-area-inset-bottom,0px));text-align:center;color:#fff;font-weight:700;font-size:17px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.scan .acoes{position:absolute;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0 16px}
 .scan .acoes .bt{background:rgba(255,255,255,.95);color:#13232c}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:70;background:#13232c;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100vw - 32px)}
 @media (min-width:761px){.toast{bottom:28px}}
@@ -434,10 +434,11 @@ h2{font-size:20px;margin:0 0 14px}
   <video id="video" playsinline muted></video>
   <div class="mira" aria-hidden="true"></div>
   <p class="txt" id="scanTxt">Aponte para o código de barras atrás do livro</p>
-  <div class="acoes"><button class="bt" type="button" id="scanDigitar">Digitar ISBN</button><button class="bt" type="button" id="scanFechar">Fechar</button></div>
+  <div class="acoes"><button class="bt" type="button" id="scanFoto">Tirar foto</button><button class="bt" type="button" id="scanLuz" hidden>Lanterna</button><button class="bt" type="button" id="scanDigitar">Digitar ISBN</button><button class="bt" type="button" id="scanFechar">Fechar</button></div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <input type="file" id="arqImport" accept="application/json,.json" hidden>
+<input type="file" id="arqFoto" accept="image/*" capture="environment" hidden>
 
 <script>
 {
@@ -656,7 +657,7 @@ function modoAdicionar(modo) {
   document.querySelectorAll('.modo').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modo === modo)));
   const c = $('#addCorpo');
   if (modo === 'escanear') {
-    c.innerHTML = '<p style="margin-top:0;color:var(--mut)">Use a câmera traseira e enquadre o código de barras que fica atrás do livro, perto do preço. Funciona melhor com boa luz.</p><button type="button" class="bt bt-amb" id="addAbrirCam" style="width:100%">Abrir a câmera</button>';
+    c.innerHTML = '<p style="margin-top:0;color:var(--mut)">Use a câmera traseira e enquadre o código de barras que fica atrás do livro, perto do preço. Funciona melhor com boa luz.</p><div class="linhaBt"><button type="button" class="bt bt-amb" id="addAbrirCam" style="flex:1">Abrir a câmera</button><button type="button" class="bt bt-bor" data-acao="foto" style="flex:1">Tirar foto do código</button></div><p style="margin:12px 0 0;color:var(--mut);font-size:14px">Se a câmera ao vivo não ler, tire uma foto de perto do código de barras.</p>';
     $('#addAbrirCam').onclick = () => { fecharJanela(); abrirScanner(); };
   } else if (modo === 'isbn') {
     c.innerHTML = '<form id="formIsbn"><div class="campo"><label for="isbnIn">ISBN (10 ou 13 números)</label><input class="in" id="isbnIn" inputmode="numeric" autocomplete="off" placeholder="978..." autofocus></div><p id="isbnMsg" style="color:var(--mut);font-size:14px;margin:8px 0 12px">Fica no verso do livro, acima do código de barras, ou na página de créditos.</p><button class="bt bt-nav" type="submit" style="width:100%">Buscar livro</button></form>';
@@ -762,45 +763,112 @@ function janelaLivro(l, novo, aviso) {
   };
 }
 
-/* ---------- Câmera ---------- */
-let fluxo = null, leitor = null, laco = null, lido = false;
+/* ---------- Câmera e foto ---------- */
+const ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+let fluxo = null, laco = null, dicaTimer = null, lido = false, luz = false, quadro = 0, detNativo, zx = null;
+const tela = document.createElement('canvas'), ctx2d = tela.getContext('2d', {willReadFrequently: true});
 function carregarScript(src) { return new Promise((ok, erro) => { if (window.ZXing) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro; document.head.appendChild(s); }); }
+async function prepararLeitor() {
+  if (detNativo === undefined) {
+    detNativo = null;
+    try { if ('BarcodeDetector' in window) { const f = await BarcodeDetector.getSupportedFormats(); if (f.includes('ean_13')) detNativo = new BarcodeDetector({formats: ['ean_13','ean_8','upc_a','qr_code'].filter(x => f.includes(x))}); } } catch (e) {}
+  }
+  if (!zx) {
+    try {
+      await carregarScript(ZXING_URL);
+      const h = new Map(); h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.QR_CODE]); h.set(ZXing.DecodeHintType.TRY_HARDER, true);
+      zx = new ZXing.MultiFormatReader(); zx.setHints(h);
+    } catch (e) { if (!detNativo) throw e; }
+  }
+}
+async function lerQuadro(cv) {
+  if (detNativo) { try { const r = await detNativo.detect(cv); if (r.length) return r.map(x => x.rawValue); } catch (e) {} }
+  if (zx) {
+    try { const src = new ZXing.HTMLCanvasElementLuminanceSource(cv); const res = zx.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src))); if (res) return [res.getText()]; }
+    catch (e) {} finally { try { zx.reset(); } catch (e) {} }
+  }
+  return [];
+}
+function desenhar(fonte, sw, sh, sx, sy, cw, ch, max, girar) {
+  const esc = Math.min(1, max / Math.max(cw, ch)), w = Math.round(cw * esc), h = Math.round(ch * esc);
+  tela.width = girar ? h : w; tela.height = girar ? w : h;
+  ctx2d.save(); if (girar) { ctx2d.translate(h, 0); ctx2d.rotate(Math.PI / 2); }
+  ctx2d.drawImage(fonte, sx, sy, cw, ch, 0, 0, w, h); ctx2d.restore();
+  return tela;
+}
+function erroCamera(e) {
+  const n = e && e.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') return 'A câmera foi bloqueada. Libere o acesso à câmera para este site nas configurações do navegador, ou use "Tirar foto".';
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'Não encontrei uma câmera neste aparelho. Use "Tirar foto" ou digite o ISBN.';
+  if (n === 'NotReadableError') return 'A câmera está sendo usada por outro app. Feche-o e tente de novo.';
+  return 'Não consegui abrir a câmera. Use "Tirar foto" ou digite o ISBN.';
+}
 async function abrirScanner() {
   if (dados.livros.length >= LIMITE) { janelaPlano(); return; }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Este navegador não libera a câmera. Digite o ISBN.'); janelaAdicionar('isbn'); return; }
-  lido = false; $('#scan').hidden = false; $('#scanTxt').textContent = 'Abrindo a câmera…';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Este navegador não abre a câmera ao vivo. Use "Tirar foto".'); $('#arqFoto').click(); return; }
+  lido = false; luz = false; quadro = 0; $('#scan').hidden = false; $('#scanLuz').hidden = true; $('#scanTxt').textContent = 'Abrindo a câmera…';
   const video = $('#video');
   try {
-    fluxo = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
+    fluxo = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1080}}, audio: false});
     video.srcObject = fluxo; await video.play();
-  } catch (e) { fecharScanner(); toast('Não consegui abrir a câmera. Libere o acesso ou digite o ISBN.'); janelaAdicionar('isbn'); return; }
-  $('#scanTxt').textContent = 'Aponte para o código de barras atrás do livro';
-  let nativo = null;
-  try { if ('BarcodeDetector' in window) { const f = await BarcodeDetector.getSupportedFormats(); if (f.includes('ean_13')) nativo = new BarcodeDetector({formats: ['ean_13','ean_8','upc_a','qr_code'].filter(x => f.includes(x))}); } } catch (e) {}
-  if (nativo) {
-    const passo = async () => { if (!fluxo || lido) return; try { const r = await nativo.detect(video); if (r.length && achou(r[0].rawValue)) return; } catch (e) {} laco = setTimeout(passo, 180); };
-    passo();
-  } else {
-    try {
-      await carregarScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js');
-      const dicas = new Map(); dicas.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.QR_CODE]); dicas.set(ZXing.DecodeHintType.TRY_HARDER, true);
-      leitor = new ZXing.BrowserMultiFormatReader(dicas, 200);
-      if (!fluxo) return;
-      leitor.decodeFromStream(fluxo, video, (res) => { if (res && !lido) achou(res.getText()); });
-    } catch (e) { fecharScanner(); toast('O leitor não carregou. Digite o ISBN.'); janelaAdicionar('isbn'); }
-  }
+  } catch (e) { fecharScanner(); abrirJanela(cabJ('Câmera indisponível') + '<div class="corpo"><p style="margin-top:0">' + erroCamera(e) + '</p></div><div class="pe"><button type="button" class="bt bt-bor" data-acao="isbn">Digitar ISBN</button><button type="button" class="bt bt-amb" data-acao="foto">Tirar foto</button></div>'); return; }
+  const trilha = fluxo.getVideoTracks()[0];
+  try { await trilha.applyConstraints({advanced: [{focusMode: 'continuous'}]}); } catch (e) {}
+  try { const cap = trilha.getCapabilities ? trilha.getCapabilities() : {}; $('#scanLuz').hidden = !cap.torch; } catch (e) {}
+  $('#scanTxt').textContent = 'Carregando o leitor…';
+  try { await prepararLeitor(); } catch (e) { fecharScanner(); toast('O leitor não carregou. Confira a internet ou digite o ISBN.'); janelaAdicionar('isbn'); return; }
+  if (!fluxo) return;
+  $('#scanTxt').textContent = 'Enquadre o código de barras atrás do livro';
+  clearTimeout(dicaTimer);
+  dicaTimer = setTimeout(() => { if (fluxo && !lido) $('#scanTxt').textContent = 'Não está lendo? Afaste um pouco o livro, deixe o código reto e com luz, ou use "Tirar foto".'; }, 8000);
+  const passo = async () => {
+    if (!fluxo || lido) return;
+    const vw = video.videoWidth, vh = video.videoHeight;
+    if (vw && vh) {
+      quadro++;
+      const cv = quadro % 3 === 0 ? desenhar(video, vw, vh, 0, 0, vw, vh, 1280, false) : desenhar(video, vw, vh, vw * 0.08, vh * 0.28, vw * 0.84, vh * 0.44, 1280, false);
+      const lidos = await lerQuadro(cv);
+      for (const t of lidos) { if (achou(t)) return; }
+    }
+    laco = setTimeout(passo, 120);
+  };
+  passo();
 }
 function achou(txt) {
   const isbn = limparIsbn(txt);
-  if (!isbn) { $('#scanTxt').textContent = 'Esse código não é de um livro. Procure o que começa com 978 ou 979.'; return false; }
+  if (!isbn) { $('#scanTxt').textContent = 'Esse código não é de livro. Procure o código de barras que começa com 978 ou 979.'; return false; }
   lido = true; try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
   fecharScanner(); encontrado(isbn); return true;
 }
 function fecharScanner() {
-  clearTimeout(laco); laco = null;
-  try { if (leitor) leitor.reset(); } catch (e) {} leitor = null;
+  clearTimeout(laco); laco = null; clearTimeout(dicaTimer);
   if (fluxo) fluxo.getTracks().forEach(t => t.stop()); fluxo = null;
   $('#video').srcObject = null; $('#scan').hidden = true;
+}
+async function alternarLuz() {
+  if (!fluxo) return; luz = !luz;
+  try { await fluxo.getVideoTracks()[0].applyConstraints({advanced: [{torch: luz}]}); $('#scanLuz').textContent = luz ? 'Apagar luz' : 'Lanterna'; } catch (e) { luz = false; toast('A lanterna não está disponível'); }
+}
+async function lerFoto(arquivo) {
+  if (dados.livros.length >= LIMITE) { janelaPlano(); return; }
+  abrirJanela(cabJ('Lendo a foto') + '<div class="corpo"><div class="carregando"><i></i>Procurando o código de barras…</div></div>');
+  let isbn = null;
+  try {
+    await prepararLeitor();
+    const url = URL.createObjectURL(arquivo);
+    const img = await new Promise((ok, erro) => { const im = new Image(); im.onload = () => ok(im); im.onerror = erro; im.src = url; });
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const tentativas = [[0,0,w,h,1600,false],[0,0,w,h,1600,true],[0,0,w,h,2600,false],[w*.1,h*.25,w*.8,h*.5,1600,false],[w*.25,h*.1,w*.5,h*.8,1600,true]];
+    for (const t of tentativas) {
+      const lidos = await lerQuadro(desenhar(img, w, h, t[0], t[1], t[2], t[3], t[4], t[5]));
+      isbn = lidos.map(limparIsbn).find(Boolean);
+      if (isbn) break;
+    }
+    URL.revokeObjectURL(url);
+  } catch (e) {}
+  if (isbn) { encontrado(isbn); return; }
+  janelaAdicionar('isbn');
+  const m = $('#isbnMsg'); if (m) m.textContent = 'Não achei o código de barras na foto. Tire de perto, com o código reto e nítido, ou digite os números que ficam embaixo dele.';
 }
 
 /* ---------- Backup ---------- */
@@ -831,7 +899,7 @@ document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('[data-fechar]') || t === $('#fundo')) { fecharJanela(); return; }
   const ac = t.closest('[data-acao]');
-  if (ac) { const a = ac.dataset.acao; if (a === 'adicionar') janelaAdicionar('escanear'); else if (a === 'escanear') abrirScanner(); else if (a === 'manual') janelaAdicionar('manual'); else if (a === 'importar') $('#arqImport').click(); return; }
+  if (ac) { const a = ac.dataset.acao; if (a === 'adicionar') janelaAdicionar('escanear'); else if (a === 'escanear') abrirScanner(); else if (a === 'manual') janelaAdicionar('manual'); else if (a === 'importar') $('#arqImport').click(); else if (a === 'foto') { fecharJanela(); $('#arqFoto').click(); } else if (a === 'isbn') janelaAdicionar('isbn'); return; }
   const md = t.closest('[data-modo]'); if (md) { modoAdicionar(md.dataset.modo); return; }
   const lv = t.closest('[data-livro]'); if (lv) { const l = dados.livros.find(x => x.id === lv.dataset.livro); if (l) janelaLivro(l, false); return; }
   const ch = t.closest('[data-status]'); if (ch) { filtroStatus = ch.dataset.status; renderBiblioteca(); return; }
@@ -848,6 +916,9 @@ $('#arqImport').onchange = e => { const f = e.target.files[0]; if (f) importar(f
 $('#ajApagar').onclick = () => confirmar('Apagar toda a biblioteca?', 'Os ' + dados.livros.length + ' livros saem deste aparelho. Se quiser guardá-los, baixe um backup antes.', 'Apagar tudo', () => { const agora = new Date().toISOString(); dados.livros.forEach(l => { dados.excluidos[l.id] = agora; }); dados.livros = []; salvar(); tudo(); toast('Biblioteca apagada'); });
 $('#scanFechar').onclick = fecharScanner;
 $('#scanDigitar').onclick = () => { fecharScanner(); janelaAdicionar('isbn'); };
+$('#scanFoto').onclick = () => { fecharScanner(); $('#arqFoto').click(); };
+$('#scanLuz').onclick = alternarLuz;
+$('#arqFoto').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) { fecharJanela(); lerFoto(f); } };
 window.addEventListener('hashchange', rota);
 
 /* ---------- App instalável ---------- */
