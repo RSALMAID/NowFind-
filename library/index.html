@@ -365,7 +365,7 @@ h2{font-size:20px;margin:0 0 14px}
       </div>
       <div class="pn">
         <h2>Privacidade</h2>
-        <p style="margin-bottom:8px">Seus livros ficam guardados na sua conta, protegidos por senha, com uma cópia neste aparelho para funcionar sem internet. Sua lista é privada: não aparece para ninguém e não é usada para anúncios. A câmera só lê o código de barras e nenhuma imagem é gravada. Para preencher título, autor e capa, só o número ISBN é consultado em bases públicas de livros (BrasilAPI, Google Livros e Open Library).</p>
+        <p style="margin-bottom:8px">Seus livros ficam guardados na sua conta, protegidos por senha, com uma cópia neste aparelho para funcionar sem internet. Sua lista é privada: não aparece para ninguém e não é usada para anúncios. A câmera só lê o código de barras e nenhuma imagem é gravada. Para preencher título, autor e capa, só o número ISBN é consultado em bases públicas de livros (BrasilAPI e Open Library).</p>
         <a class="bt bt-txt" href="/privacidade.html#library" style="padding-left:0">Ler a política de privacidade</a>
       </div>
       <div class="pn">
@@ -462,7 +462,7 @@ const STATUS = [
   {id:'estante', nome:'Na estante', cor:'#6b7a83'},
   {id:'comprar', nome:'Quero comprar', cor:'#c97a00'}
 ];
-const CATS = ['Literatura','Romance','Ficção','Fantasia','Suspense','Biografia','Negócios','Autoajuda','Técnico','Didático','História','Filosofia','Religião','Ciência','Infantil','HQ e mangá','Poesia'];
+const CATS = ['Literatura','Romance','Ficção','Ficção científica','Fantasia','Suspense','Biografia','Negócios','Autoajuda','Técnico','Didático','História','Filosofia','Religião','Ciência','Infantil','HQ e mangá','Poesia'];
 const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -707,14 +707,6 @@ const fontes = {
     if (!d || !d.title) return null;
     return {titulo: capitular(d.title) + (d.subtitle ? ': ' + capitular(d.subtitle) : ''), autores: (d.authors || []).map(capitular), paginas: d.page_count || null, editora: capitular(d.publisher), ano: d.year ? String(d.year) : '', capas: [https(d.cover_url)], assuntos: d.subjects || []};
   },
-  async google(isbn) {
-    const g = await obter('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn);
-    const v = g && g.items && g.items[0] && g.items[0].volumeInfo;
-    if (!v || !v.title) return null;
-    const im = v.imageLinks || {};
-    const grande = im.thumbnail ? https(im.thumbnail).replace('zoom=1', 'zoom=0') : '';
-    return {titulo: v.title + (v.subtitle ? ': ' + v.subtitle : ''), autores: v.authors || [], paginas: v.pageCount || null, editora: v.publisher || '', ano: (v.publishedDate || '').slice(0,4), capas: [https(im.thumbnail), grande, https(im.smallThumbnail)], assuntos: v.categories || []};
-  },
   async aberta(isbn) {
     const o = await obter('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data');
     const d = o && o['ISBN:' + isbn];
@@ -729,30 +721,40 @@ const fontes = {
     return {titulo: d.title, autores: d.author_name || [], paginas: d.number_of_pages_median || null, editora: (d.publisher || [])[0] || '', ano: d.first_publish_year ? String(d.first_publish_year) : '', capas: d.cover_i ? ['https://covers.openlibrary.org/b/id/' + d.cover_i + '-L.jpg'] : [], assuntos: (d.subject || []).slice(0, 15)};
   }
 };
-/* assuntos das bases (português e inglês) viram uma das categorias do app */
+/* assuntos das bases (português, inglês, espanhol) viram uma categoria do app, por pontuação */
 const MAPA_CAT = [
-  ['HQ e mangá', /comic|graphic novel|manga|mangá|quadrinho|hist[oó]ria em quadrinhos|\bhq\b/i],
-  ['Infantil', /juvenile|children|infant|infantil|juvenil/i],
-  ['Poesia', /poetry|poesia|poema/i],
-  ['Biografia', /biograph|biografia|memoir|mem[oó]ria/i],
-  ['Fantasia', /fantasy|fantasia/i],
-  ['Suspense', /thriller|suspense|myster|mist[eé]rio|crime|policial|detective|horror|terror/i],
-  ['Romance', /\bromance\b|love stor/i],
-  ['Negócios', /business|economic|management|finan|marketing|neg[oó]cio|administra|empreend|economia/i],
-  ['Autoajuda', /self-help|autoajuda|auto-ajuda|desenvolvimento pessoal|personal development|motiva/i],
-  ['Técnico', /computer|technolog|engineer|programa|software|inform[aá]tica|tecnologia|engenharia/i],
-  ['Didático', /study aids|education|did[aá]tic|educa[cç][aã]o|ensino|vestibular|concurso/i],
-  ['Religião', /religion|religi|bible|b[ií]blia|christian|crist|espiritual|spiritual|theolog|teolog/i],
-  ['Filosofia', /philosoph|filosof/i],
-  ['História', /\bhistory\b|hist[oó]ria\b/i],
-  ['Ciência', /science|ci[eê]ncia|mathemat|matem[aá]tic|physics|f[ií]sica|biolog|medic|nature/i],
-  ['Ficção', /fiction|fic[cç][aã]o|novel/i],
-  ['Literatura', /literat/i]
+  ['Ficção científica', /science fiction|sci-?fi|ficção científica|ficcao cientifica|ciencia-ficci|dystop|distop/i, 2],
+  ['HQ e mangá', /comics|graphic novel|manga|mangá|quadrinho|\bhq\b/i, 2],
+  ['Poesia', /poetry|poesia|poemas?\b/i, 2],
+  ['Biografia', /biograph|biografia|autobiograf|memoir/i, 2],
+  ['Fantasia', /fantas/i, 2],
+  ['Suspense', /thriller|suspense|myster|misterio|mistério|crime|policial|detective|detetive|horror|terror/i, 2],
+  ['Romance', /love stor|romance\b(?! language)|romântic|romantic/i, 2],
+  ['Negócios', /business|economic|management|financ|finanç|marketing|negócio|negocio|administra|empreend|economia|investim|invest/i, 2],
+  ['Autoajuda', /self-help|autoajuda|auto-ajuda|desenvolvimento pessoal|personal development|motiva|success|sucesso/i, 2],
+  ['Técnico', /computer program|programming|software|engineer|informática|engenharia|tecnologia/i, 2],
+  ['Didático', /study aids|textbook|didátic|vestibular|concurso|ensino/i, 2],
+  ['Religião', /religion|religi|bible|bíblia|biblia|christian|cristã|cristia|espiritual|spiritual|theolog|teolog/i, 2],
+  ['Filosofia', /philosoph|filosof/i, 2],
+  ['História', /^history\b|world history|história do|historia de|histórico|historical\b(?! fiction)/i, 2],
+  ['Ciência', /popular science|physics|física|biology|biologia|mathemat|matemática|astronom|chemistry|química/i, 2],
+  ['Infantil', /juvenile|children|infantil|juvenil|young adult|jeunesse|kinder/i, 1],
+  ['Ficção', /fiction|ficção|ficcion|ficción|novel|novela|romans\b/i, 0.5],
+  ['Literatura', /literat/i, 0.5]
 ];
 function categoriaDe(assuntos) {
-  const lista = assuntos.filter(Boolean).map(String);
-  for (const [cat, re] of MAPA_CAT) if (lista.some(a => re.test(a))) return cat;
-  return '';
+  const pontos = {};
+  assuntos.filter(Boolean).map(String).slice(0, 80).forEach(a => {
+    for (const [cat, re, peso] of MAPA_CAT) { if (re.test(a)) { pontos[cat] = (pontos[cat] || 0) + peso; if (cat === 'Ficção científica') break; } }
+  });
+  /* um gênero específico ganha do genérico; 'Infantil' só quando nenhum gênero aparece com força */
+  const ordenar = lista => lista.sort((x, y) => y[1] - x[1])[0];
+  const genero = ordenar(Object.entries(pontos).filter(([c]) => !['Infantil','Ficção','Literatura'].includes(c)));
+  if (genero && genero[1] >= 4) return genero[0];
+  if ((pontos['Infantil'] || 0) >= 3) return 'Infantil';
+  if (genero && genero[1] >= 2) return genero[0];
+  const geral = ordenar(Object.entries(pontos).filter(([c]) => c === 'Ficção' || c === 'Literatura'));
+  return geral && geral[1] >= 1 ? geral[0] : '';
 }
 function testarImagem(url) {
   return new Promise(ok => {
@@ -771,7 +773,7 @@ async function melhorCapa(urls) {
 }
 /* consulta as bases ao mesmo tempo; a BrasilAPI (que inclui a Câmara Brasileira do Livro) tem prioridade */
 async function buscarLivro(isbn) {
-  const ordem = ['brasil', 'google', 'aberta', 'busca'];
+  const ordem = ['brasil', 'aberta', 'busca'];
   const res = await Promise.allSettled(ordem.map(k => fontes[k](isbn)));
   const achados = res.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value);
   if (!achados.length) return {livro: null, falhaRede: res.every(r => r.status === 'rejected')};
@@ -780,8 +782,12 @@ async function buscarLivro(isbn) {
     const v = achados.map(a => a[c]).find(x => x && (!Array.isArray(x) || x.length));
     livro[c] = v || (c === 'autores' ? [] : '');
   });
+  const por = {}; ordem.forEach((k, n) => { if (res[n].status === 'fulfilled' && res[n].value) por[k] = res[n].value; });
+  /* páginas: a edição brasileira primeiro; a mediana da obra só se nada mais tiver */
+  livro.paginas = [por.brasil, por.aberta, por.busca].map(a => a && Number(a.paginas)).find(n => n > 0) || '';
   livro.categoria = categoriaDe(achados.flatMap(a => a.assuntos || []));
-  livro.capa = await melhorCapa(achados.flatMap(a => a.capas || []).concat(['https://covers.openlibrary.org/b/isbn/' + isbn + '-L.jpg?default=false']));
+  /* capa: primeiro as da própria edição (pelo ISBN), depois a da obra */
+  livro.capa = await melhorCapa([].concat((por.brasil || {}).capas || [], (por.aberta || {}).capas || [], ['https://covers.openlibrary.org/b/isbn/' + isbn + '-L.jpg?default=false'], (por.busca || {}).capas || []));
   return {livro, falhaRede: false};
 }
 async function encontrado(isbn) {
@@ -793,7 +799,7 @@ async function encontrado(isbn) {
   if ($('#fundo').hidden) return;
   if (livro && livro.titulo) janelaLivro(Object.assign({isbn, status:'estante'}, livro), true);
   else if (falhaRede) janelaLivro({isbn, status:'estante'}, true, 'Não consegui consultar as bases de livros agora (sem internet ou serviço fora do ar). Preencha os dados abaixo, ou feche e tente de novo em instantes.');
-  else janelaLivro({isbn, status:'estante'}, true, 'O ISBN ' + isbn + ' não está cadastrado nas bases de livros que consultamos (Câmara Brasileira do Livro, Google Livros e Open Library). Confira se o número bate com o que está impresso no livro; se bater, preencha os dados abaixo e ele entra na sua biblioteca do mesmo jeito.');
+  else janelaLivro({isbn, status:'estante'}, true, 'O ISBN ' + isbn + ' não está cadastrado nas bases de livros que consultamos (BrasilAPI, com a Câmara Brasileira do Livro, e Open Library). Confira se o número bate com o que está impresso no livro; se bater, preencha os dados abaixo e ele entra na sua biblioteca do mesmo jeito.');
 }
 
 /* ---------- Formulário do livro ---------- */
