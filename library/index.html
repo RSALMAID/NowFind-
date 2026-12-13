@@ -265,7 +265,7 @@ h2{font-size:20px;margin:0 0 14px}
 .numeros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .numeros div{background:var(--soft);border-radius:12px;padding:10px 12px}
 .numeros b{display:block;font-size:24px;line-height:1.1}.numeros span{font-size:13px;color:var(--mut)}
-@media (max-width:900px){.ini{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.ini{display:flex;flex-direction:column}.ini-col{display:contents}.ini-ola{order:0}.o-lendo{order:1}.o-meta{order:2}.o-comprar{order:3}.o-recentes{order:4}.o-noticias{order:5}}
 @media (max-width:760px){.sem-cel{display:none!important}}
 @media (max-width:600px){.lendo-card form .in{width:80px}.lendo-card form .bt{min-height:40px;padding:6px 12px}.lendo-card form label{width:100%}.ola blockquote p{font-size:15px}.lendo-card{grid-template-columns:84px minmax(0,1fr);gap:14px}.lendo-card .capa{width:84px}.lendo-card h3{font-size:16px}.meta-ini{grid-template-columns:96px minmax(0,1fr)}.meta-ini svg{width:96px;height:96px}.atalhos .bt{flex:1 1 auto}}
 </style>
@@ -279,13 +279,13 @@ h2{font-size:20px;margin:0 0 14px}
         </div>
       </div>
       <div class="ini-col">
-        <div class="pn"><h2>Continue lendo <a href="#biblioteca" data-filtro="lendo">Ver todos</a></h2><div id="iniLendo"></div></div>
-        <div class="pn"><h2>Do mundo literário <span class="fonte-n">Google Notícias</span></h2><div id="iniNoticias"><p class="vazio-p">Carregando notícias…</p></div></div>
-        <div class="pn"><h2>Quero comprar <a href="#biblioteca" data-filtro="comprar">Ver lista</a></h2><div id="iniComprar"></div></div>
+        <div class="pn o-lendo"><h2>Continue lendo <a href="#biblioteca" data-filtro="lendo">Ver todos</a></h2><div id="iniLendo"></div></div>
+        <div class="pn o-noticias"><h2>Do mundo literário <span class="fonte-n">Google Notícias</span></h2><div id="iniNoticias"><p class="vazio-p">Carregando notícias…</p></div></div>
+        <div class="pn o-comprar"><h2>Quero comprar <a href="#biblioteca" data-filtro="comprar">Ver lista</a></h2><div id="iniComprar"></div></div>
       </div>
       <div class="ini-col">
-        <div class="pn"><h2>Meta do ano</h2><div id="iniMeta"></div><div class="numeros" id="iniNum" style="margin-top:16px"></div></div>
-        <div class="pn"><h2>Adicionados recentemente <a href="#biblioteca" data-filtro="">Ver todos</a></h2><div id="iniRecentes"></div></div>
+        <div class="pn o-meta"><h2>Meta do ano</h2><div id="iniMeta"></div><div class="numeros" id="iniNum" style="margin-top:16px"></div></div>
+        <div class="pn o-recentes"><h2>Adicionados recentemente <a href="#biblioteca" data-filtro="">Ver todos</a></h2><div id="iniRecentes"></div></div>
       </div>
     </div>
   </section>
