@@ -9,7 +9,7 @@ body:is(.tema-nowfind,.tema-noite)[class] .nf-topo {
   gap:8px 12px;
   margin:0 0 14px;
   padding:0 0 10px;
-  background:var(--n-bg);
+  background:transparent;
   border-bottom:1px solid var(--n-linha);
 }
 body:is(.tema-nowfind,.tema-noite)[class] .nf-trilha {
@@ -68,8 +68,8 @@ body:is(.tema-nowfind,.tema-noite)[class] .nf-topo-nova {
   padding:0 12px;
   border:0;
   border-radius:10px;
-  background:var(--n-az);
-  color:#fff;
+  background:var(--azul);
+  color:var(--sobre-destaque);
   font:inherit;
   font-weight:650;
 }

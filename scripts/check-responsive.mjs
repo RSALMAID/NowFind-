@@ -240,7 +240,10 @@ async function checkWidth(page, width, theme) {
     });
     await page.locator('#btnConfigLateral').click();
     await page.locator('#cfgAcento [data-v=ac_petroleo]').click();
+    await page.locator('#cfgFundo [data-v=ac_turquesa]').click();
+    assert.equal((await geometry(page,'.nf-topo')).background,'rgba(0, 0, 0, 0)');
     await page.locator('#btnFecharConfig').click();
+    await page.waitForFunction(()=>document.querySelector('#espAvatar').isConnected && getComputedStyle(document.querySelector('#espAvatar')).backgroundColor==='rgb(15, 118, 110)');
     const destaque = await page.locator('#espAvatar').evaluate(el => getComputedStyle(el).backgroundColor);
     assert.equal(destaque,'rgb(15, 118, 110)');
     await page.locator('#view-espaco #btnVoltarHub').click();
@@ -436,6 +439,14 @@ async function checkWidth(page, width, theme) {
     await page.locator('#nnMenu [data-nav=proj]').click();
     assert.deepEqual(await page.locator('#nnEscolha i').evaluateAll(xs => xs.map(x => getComputedStyle(x).backgroundColor)),
       ['rgb(220, 38, 38)','rgb(22, 163, 74)']);
+    await page.locator('#btnNovoEventoHome').evaluate(b=>b.click());
+    const tipos = page.locator('#eventoHomeTipos .evento-tipo');
+    for (const [i,cor] of ['rgb(220, 38, 38)','rgb(22, 163, 74)'].entries()){
+      await tipos.nth(i).click();
+      assert.equal(await tipos.nth(i).locator('.evento-tipo-icone').evaluate(el=>getComputedStyle(el).backgroundColor),cor);
+      assert.equal((await geometry(page,'#btnSalvarEventoHome')).background,cor);
+    }
+    await page.locator('#btnFecharEventoHome').click();
   }
 }
 

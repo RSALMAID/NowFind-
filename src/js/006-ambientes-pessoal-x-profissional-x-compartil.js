@@ -2575,6 +2575,11 @@ function aplicarConfig(){
   var fundo = PALETA[c.tema];
   var raiz = document.documentElement.style;
 
+  ['pessoal','profissional'].forEach(function(tipo){
+    var destaque = PALETA[acentoDoAmbiente(tipo)].a;
+    raiz.setProperty('--evento-' + tipo, destaque);
+    raiz.setProperty('--texto-evento-' + tipo, luz(destaque) > 0.179 ? '#000' : '#fff');
+  });
   raiz.setProperty('--azul', cor.a);
   raiz.setProperty('--azul2', cor.b);
   raiz.setProperty('--sobre-destaque', luz(cor.a) > 0.179 ? '#000000' : '#ffffff');

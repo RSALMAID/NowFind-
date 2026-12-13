@@ -1336,11 +1336,11 @@ nav .nav-rot{display:inline;margin:0;font-size:inherit}
 }
 
 .cal-cor.pessoal{
-  background:#22B573;
+  background:var(--evento-pessoal);
 }
 
 .cal-cor.profissional{
-  background:#4F46E5;
+  background:var(--evento-profissional);
 }
 
 .cal-semana{
@@ -1444,15 +1444,15 @@ nav .nav-rot{display:inline;margin:0;font-size:inherit}
 }
 
 .cal-evento.pessoal{
-  background:color-mix(in srgb,#22B573 18%,var(--card));
-  color:color-mix(in srgb,#22B573 75%,var(--tx));
-  border-left:3px solid #22B573;
+  background:color-mix(in srgb,var(--evento-pessoal) 18%,var(--card));
+  color:color-mix(in srgb,var(--evento-pessoal) 75%,var(--tx));
+  border-left:3px solid var(--evento-pessoal);
 }
 
 .cal-evento.profissional{
-  background:color-mix(in srgb,#4F46E5 17%,var(--card));
-  color:color-mix(in srgb,#4F46E5 75%,var(--tx));
-  border-left:3px solid #4F46E5;
+  background:color-mix(in srgb,var(--evento-profissional) 17%,var(--card));
+  color:color-mix(in srgb,var(--evento-profissional) 75%,var(--tx));
+  border-left:3px solid var(--evento-profissional);
 }
 
 .cal-evento-hora{
@@ -1660,11 +1660,11 @@ nav .nav-rot{display:inline;margin:0;font-size:inherit}
 }
 
 .agenda-evento.pessoal .agenda-evento-barra{
-  background:#22B573;
+  background:var(--evento-pessoal);
 }
 
 .agenda-evento.profissional .agenda-evento-barra{
-  background:#4F46E5;
+  background:var(--evento-profissional);
 }
 
 .agenda-evento-info{
@@ -2135,13 +2135,24 @@ body.na-home section.home-card header.home-card-topo #btnAdicionarReferencia {
   font-weight:800;
 }
 
-.evento-tipo.pessoal .evento-tipo-icone{
-  background:linear-gradient(135deg,#39B96B,#178C4B);
+.evento-tipo.pessoal{
+  --azul:var(--evento-pessoal);
+  --sobre-destaque:var(--texto-evento-pessoal);
 }
-
-.evento-tipo.profissional .evento-tipo-icone{
-  background:linear-gradient(135deg,#4F46E5,#312E81);
+.evento-tipo.profissional{
+  --azul:var(--evento-profissional);
+  --sobre-destaque:var(--texto-evento-profissional);
 }
+.evento-tipo .evento-tipo-icone,
+#modalEventoHome #btnSalvarEventoHome{
+  background:var(--azul);
+  color:var(--sobre-destaque);
+}
+#modalEventoHome .evento-folha{
+  max-height:calc(100dvh - 28px);
+  overflow:auto;
+}
+#modalEventoHome .evento-folha :focus-visible{outline:2px solid var(--azul);outline-offset:2px}
 
 .evento-tipo strong,
 .evento-tipo small{
@@ -2261,11 +2272,11 @@ body.na-home section.home-card header.home-card-topo #btnAdicionarReferencia {
 }
 
 .home-lembrete.pessoal::before{
-  background:#22B573;
+  background:var(--evento-pessoal);
 }
 
 .home-lembrete.profissional::before{
-  background:#4F46E5;
+  background:var(--evento-profissional);
 }
 
 .home-lembrete-topo{
@@ -2542,12 +2553,12 @@ body.na-home section.home-card header.home-card-topo #btnAdicionarReferencia {
 
   .cal-evento.pessoal{
     height:5px;
-    background:#22B573;
+    background:var(--evento-pessoal);
   }
 
   .cal-evento.profissional{
     height:5px;
-    background:#4F46E5;
+    background:var(--evento-profissional);
   }
 
   .cal-evento-hora,
@@ -3861,7 +3872,7 @@ body:is(.tema-nowfind,.tema-noite)[class] .nf-topo {
   gap:8px 12px;
   margin:0 0 14px;
   padding:0 0 10px;
-  background:var(--n-bg);
+  background:transparent;
   border-bottom:1px solid var(--n-linha);
 }
 body:is(.tema-nowfind,.tema-noite)[class] .nf-trilha {
@@ -3920,8 +3931,8 @@ body:is(.tema-nowfind,.tema-noite)[class] .nf-topo-nova {
   padding:0 12px;
   border:0;
   border-radius:10px;
-  background:var(--n-az);
-  color:#fff;
+  background:var(--azul);
+  color:var(--sobre-destaque);
   font:inherit;
   font-weight:650;
 }

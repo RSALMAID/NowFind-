@@ -57,7 +57,9 @@
         body: JSON.stringify({ email: email })
       });
       var j = await r.json();
-      msgAuth(j.mensagem || j.erro || 'Pedido enviado.', !j.ok);
+      msgAuth(j.ok
+        ? (j.mensagem || 'Pedido enviado.') + ' Confira também o spam ou lixo eletrônico.'
+        : (j.erro || 'Não foi possível enviar o pedido.'), !j.ok);
     } catch (e) {
       msgAuth('Sem conexão com o servidor. Tente de novo.', true);
     } finally { esq.disabled = false; }
