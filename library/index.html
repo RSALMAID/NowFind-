@@ -403,6 +403,7 @@ h2{font-size:20px;margin:0 0 14px}
 .combo[aria-checked=true]{border-color:var(--nav);box-shadow:0 0 0 2px var(--nav) inset}
 .combo .par{display:flex;flex:none}.combo .par i{width:26px;height:26px;border-radius:50%;box-shadow:inset -3px -4px 6px rgba(0,0,0,.18),inset 3px 3px 5px rgba(255,255,255,.45);border:1px solid rgba(0,0,0,.08)}.combo .par i+i{margin-left:-8px}
 .combo small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.combo{position:relative}.combo .inv{width:18px;height:18px;margin-left:auto;flex:none;color:var(--nav)}
 .seg button{border:0;background:var(--card);min-height:44px;padding:8px 14px;font-weight:700}
 .seg button[aria-pressed=true]{background:var(--nav);color:#fff}
 
@@ -429,7 +430,7 @@ h2{font-size:20px;margin:0 0 14px}
       </div>
       <div class="pn">
         <h2>Aparência e app</h2>
-        <p style="margin-bottom:8px">Combinação de cores</p>
+        <p style="margin-bottom:8px">Combinação de cores. Toque de novo na escolhida para inverter qual cor fica em destaque.</p>
         <div class="combos" id="combos" role="radiogroup" aria-label="Combinação de cores"></div>
         <p>Instale o Library para abrir como um app, até sem internet.</p>
         <div class="linhaBt" style="margin-bottom:14px"><div class="seg" role="group" aria-label="Tema"><button type="button" data-tema="auto">Automático</button><button type="button" data-tema="claro">Claro</button><button type="button" data-tema="escuro">Escuro</button></div></div>
@@ -627,10 +628,13 @@ const COMBOS = [{id:'nowfind', nome:'NowFind', par:'Padrão', a:'#EFEFEF', b:'#1
 const ANTIGAS = {oliva:'oliva-bege', ameixa:'rosa-ameixa', grafite:'carvao-rosa', caramelo:'preto-caramelo', petroleo:'petroleo-areia', roxo:'lilas-ameixa'};
 function aplicarPaleta() {
   if (ANTIGAS[dados.paleta]) dados.paleta = ANTIGAS[dados.paleta];
-  const r = document.documentElement, c = COMBOS.find(x => x.id === dados.paleta) || COMBOS[0];
+  const r = document.documentElement, c0 = COMBOS.find(x => x.id === dados.paleta) || COMBOS[0];
+  /* invertido: a cor de destaque (topo e botões) passa a ser a outra cor do par */
+  const inv = !!dados.paletaInvertida;
+  const c = inv ? Object.assign({}, c0, {claro: c0.escuro, escuro: c0.claro}) : c0;
   const props = ['--bg','--nav','--soft','--line','--acc','--accTx','--atual','--marca'];
   props.forEach(p => r.style.removeProperty(p));
-  if (c.id === 'nowfind') { delete r.dataset.paleta; }
+  if (c.id === 'nowfind' && !inv) { delete r.dataset.paleta; }
   else {
     r.dataset.paleta = c.id;
     const escuroTema = r.dataset.tema === 'escuro' || (r.dataset.tema !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -648,9 +652,10 @@ function aplicarPaleta() {
     r.style.setProperty('--marca', lc > 0.12 ? c.claro : '#ffffff');
     r.style.setProperty('--atual', escuroTema ? c.claro : forte);
   }
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c.id === 'nowfind' ? '#153A4C' : c.escuro;
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c.id === 'nowfind' && !inv ? '#153A4C' : c.escuro;
   const box = $('#combos');
-  if (box) box.innerHTML = COMBOS.map(x => '<button type="button" class="combo" role="radio" data-combo="' + x.id + '" aria-checked="' + (x.id === c.id) + '" title="' + x.par + '"><span class="par"><i style="background:' + x.a + '"></i><i style="background:' + x.b + '"></i></span><span>' + x.nome + '<small>' + x.par + '</small></span></button>').join('');
+  if (box) box.innerHTML = COMBOS.map(x => { const sel = x.id === c.id, cores = sel && inv ? [x.escuro, x.claro] : [x.claro, x.escuro];
+    return '<button type="button" class="combo" role="radio" data-combo="' + x.id + '" aria-checked="' + sel + '" title="' + x.par + (sel ? ' · toque de novo para inverter' : '') + '"><span class="par"><i style="background:' + cores[0] + '"></i><i style="background:' + cores[1] + '"></i></span><span>' + x.nome + '<small>' + (sel ? (inv ? 'Invertida · toque para voltar' : 'Toque de novo para inverter') : x.par) + '</small></span>' + (sel ? '<svg class="inv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>' : '') + '</button>'; }).join('');
 }
 /* saudação e frase de pensador, trocada a cada vez que o app abre */
 const FRASES = [
@@ -1389,7 +1394,7 @@ document.addEventListener('click', e => {
   const fl = t.closest('[data-filtro]'); if (fl) { filtroStatus = fl.dataset.filtro; }
   const tm2 = t.closest('[data-terminei]'); if (tm2) { const l = dados.livros.find(x => x.id === tm2.dataset.terminei); if (l) { l.status = 'lido'; l.fim = hoje(); if (l.paginas) l.paginaAtual = l.paginas; l.atualizadoEm = new Date().toISOString(); salvar(); tudo(); janelaLivro(l, false, 'Parabéns por terminar! Dê uma nota para o livro.'); } return; }
   const tm = t.closest('button[data-tema]'); if (tm) { dados.tema = tm.dataset.tema; salvar(); aplicarTema(); }
-  const cb = t.closest('[data-combo]'); if (cb) { dados.paleta = cb.dataset.combo; salvar(); aplicarPaleta(); }
+  const cb = t.closest('[data-combo]'); if (cb) { if (cb.dataset.combo === (COMBOS.find(x => x.id === dados.paleta) || COMBOS[0]).id) dados.paletaInvertida = !dados.paletaInvertida; else { dados.paleta = cb.dataset.combo; dados.paletaInvertida = false; } salvar(); aplicarPaleta(); }
 });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-progresso]'); if (!f) return;
