@@ -131,6 +131,7 @@ html.sem-sessao body{padding-bottom:0}
   <div class="wrap">
     <a class="marca" href="#biblioteca" aria-label="NowFind Library"><img src="/assets/brand/nowfind-library-logo.svg" alt="" width="34" height="34"><span>NowFind <b>Library</b></span></a>
     <nav class="abas" aria-label="Seções">
+      <a href="#inicio" data-aba="inicio">Início</a>
       <a href="#biblioteca" data-aba="biblioteca">Biblioteca</a>
       <a href="#painel" data-aba="painel">Painel</a>
       <a href="#ajustes" data-aba="ajustes">Ajustes</a>
@@ -204,16 +205,12 @@ h2{font-size:20px;margin:0 0 14px}
 .nada{color:var(--mut);padding:28px 0;text-align:center}
 @media (max-width:860px){.filtros{grid-template-columns:repeat(2,minmax(0,1fr))}.filtros .busca{grid-column:1/-1}.vazio{grid-template-columns:minmax(0,1fr)}.vazio>svg{max-height:200px;order:-1}}
 @media (max-width:420px){.ferr{margin-left:0}}
-.ola blockquote{margin:10px 0 4px;max-width:62ch}
-.ola blockquote p{margin:0;font-size:16px;font-style:italic;color:var(--ink)}
-.ola blockquote p::before{content:"“";color:var(--nav);font-weight:700;font-size:1.3em;margin-right:2px}
-.ola blockquote cite{display:block;margin-top:2px;font-size:13px;font-style:normal;font-weight:700;color:var(--mut)}
 .so-cel{display:none}
 @media (max-width:600px){
   .topo .wrap{min-height:56px}.marca{font-size:17px}.marca img{width:32px;height:32px}
   main.wrap{padding-top:16px}
   h1{font-size:25px}.cab{margin-bottom:12px;align-items:flex-start}
-  .ola blockquote p{font-size:14px}#resumoBib{font-size:14px;margin-top:4px}
+  #resumoBib{font-size:14px;margin-top:4px}
   .so-cel{display:inline-flex}.ferr .bt{min-height:40px;padding:6px 12px;font-size:14px}
   .filtros{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.filtros .campo:not(.busca){display:none}.filtros.aberto .campo:not(.busca){display:flex}
   .campo label{font-size:12px}.busca label{display:none}.busca svg{bottom:12px}
@@ -228,9 +225,61 @@ h2{font-size:20px;margin:0 0 14px}
 }
 </style>
 <main class="wrap">
+<style>
+.ini{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.ini-ola{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.ini-ola h1{margin:0}
+.ola blockquote{margin:10px 0 0;max-width:62ch}
+.ola blockquote p{margin:0;font-size:17px;font-style:italic}
+.ola blockquote p::before{content:"“";color:var(--nav);font-weight:700}
+.ola blockquote p::after{content:"”";color:var(--nav);font-weight:700}
+.ola blockquote cite{display:block;margin-top:4px;font-size:13px;font-style:normal;font-weight:700;color:var(--mut)}
+.atalhos{display:flex;flex-wrap:wrap;gap:10px}
+.ini .pn h2{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ini .pn h2 a{font-size:14px;color:var(--blue);font-weight:700;text-decoration:none}
+.lendo-card{display:grid;grid-template-columns:110px minmax(0,1fr);gap:18px;align-items:center}
+.lendo-card+.lendo-card{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.lendo-card .capa{width:110px}
+.lendo-card h3{margin:0;font-size:19px;line-height:1.2}
+.lendo-card .a{color:var(--mut);margin:2px 0 10px;font-size:14px}
+.barra-l{height:10px;border-radius:9px;background:var(--soft);overflow:hidden;margin:6px 0}
+.barra-l b{display:block;height:100%;background:var(--acc,var(--amber))}
+.lendo-card .info{font-size:14px;color:var(--mut)}
+.lendo-card form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.lendo-card form .in{width:110px}
+.meta-ini{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center}
+.meta-ini svg{width:120px;height:120px}
+.meta-ini p{margin:0 0 6px;color:var(--mut);font-size:14px}.meta-ini strong{font-size:17px;display:block;margin-bottom:4px}
+.faixa{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.faixa .livro{flex:0 0 118px;scroll-snap-align:start}
+.faixa .livro .t{font-size:13px}.faixa .livro .a{font-size:12px}
+.ini .vazio-p{color:var(--mut);margin:0}
+.numeros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.numeros div{background:var(--soft);border-radius:12px;padding:10px 12px}
+.numeros b{display:block;font-size:24px;line-height:1.1}.numeros span{font-size:13px;color:var(--mut)}
+@media (max-width:900px){.ini{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.sem-cel{display:none!important}}
+@media (max-width:600px){.lendo-card form .in{width:80px}.lendo-card form .bt{min-height:40px;padding:6px 12px}.lendo-card form label{width:100%}.ola blockquote p{font-size:15px}.lendo-card{grid-template-columns:84px minmax(0,1fr);gap:14px}.lendo-card .capa{width:84px}.lendo-card h3{font-size:16px}.meta-ini{grid-template-columns:96px minmax(0,1fr)}.meta-ini svg{width:96px;height:96px}.atalhos .bt{flex:1 1 auto}}
+</style>
+  <section class="vista" id="v-inicio" hidden aria-labelledby="olaTxt">
+    <div class="ini">
+      <div class="ini-ola ola">
+        <div><h1 id="olaTxt">Olá!</h1><blockquote id="frase" hidden><p id="fraseTxt"></p><cite id="fraseAutor"></cite></blockquote></div>
+        <div class="atalhos">
+          <button class="bt bt-amb sem-cel" type="button" data-acao="escanear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>Escanear livro</button>
+          <button class="bt bt-bor" type="button" data-acao="manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar por título</button>
+        </div>
+      </div>
+      <div class="pn"><h2>Continue lendo <a href="#biblioteca" data-filtro="lendo">Ver todos</a></h2><div id="iniLendo"></div></div>
+      <div class="pn"><h2>Meta do ano</h2><div id="iniMeta"></div><div class="numeros" id="iniNum" style="margin-top:16px"></div></div>
+      <div class="pn"><h2>Quero comprar <a href="#biblioteca" data-filtro="comprar">Ver lista</a></h2><div id="iniComprar"></div></div>
+      <div class="pn"><h2>Adicionados recentemente <a href="#biblioteca" data-filtro="">Ver todos</a></h2><div id="iniRecentes"></div></div>
+    </div>
+  </section>
+
   <section class="vista" id="v-biblioteca" aria-labelledby="tBib">
     <div class="cab">
-      <div class="ola"><h1 id="tBib"><span id="olaTxt">Minha biblioteca</span></h1><blockquote id="frase" hidden><p id="fraseTxt"></p><cite id="fraseAutor"></cite></blockquote><p id="resumoBib">Escaneie um livro para começar.</p></div>
+      <div><h1 id="tBib">Minha biblioteca</h1><p id="resumoBib">Escaneie um livro para começar.</p></div>
       <div class="ferr">
         <button type="button" class="bt bt-bor so-cel" id="btFiltros" aria-expanded="false">Filtros</button>
         <div class="alt" role="group" aria-label="Modo de exibição">
@@ -333,7 +382,8 @@ h2{font-size:20px;margin:0 0 14px}
   </section>
 
 <style>
-.ajustes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:16px;align-items:start}
+.ajustes{columns:3 380px;column-gap:16px}
+.ajustes .pn{break-inside:avoid;margin-bottom:16px;display:inline-block;width:100%}
 .ajustes .pn p{color:var(--mut);margin:0 0 14px}
 .linhaBt{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .planoUso{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
@@ -354,7 +404,7 @@ h2{font-size:20px;margin:0 0 14px}
 .combo small{display:block;font-weight:400;color:var(--mut);font-size:12px}
 .seg button{border:0;background:var(--card);min-height:44px;padding:8px 14px;font-weight:700}
 .seg button[aria-pressed=true]{background:var(--nav);color:#fff}
-@media (max-width:860px){.ajustes{grid-template-columns:minmax(0,1fr)}}
+
 </style>
   <section class="vista" id="v-ajustes" hidden aria-labelledby="tAj">
     <div class="cab"><div><h1 id="tAj">Ajustes</h1><p>Plano, meta de leitura, backup e privacidade.</p></div></div>
@@ -377,6 +427,14 @@ h2{font-size:20px;margin:0 0 14px}
         <p id="ajPlanoTxt" style="margin:0">Você pode guardar até 50 livros de graça.</p>
       </div>
       <div class="pn">
+        <h2>Aparência e app</h2>
+        <p style="margin-bottom:8px">Combinação de cores</p>
+        <div class="combos" id="combos" role="radiogroup" aria-label="Combinação de cores"></div>
+        <p>Instale o Library para abrir como um app, até sem internet.</p>
+        <div class="linhaBt" style="margin-bottom:14px"><div class="seg" role="group" aria-label="Tema"><button type="button" data-tema="auto">Automático</button><button type="button" data-tema="claro">Claro</button><button type="button" data-tema="escuro">Escuro</button></div></div>
+        <div class="linhaBt"><button class="bt bt-amb" type="button" id="ajInstalar" hidden>Instalar o app</button><span id="ajInstalarDica" style="font-size:14px;color:var(--mut)"></span></div>
+      </div>
+      <div class="pn">
         <h2>Meta de leitura</h2>
         <p>Quantos livros você quer terminar por ano.</p>
         <div class="linhaBt"><input class="in" id="ajMeta" type="number" min="1" max="999" inputmode="numeric" style="max-width:120px"><span>livros por ano</span></div>
@@ -386,14 +444,6 @@ h2{font-size:20px;margin:0 0 14px}
         <p>Sua biblioteca já fica salva na conta. O backup é uma cópia extra em arquivo, que fica com você.</p>
         <div class="linhaBt"><button class="bt bt-nav" type="button" id="ajExportar">Baixar backup</button><button class="bt bt-bor" type="button" data-acao="importar">Restaurar backup</button></div>
         <p id="ajUltimo" style="margin:12px 0 0;font-size:14px"></p>
-      </div>
-      <div class="pn">
-        <h2>Aparência e app</h2>
-        <p style="margin-bottom:8px">Combinação de cores</p>
-        <div class="combos" id="combos" role="radiogroup" aria-label="Combinação de cores"></div>
-        <p>Instale o Library para abrir como um app, até sem internet.</p>
-        <div class="linhaBt" style="margin-bottom:14px"><div class="seg" role="group" aria-label="Tema"><button type="button" data-tema="auto">Automático</button><button type="button" data-tema="claro">Claro</button><button type="button" data-tema="escuro">Escuro</button></div></div>
-        <div class="linhaBt"><button class="bt bt-amb" type="button" id="ajInstalar" hidden>Instalar o app</button><span id="ajInstalarDica" style="font-size:14px;color:var(--mut)"></span></div>
       </div>
       <div class="pn">
         <h2>Privacidade</h2>
@@ -413,7 +463,7 @@ h2{font-size:20px;margin:0 0 14px}
 .rodape{border-top:1px solid var(--line);padding:20px 0 28px;color:var(--mut);font-size:14px}
 .rodape .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
 .rodape a{color:var(--mut)}
-.baixo{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:20;display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px;border-radius:22px;background:color-mix(in srgb, var(--nav) 92%, transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.08)}
+.baixo{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:20;display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px;border-radius:22px;background:color-mix(in srgb, var(--nav) 92%, transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.08)}
 .baixo a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;border-radius:16px;color:rgba(255,255,255,.72);text-decoration:none;font-size:12px;font-weight:700;transition:background .15s,color .15s}
 .baixo svg{width:23px;height:23px}
 .baixo a[aria-current=page]{background:var(--marca,var(--amber));color:var(--nav);box-shadow:0 4px 12px rgba(0,0,0,.18)}
@@ -426,6 +476,7 @@ h2{font-size:20px;margin:0 0 14px}
 </style>
 <footer class="rodape"><div class="wrap"><span>NowFind Library · parte do <a href="/">NowFind</a></span><a href="/privacidade.html#library">Privacidade</a><a href="/termos.html">Termos</a></div></footer>
 <nav class="baixo" aria-label="Navegação">
+  <a href="#inicio" data-aba="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Início</a>
   <a href="#biblioteca" data-aba="biblioteca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a1 1 0 0 1 1-1h3v15M8 4h3v15M14 6l3-1 3 14-3 1z"/><path d="M3 20h18"/></svg>Biblioteca</a>
   <a href="#painel" data-aba="painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Painel</a>
   <a href="#ajustes" data-aba="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</a>
@@ -714,6 +765,30 @@ function renderPainel() {
   $('#topCats').innerHTML = barras(contar(L.map(l => l.categoria).filter(Boolean)), 'Dê uma categoria aos livros para ver a divisão.');
 }
 
+/* ---------- Início ---------- */
+const capaBotao = l => '<button type="button" class="livro" data-livro="' + esc(l.id) + '">' + capaHTML(l, false) + '<span class="t">' + esc(l.titulo) + '</span><span class="a">' + esc((l.autores || [])[0] || '') + '</span></button>';
+function renderInicio() {
+  const L = dados.livros, ano = new Date().getFullYear();
+  const lendo = L.filter(l => l.status === 'lendo').sort((a, b) => String(b.atualizadoEm || '').localeCompare(String(a.atualizadoEm || '')));
+  $('#iniLendo').innerHTML = lendo.length ? lendo.slice(0, 2).map(l => {
+    const p = l.paginas ? Math.min(100, Math.round((l.paginaAtual || 0) / l.paginas * 100)) : 0;
+    const faltam = l.paginas ? Math.max(0, l.paginas - (l.paginaAtual || 0)) : null;
+    return '<div class="lendo-card">' + capaHTML(l, false).replace('class="capa"', 'class="capa" data-livro="' + esc(l.id) + '" role="button" tabindex="0"') + '<div><h3>' + esc(l.titulo) + '</h3><p class="a">' + esc((l.autores || []).join(', ')) + '</p>' +
+      (l.paginas ? '<div class="barra-l"><b style="width:' + p + '%"></b></div><div class="info">' + p + '% · página ' + (l.paginaAtual || 0) + ' de ' + l.paginas + (faltam ? ' · faltam ' + faltam : '') + '</div>' : '<div class="info">Informe o número de páginas para acompanhar o progresso.</div>') +
+      '<form data-progresso="' + esc(l.id) + '"><label class="info" for="pg_' + esc(l.id) + '">Parei na página</label><input class="in" id="pg_' + esc(l.id) + '" type="number" min="0" inputmode="numeric" value="' + esc(l.paginaAtual || '') + '"><button class="bt bt-nav" type="submit">Salvar</button><button class="bt bt-bor" type="button" data-terminei="' + esc(l.id) + '">Terminei</button></form></div></div>';
+  }).join('') : '<p class="vazio-p">Nenhum livro em leitura agora. Abra um livro da sua biblioteca e marque como <b>Lendo</b>.</p>';
+  const lidosAno = L.filter(l => l.status === 'lido' && anoDe(l.fim) === ano).length;
+  const meta = Number(dados.meta) || 12, pct = Math.min(1, lidosAno / meta), r = 48, c = 2 * Math.PI * r;
+  const mesesRest = 12 - new Date().getMonth(), faltam = Math.max(0, meta - lidosAno);
+  $('#iniMeta').innerHTML = '<div class="meta-ini"><svg viewBox="0 0 120 120" role="img" aria-label="' + Math.round(pct * 100) + '% da meta"><circle cx="60" cy="60" r="' + r + '" fill="none" stroke="var(--soft)" stroke-width="13"/><circle cx="60" cy="60" r="' + r + '" fill="none" stroke="var(--acc,var(--amber))" stroke-width="13" stroke-linecap="round" stroke-dasharray="' + (c * pct) + ' ' + c + '" transform="rotate(-90 60 60)"/><text x="60" y="58" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor">' + lidosAno + '</text><text x="60" y="78" text-anchor="middle" font-size="12" fill="var(--mut)">de ' + meta + '</text></svg><div><strong>' + (faltam ? 'Faltam ' + faltam + (faltam === 1 ? ' livro' : ' livros') : 'Meta batida!') + '</strong><p>' + (faltam ? 'Cerca de ' + (Math.ceil(faltam / mesesRest * 10) / 10).toString().replace('.', ',') + ' por mês até dezembro.' : 'Que tal aumentar a meta em Ajustes?') + '</p></div></div>';
+  const paginasAno = L.filter(l => l.status === 'lido' && anoDe(l.fim) === ano).reduce((s, l) => s + (Number(l.paginas) || 0), 0);
+  $('#iniNum').innerHTML = [[L.length, 'na biblioteca'], [paginasAno.toLocaleString('pt-BR'), 'páginas lidas em ' + ano]].map(n => '<div><b>' + n[0] + '</b><span>' + n[1] + '</span></div>').join('');
+  const comprar = L.filter(l => l.status === 'comprar');
+  $('#iniComprar').innerHTML = comprar.length ? '<div class="faixa">' + comprar.map(capaBotao).join('') + '</div>' : '<p class="vazio-p">Viu um livro que quer ter? Escaneie ou busque e marque como <b>Quero comprar</b>.</p>';
+  const recentes = L.slice().sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || ''))).slice(0, 10);
+  $('#iniRecentes').innerHTML = recentes.length ? '<div class="faixa">' + recentes.map(capaBotao).join('') + '</div>' : '<p class="vazio-p">Sua estante está vazia. Comece escaneando o código de barras de um livro.</p>';
+}
+
 /* ---------- Ajustes ---------- */
 function renderUso() {
   const n = dados.livros.length, p = Math.min(100, n / LIMITE * 100);
@@ -731,14 +806,14 @@ function renderAjustes() {
 }
 
 /* ---------- Rotas ---------- */
-const ABAS = ['biblioteca','painel','ajustes'];
+const ABAS = ['inicio','biblioteca','painel','ajustes'];
 function rota() {
-  const a = ABAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'biblioteca';
+  const a = ABAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
   ABAS.forEach(x => { $('#v-' + x).hidden = x !== a; });
   document.querySelectorAll('[data-aba]').forEach(el => { if (el.dataset.aba === a) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current'); });
   tudo();
 }
-function tudo() { renderUso(); if (!$('#v-biblioteca').hidden) renderBiblioteca(); if (!$('#v-painel').hidden) renderPainel(); if (!$('#v-ajustes').hidden) renderAjustes(); }
+function tudo() { renderUso(); if (!$('#v-inicio').hidden) renderInicio(); if (!$('#v-biblioteca').hidden) renderBiblioteca(); if (!$('#v-painel').hidden) renderPainel(); if (!$('#v-ajustes').hidden) renderAjustes(); }
 
 /* ---------- Janela ---------- */
 let aoFechar = null;
@@ -1252,8 +1327,18 @@ document.addEventListener('click', e => {
   const md = t.closest('[data-modo]'); if (md) { modoAdicionar(md.dataset.modo); return; }
   const lv = t.closest('[data-livro]'); if (lv) { const l = dados.livros.find(x => x.id === lv.dataset.livro); if (l) janelaLivro(l, false); return; }
   const ch = t.closest('[data-status]'); if (ch) { filtroStatus = ch.dataset.status; renderBiblioteca(); return; }
+  const fl = t.closest('[data-filtro]'); if (fl) { filtroStatus = fl.dataset.filtro; }
+  const tm2 = t.closest('[data-terminei]'); if (tm2) { const l = dados.livros.find(x => x.id === tm2.dataset.terminei); if (l) { l.status = 'lido'; l.fim = hoje(); if (l.paginas) l.paginaAtual = l.paginas; l.atualizadoEm = new Date().toISOString(); salvar(); tudo(); janelaLivro(l, false, 'Parabéns por terminar! Dê uma nota para o livro.'); } return; }
   const tm = t.closest('button[data-tema]'); if (tm) { dados.tema = tm.dataset.tema; salvar(); aplicarTema(); }
   const cb = t.closest('[data-combo]'); if (cb) { dados.paleta = cb.dataset.combo; salvar(); aplicarPaleta(); }
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-progresso]'); if (!f) return;
+  e.preventDefault();
+  const l = dados.livros.find(x => x.id === f.dataset.progresso); if (!l) return;
+  const v = Math.max(0, Number(f.querySelector('input').value) || 0);
+  l.paginaAtual = l.paginas ? Math.min(l.paginas, v) : v; l.atualizadoEm = new Date().toISOString();
+  salvar(); tudo(); toast(l.paginas && l.paginaAtual >= l.paginas ? 'Chegou ao fim! Toque em Terminei.' : 'Progresso salvo');
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#scan').hidden) fecharScanner(); else if (!$('#fundo').hidden) fecharJanela(); } });
 ['#fBusca','#fCat','#fAutor','#fGrupo','#fOrdem'].forEach(s => $(s).addEventListener(s === '#fBusca' ? 'input' : 'change', renderBiblioteca));
@@ -1299,7 +1384,7 @@ function mesclarLib(loc, rem) {
   const mapa = new Map();
   (rem.livros || []).concat(loc.livros || []).forEach(l => { if (!l || !l.id) return; const x = mapa.get(l.id); if (!x || String(l.atualizadoEm || '') >= String(x.atualizadoEm || '')) mapa.set(l.id, l); });
   const livros = [...mapa.values()].filter(l => !(exc[l.id] && exc[l.id] >= String(l.atualizadoEm || '')));
-  const pref = String(loc.prefsEm || '') >= String(rem.prefsEm || '') ? loc : rem;
+  const pref = String(loc.prefsEm || '') > String(rem.prefsEm || '') ? loc : rem;
   return {livros, excluidos: exc, meta: Number(pref.meta) || 12, prefsEm: pref.prefsEm || ''};
 }
 const assinatura = b => JSON.stringify([(b.livros || []).map(l => l.id + '|' + (l.atualizadoEm || '')).sort(), Object.keys(b.excluidos || {}).sort(), b.meta || 12, b.prefsEm || '']);
