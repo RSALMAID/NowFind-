@@ -282,6 +282,7 @@ h2{font-size:20px;margin:0 0 14px}
       <div><h1 id="tBib">Minha biblioteca</h1><p id="resumoBib">Escaneie um livro para começar.</p></div>
       <div class="ferr">
         <button type="button" class="bt bt-bor so-cel" id="btFiltros" aria-expanded="false">Filtros</button>
+        <button type="button" class="bt bt-bor" data-acao="excel" title="Baixar planilha Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 12l6 6M15 12l-6 6"/></svg>Excel</button>
         <div class="alt" role="group" aria-label="Modo de exibição">
           <button type="button" id="modoGrade" aria-pressed="true" aria-label="Grade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
           <button type="button" id="modoLista" aria-pressed="false" aria-label="Lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
@@ -442,7 +443,7 @@ h2{font-size:20px;margin:0 0 14px}
       <div class="pn">
         <h2>Backup</h2>
         <p>Sua biblioteca já fica salva na conta. O backup é uma cópia extra em arquivo, que fica com você.</p>
-        <div class="linhaBt"><button class="bt bt-nav" type="button" id="ajExportar">Baixar backup</button><button class="bt bt-bor" type="button" data-acao="importar">Restaurar backup</button></div>
+        <div class="linhaBt"><button class="bt bt-nav" type="button" data-acao="excel">Baixar planilha Excel</button><button class="bt bt-bor" type="button" id="ajExportar">Baixar backup</button><button class="bt bt-bor" type="button" data-acao="importar">Restaurar backup</button></div>
         <p id="ajUltimo" style="margin:12px 0 0;font-size:14px"></p>
       </div>
       <div class="pn">
@@ -1295,6 +1296,33 @@ async function lerFoto(arquivo) {
   const m = $('#isbnMsg'); if (m) m.textContent = 'Não achei o código de barras na foto. Tire de perto, com o código reto e nítido, ou digite os números que ficam embaixo dele.';
 }
 
+/* ---------- Planilha Excel ---------- */
+async function baixarExcel() {
+  if (!dados.livros.length) { toast('Adicione livros para baixar a planilha'); return; }
+  toast('Montando a planilha…');
+  try {
+    if (!window.XLSX) await new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = ok; sc.onerror = erro; document.head.appendChild(sc); });
+    const data = v => v ? new Date(String(v).slice(0, 10) + 'T12:00:00') : null;
+    const linhas = dados.livros.slice().sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR')).map(l => ({
+      'Título': l.titulo, 'Autores': (l.autores || []).join(', '), 'Status': st(l.status).nome, 'Categoria': l.categoria || '', 'Estantes': (l.estantes || []).join(', '),
+      'Páginas': Number(l.paginas) || null, 'Página atual': l.status === 'lido' ? (Number(l.paginas) || null) : (Number(l.paginaAtual) || null), 'Progresso (%)': l.status === 'lido' ? 100 : l.paginas ? Math.min(100, Math.round((l.paginaAtual || 0) / l.paginas * 100)) : null,
+      'Início': data(l.inicio), 'Fim': data(l.fim), 'Nota (1 a 5)': l.nota || null, 'ISBN': l.isbn || '', 'Editora': l.editora || '', 'Ano': l.ano || '', 'Anotações': l.obs || '', 'Adicionado em': data(l.criadoEm)
+    }));
+    const ws = XLSX.utils.json_to_sheet(linhas, {cellDates: true, dateNF: 'dd/mm/yyyy'});
+    ws['!cols'] = [38, 28, 14, 18, 20, 9, 12, 13, 12, 12, 12, 16, 22, 7, 40, 14].map(w => ({wch: w}));
+    ws['!autofilter'] = {ref: ws['!ref']};
+    const ano = new Date().getFullYear(), lidosAno = dados.livros.filter(l => l.status === 'lido' && anoDe(l.fim) === ano);
+    const resumo = [['Resumo da biblioteca', ''], ['Gerado em', new Date().toLocaleDateString('pt-BR')], ['', ''], ['Total de livros', dados.livros.length]]
+      .concat(STATUS.map(x => [x.nome, dados.livros.filter(l => l.status === x.id).length]))
+      .concat([['', ''], ['Lidos em ' + ano, lidosAno.length], ['Meta de ' + ano, Number(dados.meta) || 12], ['Páginas lidas em ' + ano, lidosAno.reduce((t, l) => t + (Number(l.paginas) || 0), 0)]]);
+    const ws2 = XLSX.utils.aoa_to_sheet(resumo); ws2['!cols'] = [{wch: 26}, {wch: 14}];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Livros'); XLSX.utils.book_append_sheet(wb, ws2, 'Resumo');
+    XLSX.writeFile(wb, 'NowFind Library ' + hoje() + '.xlsx');
+    toast('Planilha baixada');
+  } catch (e) { toast('Não consegui montar a planilha. Confira a internet e tente de novo.'); }
+}
+
 /* ---------- Backup ---------- */
 function exportar() {
   const blob = new Blob([JSON.stringify({app:'NowFind Library', versao:1, exportadoEm:new Date().toISOString(), livros:dados.livros, meta:dados.meta}, null, 2)], {type:'application/json'});
@@ -1323,7 +1351,7 @@ document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('[data-fechar]') || t === $('#fundo')) { fecharJanela(); return; }
   const ac = t.closest('[data-acao]');
-  if (ac) { const a = ac.dataset.acao; if (a === 'adicionar') janelaAdicionar('escanear'); else if (a === 'escanear') abrirScanner(); else if (a === 'manual') janelaAdicionar('manual'); else if (a === 'importar') $('#arqImport').click(); else if (a === 'foto') { fecharJanela(); $('#arqFoto').click(); } else if (a === 'isbn') janelaAdicionar('isbn'); return; }
+  if (ac) { const a = ac.dataset.acao; if (a === 'adicionar') janelaAdicionar('escanear'); else if (a === 'escanear') abrirScanner(); else if (a === 'manual') janelaAdicionar('manual'); else if (a === 'importar') $('#arqImport').click(); else if (a === 'excel') baixarExcel(); else if (a === 'foto') { fecharJanela(); $('#arqFoto').click(); } else if (a === 'isbn') janelaAdicionar('isbn'); return; }
   const md = t.closest('[data-modo]'); if (md) { modoAdicionar(md.dataset.modo); return; }
   const lv = t.closest('[data-livro]'); if (lv) { const l = dados.livros.find(x => x.id === lv.dataset.livro); if (l) janelaLivro(l, false); return; }
   const ch = t.closest('[data-status]'); if (ch) { filtroStatus = ch.dataset.status; renderBiblioteca(); return; }
