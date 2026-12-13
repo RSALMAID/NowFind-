@@ -34,8 +34,8 @@ body.tema-nowfind[class] .pc-chip-atr{background:#E5484D;color:#fff}
 body.tema-nowfind[class] .proj-card.nova{border:2px dashed #9FB3C0;background:transparent;box-shadow:none;color:#4F5FFF}
 /* quadro: colunas claras, cartões brancos, busca e botões na marca */
 body.tema-nowfind[class] #espHome .coluna,body.tema-nowfind[class] #view-espaco .coluna{background:#E6EAED}
-body.tema-nowfind[class] #nfConhecimentoProj .nf-con-linha button{background:#153A4C !important;color:#fff !important;border:0}
-body.tema-nowfind[class] #nfConhecimentoProj .nf-con-linha input:focus{border-color:#4F5FFF !important}
+body.tema-nowfind[class] #nfConhecimentoProj .nf-con-linha button{background:var(--azul) !important;color:var(--sobre-destaque,#fff) !important;border:0}
+body.tema-nowfind[class] #nfConhecimentoProj .nf-con-linha input:focus{border-color:var(--azul) !important}
 body.tema-nowfind[class] .chip-prazo.atraso{background:#E5484D;color:#fff;border-color:#E5484D}
 
 /* ===== protótipo: barra superior, anéis e blocos do painel ===== */

@@ -64,7 +64,7 @@
     o.appendChild(el('strong', null, dinheiro(preco) + (ciclo === 'anual' ? '/ano' : '/mês')));
     if (extra) o.appendChild(el('small', null, extra));
     var bt = el('button', 'nf-plano-btn', 'Assinar'); bt.type = 'button';
-    if (!estado.pagamento_ligado){ bt.disabled = true; bt.textContent = 'Em breve'; }
+    if (!estado.pagamento_ligado) return o;
     bt.addEventListener('click', function(){
       caixa.innerHTML = '';
       caixa.appendChild(el('h3', null, 'Meu plano'));
@@ -107,8 +107,8 @@
       });
       caixa.appendChild(c);
     }
-    if (!estado.pagamento_ligado) caixa.appendChild(el('p', 'dica', 'O pagamento online chega em breve.'));
-    caixa.appendChild(el('p', 'dica', 'Você paga por cartão, Pix ou boleto, em página segura do Asaas. O NowFind não guarda dados do seu cartão.'));
+    if (!estado.pagamento_ligado) caixa.appendChild(el('p', 'dica', 'Novas assinaturas estão indisponíveis no momento.'));
+    else caixa.appendChild(el('p', 'dica', 'Você paga por cartão, Pix ou boleto, em página segura do Asaas. O NowFind não guarda dados do seu cartão.'));
   }
 
   function carregar(){

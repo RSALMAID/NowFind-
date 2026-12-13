@@ -29,3 +29,17 @@ body[class] #painelHoje .stats > div[data-alvo] {--c:var(--nf-status) !important
 @media(max-width:899px){
   #view-home .home-coluna-lateral .nf-home-abertas {order:3}
 }
+
+/* O gesto lateral fica na visualização em uso, inclusive ao chegar à borda. */
+@media (max-width:899px) {
+  html.nf-logado {overscroll-behavior-x:none}
+  #espProjeto, #view-espaco, #espPainel, #app > main {min-width:0}
+  #abasProj, .kanban, .quadro-esp, .nf-tb-rolagem, .nf-gt-rolagem {
+    max-width:100%;
+    overscroll-behavior-x:contain;
+  }
+}
+@media (pointer:coarse) and (max-width:899px) {
+  #app input:is([type="text"],[type="search"],[type="email"],[type="password"],:not([type])),
+  #app textarea, #modalEventoHome :is(input,textarea,select) {font-size:16px !important}
+}

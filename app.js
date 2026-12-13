@@ -5917,23 +5917,21 @@ renderPainelProj = function(){
   }
 };
 
-/* a aba "Referências" vira "Arquivos do projeto" no Pessoal e no Profissional */
-var abrirDetalheOriginal = (typeof abrirDetalhe === 'function') ? abrirDetalhe : null;
+var abrirDetalheOriginal = abrirDetalhe;
 
 function ajustarAbas(){
-  var ref = document.querySelector('#abasProj button:not([data-aba])');
-  if (!ref) return;
-  var pode = modoLocal() && abrirDetalheOriginal && projEspAberto && projEspAberto !== 'avulsas';
-  ref.disabled = !pode;
-  ref.innerHTML = pode ? '📎 Arquivos do projeto' : '📎 Referências <em>em breve</em>';
-  ref.onclick = pode ? function(){ abrirDetalheOriginal(projEspAberto); } : null;
+  var arquivos = $('arquivosProjeto');
+  arquivos.hidden = !(modoLocal() && projEspAberto && projEspAberto !== 'avulsas' && acharProjeto(projEspAberto));
 }
+
+$('arquivosProjeto').addEventListener('click', function(){
+  if (modoLocal() && projEspAberto !== 'avulsas') abrirDetalheOriginal(projEspAberto);
+});
 
 var renderProjetoNuvem = renderProjeto;
 renderProjeto = function(){
   renderProjetoNuvem();
   if (modoLocal()) $('projEspaco').textContent = ambiente.toUpperCase();
-  ajustarAbas();
 };
 
 /* clicar num projeto (menu lateral, Hoje) abre o projeto nesta tela */
@@ -9976,8 +9974,9 @@ function escreverTexto(alvo, texto){
       border: 1px solid var(--borda); border-radius: 12px;
       background: var(--bg); color: var(--tx); font: inherit; font-size: 14px; }
     .nf-con-linha button { flex-shrink: 0; padding: 0 16px; border: 0;
-      border-radius: 12px; background: #2563eb; color: white;
+      border-radius: 12px; background: var(--azul); color: var(--sobre-destaque,#fff);
       font-weight: 600; cursor: pointer; }
+    @media(max-width:480px){.nf-con-linha{flex-direction:column}.nf-con-linha button{min-height:40px}.nf-con-linha input{font-size:16px}}
     .nf-con-linha button:disabled { opacity: .6; cursor: wait; }
     .nf-con-resposta { margin-top: 12px; font-size: 14px; line-height: 1.7;
       overflow-wrap: anywhere; }
@@ -9996,11 +9995,11 @@ function escreverTexto(alvo, texto){
   caixa.innerHTML = `
     <form class="nf-con-linha">
       <label for="nfConPergunta" style="position:absolute;left:-9999px">
-        Pesquisar conhecimento
+        Pesquisar com IA na minha biblioteca
       </label>
       <input id="nfConPergunta" type="text" autocomplete="off"
-             placeholder="🔎 Pesquisar conhecimento na biblioteca...">
-      <button type="submit">Pesquisar</button>
+             placeholder="Pergunte à sua biblioteca">
+      <button type="submit">Pesquisar com IA</button>
     </form>
     <div class="nf-con-resposta" aria-live="polite"></div>
   `;
@@ -14024,7 +14023,7 @@ function escreverTexto(alvo, texto){
     '#abasProj::-webkit-scrollbar{display:none}',
     '#abasProj button{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}',
     '#abasProj button svg{width:17px;height:17px;flex:none}',
-    '#abasProj button em{font-size:10px;opacity:.7}',
+    '#abasProj button[hidden]{display:none!important}',
     '.nf-v-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}',
     '.nf-v-barra .nf-v-esp{flex:1}',
     '.nf-v-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:12px;border:1px solid var(--borda,#DDDDE8);background:var(--card,#fff);color:var(--tx,#14172B);font:inherit;font-size:13px;font-weight:700;cursor:pointer}',
@@ -14069,27 +14068,7 @@ function escreverTexto(alvo, texto){
   if (bLista) rotuloAba(bLista, ICO.lista, 'Lista');
   if (bPainel) rotuloAba(bPainel, ICO.painel, 'Painel');
   if (bDet) rotuloAba(bDet, ICO.detalhes, 'Detalhes');
-  abas.querySelectorAll('button[disabled]').forEach(function (b) {
-    var em = b.querySelector('em');
-    var txt = (b.textContent || '').replace(/em breve/, '').replace(/^[^\p{L}]+/u, '').trim();
-    var ia = b.querySelector('.ico-ia');
-    b.innerHTML = ia ? ia.outerHTML : ICO.ref;
-    b.appendChild(document.createTextNode(txt + ' '));
-    if (em) b.appendChild(em);
-  });
-  /* qualquer outro botão da barra que ainda use emoji (ex.: "Arquivos do projeto", criado depois) */
-  function padronizarAbas() {
-    abas.querySelectorAll('button').forEach(function (b) {
-      if (b.querySelector('svg') || b.querySelector('.ico-ia')) return;
-      var t = (b.textContent || '').trim();
-      if (!t || /^[\p{L}\p{N}]/u.test(t)) return;
-      b.innerHTML = ICO.ref;
-      b.appendChild(document.createTextNode(t.replace(/^[^\p{L}\p{N}]+/u, '').trim()));
-    });
-  }
-  padronizarAbas();
-  /* outros blocos mudam o texto dos botões depois; volta ao padrão sempre que isso acontecer */
-  new MutationObserver(function () { padronizarAbas(); }).observe(abas, { childList: true, subtree: true, characterData: true });
+  rotuloAba($('arquivosProjeto'), ICO.ref, 'Arquivos do projeto');
   function novaAba(chave, icone, texto, depoisDe) {
     var b = h('button');
     b.type = 'button';
@@ -14172,7 +14151,7 @@ function escreverTexto(alvo, texto){
   renderProjeto = function () {
     var pid = pidAberto();
     aplicarConfig(pid);
-    padronizarAbas();
+    ajustarAbas();
     var quadro = abaProj === 'quadro';
     if (btnColunas) btnColunas.classList.toggle('oculto', !quadro || pid === 'avulsas');
     if (abaProj === 'linha' || abaProj === 'agenda') {
@@ -14415,7 +14394,7 @@ function escreverTexto(alvo, texto){
     '.nf-tb-chip svg{width:14px;height:14px;flex:none}',
     '.nf-tb-chip.nf-vazio{opacity:.55;border-style:dashed}',
     '.nf-tb-linha .nf-tb-marco{display:grid;place-items:center}',
-    '.nf-tb-marco label{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;cursor:pointer}',
+    '.nf-tb-marco label{position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;cursor:pointer}',
     '.nf-tb-marco input{position:absolute;opacity:0;width:0;height:0}',
     '.nf-tb-marco svg{width:18px;height:18px;opacity:.35}',
     '.nf-tb-marco input:checked + svg{opacity:1;color:#FFB300;fill:currentColor}',
@@ -22405,7 +22384,7 @@ restaurarSessao();
     o.appendChild(el('strong', null, dinheiro(preco) + (ciclo === 'anual' ? '/ano' : '/mês')));
     if (extra) o.appendChild(el('small', null, extra));
     var bt = el('button', 'nf-plano-btn', 'Assinar'); bt.type = 'button';
-    if (!estado.pagamento_ligado){ bt.disabled = true; bt.textContent = 'Em breve'; }
+    if (!estado.pagamento_ligado) return o;
     bt.addEventListener('click', function(){
       caixa.innerHTML = '';
       caixa.appendChild(el('h3', null, 'Meu plano'));
@@ -22448,8 +22427,8 @@ restaurarSessao();
       });
       caixa.appendChild(c);
     }
-    if (!estado.pagamento_ligado) caixa.appendChild(el('p', 'dica', 'O pagamento online chega em breve.'));
-    caixa.appendChild(el('p', 'dica', 'Você paga por cartão, Pix ou boleto, em página segura do Asaas. O NowFind não guarda dados do seu cartão.'));
+    if (!estado.pagamento_ligado) caixa.appendChild(el('p', 'dica', 'Novas assinaturas estão indisponíveis no momento.'));
+    else caixa.appendChild(el('p', 'dica', 'Você paga por cartão, Pix ou boleto, em página segura do Asaas. O NowFind não guarda dados do seu cartão.'));
   }
 
   function carregar(){

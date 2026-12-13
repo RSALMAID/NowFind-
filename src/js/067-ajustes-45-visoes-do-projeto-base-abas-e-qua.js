@@ -204,7 +204,7 @@
     '#abasProj::-webkit-scrollbar{display:none}',
     '#abasProj button{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}',
     '#abasProj button svg{width:17px;height:17px;flex:none}',
-    '#abasProj button em{font-size:10px;opacity:.7}',
+    '#abasProj button[hidden]{display:none!important}',
     '.nf-v-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}',
     '.nf-v-barra .nf-v-esp{flex:1}',
     '.nf-v-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:12px;border:1px solid var(--borda,#DDDDE8);background:var(--card,#fff);color:var(--tx,#14172B);font:inherit;font-size:13px;font-weight:700;cursor:pointer}',
@@ -249,27 +249,7 @@
   if (bLista) rotuloAba(bLista, ICO.lista, 'Lista');
   if (bPainel) rotuloAba(bPainel, ICO.painel, 'Painel');
   if (bDet) rotuloAba(bDet, ICO.detalhes, 'Detalhes');
-  abas.querySelectorAll('button[disabled]').forEach(function (b) {
-    var em = b.querySelector('em');
-    var txt = (b.textContent || '').replace(/em breve/, '').replace(/^[^\p{L}]+/u, '').trim();
-    var ia = b.querySelector('.ico-ia');
-    b.innerHTML = ia ? ia.outerHTML : ICO.ref;
-    b.appendChild(document.createTextNode(txt + ' '));
-    if (em) b.appendChild(em);
-  });
-  /* qualquer outro botão da barra que ainda use emoji (ex.: "Arquivos do projeto", criado depois) */
-  function padronizarAbas() {
-    abas.querySelectorAll('button').forEach(function (b) {
-      if (b.querySelector('svg') || b.querySelector('.ico-ia')) return;
-      var t = (b.textContent || '').trim();
-      if (!t || /^[\p{L}\p{N}]/u.test(t)) return;
-      b.innerHTML = ICO.ref;
-      b.appendChild(document.createTextNode(t.replace(/^[^\p{L}\p{N}]+/u, '').trim()));
-    });
-  }
-  padronizarAbas();
-  /* outros blocos mudam o texto dos botões depois; volta ao padrão sempre que isso acontecer */
-  new MutationObserver(function () { padronizarAbas(); }).observe(abas, { childList: true, subtree: true, characterData: true });
+  rotuloAba($('arquivosProjeto'), ICO.ref, 'Arquivos do projeto');
   function novaAba(chave, icone, texto, depoisDe) {
     var b = h('button');
     b.type = 'button';
@@ -352,7 +332,7 @@
   renderProjeto = function () {
     var pid = pidAberto();
     aplicarConfig(pid);
-    padronizarAbas();
+    ajustarAbas();
     var quadro = abaProj === 'quadro';
     if (btnColunas) btnColunas.classList.toggle('oculto', !quadro || pid === 'avulsas');
     if (abaProj === 'linha' || abaProj === 'agenda') {

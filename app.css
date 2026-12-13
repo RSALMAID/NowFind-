@@ -931,8 +931,6 @@ label.resp-opcao input{width:auto;padding:0;margin:0;border-radius:4px}
 .abas-proj button{border:none;background:transparent;color:var(--texto,#6B7090);padding:11px 14px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}
 .abas-proj button:hover{color:var(--tx,#14172B)}
 .abas-proj button.sel{color:var(--tx,#14172B);border-bottom-color:var(--azul)}
-.abas-proj button:disabled{opacity:.45;cursor:default}
-.abas-proj em{font-style:normal;font-size:10px;font-weight:500;margin-left:4px}
 
 /* quadro por status */
 .col-esp .col-pt.st{width:10px;height:10px}
@@ -3407,8 +3405,8 @@ body.tema-nowfind[class] .pc-chip-atr{background:#E5484D;color:#fff}
 body.tema-nowfind[class] .proj-card.nova{border:2px dashed #9FB3C0;background:transparent;box-shadow:none;color:#4F5FFF}
 /* quadro: colunas claras, cartões brancos, busca e botões na marca */
 body.tema-nowfind[class] #espHome .coluna,body.tema-nowfind[class] #view-espaco .coluna{background:#E6EAED}
-body.tema-nowfind[class] #nfConhecimentoProj .nf-con-linha button{background:#153A4C !important;color:#fff !important;border:0}
-body.tema-nowfind[class] #nfConhecimentoProj .nf-con-linha input:focus{border-color:#4F5FFF !important}
+body.tema-nowfind[class] #nfConhecimentoProj .nf-con-linha button{background:var(--azul) !important;color:var(--sobre-destaque,#fff) !important;border:0}
+body.tema-nowfind[class] #nfConhecimentoProj .nf-con-linha input:focus{border-color:var(--azul) !important}
 body.tema-nowfind[class] .chip-prazo.atraso{background:#E5484D;color:#fff;border-color:#E5484D}
 
 /* ===== protótipo: barra superior, anéis e blocos do painel ===== */
@@ -4536,6 +4534,20 @@ body[class] #painelHoje .stats > div[data-alvo] {--c:var(--nf-status) !important
 .nf-home-abertas .nf-home-prioridade small {white-space:nowrap}
 @media(max-width:899px){
   #view-home .home-coluna-lateral .nf-home-abertas {order:3}
+}
+
+/* O gesto lateral fica na visualização em uso, inclusive ao chegar à borda. */
+@media (max-width:899px) {
+  html.nf-logado {overscroll-behavior-x:none}
+  #espProjeto, #view-espaco, #espPainel, #app > main {min-width:0}
+  #abasProj, .kanban, .quadro-esp, .nf-tb-rolagem, .nf-gt-rolagem {
+    max-width:100%;
+    overscroll-behavior-x:contain;
+  }
+}
+@media (pointer:coarse) and (max-width:899px) {
+  #app input:is([type="text"],[type="search"],[type="email"],[type="password"],:not([type])),
+  #app textarea, #modalEventoHome :is(input,textarea,select) {font-size:16px !important}
 }
 
 /* Revisão semanal: quatro quadrantes, sem cores de fundo saturadas. */

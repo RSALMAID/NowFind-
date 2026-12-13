@@ -81,6 +81,26 @@ async function geometry(page, selector) {
   });
 }
 
+async function verificarProjeto(page, equipe) {
+  const abas = page.locator('#abasProj');
+  assert.equal(await abas.locator('button[disabled]').count(),0);
+  assert.equal(await abas.locator('#arquivosProjeto').isVisible(),!equipe);
+  if (!equipe) {
+    await abas.locator('#arquivosProjeto').click();
+    await page.locator('#modalDetalhe #btnFecharDetalhe').click();
+  }
+  for (const aba of ['lista','linha','agenda','painel','detalhes','quadro']) {
+    await abas.locator('[data-aba="'+aba+'"]').click();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1), 'Largura da página em '+aba);
+    if (aba==='lista' && page.viewportSize().width < 800) {
+      assert.ok(await page.locator('.nf-tb-rolagem').evaluate(el=>{
+        el.scrollLeft=120;
+        return el.scrollLeft>0 && window.scrollX===0;
+      }));
+    }
+  }
+}
+
 async function checkWidth(page, width, theme) {
   await page.goto(origin);
   await page.locator('#view-home').waitFor({state:'visible'});
@@ -252,6 +272,7 @@ async function checkWidth(page, width, theme) {
     assert.equal(await inicial.evaluate(el=>getComputedStyle(el).backgroundColor),destaque);
     await page.locator('#espHub').getByRole('button', {name:/Espaço fictício/}).click();
     await page.getByText('Projeto da equipe fictícia',{exact:true}).first().click();
+    await verificarProjeto(page,true);
     await page.locator('#btnNovaTarefaProj').click();
     await page.locator('#teNome').waitFor();
     await page.locator('#btnFecharTarefaEsp').click();
@@ -334,6 +355,7 @@ async function checkWidth(page, width, theme) {
     await busca.fill('Projeto pessoal fictício');
     await page.locator('.nf-busca-res').getByRole('button',{name:/Projeto pessoal fictício/}).click();
     await page.locator('#view-espaco #espProjeto').waitFor();
+    await verificarProjeto(page,false);
     assert.ok(await isActive(), 'O tema geral deve acompanhar a navegação');
     await page.locator('#notasProjeto').click();
     assert.equal(await page.locator('#caderno .nota-pagina').count(),0);
