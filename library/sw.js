@@ -1,5 +1,5 @@
 /* NowFind Library - service worker: abre o app mesmo sem internet. */
-var CACHE = 'nowfind-library-v14';
+var CACHE = 'nowfind-library-v15';
 var CASCA = [
   '/library/',
   '/library/manifest.webmanifest',
