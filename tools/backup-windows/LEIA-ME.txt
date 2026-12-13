@@ -1,0 +1,36 @@
+NOWFIND | Backup e teste de recuperação no Windows
+
+Use um computador particular com disco criptografado, espaço livre e memória
+para o arquivo SQL e a base restaurada. Escolha um horário de pouco uso.
+A exportação pode suspender temporariamente as consultas ao D1.
+
+1. Instale o Node.js 24 LTS atualizado com npm em https://nodejs.org/
+2. Extraia todos os arquivos do ZIP juntos. Abra INICIAR.cmd sem privilégios
+   de administrador. O npx baixa o Wrangler 4.173.1 do npm.
+3. Entre na conta Cloudflare do NowFind no navegador. O Wrangler usa OAuth
+   com leitura de conta e usuário e permissão D1 de leitura e escrita.
+   O script só exporta e consulta totais. Não executa escritas remotas.
+   O login usa o cofre do sistema e pode mudar a sessão padrão do Wrangler.
+   Quem usa Wrangler para outros projetos deve usar outro perfil Windows.
+   Se houver variáveis de credenciais Cloudflare configuradas, use um perfil
+   limpo. Para encerrar a sessão dedicada depois, execute no Prompt de Comando
+   npx --yes wrangler@4.173.1 logout
+4. Na confirmação de exportação, confira a conta e o banco nowfind-db.
+   Se desistir, feche a janela. Não compartilhe links de autenticação.
+5. Aguarde a linha final. Abra %LOCALAPPDATA%\NowFind\Backups pelo
+   Explorador de Arquivos. Cada tentativa tem sua própria pasta.
+   backup.sql é uma cópia em texto aberto, com dados privados. Guarde-o
+   em local criptografado e restrito. Não envie arquivos nem logs por chat.
+   resultado.txt inclui data UTC, resultado e SHA-256 da cópia verificada.
+
+CONFEREM indica restauração SQLite em memória, integridade, chaves estrangeiras
+e conferência de totais de usuários, assinaturas e pagamentos Asaas.
+DIVERGENTES pode indicar escritas após a exportação. Investigue antes de usar.
+NAO VERIFICADOS indica que a consulta de comparação não foi confirmada.
+Em caso de falha, considere a cópia não validada e guarde só o texto da etapa.
+A comparação de três totais não comprova igualdade de todo o conteúdo.
+O teste local não substitui um ensaio em outro D1 isolado.
+
+Testado com Wrangler local e dados sintéticos no Linux. O iniciador do Windows
+e o login remoto precisam ser executados por você. Não desative proteções
+do Windows. Revise os arquivos em um editor de texto antes de executar.
