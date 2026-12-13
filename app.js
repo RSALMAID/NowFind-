@@ -148,6 +148,7 @@ function msgAuth(texto, erro){
 
 function trocarModo(){
   modoCadastro = !modoCadastro;
+  $('inSenha').autocomplete = modoCadastro ? 'new-password' : 'current-password';
   $('blocoNome').classList.toggle('oculto', !modoCadastro);
   $('blocoConfirmar').classList.toggle('oculto', !modoCadastro);
   $('authTitulo').textContent = modoCadastro ? 'Criar conta' : 'Entrar';
@@ -159,6 +160,7 @@ function trocarModo(){
 }
 
 async function autenticar(){
+  if ($('btnAuth').disabled) return;
   var nome = $('inNome').value.trim();
   var email = $('inEmail').value.trim().toLowerCase();
   var senha = $('inSenha').value;
@@ -166,7 +168,9 @@ async function autenticar(){
 
   if (!email || !senha){ msgAuth('Preencha e-mail e senha.', true); return; }
 
+  if (!$('inEmail').checkValidity()){ msgAuth('Confira o endereço de e-mail.', true); return; }
   if (modoCadastro){
+    if (!$('inAceite').checked){ msgAuth('Confirme sua idade e o aceite dos termos para criar a conta.', true); return; }
     if (!nome){ msgAuth('Digite seu nome.', true); return; }
     if (senha.length < 8){ msgAuth('A senha precisa ter pelo menos 8 caracteres.', true); return; }
     if (senha !== confirmar){ msgAuth('As senhas não conferem.', true); return; }
@@ -183,7 +187,7 @@ async function autenticar(){
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(
         modoCadastro
-          ? { nome: nome, email: email, senha: senha, confirmar: confirmar }
+          ? { nome: nome, email: email, senha: senha, confirmar: confirmar, codigo: $('inCodigoConvite').value.trim(), aceite: $('inAceite').checked }
           : { email: email, senha: senha }
       )
     });
@@ -199,6 +203,8 @@ async function autenticar(){
     localStorage.setItem('nowfind_usuario', JSON.stringify(retorno.usuario));
     $('inSenha').value = '';
     $('inConfirmar').value = '';
+    $('inCodigoConvite').value = '';
+    $('inAceite').checked = false;
     msgAuth('');
     abrirApp(retorno.usuario);
 
@@ -11209,33 +11215,6 @@ function escreverTexto(alvo, texto){
     return fetchOriginal(entrada, opcoes);
   };
  
-  /* ---------- 2) tela de login: aviso verdadeiro e links legais ---------- */
-  var avisos = document.querySelectorAll('#auth .aviso');
-  for (var i = 0; i < avisos.length; i++) {
-    var av = avisos[i];
-    if (av.id === 'authMsg' || !/Versão de teste/.test(av.textContent)) continue;
-    av.textContent = '';
-    av.appendChild(document.createTextNode(
-      'Seus dados ficam protegidos na sua conta e sincronizam entre os seus aparelhos. ' +
-      'Ao criar uma conta, você concorda com os '
-    ));
-    var aT = document.createElement('a');
-    aT.href = 'termos.html';
-    aT.target = '_blank';
-    aT.rel = 'noopener';
-    aT.textContent = 'Termos de Uso';
-    av.appendChild(aT);
-    av.appendChild(document.createTextNode(' e com a '));
-    var aP = document.createElement('a');
-    aP.href = 'privacidade.html';
-    aP.target = '_blank';
-    aP.rel = 'noopener';
-    aP.textContent = 'Política de Privacidade';
-    av.appendChild(aP);
-    av.appendChild(document.createTextNode('.'));
-    break;
-  }
- 
   /* ---------- 3) Configurações > Conta e privacidade ---------- */
   var folha = document.querySelector('#modalConfig .folha');
   if (!folha || document.getElementById('nfContaBox')) return;
@@ -11468,19 +11447,6 @@ function escreverTexto(alvo, texto){
   new MutationObserver(sincronizar).observe(blocoNome, { attributes: true, attributeFilter: ['class'] });
   sincronizar();
 
-  var fetchAntes = window.fetch.bind(window);
-  window.fetch = function (entrada, opcoes) {
-    try {
-      var texto = typeof entrada === 'string' ? entrada : ((entrada && entrada.url) || '');
-      var caminho = new URL(texto, location.href).pathname;
-      if (/\/api\/conta\/cadastro$/.test(caminho) && opcoes && typeof opcoes.body === 'string') {
-        var corpo = JSON.parse(opcoes.body);
-        corpo.codigo = campo.value;
-        opcoes = Object.assign({}, opcoes, { body: JSON.stringify(corpo) });
-      }
-    } catch (e) {}
-    return fetchAntes(entrada, opcoes);
-  };
 })();
 /* ===== AJUSTES 33 - FIM ===== */
     /* ===== AJUSTES 34 - SAIR DA CONTA NAS CONFIGURAÇÕES ===== */
@@ -21713,6 +21679,7 @@ restaurarSessao();
   esq.addEventListener('click', async function () {
     var email = (document.getElementById('inEmail').value || '').trim().toLowerCase();
     if (!email) { msgAuth('Digite o seu e-mail no campo acima e toque de novo.', true); return; }
+    if (!$('inEmail').checkValidity()) { msgAuth('Confira o endereço de e-mail.', true); return; }
     esq.disabled = true;
     try {
       var r = await fetch(URL_CONTA + '/esqueci', {
@@ -21726,21 +21693,6 @@ restaurarSessao();
     } finally { esq.disabled = false; }
   });
 
-  /* ---- envia o aceite junto com o cadastro ---- */
-  var fetchAntes = window.fetch.bind(window);
-  window.fetch = function (entrada, opcoes) {
-    try {
-      var texto = typeof entrada === 'string' ? entrada : ((entrada && entrada.url) || '');
-      var caminho = new URL(texto, location.href).pathname;
-      if (/\/api\/conta\/cadastro$/.test(caminho) && opcoes && typeof opcoes.body === 'string') {
-        var corpo = JSON.parse(opcoes.body);
-        corpo.aceite = !!caixa.checked;
-        opcoes = Object.assign({}, opcoes, { body: JSON.stringify(corpo) });
-      }
-    } catch (e) {}
-    return fetchAntes(entrada, opcoes);
-  };
-
   /* ---- tela de nova senha (link do e-mail: /?redefinir=TOKEN) ---- */
   var token = '';
   try { token = new URLSearchParams(location.search).get('redefinir') || ''; } catch (e) {}
@@ -21752,14 +21704,24 @@ restaurarSessao();
   cx.style.cssText = 'width:100%;max-width:400px;padding:20px;border-radius:18px;background:#fff;color:#14172B;font:15px/1.4 system-ui,sans-serif';
   cx.innerHTML = '<h2 style="margin:0 0 6px;font-size:19px">Criar nova senha</h2>' +
     '<p style="margin:0 0 10px;font-size:13px;color:#5B6078">Escolha uma senha com pelo menos 8 caracteres.</p>' +
-    '<input id="nfRedSenha" type="password" placeholder="Nova senha" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:8px;border-radius:10px;border:1px solid #DDDDE8;font:inherit">' +
-    '<input id="nfRedConf" type="password" placeholder="Repita a nova senha" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid #DDDDE8;font:inherit">' +
-    '<div id="nfRedMsg" style="margin-top:10px;font-size:13px"></div>' +
+    '<input id="nfRedSenha" aria-label="Nova senha" type="password" placeholder="Nova senha" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:8px;border-radius:10px;border:1px solid #DDDDE8;font:inherit">' +
+    '<input id="nfRedConf" aria-label="Confirmar nova senha" type="password" placeholder="Repita a nova senha" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid #DDDDE8;font:inherit">' +
+    '<div id="nfRedMsg" role="status" style="margin-top:10px;font-size:13px"></div>' +
     '<button id="nfRedOk" style="width:100%;margin-top:14px;padding:12px;border:none;border-radius:12px;background:#0000ff;color:#fff;font:inherit;font-weight:700;cursor:pointer">Salvar nova senha</button>';
+  var voltar = document.createElement('button');
+  voltar.type = 'button';
+  voltar.textContent = 'Voltar ao login';
+  voltar.className = 'link';
+  voltar.style.cssText = 'display:block;margin:14px auto 0;color:#273e9c';
+  voltar.onclick = function(){ location.replace('/#entrar'); };
+  cx.appendChild(voltar);
   ov.appendChild(cx);
   document.body.appendChild(ov);
   var m = cx.querySelector('#nfRedMsg');
   cx.querySelector('#nfRedOk').addEventListener('click', async function () {
+    var senha = cx.querySelector('#nfRedSenha').value;
+    if (senha.length < 8) { m.textContent = 'Use pelo menos 8 caracteres.'; return; }
+    if (senha !== cx.querySelector('#nfRedConf').value) { m.textContent = 'As senhas não conferem.'; return; }
     var b = this; b.disabled = true;
     try {
       var r = await fetch(URL_CONTA + '/redefinir', {

@@ -1,9 +1,8 @@
 /* NowFind - service worker
    Abre o app mesmo sem internet (guarda a "casca" do app) e mantém os lembretes. */
-var CACHE = 'nowfind-shell-v18';
+var CACHE = 'nowfind-shell-v19';
 var CASCA = [
-  '/',
-  '/index.html',
+  '/contato.js',
   '/manifest.webmanifest',
   '/icon-192.png',
   '/icon-512.png',
@@ -22,18 +21,29 @@ var CASCA = [
   '/assets/brand/robo-encontrei-estatico.svg'
 ];
  
+// Só substitui a página offline quando os dois arquivos da sua versão estão disponíveis.
+async function guardarPagina(cache, resposta) {
+  if (!resposta.ok) throw new Error('Página indisponível');
+  const html = await resposta.clone().text();
+  const js = html.match(/src="(\/app\.js\?v=[a-z0-9]+)"/i);
+  const css = html.match(/href="(\/app\.css\?v=[a-z0-9]+)"/i);
+  if (!js || !css) throw new Error('Versão do aplicativo incompleta');
+  await Promise.all([js[1],css[1]].map(async url => {
+    if (!(await cache.match(url))) await cache.add(url);
+  }));
+  await cache.put('/index.html', resposta);
+}
+
 self.addEventListener('install', function(event){
-  event.waitUntil(
-    caches.open(CACHE)
-      .then(function(cache){
-        return Promise.all(CASCA.map(function(url){
-          return cache.add(url).catch(function(){});
-        }));
-      })
-      .then(function(){ return self.skipWaiting(); })
-  );
+  event.waitUntil((async function(){
+    const cache = await caches.open(CACHE);
+    const pagina = await fetch('/index.html', {cache:'reload'});
+    await guardarPagina(cache, pagina);
+    await Promise.all(CASCA.map(url => cache.add(url).catch(() => {})));
+    await self.skipWaiting();
+  })());
 });
- 
+
 self.addEventListener('activate', function(event){
   event.waitUntil(
     caches.keys()
@@ -55,21 +65,17 @@ self.addEventListener('fetch', function(event){
   /* o app em si: sempre tenta a versão mais nova na internet;
      só usa a cópia guardada quando estiver sem conexão */
   if (req.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')) {
-    event.respondWith(
-      fetch(req)
-        .then(function(res){
-          if (res && res.ok) {
-            var copia = res.clone();
-            caches.open(CACHE).then(function(c){ c.put('/index.html', copia); });
-          }
-          return res;
-        })
-        .catch(function(){
-          return caches.match('/index.html').then(function(emCache){
-            return emCache || caches.match('/');
-          });
-        })
-    );
+    const rede = fetch(req).then(res => {
+      if (!res.ok) throw new Error('Página indisponível');
+      return {res, copia:res.clone()};
+    });
+    event.waitUntil(rede.then(async ({copia}) => {
+      await guardarPagina(await caches.open(CACHE), copia);
+    }).catch(() => {}));
+    event.respondWith(rede.then(({res}) => res).catch(async () => {
+      const cache = await caches.open(CACHE);
+      return (await cache.match('/index.html')) || Response.error();
+    }));
     return;
   }
  

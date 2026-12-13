@@ -10,6 +10,7 @@ function msgAuth(texto, erro){
 
 function trocarModo(){
   modoCadastro = !modoCadastro;
+  $('inSenha').autocomplete = modoCadastro ? 'new-password' : 'current-password';
   $('blocoNome').classList.toggle('oculto', !modoCadastro);
   $('blocoConfirmar').classList.toggle('oculto', !modoCadastro);
   $('authTitulo').textContent = modoCadastro ? 'Criar conta' : 'Entrar';
@@ -21,6 +22,7 @@ function trocarModo(){
 }
 
 async function autenticar(){
+  if ($('btnAuth').disabled) return;
   var nome = $('inNome').value.trim();
   var email = $('inEmail').value.trim().toLowerCase();
   var senha = $('inSenha').value;
@@ -28,7 +30,9 @@ async function autenticar(){
 
   if (!email || !senha){ msgAuth('Preencha e-mail e senha.', true); return; }
 
+  if (!$('inEmail').checkValidity()){ msgAuth('Confira o endereço de e-mail.', true); return; }
   if (modoCadastro){
+    if (!$('inAceite').checked){ msgAuth('Confirme sua idade e o aceite dos termos para criar a conta.', true); return; }
     if (!nome){ msgAuth('Digite seu nome.', true); return; }
     if (senha.length < 8){ msgAuth('A senha precisa ter pelo menos 8 caracteres.', true); return; }
     if (senha !== confirmar){ msgAuth('As senhas não conferem.', true); return; }
@@ -45,7 +49,7 @@ async function autenticar(){
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(
         modoCadastro
-          ? { nome: nome, email: email, senha: senha, confirmar: confirmar }
+          ? { nome: nome, email: email, senha: senha, confirmar: confirmar, codigo: $('inCodigoConvite').value.trim(), aceite: $('inAceite').checked }
           : { email: email, senha: senha }
       )
     });
@@ -61,6 +65,8 @@ async function autenticar(){
     localStorage.setItem('nowfind_usuario', JSON.stringify(retorno.usuario));
     $('inSenha').value = '';
     $('inConfirmar').value = '';
+    $('inCodigoConvite').value = '';
+    $('inAceite').checked = false;
     msgAuth('');
     abrirApp(retorno.usuario);
 

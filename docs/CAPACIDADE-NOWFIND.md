@@ -1,6 +1,6 @@
 # Desempenho e capacidade do NowFind
 
-A Visão geral tem duas colunas independentes no desktop. O bloco de notas
+A Visão geral tem duas colunas independentes no desktop. A lista de tarefas abertas
 começa logo após o calendário. O Kanban preserva os nós dos cartões em
 atualizações que não mudam o quadro. Ao reconstruir o quadro, desliga as
 instâncias antigas de arraste e monta as novas colunas em um único fragmento.
