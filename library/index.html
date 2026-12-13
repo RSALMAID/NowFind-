@@ -79,7 +79,12 @@ html.sem-sessao body{padding-bottom:0}
 .au-ok input{width:20px;height:20px;margin-top:1px;flex:none;accent-color:var(--nav)}
 .au-ok a,.au-links a{color:var(--blue)}
 .au-msg{border-radius:12px;padding:10px 12px;font-size:14px;background:#fde8e8;color:#7a1414}
-.au-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:14px;margin-top:6px}
+.au-msg.bom{background:#e3f5ec;color:#11502f}
+:root[data-tema=escuro] .au-msg{background:#3a1720;color:#ffd5d5}:root[data-tema=escuro] .au-msg.bom{background:#123a29;color:#c9f2dc}
+.au-link{border:0;background:none;color:var(--blue);font-weight:700;font-size:15px;min-height:40px;padding:4px 6px;justify-self:center;text-decoration:underline;text-underline-offset:3px}
+.au-troca{margin:4px 0 0;text-align:center;color:var(--mut);font-size:15px}
+.au-rodape{margin:22px 0 0;text-align:center;font-size:14px}.au-rodape a{color:var(--mut)}
+#formRed{display:grid;gap:12px}#formRed[hidden]{display:none}
 #auth .bt{width:100%;min-height:48px;font-size:16px}
 @media (max-width:860px){#auth{grid-template-columns:minmax(0,1fr)}.au-arte svg,.au-arte ul{display:none}.au-arte{gap:20px}}
 </style>
@@ -97,18 +102,26 @@ html.sem-sessao body{padding-bottom:0}
     <div class="au-caixa">
       <h2 id="auTitulo">Entrar no Library</h2>
       <p id="auDesc">Use o e-mail e a senha da sua conta NowFind.</p>
-      <div class="au-abas" role="group" aria-label="Entrar ou criar conta"><button type="button" id="auAbaEntrar" aria-pressed="true">Entrar</button><button type="button" id="auAbaCriar" aria-pressed="false">Criar conta</button></div>
       <form id="formAuth" novalidate>
         <div class="campo" id="auCNome" hidden><label for="auNome">Nome</label><input class="in" id="auNome" autocomplete="name"></div>
         <div class="campo"><label for="auEmail">E-mail</label><input class="in" id="auEmail" type="email" autocomplete="email" inputmode="email"></div>
         <div class="campo"><label for="auSenha">Senha</label><input class="in" id="auSenha" type="password" autocomplete="current-password"></div>
         <div class="campo" id="auCConf" hidden><label for="auConf">Confirme a senha</label><input class="in" id="auConf" type="password" autocomplete="new-password"></div>
         <div class="campo" id="auCCod" hidden><label for="auCod">Código de convite (se você recebeu um)</label><input class="in" id="auCod" autocomplete="off"></div>
-        <label class="au-ok" id="auCAceite" hidden><input type="checkbox" id="auAceite"><span>Li e aceito os <a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
+        <label class="au-ok" id="auCAceite" hidden><input type="checkbox" id="auAceite"><span>Tenho 18 anos ou mais e li e aceito os <a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
         <div class="au-msg" id="auMsg" role="alert" hidden></div>
         <button class="bt bt-amb" type="submit" id="auBotao">Entrar</button>
-        <div class="au-links"><a href="/#entrar" id="auEsqueci">Esqueci a senha</a><a href="/">Conhecer o NowFind</a></div>
+        <button type="button" class="au-link" id="auEsqueci">Esqueci minha senha</button>
+        <p class="au-troca"><span id="auTxtTroca">Ainda não tem conta?</span> <button type="button" class="au-link" id="auTroca">Criar conta</button></p>
       </form>
+      <form id="formRed" hidden novalidate>
+        <div class="campo"><label for="auNova">Nova senha</label><input class="in" id="auNova" type="password" autocomplete="new-password"></div>
+        <div class="campo"><label for="auNova2">Repita a nova senha</label><input class="in" id="auNova2" type="password" autocomplete="new-password"></div>
+        <div class="au-msg" id="auRedMsg" role="alert" hidden></div>
+        <button class="bt bt-amb" type="submit" id="auRedBt">Salvar nova senha</button>
+        <button type="button" class="au-link" id="auRedVoltar">Voltar para entrar</button>
+      </form>
+      <p class="au-rodape"><a href="/">Conhecer o NowFind</a></p>
     </div>
   </div>
 </section>
@@ -1038,10 +1051,12 @@ async function sair() {
   fazerSaida();
 }
 async function fazerSaida() { const t = token(); try { if (t) await fetch(URL_CONTA + '/sair', {method: 'POST', headers: {'Authorization': 'Bearer ' + t}}); } catch (e) {} sairLocal(); }
-function mostrarMsg(t) { $('#auMsg').textContent = t || ''; $('#auMsg').hidden = !t; }
+function mostrarMsg(t, bom) { $('#auMsg').textContent = t || ''; $('#auMsg').hidden = !t; $('#auMsg').classList.toggle('bom', !!bom); }
 function trocarModo(cad) {
   modoCad = cad;
-  $('#auAbaEntrar').setAttribute('aria-pressed', String(!cad)); $('#auAbaCriar').setAttribute('aria-pressed', String(cad));
+  $('#formAuth').hidden = false; $('#formRed').hidden = true;
+  $('#auTxtTroca').textContent = cad ? 'Já tem conta?' : 'Ainda não tem conta?';
+  $('#auTroca').textContent = cad ? 'Entrar' : 'Criar conta';
   ['#auCNome','#auCConf','#auCCod','#auCAceite'].forEach(s => { $(s).hidden = !cad; });
   $('#auTitulo').textContent = cad ? 'Criar sua conta' : 'Entrar no Library';
   $('#auDesc').textContent = cad ? 'A conta vale para o Library e para o NowFind.' : 'Use o e-mail e a senha da sua conta NowFind.';
@@ -1050,8 +1065,40 @@ function trocarModo(cad) {
   $('#auEsqueci').hidden = cad;
   mostrarMsg('');
 }
-$('#auAbaEntrar').onclick = () => trocarModo(false);
-$('#auAbaCriar').onclick = () => trocarModo(true);
+$('#auTroca').onclick = () => trocarModo(!modoCad);
+$('#auEsqueci').onclick = async () => {
+  const email = $('#auEmail').value.trim().toLowerCase();
+  if (!email) { mostrarMsg('Digite o seu e-mail no campo acima e toque de novo.'); $('#auEmail').focus(); return; }
+  const b = $('#auEsqueci'); b.disabled = true;
+  try {
+    const r = await fetch(URL_CONTA + '/esqueci', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email})});
+    let j = {}; try { j = await r.json(); } catch (x) {}
+    mostrarMsg(j.mensagem || j.erro || 'Pedido enviado.', !!j.ok);
+  } catch (x) { mostrarMsg('Sem conexão com o servidor. Tente de novo.'); }
+  finally { b.disabled = false; }
+};
+let tokenRed = '';
+try { tokenRed = new URLSearchParams(location.search).get('redefinir') || ''; } catch (e) {}
+function modoRedefinir() {
+  $('#formAuth').hidden = true; $('#formRed').hidden = false;
+  $('#auTitulo').textContent = 'Criar nova senha'; $('#auDesc').textContent = 'Escolha uma senha com pelo menos 8 caracteres.';
+}
+function msgRed(t, bom) { const m = $('#auRedMsg'); m.textContent = t || ''; m.hidden = !t; m.classList.toggle('bom', !!bom); }
+$('#auRedVoltar').onclick = () => { try { history.replaceState(null, '', location.pathname); } catch (e) {} tokenRed = ''; trocarModo(false); };
+$('#formRed').onsubmit = async e => {
+  e.preventDefault();
+  const senha = $('#auNova').value, conf = $('#auNova2').value;
+  if (senha.length < 8) return msgRed('A senha precisa ter pelo menos 8 caracteres.');
+  if (senha !== conf) return msgRed('As senhas não conferem.');
+  const b = $('#auRedBt'); b.disabled = true;
+  try {
+    const r = await fetch(URL_CONTA + '/redefinir', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token: tokenRed, senha, confirmar: conf})});
+    let j = {}; try { j = await r.json(); } catch (x) {}
+    if (j.ok) { try { history.replaceState(null, '', location.pathname); } catch (x) {} tokenRed = ''; $('#auNova').value = ''; $('#auNova2').value = ''; trocarModo(false); mostrarMsg(j.mensagem || 'Senha alterada. Entre com a nova senha.', true); return; }
+    msgRed(j.erro || 'Não foi possível alterar.');
+  } catch (x) { msgRed('Sem conexão com o servidor. Tente de novo.'); }
+  finally { b.disabled = false; }
+};
 $('#formAuth').onsubmit = async e => {
   e.preventDefault();
   const nome = $('#auNome').value.trim(), email = $('#auEmail').value.trim().toLowerCase(), senha = $('#auSenha').value, conf = $('#auConf').value, codigo = $('#auCod').value.trim();
@@ -1087,6 +1134,7 @@ let salvoU = null;
 try { salvoU = JSON.parse(localStorage.getItem('nowfind_usuario') || 'null'); } catch (e) {}
 if (token() && salvoU && salvoU.id) { iniciarSessao(salvoU); verificarSessao(); }
 else { document.documentElement.classList.add('sem-sessao'); trocarModo(location.hash === '#criar-conta'); }
+if (/^[0-9a-f]{64}$/.test(tokenRed)) { if (usuario) sairLocal(); modoRedefinir(); }
 }
 </script>
 </body>
