@@ -352,7 +352,7 @@ h2{font-size:20px;margin:0 0 14px}
       </div>
       <div class="pn">
         <h2>Privacidade</h2>
-        <p style="margin-bottom:8px">Seus livros ficam guardados na sua conta, protegidos por senha, com uma cópia neste aparelho para funcionar sem internet. Sua lista é privada: não aparece para ninguém e não é usada para anúncios. A câmera só lê o código de barras e nenhuma imagem é gravada. Para preencher título, autor e capa, só o número ISBN é consultado no Google Livros e na Open Library.</p>
+        <p style="margin-bottom:8px">Seus livros ficam guardados na sua conta, protegidos por senha, com uma cópia neste aparelho para funcionar sem internet. Sua lista é privada: não aparece para ninguém e não é usada para anúncios. A câmera só lê o código de barras e nenhuma imagem é gravada. Para preencher título, autor e capa, só o número ISBN é consultado em bases públicas de livros (BrasilAPI, Google Livros e Open Library).</p>
         <a class="bt bt-txt" href="/privacidade.html#library" style="padding-left:0">Ler a política de privacidade</a>
       </div>
       <div class="pn">
@@ -677,40 +677,61 @@ function limparIsbn(txt) {
   return null;
 }
 async function obter(url) {
-  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 9000);
-  try { const r = await fetch(url, {signal: ctrl.signal}); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); }
-}
-async function buscarLivro(isbn) {
-  let livro = null;
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 10000);
   try {
-    const g = await obter('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn);
-    const v = g.items && g.items[0] && g.items[0].volumeInfo;
-    if (v) {
-      const img = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail);
-      livro = {titulo: v.title + (v.subtitle ? ': ' + v.subtitle : ''), autores: v.authors || [], paginas: v.pageCount || null, editora: v.publisher || '', ano: (v.publishedDate || '').slice(0,4), categoria: '', capa: img ? img.replace('http://','https://').replace('&edge=curl','') : ''};
-    }
-  } catch (e) {}
-  if (!livro || !livro.capa || !livro.paginas) {
-    try {
-      const o = await obter('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data');
-      const d = o['ISBN:' + isbn];
-      if (d) {
-        const ol = {titulo: d.title + (d.subtitle ? ': ' + d.subtitle : ''), autores: (d.authors || []).map(a => a.name), paginas: d.number_of_pages || null, editora: (d.publishers || [])[0] ? d.publishers[0].name : '', ano: String(d.publish_date || '').match(/\d{4}/) ? String(d.publish_date).match(/\d{4}/)[0] : '', capa: d.cover ? (d.cover.medium || d.cover.large || '').replace('http://','https://') : ''};
-        livro = livro ? Object.assign({}, ol, Object.fromEntries(Object.entries(livro).filter(([k,v]) => v && (!Array.isArray(v) || v.length)))) : ol;
-      }
-    } catch (e) {}
+    const r = await fetch(url, {signal: ctrl.signal});
+    if (r.status === 404) return null;
+    if (!r.ok) { const e = new Error('http ' + r.status); e.rede = true; throw e; }
+    return await r.json();
+  } catch (e) { if (e.rede === undefined) e.rede = true; throw e; }
+  finally { clearTimeout(t); }
+}
+const capitular = t => { t = String(t || '').trim(); return t && t === t.toUpperCase() && /[A-ZÀ-Ý]/.test(t) ? t.toLowerCase().replace(/(^|[\s("'-])(\S)/g, (m, a, c) => a + c.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E) /g, x => x.toLowerCase()) : t; };
+const https = u => u ? String(u).replace(/^http:\/\//, 'https://').replace('&edge=curl', '') : '';
+const fontes = {
+  async brasil(isbn) {
+    const d = await obter('https://brasilapi.com.br/api/isbn/v1/' + isbn);
+    if (!d || !d.title) return null;
+    return {titulo: capitular(d.title) + (d.subtitle ? ': ' + capitular(d.subtitle) : ''), autores: (d.authors || []).map(capitular), paginas: d.page_count || null, editora: capitular(d.publisher), ano: d.year ? String(d.year) : '', capa: https(d.cover_url), categoria: ''};
+  },
+  async google(isbn) {
+    const g = await obter('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn + '&country=BR');
+    const v = g && g.items && g.items[0] && g.items[0].volumeInfo;
+    if (!v || !v.title) return null;
+    const img = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail);
+    return {titulo: v.title + (v.subtitle ? ': ' + v.subtitle : ''), autores: v.authors || [], paginas: v.pageCount || null, editora: v.publisher || '', ano: (v.publishedDate || '').slice(0,4), capa: https(img), categoria: ''};
+  },
+  async aberta(isbn) {
+    const o = await obter('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data');
+    const d = o && o['ISBN:' + isbn];
+    if (!d || !d.title) return null;
+    const ano = String(d.publish_date || '').match(/\d{4}/);
+    return {titulo: d.title + (d.subtitle ? ': ' + d.subtitle : ''), autores: (d.authors || []).map(a => a.name), paginas: d.number_of_pages || null, editora: (d.publishers || [])[0] ? d.publishers[0].name : '', ano: ano ? ano[0] : '', capa: d.cover ? https(d.cover.medium || d.cover.large) : '', categoria: ''};
   }
-  return livro;
+};
+/* consulta as três bases ao mesmo tempo; a BrasilAPI (que inclui a Câmara Brasileira do Livro) tem prioridade */
+async function buscarLivro(isbn) {
+  const ordem = ['brasil', 'google', 'aberta'];
+  const res = await Promise.allSettled(ordem.map(k => fontes[k](isbn)));
+  const achados = res.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value);
+  if (!achados.length) return {livro: null, falhaRede: res.every(r => r.status === 'rejected')};
+  const livro = {};
+  ['titulo','autores','paginas','editora','ano','capa','categoria'].forEach(c => {
+    const v = achados.map(a => a[c]).find(x => x && (!Array.isArray(x) || x.length));
+    livro[c] = v || (c === 'autores' ? [] : '');
+  });
+  return {livro, falhaRede: false};
 }
 async function encontrado(isbn) {
   const ja = dados.livros.find(l => l.isbn === isbn);
   if (ja) { toast('Esse livro já está na sua biblioteca'); janelaLivro(ja, false); return; }
   if (dados.livros.length >= LIMITE) { janelaPlano(); return; }
   abrirJanela(cabJ('Procurando o livro') + '<div class="corpo"><div class="carregando"><i></i>Buscando o ISBN ' + esc(isbn) + '…</div></div>');
-  const achado = await buscarLivro(isbn);
+  const {livro, falhaRede} = await buscarLivro(isbn);
   if ($('#fundo').hidden) return;
-  if (achado && achado.titulo) janelaLivro(Object.assign({isbn, status:'estante'}, achado), true);
-  else janelaLivro({isbn, status:'estante'}, true, 'Não encontrei esse ISBN nas bases públicas. Preencha os dados abaixo e ele entra na sua biblioteca do mesmo jeito.');
+  if (livro && livro.titulo) janelaLivro(Object.assign({isbn, status:'estante'}, livro), true);
+  else if (falhaRede) janelaLivro({isbn, status:'estante'}, true, 'Não consegui consultar as bases de livros agora (sem internet ou serviço fora do ar). Preencha os dados abaixo, ou feche e tente de novo em instantes.');
+  else janelaLivro({isbn, status:'estante'}, true, 'O ISBN ' + isbn + ' não está cadastrado nas bases de livros que consultamos (Câmara Brasileira do Livro, Google Livros e Open Library). Confira se o número bate com o que está impresso no livro; se bater, preencha os dados abaixo e ele entra na sua biblioteca do mesmo jeito.');
 }
 
 /* ---------- Formulário do livro ---------- */
