@@ -238,7 +238,15 @@ async function checkWidth(page, width, theme) {
       const conteudo = JSON.stringify({nome:'Projeto da equipe fictícia',tarefas:[],removidas:[]});
       return route.fulfill({json:{ok:true,projetos:[{id:'projeto-equipe',versao:1,conteudo}]}});
     });
+    await page.locator('#btnConfigLateral').click();
+    await page.locator('#cfgAcento [data-v=ac_petroleo]').click();
+    await page.locator('#btnFecharConfig').click();
+    const destaque = await page.locator('#espAvatar').evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.equal(destaque,'rgb(15, 118, 110)');
     await page.locator('#view-espaco #btnVoltarHub').click();
+    const inicial = page.locator('#hubEspacos .pc-av').first();
+    await inicial.waitFor();
+    assert.equal(await inicial.evaluate(el=>getComputedStyle(el).backgroundColor),destaque);
     await page.locator('#espHub').getByRole('button', {name:/Espaço fictício/}).click();
     await page.getByText('Projeto da equipe fictícia',{exact:true}).first().click();
     await page.locator('#btnNovaTarefaProj').click();

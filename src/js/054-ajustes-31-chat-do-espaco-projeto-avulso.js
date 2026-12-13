@@ -463,7 +463,7 @@
     var av = document.createElement('span');
     av.className = 'nf-chat-av';
     av.textContent = typeof inicial === 'function' ? inicial(esp.nome) : esp.nome.charAt(0).toUpperCase();
-    av.style.background = typeof corDe === 'function' ? corDe(esp.id) : '#4F46E5';
+    pintarIconeEspaco(av, esp);
     var tit = document.createElement('div');
     tit.className = 'nf-chat-tit';
     var rotulo = document.createElement('small');
