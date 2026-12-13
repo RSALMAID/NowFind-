@@ -21,6 +21,7 @@ try {
         }
         return r.fulfill({json:acesso});
       }
+      if(url.pathname==='/api/conta/library/acervo') return r.fulfill({status:404,json:{ok:false}});
       if(url.pathname==='/api/conta/dados') return r.fulfill({json:{ok:true,conteudo:JSON.stringify({library:{livros}})}});
       if(url.pathname==='/api/conta/eu') return r.fulfill({json:{ok:true}});
       if(url.href==='https://sandbox.asaas.com/i/simulado') return r.fulfill({body:'simulação'});

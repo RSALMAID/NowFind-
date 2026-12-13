@@ -30,3 +30,11 @@ if(!['assinatura_asaas','vencimento'].every(n=>names.includes(n))||
    !lock.some(r=>r.name==='iniciado_em'&&r.notnull===1)||
    index.join(',')!=='usuario_id,assinatura_asaas,vencimento') throw Error('Migration schema mismatch');
 console.log('Staging schema 0004/0005 verified.');
+for(const nome of ['0006_consumo_ia','0007_library','0008_library_acervo']){
+  const ddl=readFileSync(new URL('../migrations/'+nome+'.sql',import.meta.url),'utf8');
+  for(const stmt of ddl.split(';').map(s=>s.trim()).filter(Boolean)) query(stmt);
+}
+for(const tabela of ['consumo_ia','library_pedidos','library_acervos','library_blocos']){
+  if(!query("PRAGMA table_info('"+tabela+"')").some(c=>c.name==='usuario_id')) throw Error('Migration missing: '+tabela);
+}
+console.log('Staging schema 0006–0008 verified.');

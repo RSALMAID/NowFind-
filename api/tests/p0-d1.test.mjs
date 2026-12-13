@@ -42,3 +42,48 @@ test('D1 local: pagamentos concorrentes e token de recuperação',async(t)=>{
   assert.deepEqual(resets.map(r=>r.status).sort(),[200,400]);
   assert.equal((await DB.prepare('SELECT count(*) AS n FROM sessoes').first()).n,0);
 });
+
+test('Library D1: migração, sincronização grande, recuperação e conflito',async t=>{
+  const mf=new Miniflare({workers:[{config:{name:"isolated",compatibilityDate:"2026-10-23",manifest:{mainModule:"index.js",modules:{"index.js":{type:"esm",contents:"export default {fetch(){return new Response('isolated')}}"}}},env:{DB:{type:"d1",id:"synthetic-p0"}}}}],telemetry:{enabled:false}});
+  t.after(()=>mf.dispose());
+  const DB=await mf.getD1Database('DB');
+  for(const sql of [
+    'CREATE TABLE usuarios(id TEXT PRIMARY KEY,nome,email)',
+    "INSERT INTO usuarios VALUES('u','Teste','u@example.invalid')",
+    'CREATE TABLE sessoes(token,usuario_id,expira_em)',
+    "INSERT INTO sessoes VALUES('s','u','2099-01-01')",
+    'CREATE TABLE dados_usuario(usuario_id TEXT PRIMARY KEY,conteudo TEXT,atualizado_em TEXT)'
+  ]) await DB.prepare(sql).run();
+  for(const file of ['0007_library.sql','0008_library_acervo.sql']){
+    const sql=readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8');
+    for(const q of sql.split(';').filter(s=>s.trim())) await DB.prepare(q).run();
+  }
+  const livros=Array.from({length:10000},(_,i)=>({id:'livro'+i,titulo:'Literatura '+i+' 📚',obs:'Observação. '.repeat(41)}));
+  await DB.prepare("INSERT INTO dados_usuario VALUES('u',?,'v1')").bind(JSON.stringify({itens:[1],library:{livros:livros.slice(0,50)}})).run();
+  const call=(body)=>worker.fetch(new Request('https://test.invalid/api/conta/library/acervo',{
+    method:body?'POST':'GET',headers:{Authorization:'Bearer s'},body:body&&JSON.stringify(body)
+  }),{DB});
+  const ler=async()=> (await call()).json();
+  const original=await ler();
+  assert.equal(JSON.parse(original.conteudo).library.livros.length,50);
+  const conteudo=JSON.stringify({library:{livros}});
+  assert.ok(conteudo.length>5300000);
+  const compra={conteudo,base:original.atualizado_em};
+  assert.equal((await call(compra)).status,403);
+  await DB.prepare("INSERT INTO library_pedidos(id,usuario_id,pacote,valor,vagas,estado,criado_em) VALUES('p','u','ilimitado',9000,-1,'pago','2026-12-13')").run();
+  const salvo=await call(compra);
+  assert.equal(salvo.status,200,await salvo.text());
+  const copia=await ler();
+  assert.equal(copia.conteudo===conteudo,true);
+  assert.deepEqual(JSON.parse((await DB.prepare('SELECT conteudo FROM dados_usuario').first()).conteudo),{itens:[1]});
+  assert.equal((await call(compra)).status,409);
+  await DB.prepare("CREATE TRIGGER interromper BEFORE INSERT ON library_blocos WHEN NEW.numero=2 BEGIN SELECT RAISE(ABORT,'teste'); END").run();
+  const atual={conteudo,base:copia.atualizado_em};
+  assert.equal((await call(atual)).status,500);
+  assert.equal((await ler()).atualizado_em,copia.atualizado_em);
+  await DB.prepare('DROP TRIGGER interromper').run();
+  const dois=await Promise.all([call(atual),call(atual)]);
+  assert.deepEqual(dois.map(r=>r.status).sort(),[200,409]);
+  assert.equal((await ler()).conteudo===conteudo,true);
+  assert.equal((await DB.prepare("SELECT count(DISTINCT versao) n FROM library_blocos").first()).n,1);
+});

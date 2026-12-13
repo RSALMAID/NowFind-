@@ -312,6 +312,11 @@ h2{font-size:20px;margin:0 0 14px}
       </div>
       <div class="chips" id="chips" role="group" aria-label="Filtrar por status"></div>
       <div id="livros"></div>
+      <div id="paginacao" hidden style="text-align:center;margin:20px 0">
+        <button class="bt bt-bor" id="anteriorLib">Anterior</button>
+        <span id="paginaLib" aria-live="polite"></span>
+        <button class="bt bt-bor" id="proximaLib">Próxima</button>
+      </div>
     </div>
     <div class="vazio" id="vazio" hidden>
       <div>
@@ -589,14 +594,43 @@ const padrao = () => ({livros:[], excluidos:{}, meta:12, prefsEm:'', tema:'auto'
 let dados = padrao(), usuario = null;
 let filtroStatus = '', anoPainel = new Date().getFullYear(), instalar = null;
 const chaveLocal = () => CHAVE + '_' + (usuario ? usuario.id : 'anon');
-function carregarLocal() {
-  dados = padrao();
-  try { const salvo = JSON.parse(localStorage.getItem(chaveLocal()) || 'null'); if (salvo && Array.isArray(salvo.livros)) dados = Object.assign(dados, salvo); } catch (e) {}
+let bancoLocal;
+function cacheAcervo(acao,chave,texto) {
+  if(!bancoLocal) bancoLocal=new Promise((resolve,reject)=>{
+    const abrir=indexedDB.open('nowfind-library',1);
+    abrir.onupgradeneeded=()=>abrir.result.createObjectStore('acervos');
+    abrir.onerror=()=>reject(abrir.error);
+    abrir.onsuccess=()=>resolve(abrir.result);
+  });
+  return bancoLocal.then(db=>new Promise((resolve,reject)=>{
+    const tx=db.transaction('acervos',acao==='get'?'readonly':'readwrite');
+    tx.onabort=()=>reject(tx.error);
+    const store=tx.objectStore('acervos');
+    const op=acao==='put'?store.put(texto,chave):store[acao](chave);
+    tx.oncomplete=()=>resolve(op.result);
+  }));
+}
+async function carregarLocal() {
+  const chave=chaveLocal(), conta=usuario;
+  let texto;
+  try { texto=await cacheAcervo('get',chave); } catch {}
+  if(usuario!==conta) return;
+  dados=padrao();
+  try {
+    const salvo=JSON.parse(localStorage.getItem(chave) || texto || 'null');
+    if(salvo && Array.isArray(salvo.livros)) dados=Object.assign(dados,salvo);
+  } catch {}
   if (!dados.excluidos || typeof dados.excluidos !== 'object') dados.excluidos = {};
 }
-function salvarLocal() {
-  try { localStorage.setItem(chaveLocal(), JSON.stringify(dados)); }
-  catch (e) { toast('Não consegui salvar neste aparelho. Baixe um backup.'); }
+async function salvarLocal() {
+  const chave=chaveLocal(), texto=JSON.stringify(dados);
+  try { await cacheAcervo('put',chave,texto); }
+  catch {
+    try { localStorage.setItem(chave,texto); return true; }
+    catch { toast('Não consegui salvar neste aparelho. Baixe um backup.'); return false; }
+  }
+  try {localStorage.removeItem(chave);} catch {}
+  return true;
 }
 function salvar() { salvarLocal(); agendarSync(); }
 let tTimer;
@@ -750,7 +784,17 @@ function cartao(l) {
   return '<button type="button" class="livro" data-livro="' + esc(l.id) + '">' + capaHTML(l, true) + '<span class="t">' + esc(l.titulo) + '</span><span class="a">' + esc((l.autores||[]).join(', ') || 'Autor não informado') + '</span>' + estrelas(l.nota) + '</button>';
 }
 
+let paginaLib=0, ultimaBusca='';
+const tamanhoPagina=60;
+function mudarPagina(delta) {
+  paginaLib+=delta;
+  renderBiblioteca();
+  $('#livros').scrollIntoView({block:'start'});
+}
+$('#anteriorLib').onclick=()=>mudarPagina(-1);
+$('#proximaLib').onclick=()=>mudarPagina(1);
 function renderBiblioteca() {
+  $('#paginacao').hidden=true;
   const total = dados.livros.length;
   $('#vazio').hidden = total > 0;
   $('#comLivros').hidden = total === 0;
@@ -764,7 +808,15 @@ function renderBiblioteca() {
   $('#modoGrade').setAttribute('aria-pressed', String(dados.modo !== 'lista'));
   $('#modoLista').setAttribute('aria-pressed', String(dados.modo === 'lista'));
   if (!total) { $('#livros').innerHTML = ''; return; }
-  const lista = filtrados();
+  const busca=JSON.stringify([filtroStatus,...['#fBusca','#fCat','#fAutor','#fGrupo','#fOrdem'].map(id=>$(id).value)]);
+  if(busca!==ultimaBusca) { ultimaBusca=busca; paginaLib=0; }
+  const resultado=filtrados(), paginas=Math.ceil(resultado.length/tamanhoPagina);
+  paginaLib=Math.max(0,Math.min(paginaLib,paginas-1));
+  $('#paginacao').hidden=paginas<=1;
+  $('#anteriorLib').disabled=paginaLib===0;
+  $('#proximaLib').disabled=paginaLib>=paginas-1;
+  $('#paginaLib').textContent=' '+(paginaLib+1)+' / '+paginas+' ';
+  const lista=resultado.slice(paginaLib*tamanhoPagina,(paginaLib+1)*tamanhoPagina);
   if (!lista.length) { $('#livros').innerHTML = '<p class="nada">Nenhum livro com esses filtros.</p>'; return; }
   const g = $('#fGrupo').value, cls = dados.modo === 'lista' ? 'lista' : 'grade';
   if (!g) { $('#livros').innerHTML = '<div class="' + cls + '">' + lista.map(cartao).join('') + '</div>'; return; }
@@ -1560,53 +1612,64 @@ async function sincronizar() {
   syncOcupado = true; marcarSync('salvando');
   try {
     const conta = usuario;
-    let {j} = await chamar('/dados');
+    let rotaSync='/library/acervo';
+    let resposta=await chamar(rotaSync);
+    if (usuario!==conta) return;
+    // Compatibilidade temporária com o Worker anterior à migração.
+    if(resposta.r.status===404 && localStorage.getItem(chaveLocal()+'_v2')!=='1') {
+      rotaSync='/dados';
+      resposta=await chamar(rotaSync);
+    }
+    let {j}=resposta;
     if (usuario!==conta) return;
     if (!j.ok) throw new Error(j.erro || 'falha');
-    let nuvem = {conteudo: j.conteudo, atualizado_em: j.atualizado_em};
+    if(rotaSync==='/library/acervo') { try { localStorage.setItem(chaveLocal()+'_v2','1'); } catch {} }
+    let nuvem = j;
     for (let tentativa = 0; tentativa < 4; tentativa++) {
-      let remoto = {}; try { remoto = nuvem.conteudo ? JSON.parse(nuvem.conteudo) || {} : {}; } catch (e) { remoto = {}; }
+      const remoto = nuvem.conteudo ? JSON.parse(nuvem.conteudo) : {};
       if (typeof remoto !== 'object' || Array.isArray(remoto)) throw new Error('dados inválidos');
       const libR = remoto.library || {};
       const m = mesclarLib(dados, libR);
       const antes = assinatura(dados);
       dados.livros = m.livros; dados.excluidos = m.excluidos; dados.meta = m.meta; dados.prefsEm = m.prefsEm;
       salvarLocal(); if (assinatura(m) !== antes) tudo();
-      if (assinatura(libR) === assinatura(m)) break;
+      if (!nuvem.migrar && assinatura(libR) === assinatura(m)) break;
       remoto.library = Object.assign({versao: 1}, m);
-      const res = await chamar('/dados', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({conteudo: JSON.stringify(remoto), base: nuvem.atualizado_em || ''})});
+      const res = await chamar(rotaSync, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({conteudo: JSON.stringify(remoto), base: nuvem.atualizado_em || ''})});
       if (usuario!==conta) return;
       if (res.r.ok && res.j.ok) break;
       if (res.r.status === 413) { marcarSync('tamanho'); return; }
       if (res.r.status === 403 && res.j.limite) { marcarSync('limite'); return; }
-      if (res.r.status === 409 && res.j.conflito) { if (tentativa===3) { marcarSync('conflito'); return; } nuvem = {conteudo: res.j.conteudo, atualizado_em: res.j.atualizado_em}; continue; }
+      if (res.r.status === 409 && res.j.conflito) { if (tentativa===3) { marcarSync('conflito'); return; } nuvem = res.j; continue; }
       throw new Error(res.j.erro || 'falha');
     }
     marcarSync('ok');
   } catch (e) { if (usuario) marcarSync('offline'); }
   finally { syncOcupado = false; if (syncDeNovo) { syncDeNovo = false; agendarSync(); } }
 }
-function iniciarSessao(u) {
+async function iniciarSessao(u) {
   usuario = u;
+  await carregarLocal();
+  if (usuario !== u) return;
   document.documentElement.classList.remove('sem-sessao');
-  carregarLocal();
   try {
     const velho = JSON.parse(localStorage.getItem(CHAVE) || 'null');
     if (velho && Array.isArray(velho.livros) && velho.livros.length) {
       const m = mesclarLib(dados, {livros: velho.livros});
       dados.livros = m.livros; dados.excluidos = m.excluidos;
       ['tema','modo','meta'].forEach(k => { if (velho[k] != null) dados[k] = velho[k]; });
-      salvarLocal(); toast('Os livros deste aparelho foram para a sua conta');
+      if(await salvarLocal()) localStorage.removeItem(CHAVE);
     }
-    localStorage.removeItem(CHAVE);
   } catch (e) {}
+  if (usuario!==u) return;
   const primeiro = String(u.nome || u.email || '?').trim();
   $('#euIni').textContent = primeiro.charAt(0).toUpperCase();
   $('#ajNome').textContent = u.nome || ''; $('#ajEmail').textContent = u.email || '';
   aplicarTema(); saudar(); rota(); consultarPlano(); sincronizar();
 }
 function sairLocal(msg) {
-  try { localStorage.removeItem(chaveLocal()); localStorage.removeItem('nowfind_token'); localStorage.removeItem('nowfind_usuario'); localStorage.removeItem('nowfind_sessao'); } catch (e) {}
+  cacheAcervo('delete',chaveLocal()).catch(()=>{});
+  try { localStorage.removeItem(chaveLocal()+'_v2'); localStorage.removeItem(chaveLocal()); localStorage.removeItem('nowfind_token'); localStorage.removeItem('nowfind_usuario'); localStorage.removeItem('nowfind_sessao'); } catch (e) {}
   planoLib=null; LIMITE=50; usuario = null; dados = padrao(); fecharJanela();
   document.documentElement.classList.add('sem-sessao');
   trocarModo(false);

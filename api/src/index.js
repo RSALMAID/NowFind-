@@ -1,3 +1,4 @@
+import {acervo} from "./acervo.js";
 import {library, capacidade, confirmarLibrary} from "./library.js";
 import {GEMMA, GPT, LLAMA, WHISPER, modeloConversa, executarIA} from "./ia.js";
 // @ts-nocheck
@@ -2008,10 +2009,16 @@ if (url.pathname.startsWith("/api/conta/")) {
     const hojeBR = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
 
     /* o Asaas avisa aqui quando um pagamento é confirmado, sem login: confere o token combinado */
+    if (url.pathname === "/api/conta/library/acervo") {
+      const u = await usuarioDaSessao();
+      if (!u) return json({ok:false},401);
+      return await acervo(env.DB,u.id,request,json);
+    }
+
     if (url.pathname === "/api/conta/library") {
       const u = await usuarioDaSessao();
       if (!u) return json({ok:false},401);
-      return library(env,u,request,json,nfAsaas,nfCpfValido,nfPagamentoHabilitado(env));
+      return await library(env,u,request,json,nfAsaas,nfCpfValido,nfPagamentoHabilitado(env));
     }
 
     if (request.method === "POST" && url.pathname === "/api/conta/webhook-asaas") {
@@ -2027,7 +2034,7 @@ if (url.pathname.startsWith("/api/conta/")) {
       const tipo = String(ev.event || "");
       const pg = ev.payment || {};
       if (typeof pg.externalReference === 'string' && pg.externalReference.startsWith('library-'))
-        return confirmarLibrary(env,pg,json,nfAsaas);
+        return await confirmarLibrary(env,pg,json,nfAsaas);
       const idAssin = pg.subscription || (ev.subscription && ev.subscription.id) || "";
       if (!idAssin) return json({ ok: true });
       const ass = await env.DB.prepare(
@@ -3749,6 +3756,11 @@ return json({
           const anterior = await env.DB.prepare("SELECT conteudo, atualizado_em FROM dados_usuario WHERE usuario_id=?").bind(u.id).first();
           if (anterior && b.base !== anterior.atualizado_em && (novo.library || !Object.hasOwn(b,'base') && JSON.parse(anterior.conteudo).library))
             return json({ok:false,conflito:true,...anterior},409);
+          if (novo.library && await env.DB.prepare("SELECT 1 FROM library_acervos WHERE usuario_id=?").bind(u.id).first()) {
+            // Impede clientes desatualizados de recriar a biblioteca no registro compartilhado.
+            if (JSON.stringify(novo.library)!==JSON.stringify(anterior && JSON.parse(anterior.conteudo).library))
+              return json({ok:false,conflito:true,...anterior,erro:'Atualize o aplicativo para sincronizar a biblioteca.'},409);
+          }
           const anteriorLib = anterior && JSON.parse(anterior.conteudo).library;
           if (novo.library == null && anteriorLib) {
             novo.library = anteriorLib;
