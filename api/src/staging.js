@@ -1,8 +1,8 @@
 import app from './index.js';
 import {sandboxCredentials, sandboxTopologyOK} from './staging-payment.js';
 
-const routes = new Set(['/api/conta/cadastro','/api/conta/login','/api/conta/eu','/api/conta/sair','/api/conta/assinatura','/api/conta/assinar','/api/conta/webhook-asaas','/api/conta/cancelar-assinatura']);
-const financial = new Set(['/api/conta/assinatura','/api/conta/assinar','/api/conta/webhook-asaas','/api/conta/cancelar-assinatura']);
+const routes = new Set(['/api/conta/library','/api/conta/cadastro','/api/conta/login','/api/conta/eu','/api/conta/sair','/api/conta/assinatura','/api/conta/assinar','/api/conta/webhook-asaas','/api/conta/cancelar-assinatura']);
+const financial = new Set(['/api/conta/library','/api/conta/assinatura','/api/conta/assinar','/api/conta/webhook-asaas','/api/conta/cancelar-assinatura']);
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
@@ -37,7 +37,7 @@ export default {
       }
       // Gate every financial request; never use production environment variables.
       if (!await sandboxTopologyOK(credentials)) return new Response('Sandbox isolation unverified', {status:503});
-      Object.assign(isolated, credentials);
+      Object.assign(isolated, credentials, {LIBRARY_PAGAMENTOS:'true'});
     }
     return app.fetch(request, isolated);
   }

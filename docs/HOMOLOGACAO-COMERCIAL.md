@@ -42,3 +42,13 @@ FROM consumo_ia GROUP BY mes, modelo ORDER BY mes DESC;
 ```
 
 Antes de liberar, testar com Workers AI em ambiente isolado. Usar dados fictícios em português e conferir se o resumo preserva nomes e datas, se a priorização respeita prazos, se o diagnóstico evita culpabilizar pessoas e se o assistente só sugere ações solicitadas. Comparar os tokens retornados pelo provedor com a consulta acima.
+
+## Library · compra avulsa
+
+A conta começa com 50 livros. O plano ilimitado custa R$ 90 uma vez. A hipótese de R$ 5 por 10 vagas e R$ 10 por 30 vagas só existe no Sandbox isolado. Confirmar valores e periodicidade antes de ampliar o catálogo comercial.
+
+Aplicar a migração 0007 no D1 isolado e configurar o webhook separado do Asaas Sandbox. Testar uma compra única com Pix, cartão e boleto, validar confirmação, duplicidade, estorno, exclusão de cobrança pendente, contestação e retorno do checkout. Conferir pedidos em estado criando pela referência externa antes de qualquer reenvio. A autorização de produção é separada pela variável LIBRARY_PAGAMENTOS. Mantê-la desligada até concluir a homologação e o backup.
+
+O limite de 1.800.000 caracteres de /dados inclui outros dados da conta. Verificar acervos grandes e migração para armazenamento independente antes de vender o ilimitado. A interface preserva os livros acima da cota e avisa quando a sincronização é recusada.
+
+Para executar os testes de interface com o provedor simulado, usar `node scripts/check-library.mjs` com Playwright e Chromium ou `NF_WEBKIT=1 node scripts/check-library.mjs` com WebKit. Os testes não acessam o provedor real.

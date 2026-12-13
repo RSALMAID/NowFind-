@@ -407,6 +407,8 @@ h2{font-size:20px;margin:0 0 14px}
 .precos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .precos div{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
 .precos div.on{border-color:var(--nav);background:var(--soft)}
+.precos button{width:100%;margin-top:10px;padding-inline:5px}
+@media(max-width:410px){.precos{grid-template-columns:1fr}}
 .precos span{font-size:13px;font-weight:700;color:var(--mut)}
 .precos strong{display:block;font-size:20px}
 .precos small{color:var(--mut);font-size:13px}
@@ -433,12 +435,10 @@ h2{font-size:20px;margin:0 0 14px}
       </div>
       <div class="pn">
         <h2>Seu plano</h2>
-        <div class="planoUso"><b id="ajUso">0</b><span>de 50 livros grátis usados</span></div>
+        <div class="planoUso"><b id="ajUso">0</b><span>livros cadastrados</span></div>
         <div class="medidor"><b id="ajMedidor" style="width:0%"></b></div>
-        <div class="precos">
-          <div class="on"><span>Grátis</span><strong>Até 50 livros</strong><small>Para sempre</small></div>
-          <div><span>Library+</span><strong>R$ 0,10 por livro extra</strong><small>Por mês, acima de 50 · em breve</small></div>
-        </div>
+        <div class="precos" id="pacotes"></div>
+        <div id="pedidoLib" aria-live="polite"></div>
         <p id="ajPlanoTxt" style="margin:0">Você pode guardar até 50 livros de graça.</p>
       </div>
       <div class="pn">
@@ -565,7 +565,8 @@ h2{font-size:20px;margin:0 0 14px}
 
 <script>
 {
-const LIMITE = 50, PRECO_EXTRA = 0.10, CHAVE = 'nowfind_library_v1';
+let LIMITE = 50, planoLib = null;
+const CHAVE = 'nowfind_library_v1';
 const STATUS = [
   {id:'lendo', nome:'Lendo', cor:'#00638E'},
   {id:'lido', nome:'Lido', cor:'#153A4C'},
@@ -794,7 +795,7 @@ function renderPainel() {
     ['Lidos em ' + ano, lidosAno.length, 'meta de ' + meta, true],
     ['Páginas lidas', paginasAno.toLocaleString('pt-BR'), mediaDias ? 'média de ' + mediaDias + (mediaDias === 1 ? ' dia' : ' dias') + ' por livro' : 'em ' + ano],
     ['Lendo agora', lendo.length, lendo.length === 1 ? 'livro' : 'livros'],
-    ['Na biblioteca', L.length, 'de ' + LIMITE + ' grátis'],
+    ['Na biblioteca', L.length, LIMITE===Infinity ? 'Sem limite de livros' : 'de ' + LIMITE + ' livros'],
     ['Quero comprar', comprar, notas.length ? 'nota média dos lidos: ' + (notas.reduce((a,b)=>a+b,0)/notas.length).toFixed(1).replace('.',',') : 'na lista de desejos']
   ].map(k => '<div class="kpi' + (k[3] ? ' dest' : '') + '"><span>' + k[0] + '</span><b>' + k[1] + '</b><small>' + k[2] + '</small></div>').join('');
   const porMes = MESES.map((m,i) => lidosAno.filter(l => mesDe(l.fim) === i).length);
@@ -869,15 +870,67 @@ async function renderNoticias() {
 }
 
 /* ---------- Ajustes ---------- */
+const precoLib = valor => (valor/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const nomeLib = vagas => vagas === -1 ? 'Ilimitado' : '+' + vagas + ' livros';
 function renderUso() {
-  const n = dados.livros.length, p = Math.min(100, n / LIMITE * 100);
-  $('#usoTxt').textContent = n + ' de ' + LIMITE + ' livros grátis';
-  $('#usoBarra').style.width = p + '%';
+  const n = dados.livros.length, livre = LIMITE === Infinity;
+  $('#usoTxt').textContent = livre ? n+' livros · Ilimitado' : n+' de '+LIMITE+' livros';
   $('#ajUso').textContent = n;
-  $('#ajMedidor').style.width = p + '%';
-  const livres = LIMITE - n;
-  $('#ajPlanoTxt').textContent = livres > 0 ? 'Ainda cabem ' + livres + (livres === 1 ? ' livro' : ' livros') + ' no plano grátis.' : 'Você chegou aos ' + LIMITE + ' livros grátis. O Library+ (R$ ' + PRECO_EXTRA.toFixed(2).replace('.',',') + ' por livro extra por mês) abre em breve.';
+  $('#ajUso').nextElementSibling.textContent = livre ? 'livros cadastrados' : 'de '+LIMITE+' livros';
+  for(const id of ['#usoBarra','#ajMedidor']) {
+    $(id).parentElement.hidden = livre;
+    $(id).style.width = Math.min(100,n/LIMITE*100)+'%';
+  }
+  $('#ajPlanoTxt').textContent = livre ? 'Seu plano não limita a quantidade de livros.' :
+    n >= LIMITE ? 'Limite atingido. Seus livros continuam disponíveis.' : 'Espaço para mais '+(LIMITE-n)+(LIMITE-n===1?' livro.':' livros.');
+  const ativos = planoLib?.ligado && !livre && !planoLib.pendente;
+  const ofertas = planoLib?.ofertas || {ilimitado:{vagas:-1,valor:9000}};
+  $('#pacotes').innerHTML = '<div class="'+(LIMITE===50?'on':'')+'"><span>Grátis</span><strong>50 livros</strong><small>Incluídos na conta</small></div>' +
+    Object.entries(ofertas).map(([chave,p])=>'<div class="'+(livre && p.vagas===-1?'on':'')+'"><span>'+esc(nomeLib(p.vagas))+'</span><strong>'+precoLib(p.valor)+'</strong><small>Pagamento único</small>'+
+      (ativos?'<button type="button" class="bt bt-nav" data-pacote="'+esc(chave)+'">Comprar</button>':'')+'</div>').join('');
+  const pedido = $('#pedidoLib');
+  pedido.replaceChildren();
+  if (planoLib?.pendente) {
+    pedido.textContent = 'Pedido em verificação · '+precoLib(planoLib.pendente.valor)+' ';
+    if (planoLib.pendente.link) {
+      const a=document.createElement('a');
+      a.href=planoLib.pendente.link; a.textContent='Retomar pagamento'; a.className='bt bt-bor';
+      pedido.appendChild(a);
+    }
+  } else if (!livre && !ativos) pedido.textContent='Compras indisponíveis no momento.';
 }
+async function consultarPlano() {
+  const conta=usuario;
+  if (!conta) return;
+  try {
+    const {j}=await chamar('/library');
+    if (usuario!==conta || !j.ok || !(j.limite===null || Number.isInteger(j.limite) && j.limite>=50)) return;
+    planoLib=j;
+    LIMITE=j.limite===null ? Infinity : j.limite;
+    tudo();
+  } catch { if(usuario===conta){ planoLib=null; renderUso(); } }
+}
+$('#pacotes').onclick=e=>{
+  const pacote=e.target.closest('[data-pacote]')?.dataset.pacote;
+  const p=planoLib?.ofertas?.[pacote];
+  if (!p || !planoLib.ligado) return;
+  abrirJanela(cabJ(nomeLib(p.vagas))+'<form id="compraLib"><div class="corpo"><p>Pagamento único de <b>'+precoLib(p.valor)+'</b> pelo Asaas. A liberação depende da confirmação do pagamento. A sincronização usa o espaço da conta e do aparelho.</p><label>CPF do pagador <input required inputmode="numeric" maxlength="14" autocomplete="off" name="cpf"></label><p role="alert"></p></div><div class="pe"><button class="bt bt-nav">Continuar no Asaas</button></div></form>');
+  $('#compraLib').onsubmit=async ev=>{
+    ev.preventDefault();
+    const form=ev.currentTarget, bt=form.querySelector('button');
+    if(bt.disabled) return;
+    bt.disabled=true;
+    try {
+      const {j}=await chamar('/library',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pacote,cpf:form.elements.cpf.value})});
+      if(!j.ok || !j.link) throw Error(j.erro||'Verifique seu pedido em Ajustes.');
+      if(form.isConnected) location.assign(j.link);
+    } catch(err) {
+      form.querySelector('[role=alert]').textContent=err.message;
+      bt.disabled=false;
+      consultarPlano();
+    }
+  };
+};
 function renderAjustes() {
   $('#ajMeta').value = dados.meta;
   $('#ajUltimo').textContent = dados.ultimoBackup ? 'Último backup baixado em ' + new Date(dados.ultimoBackup).toLocaleDateString('pt-BR') + '.' : 'Você ainda não baixou nenhum backup.';
@@ -912,7 +965,8 @@ function confirmar(titulo, texto, rotulo, acao) {
 }
 
 function janelaPlano() {
-  abrirJanela(cabJ('Você chegou aos ' + LIMITE + ' livros grátis') + '<div class="corpo"><p style="margin-top:0">Que estante! O plano grátis guarda até ' + LIMITE + ' livros. Para ir além, o <b>Library+</b> vai custar <b>R$ ' + PRECO_EXTRA.toFixed(2).replace('.',',') + ' por livro extra por mês</b>: com 80 livros, por exemplo, seriam R$ ' + (30*PRECO_EXTRA).toFixed(2).replace('.',',') + ' por mês.</p><div class="aviso">O Library+ abre em breve. Até lá, você pode liberar espaço removendo livros que não quer mais acompanhar.</div></div><div class="pe"><button type="button" class="bt bt-nav" data-fechar>Entendi</button></div>');
+  abrirJanela(cabJ('Limite de '+LIMITE+' livros')+'<div class="corpo">Você pode remover um livro ou consultar as opções para ampliar sua biblioteca.</div><div class="pe"><button class="bt bt-nav" id="verOpcoes">Ver opções</button></div>');
+  $('#verOpcoes').onclick=()=>{fecharJanela();location.hash='ajustes';rota();consultarPlano();$('#pacotes').scrollIntoView({block:'center'});};
 }
 
 function janelaAdicionar(modo) {
@@ -1418,7 +1472,7 @@ function importar(arquivo) {
       const ids = new Set(dados.livros.map(l => l.id)); let novos = ok.filter(l => !ids.has(l.id));
       const cabe = Math.max(0, LIMITE - dados.livros.length), sobra = novos.length - cabe;
       novos = novos.slice(0, cabe); novos.forEach(l => { delete dados.excluidos[l.id]; }); dados.livros = dados.livros.concat(novos); if (d.meta) { dados.meta = Number(d.meta) || dados.meta; dados.prefsEm = agoraImp; }
-      salvar(); tudo(); toast(novos.length + (novos.length === 1 ? ' livro restaurado' : ' livros restaurados') + (sobra > 0 ? ' · ' + sobra + ' passaram do limite grátis' : ''));
+      salvar(); tudo(); toast(novos.length + (novos.length === 1 ? ' livro restaurado' : ' livros restaurados') + (sobra > 0 ? ' · ' + sobra + ' passaram do limite do plano' : ''));
     } catch (e) { toast('Esse arquivo não é um backup do Library'); }
   };
   r.readAsText(arquivo);
@@ -1477,7 +1531,7 @@ let modoCad = false, syncOcupado = false, syncDeNovo = false, syncTimer = null, 
 const token = () => { try { return localStorage.getItem('nowfind_token'); } catch (e) { return null; } };
 function marcarSync(e) {
   estadoSync = e;
-  const t = {ok: 'Tudo salvo na sua conta.', salvando: 'Salvando na sua conta…', offline: 'Sem conexão agora. Suas mudanças estão guardadas neste aparelho e sobem quando a internet voltar.'}[e];
+  const t = {tamanho:'A biblioteca excedeu o tamanho de sincronização. Baixe um backup antes de sair.', conflito:'Outro aparelho fez alterações. Sincronize novamente antes de sair.', limite:'O limite do plano foi excedido. Faça um backup antes de sair. Confira o plano em Ajustes.', ok: 'Tudo salvo na sua conta.', salvando: 'Salvando na sua conta…', offline: 'Sem conexão agora. Suas mudanças estão guardadas neste aparelho e sobem quando a internet voltar.'}[e];
   const i = $('#euSync'); i.className = e === 'ok' ? '' : e; i.title = t;
   if ($('#ajSync')) $('#ajSync').textContent = t;
 }
@@ -1505,7 +1559,9 @@ async function sincronizar() {
   if (syncOcupado) { syncDeNovo = true; return; }
   syncOcupado = true; marcarSync('salvando');
   try {
+    const conta = usuario;
     let {j} = await chamar('/dados');
+    if (usuario!==conta) return;
     if (!j.ok) throw new Error(j.erro || 'falha');
     let nuvem = {conteudo: j.conteudo, atualizado_em: j.atualizado_em};
     for (let tentativa = 0; tentativa < 4; tentativa++) {
@@ -1519,8 +1575,11 @@ async function sincronizar() {
       if (assinatura(libR) === assinatura(m)) break;
       remoto.library = Object.assign({versao: 1}, m);
       const res = await chamar('/dados', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({conteudo: JSON.stringify(remoto), base: nuvem.atualizado_em || ''})});
+      if (usuario!==conta) return;
       if (res.r.ok && res.j.ok) break;
-      if (res.r.status === 409 && res.j.conflito) { nuvem = {conteudo: res.j.conteudo, atualizado_em: res.j.atualizado_em}; continue; }
+      if (res.r.status === 413) { marcarSync('tamanho'); return; }
+      if (res.r.status === 403 && res.j.limite) { marcarSync('limite'); return; }
+      if (res.r.status === 409 && res.j.conflito) { if (tentativa===3) { marcarSync('conflito'); return; } nuvem = {conteudo: res.j.conteudo, atualizado_em: res.j.atualizado_em}; continue; }
       throw new Error(res.j.erro || 'falha');
     }
     marcarSync('ok');
@@ -1534,7 +1593,7 @@ function iniciarSessao(u) {
   try {
     const velho = JSON.parse(localStorage.getItem(CHAVE) || 'null');
     if (velho && Array.isArray(velho.livros) && velho.livros.length) {
-      const m = mesclarLib(dados, {livros: velho.livros.slice(0, LIMITE)});
+      const m = mesclarLib(dados, {livros: velho.livros});
       dados.livros = m.livros; dados.excluidos = m.excluidos;
       ['tema','modo','meta'].forEach(k => { if (velho[k] != null) dados[k] = velho[k]; });
       salvarLocal(); toast('Os livros deste aparelho foram para a sua conta');
@@ -1544,11 +1603,11 @@ function iniciarSessao(u) {
   const primeiro = String(u.nome || u.email || '?').trim();
   $('#euIni').textContent = primeiro.charAt(0).toUpperCase();
   $('#ajNome').textContent = u.nome || ''; $('#ajEmail').textContent = u.email || '';
-  aplicarTema(); saudar(); rota(); sincronizar();
+  aplicarTema(); saudar(); rota(); consultarPlano(); sincronizar();
 }
 function sairLocal(msg) {
   try { localStorage.removeItem(chaveLocal()); localStorage.removeItem('nowfind_token'); localStorage.removeItem('nowfind_usuario'); localStorage.removeItem('nowfind_sessao'); } catch (e) {}
-  usuario = null; dados = padrao(); fecharJanela();
+  planoLib=null; LIMITE=50; usuario = null; dados = padrao(); fecharJanela();
   document.documentElement.classList.add('sem-sessao');
   trocarModo(false);
   if (msg) mostrarMsg(msg);
@@ -1556,7 +1615,7 @@ function sairLocal(msg) {
 async function sair() {
   clearTimeout(syncTimer);
   if (estadoSync !== 'ok') { await sincronizar(); }
-  if (estadoSync !== 'ok') { confirmar('Sair sem salvar?', 'Algumas mudanças ainda não subiram para a sua conta, porque você está sem internet. Se sair agora, elas se perdem.', 'Sair mesmo assim', fazerSaida); return; }
+  if (estadoSync !== 'ok') { confirmar('Sair sem salvar?', 'Há mudanças que só estão neste aparelho. Baixe um backup antes de sair para não perdê-las.', 'Sair mesmo assim', fazerSaida); return; }
   fazerSaida();
 }
 async function fazerSaida() { const t = token(); try { if (t) await fetch(URL_CONTA + '/sair', {method: 'POST', headers: {'Authorization': 'Bearer ' + t}}); } catch (e) {} sairLocal(); }
@@ -1633,9 +1692,10 @@ $('#formAuth').onsubmit = async e => {
   finally { bt.disabled = false; bt.textContent = txt; }
 };
 $('#ajSair').onclick = sair;
-$('#ajSincronizar').onclick = () => { sincronizar(); };
-window.addEventListener('online', () => { if (usuario) sincronizar(); });
-document.addEventListener('visibilitychange', () => { if (usuario && document.visibilityState === 'visible') sincronizar(); });
+$('#ajSincronizar').onclick = () => { consultarPlano(); sincronizar(); };
+window.addEventListener('online', () => { if (usuario) { consultarPlano(); sincronizar(); } });
+window.addEventListener('pageshow', e => { if (usuario && e.persisted) { fecharJanela(); consultarPlano(); } });
+document.addEventListener('visibilitychange', () => { if (usuario && document.visibilityState === 'visible') { consultarPlano(); sincronizar(); } });
 async function verificarSessao() { try { await chamar('/eu'); } catch (e) {} }
 
 aplicarTema();

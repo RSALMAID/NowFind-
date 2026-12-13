@@ -366,3 +366,94 @@ test('cron de agenda entrega com app fechado e repete apenas a falha transitóri
   assert.deepEqual(enviados,[['a','high'],['b','high'],['b','high']]);
   sql.close();
 });
+
+function biblioteca(t) {
+  const f=fixture(), {env,sql}=f;
+  sql.exec(readFileSync(new URL('../migrations/0007_library.sql',import.meta.url),'utf8'));
+  sql.exec('CREATE TABLE dados_usuario(usuario_id TEXT PRIMARY KEY,conteudo TEXT,atualizado_em TEXT)');
+  env.LIBRARY_PAGAMENTOS='true';
+  const pagos=[];
+  t.mock.method(globalThis,'fetch',async(url,op)=>{
+    assert.ok(url.startsWith('https://api-sandbox.asaas.com/v3/'));
+    if(url.endsWith('/customers')) return Response.json({id:'cus_test'});
+    if(url.endsWith('/payments')){
+      const id='pay_'+pagos.length;
+      const p={...JSON.parse(op.body),id,status:'PENDING',invoiceUrl:'https://sandbox.asaas.com/i/'+id};
+      pagos.push(p);
+      return Response.json(p);
+    }
+    return Response.json(pagos.find(p=>url.endsWith('/'+p.id)));
+  });
+  const comprar=pacote=>f.call('/api/conta/library',{pacote,cpf:'52998224725',valor:1,vagas:-1});
+  const plano=async()=> (await worker.fetch(new Request('https://test.invalid/api/conta/library',{headers:{Authorization:'Bearer session'}}),env)).json();
+  const notificar=p=>f.call('/api/conta/webhook-asaas',{event:'PAYMENT_RECEIVED',payment:{id:p.id,externalReference:p.externalReference}});
+  const salvar=n=>f.call('/api/conta/dados',{base:sql.prepare('SELECT atualizado_em FROM dados_usuario').get()?.atualizado_em||'',conteudo:JSON.stringify({library:{livros:Array.from({length:n},(_,id)=>({id}))}})});
+  t.after(()=>sql.close());
+  return {...f,pagos,comprar,notificar,plano,salvar};
+}
+
+test('Library bloqueia o livro 51, soma pacotes sem duplicar e preserva acervo no estorno',async t=>{
+  const {plano,comprar,notificar,salvar,pagos,sql}=biblioteca(t);
+  assert.equal((await plano()).limite,50);
+  assert.equal((await salvar(50)).status,200);
+  assert.equal((await salvar(51)).status,403);
+  const compras=await Promise.all([comprar('dez'),comprar('dez')]);
+  assert.deepEqual(compras.map(r=>r.status).sort(),[200,409]);
+  assert.equal(pagos.length,1);
+  assert.equal(pagos[0].value,5);
+  assert.equal((await plano()).pendente.link,pagos[0].invoiceUrl);
+  await notificar(pagos[0]);
+  assert.equal((await plano()).limite,50);
+  for(const [i,pacote,valor,limite] of [[0,'dez',5,60],[1,'trinta',10,90],[2,'ilimitado',90,null]]){
+    if(i) assert.equal((await comprar(pacote)).status,200);
+    const p=pagos[i];
+    assert.equal(p.value,valor);
+    p.status='RECEIVED';
+    await Promise.all([notificar(p),notificar(p)]);
+    assert.equal((await plano()).limite,limite);
+  }
+  assert.equal((await comprar('dez')).status,409);
+  assert.equal((await salvar(110)).status,200);
+  pagos[2].status='REFUNDED';
+  await notificar(pagos[2]);
+  assert.equal((await plano()).limite,90);
+  assert.equal((await salvar(111)).status,403);
+  assert.equal(JSON.parse(sql.prepare('SELECT conteudo FROM dados_usuario').get().conteudo).library.livros.length,110);
+  assert.equal((await salvar(109)).status,200);
+});
+
+test('Library recusa adulteração, cliente divergente e cobranças sem habilitação',async t=>{
+  const {plano,comprar,notificar,pagos,env}=biblioteca(t);
+  env.LIBRARY_PAGAMENTOS='false';
+  assert.equal((await comprar('ilimitado')).status,503);
+  env.LIBRARY_PAGAMENTOS='true';
+  assert.equal((await comprar('fake')).status,400);
+  assert.equal((await comprar('ilimitado')).status,200);
+  const p=pagos[0];
+  p.status='CONFIRMED'; p.value=1;
+  assert.equal((await notificar(p)).status,409);
+  p.value=90; p.customer='outro';
+  assert.equal((await notificar(p)).status,409);
+  assert.equal((await plano()).limite,50);
+});
+
+test('Library em produção oferece só a opção confirmada e bloqueia os pacotes de teste',async t=>{
+  const {plano,comprar,pagos,env}=biblioteca(t);
+  env.NF_AMBIENTE='producao';
+  env.ASAAS_AMBIENTE='producao';
+  env.ASAAS_URL='https://api.asaas.com/v3';
+  const {ofertas}=await plano();
+  assert.deepEqual(ofertas,{ilimitado:{valor:9000,vagas:-1}});
+  assert.equal((await comprar('dez')).status,400);
+  assert.equal((await comprar('trinta')).status,400);
+  assert.equal(pagos.length,0);
+});
+
+test('Library preserva livros em atualização do NowFind e rejeita uma base antiga',async t=>{
+  const {salvar,sql,call}=biblioteca(t);
+  await salvar(50);
+  const atual=sql.prepare('SELECT atualizado_em FROM dados_usuario').get();
+  assert.equal((await call('/api/conta/dados',{conteudo:'{"itens":[]}',base:atual.atualizado_em})).status,200);
+  assert.equal((await call('/api/conta/dados',{conteudo:'{"library":{"livros":[]}}',base:'antiga'})).status,409);
+  assert.equal(JSON.parse(sql.prepare('SELECT conteudo FROM dados_usuario').get().conteudo).library.livros.length,50);
+});
