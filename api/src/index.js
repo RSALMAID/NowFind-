@@ -1,3 +1,4 @@
+import {GEMMA, GPT, LLAMA, WHISPER, modeloConversa, executarIA} from "./ia.js";
 // @ts-nocheck
 /* ===== LEMBRETES COM A TELA FECHADA (push) E AGENDA NO CELULAR (.ics): funções ===== */
 const NF_ENC = new TextEncoder();
@@ -804,8 +805,11 @@ function ajustarAnalise(bruto, textoOriginal) {
       ).bind(token, new Date().toISOString()).first();
     };
     /* soma 1 no contador do dia (horário de Brasília) e devolve o total */
+    const contaIA = {};
+    const inferir = (modelo, pedido, opcoes) => executarIA(env, contaIA, modelo, pedido, opcoes);
     const gastarCotaIA = async (usuarioId) => {
       const nome = await nfPlanoDe(env, usuarioId);
+      Object.assign(contaIA, {id: usuarioId, plano: nome});
       const limitePlano = Object.prototype.hasOwnProperty.call(LIMITE_IA_PLANO, nome) ? LIMITE_IA_PLANO[nome] : 0;
       if (limitePlano <= 0) {
         msgLimiteIA = "O assistente de IA faz parte dos planos Equipe e Pro. No plano Grátis ele fica desligado.";
@@ -1286,8 +1290,7 @@ duvidas_pendentes: {
 
 
     /* ---- chamada à IA, preparada para conteúdos longos ---- */
-        const MODELO_ORGANIZAR =
-          "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+
  
         /* se a resposta vier cortada, fecha o JSON no último ponto válido */
         const fecharJSONCortado = (entrada) => {
@@ -1350,7 +1353,7 @@ duvidas_pendentes: {
           return reparado ? { analise: reparado, cortada: true } : null;
         };
  
-        const pedirAnalise = async (comSchema, maxTokens) => {
+        const pedirAnalise = async (modelo, comSchema, maxTokens) => {
           const pedido = {
             max_tokens: maxTokens,
             messages: [
@@ -1372,22 +1375,21 @@ duvidas_pendentes: {
               json_schema: schema
             };
           }
-          const r = await env.AI.run(MODELO_ORGANIZAR, pedido);
+          const r = await inferir(modelo, pedido);
           return r && r.response !== undefined ? r.response : r;
         };
  
-        /* tenta com mais espaço de resposta; se a IA recusar, reduz */
+        /* Reserva sem schema para provedores com suporte parcial. */
         const tentativas = [
-          { comSchema: true, maxTokens: 8192 },
-          { comSchema: true, maxTokens: 4096 },
-          { comSchema: false, maxTokens: 4096 }
+          { modelo: GEMMA, comSchema: true, maxTokens: 4096 },
+          { modelo: LLAMA, comSchema: false, maxTokens: 4096 }
         ];
         let lida = null;
         let erroIA = null;
         for (const tentativa of tentativas) {
           try {
             lida = lerAnalise(
-              await pedirAnalise(tentativa.comSchema, tentativa.maxTokens)
+              await pedirAnalise(tentativa.modelo, tentativa.comSchema, tentativa.maxTokens)
             );
           } catch (e) {
             erroIA = e;
@@ -1538,8 +1540,8 @@ const audioBase64 =
 
 
 const transcricao =
-  await env.AI.run(
-    "@cf/openai/whisper-large-v3-turbo",
+  await inferir(
+    WHISPER,
     {
       audio: audioBase64,
       task: "transcribe",
@@ -2396,24 +2398,27 @@ if (url.pathname.startsWith("/api/conta/")) {
         "Se um trecho já está correto, devolva-o idêntico. Responda SOMENTE com uma lista JSON de strings, " +
         "com exatamente o mesmo número de itens e na mesma ordem, sem explicações e sem markdown.";
       try {
-        const r = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
+        const pedido = {
           max_tokens: 4096,
           messages: [
             { role: "system", content: sistema },
             { role: "user", content: JSON.stringify(blocos) }
           ]
-        });
-        let texto = "";
-        if (typeof r === "string") texto = r;
-        else if (r && typeof r.response === "string") texto = r.response;
-        else if (r && r.response) texto = JSON.stringify(r.response);
-        const ini = texto.indexOf("[");
-        const fim = texto.lastIndexOf("]");
-        let saida = null;
-        if (ini >= 0 && fim > ini) {
-          try { saida = JSON.parse(texto.substring(ini, fim + 1)); } catch (e) { saida = null; }
+        };
+        let saida;
+        for (const modelo of [GEMMA, LLAMA]) {
+          try {
+            const r = await inferir(modelo, pedido);
+            const texto = r?.response ?? r?.choices?.[0]?.message?.content ?? r;
+            const lista = typeof texto === "string"
+              ? JSON.parse(texto.slice(texto.indexOf("["), texto.lastIndexOf("]")+1)) : texto;
+            if (Array.isArray(lista) && lista.length === blocos.length && lista.every(x => typeof x === "string")) {
+              saida = lista;
+              break;
+            }
+          } catch (e) { if (modelo === LLAMA) throw e; }
         }
-        if (!Array.isArray(saida) || saida.length !== blocos.length || saida.some((x) => typeof x !== "string")) {
+        if (!saida) {
           return json({ ok: false, erro: "A IA devolveu a correção em um formato inesperado. Tente de novo." }, 422);
         }
         /* proteção: se um trecho mudou demais, mantém o original */
@@ -2927,17 +2932,13 @@ if (url.pathname.startsWith("/api/conta/")) {
           })).filter((x) => x.titulo).slice(0, 10);
           return { riscos: rs };
         };
-        const MODELOS = [
-          { nome: "@cf/moonshotai/kimi-k2.6", extra: { chat_template_kwargs: { thinking: false } } },
-          { nome: "@cf/openai/gpt-oss-120b", extra: {} },
-          { nome: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", extra: {} }
-        ];
+        const MODELOS = [GPT, LLAMA];
         let saida = null, usado = "";
         for (const m of MODELOS) {
           try {
-            const r = await env.AI.run(m.nome, Object.assign({ messages: mensagens, max_tokens: 2500, temperature: 0.3 }, m.extra));
+            const r = await inferir(m, { messages: mensagens, max_tokens: 2500, temperature: 0.3 });
             saida = normalizar(lerJson(textoDe(r)));
-            if (saida) { usado = m.nome; break; }
+            if (saida) { usado = m; break; }
           } catch (e) { saida = null; }
         }
         if (!saida) return json({ ok: false, erro: "A IA não conseguiu responder agora. Tente de novo em instantes." }, 502);
@@ -3146,19 +3147,14 @@ if (url.pathname.startsWith("/api/conta/")) {
         return "";
       };
 
-      /* o melhor modelo disponível primeiro; se falhar, os seguintes */
-      const MODELOS = [
-        { nome: "@cf/moonshotai/kimi-k2.6", extra: { chat_template_kwargs: { thinking: false } } },
-        { nome: "@cf/openai/gpt-oss-120b", extra: {} },
-        { nome: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", extra: {} }
-      ];
+      const MODELOS = [modeloConversa(mensagem), LLAMA];
       let plano = null;
       let usado = "";
       for (const m of MODELOS) {
         try {
-          const r = await env.AI.run(m.nome, Object.assign({ messages: mensagens, max_tokens: 3500, temperature: 0.2 }, m.extra));
+          const r = await inferir(m, { messages: mensagens, max_tokens: 3500, temperature: 0.2 });
           plano = lerPlano(textoDe(r));
-          if (plano && (plano.resposta || plano.acoes.length || plano.pergunta)) { usado = m.nome; break; }
+          if (plano && (plano.resposta || plano.acoes.length || plano.pergunta)) { usado = m; break; }
           plano = null;
         } catch (e) {
           plano = null;
@@ -3183,9 +3179,6 @@ if (url.pathname.startsWith("/api/conta/")) {
         return json({ ok: false, erro: msgLimiteIA }, 429);
       }
 
-      const MODELO_CHAT = "@cf/moonshotai/kimi-k2.6";
-      const MODELO_PRINCIPAL = "@cf/google/gemma-4-26b-a4b-it";
-      const MODELO_RESERVA = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
       const GATEWAY_ID = "default";
 
       const cortar = (valor, limite) =>
@@ -3209,17 +3202,15 @@ if (url.pathname.startsWith("/api/conta/")) {
       };
 
       const rodarIA = async (mensagens, maxTokens) => {
-        const ehChat = url.pathname === "/api/conta/ia/chat" ||
-          url.pathname === "/api/conta/ia/conhecimento";
-        /* chat: Kimi primeiro; como-fazer e etapas: Gemma primeiro */
-        const ordem = ehChat
-          ? [MODELO_CHAT, MODELO_PRINCIPAL, MODELO_RESERVA]
-          : [MODELO_PRINCIPAL, MODELO_CHAT, MODELO_RESERVA];
-        const limite = ehChat ? 6000 : (maxTokens || 1200);
+        const tarefa = url.pathname.split("/").pop();
+        const principal = tarefa === "chat" ? modeloConversa(mensagens[mensagens.length - 1].content) :
+          tarefa === "como-fazer" ? GEMMA : GPT;
+        const ordem = [principal, LLAMA];
+        const limite = maxTokens;
         let ultimoErro = null;
         for (const modelo of ordem) {
           try {
-            const r = await env.AI.run(
+            const r = await inferir(
               modelo,
               {
                 messages: mensagens,
@@ -3228,7 +3219,10 @@ if (url.pathname.startsWith("/api/conta/")) {
               { gateway: { id: GATEWAY_ID } }
             );
             const t = textoDaResposta(r).trim();
-            if (t) return { texto: t, modelo: modelo };
+            if (!t) continue;
+            if (tarefa === "como-fazer" && !Array.isArray(lerJSON(t)?.passos)) continue;
+            if (tarefa === "etapas" && !Array.isArray(lerJSON(t)?.etapas)) continue;
+            return { texto: t, modelo };
           } catch (e) {
             ultimoErro = e;
           }
@@ -3455,7 +3449,7 @@ const r = await rodarIA(
   [{ role: "system", content: sistemaFinal }]
     .concat(historico)
     .concat([{ role: "user", content: mensagem }]),
-  900
+  2000
 );
 
 return json({

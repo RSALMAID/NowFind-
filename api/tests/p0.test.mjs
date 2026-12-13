@@ -1,3 +1,5 @@
+import {readFileSync} from "node:fs";
+import {GEMMA,GPT,LLAMA,WHISPER,modeloConversa,executarIA} from "../src/ia.js";
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -17,12 +19,13 @@ function fixture() {
     INSERT INTO usuarios VALUES('u','Teste','test@example.invalid','equipe',NULL,'old','old');
     INSERT INTO sessoes VALUES('session','u','2099-01-01');
     INSERT INTO assinaturas VALUES('u','sub','equipe','mensal','cus','aguardando',NULL);`);
+  sql.exec(readFileSync(new URL("../migrations/0006_consumo_ia.sql",import.meta.url),"utf8"));
   const DB = {
     prepare(query) {
       const bind = (...params) => ({
         first: async () => sql.prepare(query).get(...params) ?? null,
         all: async () => ({results:sql.prepare(query).all(...params)}),
-        run: async () => ({meta: {changes: Number(sql.prepare(query).run(...params).changes)}}),
+        run: async () => (/^SELECT/i.test(query) ? {results:sql.prepare(query).all(...params)} : {meta: {changes: Number(sql.prepare(query).run(...params).changes)}}),
       });
       return {...bind(),bind};
     },
@@ -280,4 +283,57 @@ test('ensaio isolado de backup e restauração do esquema financeiro sintético'
     assert.equal(copia.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
     assert.deepEqual(copia.prepare('PRAGMA foreign_key_check').all(),[]);
   } finally { copia.close(); }
+});
+
+test('revisão em português usa Gemma e reserva Llama sem cobrar duas cotas',async()=>{
+  const {sql,env,call}=fixture();
+  const modelos=[];
+  env.AI={run:async(modelo,pedido)=>{
+    modelos.push(modelo);
+    assert.match(pedido.messages[0].content,/português do Brasil/);
+    if(modelo===GEMMA) throw Error('indisponível');
+    return {response:'["As tarefas estão prontas."]',usage:{prompt_tokens:2000,completion_tokens:500}};
+  }};
+  const r=await call('/api/conta/ia/corrigir',{blocos:['As tarefas está prontas.']});
+  assert.deepEqual((await r.json()).blocos,['As tarefas estão prontas.']);
+  assert.deepEqual(modelos,[GEMMA,LLAMA]);
+  assert.equal(sql.prepare('SELECT usos FROM uso_ia').get().usos,1);
+  const resumo=sql.prepare('SELECT SUM(chamadas) n,SUM(falhas) f,SUM(sem_medicao) s,SUM(nanos_usd) c FROM consumo_ia').get();
+  assert.deepEqual({...resumo},{n:2,f:1,s:1,c:1712500});
+  sql.close();
+});
+
+test('chat e etapas usam GPT, tarefa simples usa Gemma, JSON inválido aciona Llama', async()=>{
+  const {sql,env,call}=fixture();
+  const modelos=[];
+  env.AI={run:async(modelo,pedido)=>{
+    modelos.push([modelo,pedido.max_tokens]);
+    return {response:['Vamos começar.','{"etapas":[{"titulo":"Conferir dados"}]}','inválido','{"passos":[{"passo":"Ler o relatório"}]}'][modelos.length-1],
+      usage:{prompt_tokens:2000,completion_tokens:500}};
+  }};
+  for(const [rota,body] of [['chat',{mensagem:'Como estruturar uma reunião?'}],['etapas',{nome:'Relatório mensal'}],['como-fazer',{titulo:'Revisar relatório'}]]){
+    const r=await call('/api/conta/ia/'+rota,body);
+    assert.equal(r.status,200,await r.text());
+  }
+  assert.deepEqual(modelos,[[GPT,2000],[GPT,1600],[GEMMA,1400],[LLAMA,1400]]);
+  assert.equal(sql.prepare('SELECT SUM(nanos_usd) c FROM consumo_ia').get().c,4212500);
+  sql.close();
+});
+
+test('alerta mensal só ao cruzar o orçamento e áudio contabilizado por duração',async t=>{
+  const {sql,env}=fixture();
+  const log=t.mock.method(console,'warn',()=>{});
+  env.AI={run:async modelo=>modelo===WHISPER?{duration:60}:{usage:{prompt_tokens:1500000,completion_tokens:0}}};
+  for(const modelo of [GEMMA,GEMMA,GEMMA,GEMMA,WHISPER]) await executarIA(env,{id:'u',plano:'equipe'},modelo,{});
+  assert.equal(log.mock.callCount(),1);
+  assert.equal(log.mock.calls[0].arguments[0],'ia_orcamento_mensal');
+  assert.equal(sql.prepare('SELECT SUM(nanos_usd) c FROM consumo_ia').get().c,600500000);
+  sql.close();
+});
+
+test('intenções em português separam rotina de análise de riscos',()=>{
+  for (const pedido of ['Planeje meu dia','Priorize as tarefas','Resuma as anotações','Organize a agenda'])
+    assert.equal(modeloConversa(pedido),GEMMA);
+  for (const pedido of ['Resuma os riscos do projeto','Explique o cronograma','Analise dependências'])
+    assert.equal(modeloConversa(pedido),GPT);
 });

@@ -22,3 +22,23 @@ Manter a venda em espera até concluir as verificações externas. Não registra
 | Gemma 4 26B A4B | 0,10 / 0,30 | 0,32 | 1,05 |
 
 O plano grátis tem cota zero. O Kimi exige faturamento habilitado. Com dólar hipotético a R$ 5, o Kimi custaria R$ 17,55 por usuário Time e R$ 58,50 por usuário Pro. Isso supera os preços mensais de R$ 15 e R$ 40 e o equivalente mensal do Pro anual de R$ 29,17. Respostas mais longas e tentativas adicionais podem aumentar o gasto. O cenário não representa fatura real nem teto de custo.
+
+## Configuração econômica do Worker
+
+Aplicar a migração 0006 após as anteriores, primeiro no D1 isolado. A publicação do Worker depende também da transição financeira documentada em VALIDACAO-P0.md. Até a publicação, a configuração anterior continua ativa.
+
+- Gemma 4 para organização, revisão e instruções de tarefa. No chat e no assistente, pedidos explícitos de resumo, organização, priorização e planejamento diário também seguem para Gemma.
+- GPT-OSS 120B para conversa geral, perguntas sobre documentos, etapas de projeto e diagnóstico. Llama 3.3 é a única reserva de texto. Whisper permanece em áudio.
+- Limites de saída em tokens por tentativa de texto, de 1.400 para instruções até 4.096 para revisão e organização. Mantêm-se as cotas por solicitação. A proporção de 80% e 20% é uma hipótese de uso.
+- A tabela mensal soma tentativas por conta e modelo, sem prompts. O log ia_orcamento_mensal sinaliza o cruzamento de US$ 0,45 no Time ou US$ 1,50 no Pro por conta e mês de Brasília. São alertas internos sem bloqueio. Falhas de gravação geram ia_medicao_indisponivel.
+- Valores estimados pelas tarifas unitárias. Sem franquia, busca web ou conversão de arquivos. Respostas sem tokens ou duração informada ficam em sem_medicao e exigem conferência com a fatura. Áudio estimado a US$ 0,0005 por minuto.
+
+Consulta mensal para o operador do D1
+
+```sql
+SELECT mes, modelo, SUM(chamadas) AS tentativas, SUM(falhas) AS falhas,
+       SUM(sem_medicao) AS incompletas, SUM(nanos_usd)/1e9 AS usd_estimado
+FROM consumo_ia GROUP BY mes, modelo ORDER BY mes DESC;
+```
+
+Antes de liberar, testar com Workers AI em ambiente isolado. Usar dados fictícios em português e conferir se o resumo preserva nomes e datas, se a priorização respeita prazos, se o diagnóstico evita culpabilizar pessoas e se o assistente só sugere ações solicitadas. Comparar os tokens retornados pelo provedor com a consulta acima.

@@ -9491,6 +9491,7 @@ $('btnSair').addEventListener('click', sairDaConta);
     function nomeModelo(m){
       m = String(m || '').toLowerCase();
       if (m.indexOf('kimi') > -1) return 'KIMI K2.6';
+      if (m.indexOf('gpt-oss') > -1) return 'GPT-OSS 120B';
       if (m.indexOf('gemma') > -1) return 'GEMMA 4';
       if (m.indexOf('llama') > -1) return 'LLAMA 3.3';
       return m.toUpperCase();
