@@ -337,3 +337,32 @@ test('intenções em português separam rotina de análise de riscos',()=>{
   for (const pedido of ['Resuma os riscos do projeto','Explique o cronograma','Analise dependências'])
     assert.equal(modeloConversa(pedido),GPT);
 });
+
+test('cron de agenda entrega com app fechado e repete apenas a falha transitória',async t=>{
+  const {sql,env}=fixture();
+  sql.exec(`CREATE TABLE push_chaves(id INTEGER PRIMARY KEY,publica,privada,criado_em);
+    CREATE TABLE push_prefs(usuario_id,espaco_min);
+    INSERT INTO push_prefs VALUES('u',0);
+    CREATE TABLE push_enviados(chave TEXT PRIMARY KEY,enviado_em);
+    CREATE TABLE push_inscricoes(id,usuario_id,endpoint,p256dh,auth,ultimo_ok_em,falhas);
+    CREATE TABLE eventos(id,usuario_id,titulo,inicio,fim,dia_inteiro,local,lembrete_minutos,repeticao,repeticao_config);`);
+  const agora=Date.now();
+  sql.prepare("INSERT INTO eventos VALUES('e','u','Agenda',?,?,0,'',5,'nenhuma',NULL)")
+    .run(new Date(agora+240000).toISOString(),new Date(agora+3600000).toISOString());
+  const par=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
+  const publica=Buffer.from(await crypto.subtle.exportKey('raw',par.publicKey)).toString('base64url');
+  for(const id of ['a','b']) sql.prepare("INSERT INTO push_inscricoes VALUES(?,'u',?,?,?,NULL,0)")
+    .run(id,'https://example.invalid/'+id,publica,Buffer.alloc(16).toString('base64url'));
+  const enviados=[];
+  t.mock.method(globalThis,'fetch',async(url,op)=>{
+    enviados.push([url.slice(-1),op.headers.Urgency]);
+    return new Response('',{status:url.endsWith('/b') && enviados.length===2?503:201});
+  });
+  for(let i=0;i<3;i++){
+    const tarefas=[];
+    await worker.scheduled({scheduledTime:agora},env,{waitUntil:p=>tarefas.push(p)});
+    await Promise.all(tarefas);
+  }
+  assert.deepEqual(enviados,[['a','high'],['b','high'],['b','high']]);
+  sql.close();
+});

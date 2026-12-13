@@ -174,6 +174,7 @@ async function nfEnviarPush(env, insc, aviso, opc) {
     const r = await fetch(insc.endpoint, {
       method: "POST",
       headers: { "Authorization": "vapid t=" + v.jwt + ", k=" + v.publica, "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", "TTL": String(opc.ttl || 3600), "Urgency": opc.urgencia || "high" },
+      signal: AbortSignal.timeout(10000),
       body: cifrado
     });
     let motivo = "";
@@ -184,7 +185,7 @@ async function nfEnviarPush(env, insc, aviso, opc) {
       return { ok: false, status: r.status, removida: true, motivo: motivo, host: host };
     }
     if (r.status >= 200 && r.status < 300) {
-      await env.DB.prepare("UPDATE push_inscricoes SET ultimo_ok_em = ?, falhas = 0 WHERE id = ?").bind(new Date().toISOString(), insc.id).run();
+      try { await env.DB.prepare("UPDATE push_inscricoes SET ultimo_ok_em = ?, falhas = 0 WHERE id = ?").bind(new Date().toISOString(), insc.id).run(); } catch { console.warn("push_sem_registro_de_sucesso"); }
       return { ok: true, status: r.status, host: host };
     }
     await env.DB.prepare("UPDATE push_inscricoes SET falhas = falhas + 1 WHERE id = ?").bind(insc.id).run();
@@ -268,12 +269,12 @@ async function nfExecutarLembretes(env, agora) {
   } catch (e) {}
   try { usuarios = ((await env.DB.prepare("SELECT DISTINCT usuario_id FROM push_inscricoes").all()).results) || []; } catch (e) { return resumo; }
   const nomeHora = (d, tz) => new Intl.DateTimeFormat("pt-BR", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(d);
-  for (const u of usuarios) {
+  async function porUsuario(u) {
     resumo.usuarios++;
     const uid = u.usuario_id;
     const prefs = await nfPrefsDe(env, uid);
     const insc = ((await env.DB.prepare("SELECT * FROM push_inscricoes WHERE usuario_id = ?").bind(uid).all()).results) || [];
-    if (!insc.length) continue;
+    if (!insc.length) return;
     const fila = [];
     const noPrazo = (inicio, lead) => inicio.getTime() - lead * 60000 <= agora.getTime() && agora.getTime() <= inicio.getTime() + 5 * 60000;
     /* 1) eventos pessoais e profissionais */
@@ -349,14 +350,40 @@ async function nfExecutarLembretes(env, agora) {
     for (const f of fila) {
       const ja = await env.DB.prepare("SELECT 1 AS x FROM push_enviados WHERE chave = ?").bind(f.chave).first();
       if (ja) continue;
-      await env.DB.prepare("INSERT OR IGNORE INTO push_enviados (chave, enviado_em) VALUES (?, ?)").bind(f.chave, agora.toISOString()).run();
+      // A chave antiga acima evita repetir avisos enviados antes desta atualização.
       resumo.avisos++;
       for (const s of insc) {
-        const r = await nfEnviarPush(env, s, Object.assign({ quando: agora.toISOString() }, f.aviso), { origem: "lembrete" });
+        const chave = JSON.stringify([f.chave, s.id]);
+        const reserva = await env.DB.prepare(
+          "INSERT OR IGNORE INTO push_enviados (chave, enviado_em) VALUES (?, ?) RETURNING chave"
+        ).bind(chave, agora.toISOString()).first();
+        if (!reserva) continue;
+        const r = await nfEnviarPush(env, s, { quando: agora.toISOString(), ...f.aviso }, { origem: "lembrete" });
         if (r.ok) resumo.enviados++;
+        else if (r.status === 0 || r.status === 408 || r.status >= 500) {
+          // Duas novas tentativas, uma por ciclo, enquanto o aviso ainda é válido.
+          for (let i = 1; i <= 2; i++) {
+            const nova = await env.DB.prepare(
+              "INSERT OR IGNORE INTO push_enviados (chave, enviado_em) VALUES (?, ?) RETURNING chave"
+            ).bind(chave + ":" + i, agora.toISOString()).first();
+            if (nova) {
+              await env.DB.prepare("DELETE FROM push_enviados WHERE chave = ?").bind(chave).run();
+              break;
+            }
+          }
+        }
       }
     }
   }
+  // Evita que um dispositivo lento ou uma conta com erro pare a fila inteira.
+  let indice = 0;
+  async function processar() {
+    while (indice < usuarios.length) {
+      try { await porUsuario(usuarios[indice++]); }
+      catch { console.warn("push_falha_na_conta"); }
+    }
+  }
+  await Promise.all(Array.from({length: Math.min(4, usuarios.length)}, processar));
   try { await env.DB.prepare("DELETE FROM push_enviados WHERE datetime(enviado_em) < datetime(?)").bind(new Date(agora.getTime() - 3 * 86400000).toISOString()).run(); } catch (e) {}
   return resumo;
 }

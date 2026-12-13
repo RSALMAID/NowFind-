@@ -34,6 +34,10 @@ test('o push dispara um aviso e o toque abre a tela inicial mesmo com payload le
   assert.equal(avisos[0][0], 'Agenda');
   assert.equal(avisos[0][1].body, 'Reunião');
   assert.equal(avisos[0][1].tag, 'agenda');
+  assert.equal(avisos[0][1].silent,false);
+  assert.equal(avisos[0][1].requireInteraction,true);
+  assert.equal(avisos[0][1].renotify,true);
+  assert.ok(avisos[0][1].vibrate.length > 1);
   let fechado = false;
   await sinal('notificationclick', {notification:{data:{url:'/app'}, close:() => { fechado = true; }}});
   assert.equal(fechado, true);

@@ -69,25 +69,88 @@
     try { await r.update(); } catch (e) {}
     return await navigator.serviceWorker.ready;
   }
+  var Audio = window.AudioContext || window.webkitAudioContext;
+  var som, habilitado = false;
+  try { habilitado = localStorage.getItem('nf_som_agenda') === '1'; } catch(e){}
+  function prepararSom() {
+    if (!habilitado || !Audio) return;
+    try {
+      if (!som) som = new Audio();
+      if (som.state === 'suspended' || som.state === 'interrupted') som.resume().catch(function(){});
+    } catch(e){}
+  }
+  document.addEventListener('click', prepararSom, true);
+  document.addEventListener('keydown', prepararSom, true);
+  function tocar() {
+    if (!habilitado || !som || document.visibilityState !== 'visible') return;
+    [660, 880, 990].forEach(function(hz, i){
+      var nota = som.createOscillator(), ganho = som.createGain();
+      var t = som.currentTime + i * 0.22;
+      nota.frequency.value = hz;
+      ganho.gain.setValueAtTime(0, t);
+      ganho.gain.linearRampToValueAtTime(0.12, t + 0.015);
+      ganho.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      nota.connect(ganho);
+      ganho.connect(som.destination);
+      nota.start(t);
+      nota.stop(t + 0.34);
+    });
+  }
   var estado = { ativo: false, permissao: 'default' };
   NowFindEstado();
   async function NowFindEstado() {
+    estado.ativo = false;
+    estado.eventos = false;
+    estado.verificado = false;
     try {
-      if (!suporte().ok) return estado;
+      if (!suporte().ok || !tokenAtual()) return estado;
       var reg = await navigator.serviceWorker.getRegistration();
       var sub = reg ? await reg.pushManager.getSubscription() : null;
-      estado.ativo = !!sub && Notification.permission === 'granted';
       estado.permissao = Notification.permission;
+      if (sub && estado.permissao === 'granted') {
+        var r = await api(URL_PUSH, '/estado?endpoint=' + encodeURIComponent(sub.endpoint), 'GET');
+        if (!r.j.ok) return estado;
+        estado.ativo = !!r.j.este_aparelho;
+        estado.eventos = !!(r.j.prefs && Number(r.j.prefs.eventos));
+        estado.cron = Date.parse(r.j.cron_ultima);
+      }
+      estado.verificado = true;
     } catch (e) {}
     return estado;
   }
 
+  var aviso = document.getElementById('avisosEvento');
+  var modal = document.getElementById('modalEventoHome');
+  async function atualizarAgenda() {
+    var ocultar = modal.classList.contains('oculto') || !tokenAtual() ||
+      !document.getElementById('eventoHomeLembrete').value ||
+      document.getElementById('eventoHomeDiaInteiro').checked;
+    aviso.classList.toggle('oculto', ocultar);
+    if (ocultar) return;
+    aviso.textContent = 'Configurar avisos com a tela bloqueada';
+    if (!suporte().ok) return;
+    var e = await NowFindEstado();
+    aviso.textContent = !e.verificado ? 'Verificar conexão dos avisos' :
+      e.permissao === 'denied' ? 'Avisos bloqueados · Ver como liberar' :
+      !e.ativo ? 'Ativar avisos com a tela bloqueada' :
+      !e.eventos ? 'Ativar avisos de eventos' :
+      !(Date.now() - e.cron < 180000) ? 'Verificar atraso nos avisos' :
+      'Avisos ativos · Testar som e notificação';
+  }
+  if (modal && aviso) {
+    aviso.addEventListener('click', abrir);
+    new MutationObserver(atualizarAgenda).observe(modal, {attributes:true,attributeFilter:['class']});
+    ['eventoHomeDiaInteiro','eventoHomeLembrete'].forEach(function(id){
+      document.getElementById(id).addEventListener('change', atualizarAgenda);
+    });
+  }
   function abrir() {
     if (typeof tokenAtual !== 'function' || !tokenAtual()) return;
     var fundo = h('div', 'nf-v-modal'), folha = h('div', 'nf-v-folha nf-cel-folha');
     folha.setAttribute('role', 'dialog'); folha.setAttribute('aria-label', T.titulo);
     fundo.appendChild(folha); document.body.appendChild(fundo);
-    function fechar() { fundo.remove(); document.removeEventListener('keydown', tecla, true); }
+    fundo.style.zIndex = '100070';
+    function fechar() { fundo.remove(); if (aviso && modal) atualizarAgenda(); document.removeEventListener('keydown', tecla, true); }
     function tecla(e) { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } }
     document.addEventListener('keydown', tecla, true);
     fundo.addEventListener('click', function (e) { if (e.target === fundo) fechar(); });
@@ -97,6 +160,9 @@
     var s1 = h('div', 'nf-cel-sec'); s1.setAttribute('data-sec', 'avisos');
     s1.appendChild(h('h4', null, T.avisosTit));
     s1.appendChild(h('p', null, T.avisosDesc));
+    if (MOVEL) s1.appendChild(h('p', 'nf-cel-info', ehIOS()
+      ? 'Em Ajustes › Notificações › NowFind, habilite Sons, Banners e Tela Bloqueada. Use entrega imediata.'
+      : 'Nas notificações do NowFind ou do Chrome, escolha Alertar e habilite som, pop-up e tela de bloqueio.'));
     var status = h('div', 'nf-cel-linha'); s1.appendChild(status);
     var msg = h('div'); s1.appendChild(msg);
     var diagBox = h('div'); diagBox.setAttribute('data-sec', 'diagnostico'); s1.appendChild(diagBox);
@@ -125,6 +191,9 @@
       var e = await api(URL_PUSH, '/estado' + (sub ? '?endpoint=' + encodeURIComponent(sub.endpoint) : ''), 'GET');
       prefs = e.j && e.j.prefs;
       var ativo = !!(sub && e.j && e.j.este_aparelho && Notification.permission === 'granted');
+      estado.eventos = !!(prefs && Number(prefs.eventos));
+      if (ativo && !(Date.now() - Date.parse(e.j.cron_ultima) < 180000))
+        status.appendChild(h('span','nf-cel-aviso','O servidor não confirmou a verificação nos últimos 3 minutos. Os avisos podem atrasar.'));
       estado.ativo = ativo; if (window.NFHomeAtualizar) window.NFHomeAtualizar();
       var chip = h('span', 'nf-cel-chip ' + (ativo ? 'nf-on' : 'nf-off'), ativo ? 'Ativo ' + T.onde : 'Desligado ' + T.onde); chip.setAttribute('data-estado', ativo ? 'ativo' : 'desligado'); status.appendChild(chip);
       if (e.j && e.j.aparelhos > 0) status.appendChild(h('span', null, e.j.aparelhos + (e.j.aparelhos === 1 ? ' aparelho com avisos' : ' aparelhos com avisos')));
@@ -250,7 +319,20 @@
       var horas = [['', 'Desligado']]; for (var i = 6; i <= 11; i++) horas.push([('0' + i).slice(-2) + ':00', ('0' + i).slice(-2) + ':00']);
       prefsBox.appendChild(linhaPref('Resumo do dia', sel(horas, prefs.resumo_hora, function (v) { salvarPref({ resumo_hora: v || null, tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo') }); }, 'Resumo do dia'), 'Compromissos, prazos de hoje e atrasadas'));
     }
-    atualizarEstado();
+    if (Audio) {
+      var tom = document.createElement('input');
+      tom.type = 'checkbox';
+      tom.checked = habilitado;
+      tom.setAttribute('aria-label','Som com o app aberto');
+      tom.addEventListener('change', function(){
+        habilitado = tom.checked;
+        try { localStorage.setItem('nf_som_agenda', habilitado ? '1' : '0'); } catch(e){}
+        prepararSom();
+        tocar();
+      });
+      s1.insertBefore(linhaPref('Som com o app aberto', tom, 'Ative para ouvir o toque de lembrete neste aparelho.'), status);
+    }
+    atualizarEstado().catch(function(){ mostrar('erro','Não foi possível consultar os avisos. Verifique a conexão.'); });
 
     /* ---------- 2. agenda no celular ---------- */
     var s2 = h('div', 'nf-cel-sec'); s2.setAttribute('data-sec', 'agenda');
@@ -281,11 +363,11 @@
       var bd = botao('Desativar o link', 'nf-perigo', async function () { if (!confirm('Desativar o link da agenda? A agenda deixa de receber os eventos.')) return; var r = await api(URL_FEED, '', 'POST', { acao: 'revogar' }); if (r.j.ok) pintarFeed(r.j); }); bd.setAttribute('data-acao', 'desativar-link'); l3.appendChild(bd);
       feedBox.appendChild(l3);
     }
-    api(URL_FEED, '', 'GET').then(function (r) { pintarFeed(r.j && r.j.ok ? r.j : { existe: false }); });
+    api(URL_FEED, '', 'GET').then(function (r) { pintarFeed(r.j && r.j.ok ? r.j : { existe: false }); }).catch(function(){ feedBox.textContent = 'Agenda externa indisponível.'; });
 
     var ac = h('div', 'nf-v-acoes'); var bf = h('button', 'nf-v-btn nf-v-prim', 'Fechar'); bf.type = 'button'; bf.addEventListener('click', fechar); ac.appendChild(bf); folha.appendChild(ac);
   }
-  window.NowFindCelular = { movel: MOVEL, abrir: abrir, estado: function () { return estado; }, atualizarEstado: NowFindEstado, suporte: suporte };
+  window.NowFindCelular = { movel: MOVEL, abrir: abrir, tocar: tocar, estado: function () { return estado; }, atualizarEstado: NowFindEstado, suporte: suporte };
 
   /* seção "Celular" dentro das Configurações */
   (function () {

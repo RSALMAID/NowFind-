@@ -1,6 +1,6 @@
 /* NowFind - service worker
    Abre o app mesmo sem internet (guarda a "casca" do app) e mantém os lembretes. */
-var CACHE = 'nowfind-shell-v19';
+var CACHE = 'nowfind-shell-v20';
 var CASCA = [
   '/contato.js',
   '/manifest.webmanifest',
@@ -128,7 +128,10 @@ self.addEventListener('push', function(event){
     body: aviso.corpo || 'Você tem um lembrete.',
     icon: '/icon-192.png',
     tag: aviso.tag || 'nowfind-lembrete',
-    renotify: true
+    renotify: true,
+    silent: false,
+    vibrate: [350, 160, 350, 160, 500],
+    requireInteraction: true
   }));
 });
 

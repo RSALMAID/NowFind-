@@ -4,6 +4,7 @@
     var cacheEventos = [];
     var vistos = {};
     var adiados = {};
+    var timer;
     try {
       vistos = JSON.parse(localStorage.getItem(CHAVE_VISTOS) || '{}') || {};
     } catch(e){
@@ -127,6 +128,7 @@
       }));
       acoes.appendChild(criarBotao('Adiar 5 min', false, function(){
         adiados[chave] = Date.now() + 5 * 60000;
+        verificar();
         removerCartao(card);
       }));
       acoes.appendChild(criarBotao('Abrir', false, function(){
@@ -150,10 +152,12 @@
       area.appendChild(card);
 
       try {
+        if (window.NowFindCelular) window.NowFindCelular.tocar();
         if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
       } catch(e){}
       try {
         if (
+          !(window.NowFindCelular && window.NowFindCelular.estado().ativo && window.NowFindCelular.estado().eventos) &&
           'Notification' in window &&
           Notification.permission === 'granted'
         ){
@@ -163,7 +167,10 @@
     }
 
     function verificar(){
+      clearTimeout(timer);
+      if (!tokenAtual() || !usuario || document.visibilityState !== 'visible') return;
       var agora = Date.now();
+      var proximo = agora + 60000;
       listaEventos().forEach(function(ev){
         if (
           ev.lembrete_minutos === null ||
@@ -181,6 +188,7 @@
         var disparo = inicio - antes * 60000;
 
         if (adiados[chave]){
+          if (adiados[chave] > agora) proximo = Math.min(proximo, adiados[chave]);
           if (agora >= adiados[chave] && agora < fim){
             delete adiados[chave];
             mostrarLembrete(ev, chave);
@@ -188,10 +196,12 @@
           return;
         }
         if (vistos[chave]) return;
+        if (disparo > agora) proximo = Math.min(proximo, disparo);
         if (agora >= disparo && agora < fim){
           mostrarLembrete(ev, chave);
         }
       });
+      timer = setTimeout(verificar, Math.max(1, proximo - Date.now()));
     }
 
     async function carregar(){
@@ -224,7 +234,8 @@
       verificar();
     };
 
-    setInterval(function(){ if (document.visibilityState === 'visible') verificar(); }, 15000);
+    document.addEventListener('visibilitychange', verificar);
+    window.addEventListener('pageshow', verificar);
     nfAgendarConsulta(carregar, 600000, function(){ return !!usuario; });
   })();
   /* ===== LEMBRETES - FIM ===== */
