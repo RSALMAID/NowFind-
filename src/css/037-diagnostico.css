@@ -1,0 +1,71 @@
+/* Diagnóstico de riscos */
+.nf-dg.nf-aberto {
+  --dg-espaco:max(20px, calc((100% - 1180px) / 2));
+  background:var(--nf-fundo,var(--n-bg));
+  color:var(--n-tx);
+  font-family:Inter,system-ui,sans-serif;
+}
+.nf-dg .nf-dg-topo,.nf-dg #nfDgAbas{padding-inline:var(--dg-espaco);background:var(--n-card);border-color:var(--n-borda)}
+.nf-dg .nf-dg-topo{padding-block:calc(16px + env(safe-area-inset-top)) 12px;border-bottom:0}
+.nf-dg .nf-dg-tit h2{font-size:20px;letter-spacing:-.5px}
+.dg-espaco{font-size:13px;color:var(--n-mut);max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nf-dg #nfDgAbas{gap:24px;padding-top:0}
+.nf-dg #nfDgAbas button{padding:12px 1px;font-size:13px;font-weight:600}
+.nf-dg #nfDgCorpo{padding:24px var(--dg-espaco) 48px}
+.dg-painel{max-width:1180px;margin:auto;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.dg-barra,.dg-botoes{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dg-barra{justify-content:space-between}
+.dg-painel h3{font-size:16px;line-height:1.4;letter-spacing:-.3px;margin:0}
+.dg-barra h3{font-size:21px}
+.dg-painel .nf-dg-btn{background:var(--n-card);border:1px solid var(--n-borda);min-height:36px;border-radius:9px;font-size:13px;font-weight:600}
+.dg-barra .nf-dg-btn.nf-prim{background:var(--azul);color:var(--sobre-destaque);min-height:40px;border:0}
+.dg-indicadores,.dg-grupo{background:var(--n-card);border:1px solid var(--n-borda);border-radius:15px}
+.dg-indicadores{display:grid;grid-template-columns:repeat(5,1fr);padding-block:18px}
+.dg-indicadores div{padding-inline:20px;display:grid;gap:6px}
+.dg-indicadores div+div{border-left:1px solid var(--n-borda)}
+.dg-indicadores strong{font-size:26px;font-variant-numeric:tabular-nums}
+.dg-indicadores span,.dg-grupo p,.dg-linha small{color:var(--n-mut);font-size:13px;line-height:1.5}
+.dg-urgente strong{color:color-mix(in srgb,#eb5543 78%,var(--n-tx))}
+.dg-grade,.dg-pilha{display:grid;align-items:start;gap:18px;grid-template-columns:minmax(0,1fr)}
+.dg-grade{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.dg-grupo{padding:20px;min-width:0;overflow-wrap:anywhere}
+.dg-grupo h3{margin:0 0 12px}
+.dg-grupo p{margin:0}
+.dg-grupo .dg-botoes,.dg-grupo>.nf-dg-btn{margin-top:14px}
+.dg-grupo .dg-linha{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;text-align:left;background:transparent;border:none;padding:12px 0;border-top:1px solid var(--n-borda)}
+.dg-linha::after{content:'›';grid-area:1/2/3/3;align-self:center;font-size:22px;color:var(--n-mut)}
+.dg-linha b,.dg-linha small{grid-column:1}
+.dg-grupo .dg-linha:hover,.dg-grupo .nf-dg-btn:hover,.dg-escolha button:hover{background:color-mix(in srgb,var(--azul) 9%,var(--n-card))}
+.dg-grupo .nf-dg-item{background:var(--n-card);border-radius:10px;border-left-width:3px}
+.dg-grupo .nf-dg-item .nf-t small{font-size:13px;line-height:1.5}
+.dg-grupo .nf-dg-item .nf-t b{white-space:normal}
+.dg-grupo .dg-resumo{margin-top:14px;width:100%;height:210px;resize:vertical;border:1px solid var(--n-borda);background:var(--n-bg);padding:12px;border-radius:9px;line-height:1.55}
+.dg-escolha{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));margin:16px 0}
+.dg-escolha button{padding:18px;border:1px solid var(--n-borda);border-radius:14px;text-align:left;background:var(--n-card);cursor:pointer}
+.dg-escolha b{display:block;margin:8px 0}
+.dg-escolha button>span:last-child{font-size:13px;color:var(--n-mut)}
+.dg-escolha svg{width:24px;height:24px}
+.dg-alerta-acoes{display:flex;flex-direction:column;gap:6px}
+.dg-mais summary{cursor:pointer;font-weight:600;margin:14px 0}
+.dg-mais .nf-dg-item{margin-top:8px}
+@media(max-width:860px){
+ .dg-grade{grid-template-columns:minmax(0,1fr)}
+ .dg-indicadores div{padding-inline:10px}
+}
+@media(max-width:660px){
+ .nf-dg.nf-aberto{--dg-espaco:12px}
+ .nf-dg .nf-dg-topo{gap:8px}
+ .nf-dg .nf-dg-tit h2{font-size:16px}
+ .dg-espaco{max-width:100%;width:100%}
+ .nf-dg #nfDgAbas{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+ .nf-dg #nfDgAbas button{padding:9px 0}
+ .nf-dg #nfDgCorpo{padding-top:14px}
+ .dg-painel,.dg-grade,.dg-pilha{gap:12px}
+ .dg-grupo{padding:14px}
+ .dg-indicadores{grid-template-columns:1fr;padding:6px 14px}
+ .dg-indicadores div{display:flex;justify-content:space-between;align-items:center;padding:7px 0}
+ .dg-indicadores div+div{border-left:none;border-top:1px solid var(--n-borda)}
+ .dg-indicadores strong,.dg-barra h3{font-size:17px}
+ .dg-grupo .nf-dg-item{flex-direction:column;align-items:stretch}
+ .dg-grupo .dg-alerta-acoes{flex-direction:row;flex-wrap:wrap}
+}

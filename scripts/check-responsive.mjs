@@ -201,11 +201,40 @@ async function checkWidth(page, width, theme) {
     assert.equal(gravada.projeto_id, 'projeto-equipe');
     assert.equal(gravada.espaco_id, 'demo-espaco');
     assert.equal(JSON.parse(gravada.conteudo).tarefas[0].status, 'afazer');
+    await page.route('**/diagnostico/lista?*',route=>route.fulfill({json:{ok:true,membros:[],registros:[
+      {id:'r1',tipo:'evento',ferramenta:'porques',estado:'rascunho',titulo:'Revisar orçamento'},
+      {id:'r2',tipo:'evento',estado:'concluido',titulo:'Revisão recente',concluido_em:new Date().toISOString()},
+      {id:'r3',tipo:'evento',estado:'concluido',titulo:'Revisão antiga',concluido_em:'2020-01-01'}
+    ]}}));
+    await page.route('**/diagnostico/tarefas?*',route=>route.fulfill({json:{ok:true,tarefas:[
+      {id:'a1',titulo:'Confirmar prazo',status:'afazer',prazo:'2020-01-02'}
+    ]}}));
+    await page.route('**/espacos/projetos?*',route=>route.fulfill({json:{ok:true,projetos:[{
+      id:'p1',conteudo:JSON.stringify({nome:'Entrega',tarefas:[
+        {id:'a',texto:'Validar pedido',prazo:'2020-01-01',deps:['c']},
+        {id:'b',texto:'Enviar',deps:['a']},
+        {id:'c',texto:'Revisar',deps:['b','a']},
+        {id:'d',texto:'Finalizada',deps:['a'],status:'realizado'}
+      ]})
+    }]}}));
     const opened = page.waitForRequest(r => new URL(r.url()).pathname.endsWith('/diagnostico/lista'));
     await page.getByRole('button', {name:'Diagnóstico de riscos', exact:true}).click();
     assert.equal(new URL((await opened).url()).searchParams.get('espaco'), 'demo-espaco');
     const diagnosis = page.getByRole('dialog', {name:'Diagnóstico de riscos e impactos'});
     await diagnosis.waitFor();
+    await diagnosis.getByText('Revisar orçamento',{exact:true}).waitFor();
+    await diagnosis.getByText('Gerar resumo',{exact:true}).click();
+    const resumo = await diagnosis.locator('.dg-resumo').inputValue();
+    assert.match(resumo,/Pode afetar 2 etapas/);
+    assert.match(resumo,/Revisão recente/);
+    assert.doesNotMatch(resumo,/Revisão antiga|vence em até 7 dias/);
+    assert.match(resumo,/Atrasadas: 1/);
+    await page.setViewportSize({width:320,height:740});
+    assert.ok(await diagnosis.locator('#nfDgCorpo').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await diagnosis.getByText('Novo diagnóstico',{exact:true}).click();
+    await page.locator('.dg-escolha [data-tipo=evento]').click();
+    await page.locator('.nf-v-modal').getByText('Cancelar',{exact:true}).click();
+    await page.setViewportSize({width,height:900});
     await diagnosis.getByRole('button', {name:'Espaço', exact:true}).click();
     await page.goto(origin);
     await page.locator('#view-home').waitFor({state:'visible'});

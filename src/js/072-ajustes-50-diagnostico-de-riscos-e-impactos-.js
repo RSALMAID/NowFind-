@@ -76,8 +76,7 @@
     '.nf-dg svg{width:18px;height:18px;display:block}',
     '.nf-dg-topo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:calc(12px + env(safe-area-inset-top,0px)) 18px 10px;border-bottom:1px solid var(--borda,#E2E5F0);background:var(--card,#fff)}',
     '.nf-dg-voltar{display:inline-flex;align-items:center;gap:6px;padding:8px 14px 8px 8px;border-radius:12px;border:1px solid var(--borda,#E2E5F0);background:transparent;font-weight:700}',
-    '.nf-dg-tit{flex:1;min-width:200px}',
-    '.nf-dg-tit small{display:block;font-size:10px;font-weight:800;letter-spacing:1.2px;opacity:.7}',
+    '.nf-dg-tit{flex:1;min-width:0}',
     '.nf-dg-tit h2{margin:0;font-size:19px;line-height:1.25}',
     '.nf-dg-sel{padding:9px 12px;border-radius:12px;border:1px solid var(--borda,#DDDDE8);background:var(--card,#fff);max-width:260px;font-weight:700}',
     '.nf-dg-abas{display:flex;gap:6px;padding:10px 18px 0;border-bottom:1px solid var(--borda,#E2E5F0);background:var(--card,#fff);overflow-x:auto}',
@@ -194,6 +193,7 @@
       var r = await Promise.all([apiDiag('/lista?espaco=' + encodeURIComponent(id)), apiDiag('/tarefas?espaco=' + encodeURIComponent(id)), apiBruta('/projetos?id=' + encodeURIComponent(id), 'GET')]);
       if (id !== S.espacoId) return;
       if (!r[0].j.ok) throw new Error(r[0].j.erro || 'Não foi possível carregar o diagnóstico.');
+      if (!r[1].j?.ok || !r[2].j?.ok) throw new Error('Não foi possível atualizar as tarefas e os projetos deste espaço.');
       S.ctx.registros = r[0].j.registros || [];
       S.ctx.membros = r[0].j.membros || [];
       S.ctx.tarefas = (r[1].j && r[1].j.tarefas) || [];
@@ -210,26 +210,49 @@
   /* ---------- regras: o que costuma furar, lido dos dados de hoje ---------- */
   NFD.PARAMS = { dias_bloqueio: 5, entrega_min: 70, janela_entrega: 14, adiamentos: 2, sobrecarga: 5 };
   NFD.REGRAS = { atrasada: 'Tarefa atrasada', adiada: 'Prazo adiado várias vezes', retrabalho: 'Retrabalho (voltou de feita)', bloqueio: 'Dependência bloqueada', sem_responsavel: 'Prazo próximo sem responsável', entrega: 'Entrega abaixo da meta', sobrecarga: 'Pessoa sobrecarregada na semana', sem_prazo: 'Muitas tarefas sem prazo' };
+  // Percorre só dependências abertas do projeto. Convergências e ciclos contam uma vez.
+  function impactoEmCadeia(id, sucessoras) {
+    var visitadas = new Set([id]), fila = [id], nomes = [];
+    for (var i = 0; i < fila.length; i++) {
+      (sucessoras.get(fila[i]) || []).forEach(function(t){
+        if (visitadas.has(t.id)) return;
+        visitadas.add(t.id);
+        fila.push(t.id);
+        if (nomes.length < 3) nomes.push(t.texto);
+      });
+    }
+    var total = fila.length - 1;
+    if (!total) return '';
+    return ' Pode afetar ' + total + (total === 1 ? ' etapa' : ' etapas') + ' (' + nomes.join(', ') + (total > 3 ? '…' : '') + ').';
+  }
+
   NFD.regras = function (par) {
     par = Object.assign({}, NFD.PARAMS, par || {});
     var hj = hoje(), out = [], hm = {};
     S.ctx.hist.forEach(function (x) { hm[x.projeto_id + '|' + x.tarefa_id] = x; });
     function al(regra, sev, p, t, txt, dias) { return { id: regra + ':' + p.id + ':' + (t ? t.id : '-'), regra: regra, sev: sev, projeto_id: p.id, projeto_nome: p.nome, tarefa_id: t ? t.id : '', tarefa_titulo: t ? t.texto : '', texto: txt, dias: dias || 0 }; }
     S.ctx.projetos.forEach(function (p) {
-      var mapa = {};
-      p.tarefas.forEach(function (t) { mapa[t.id] = t; });
+      var mapa = Object.create(null), sucessoras = new Map();
+      p.tarefas.forEach(function(t){
+        mapa[t.id] = t;
+        if (feita(t)) return;
+        t.deps.forEach(function(id){
+          if (!sucessoras.has(id)) sucessoras.set(id, []);
+          sucessoras.get(id).push(t);
+        });
+      });
       var cargas = {};
       p.tarefas.forEach(function (t) {
         var hi = hm[p.id + '|' + t.id] || {};
         var ativa = !feita(t);
-        if (ativa && t.prazo && U.data(t.prazo) < hj) { var d = U.dif(U.data(t.prazo), hj); out.push(al('atrasada', d >= 7 ? 'alta' : 'media', p, t, '"' + t.texto + '" está atrasada há ' + d + (d === 1 ? ' dia' : ' dias') + ' (prazo ' + fmtData(t.prazo) + ').', d)); }
+        if (ativa && t.prazo && U.data(t.prazo) < hj) { var d = U.dif(U.data(t.prazo), hj); out.push(al('atrasada', d >= 7 ? 'alta' : 'media', p, t, '"' + t.texto + '" está atrasada há ' + d + (d === 1 ? ' dia' : ' dias') + ' (prazo ' + fmtData(t.prazo) + ').' + impactoEmCadeia(t.id, sucessoras), d)); }
         if ((hi.mudancas_prazo || 0) >= par.adiamentos) out.push(al('adiada', hi.mudancas_prazo >= 3 ? 'alta' : 'media', p, t, 'O prazo de "' + t.texto + '" foi alterado ' + hi.mudancas_prazo + ' vezes desde que o diagnóstico passou a acompanhar.', hi.mudancas_prazo));
         if ((hi.reaberturas || 0) >= 1) out.push(al('retrabalho', 'media', p, t, '"' + t.texto + '" voltou de feita para aberta ' + hi.reaberturas + (hi.reaberturas === 1 ? ' vez.' : ' vezes.'), hi.reaberturas));
         if (ativa) (t.deps || []).forEach(function (did) {
           var pr = mapa[did];
           if (pr && !feita(pr) && pr.prazo && U.data(pr.prazo) < hj) { var dd = U.dif(U.data(pr.prazo), hj); if (dd > par.dias_bloqueio) out.push(al('bloqueio', 'alta', p, t, 'A predecessora "' + pr.texto + '" está atrasada há ' + dd + ' dias e bloqueia "' + t.texto + '".', dd)); }
         });
-        if (ativa && !(t.responsaveis || []).length && t.prazo && U.dif(hj, U.data(t.prazo)) <= 7) out.push(al('sem_responsavel', 'media', p, t, '"' + t.texto + '" vence em até 7 dias e não tem responsável.', 0));
+        if (ativa && !(t.responsaveis || []).length && t.prazo && U.data(t.prazo) >= hj && U.dif(hj, U.data(t.prazo)) <= 7) out.push(al('sem_responsavel', 'media', p, t, '"' + t.texto + '" vence em até 7 dias e não tem responsável.', 0));
         if (ativa && t.prazo && U.dif(hj, U.data(t.prazo)) >= 0 && U.dif(hj, U.data(t.prazo)) <= 6) (t.responsaveis || []).forEach(function (r) { cargas[r] = (cargas[r] || 0) + 1; });
       });
       var jan = p.tarefas.filter(function (t) { var d = U.data(t.prazo); return d && d <= hj && U.dif(d, hj) <= par.janela_entrega; });
@@ -363,7 +386,7 @@
   NFD.btn = function (txt, cls, fn) { var b = h('button', 'nf-dg-btn ' + (cls || ''), txt); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; };
   NFD.inp = function (tipo, valor, ph, max) { var i = document.createElement('input'); i.type = tipo || 'text'; i.value = valor == null ? '' : valor; if (ph) i.placeholder = ph; if (max) i.maxLength = max; i.className = 'nf-dg-in'; return i; };
   NFD.sel = function (opcoes, valor) { var s = document.createElement('select'); s.className = 'nf-dg-in'; opcoes.forEach(function (o) { var x = h('option', null, o[1]); x.value = o[0]; s.appendChild(x); }); s.value = valor; return s; };
-  NFD.copiar = function (txt) { try { navigator.clipboard.writeText(txt); msg('Copiado.'); } catch (e) { msg('Não foi possível copiar.', true); } };
+  NFD.copiar = async function (txt) { try { await navigator.clipboard.writeText(txt); msg('Copiado.'); } catch (e) { msg('Não foi possível copiar.', true); } };
   NFD.projetoNome = function (id) { for (var i = 0; i < S.ctx.projetos.length; i++) if (S.ctx.projetos[i].id === id) return S.ctx.projetos[i].nome; return ''; };
   NFD.projeto = function (id) { for (var i = 0; i < S.ctx.projetos.length; i++) if (S.ctx.projetos[i].id === id) return S.ctx.projetos[i]; return null; };
 
@@ -392,13 +415,9 @@
     voltar.appendChild(h('span', null, 'Espaço'));
     voltar.addEventListener('click', fechar);
     var tit = h('div', 'nf-dg-tit');
-    tit.appendChild(h('small', null, 'DIAGNÓSTICO DE RISCOS E IMPACTOS'));
     tit.appendChild(h('h2', null, 'Diagnóstico de riscos'));
-    selEsp = document.createElement('select');
-    selEsp.className = 'nf-dg-sel';
+    selEsp = h('span', 'dg-espaco');
     selEsp.id = 'nfDgEspaco';
-    selEsp.setAttribute('aria-label', 'Espaço');
-    selEsp.addEventListener('change', function () { S.espacoId = selEsp.value; S.editor = null; S.aba = 'painel'; recarregar(); });
     topo.appendChild(voltar); topo.appendChild(tit); topo.appendChild(selEsp);
     var abas = h('div', 'nf-dg-abas');
     abas.id = 'nfDgAbas';
@@ -428,8 +447,8 @@
     if (!tela) montarTela();
     S.espacos = [espaco];
     S.espacoId = id;
-    selEsp.replaceChildren(h('option', null, espaco.nome));
-    selEsp.disabled = true;
+    selEsp.textContent = espaco.nome;
+    S.filtro = S.filtroResp = '';
     var sobre = document.documentElement.style.getPropertyValue('--on-acento');
     if (sobre) tela.style.setProperty('--on-acento', sobre.trim());
     S.aba = 'painel'; S.editor = null;
@@ -557,22 +576,11 @@
     '.nf-dg-ico{display:inline-grid;place-items:center;flex:none}',
     '.nf-dg-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}',
     '.nf-dg-icone{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--borda,#E2E5F0);background:transparent;padding:0}',
-    '.nf-dg-corpo{background:radial-gradient(1200px 400px at 80% -10%,rgba(47,91,255,.07),transparent 60%)}',
     /* hero do painel */
-    '.nf-dg-hero{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin:0 0 16px}',
-    '.nf-dg-hero button{position:relative;text-align:left;border:none;border-radius:22px;padding:22px;color:#fff;overflow:hidden;min-height:132px;box-shadow:0 14px 34px rgba(0,0,0,.22)}',
-    '.nf-dg-hero button::after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.12)}',
-    '.nf-dg-hero .nf-a{background:linear-gradient(135deg,#E5742F,#C2410C)}',
-    '.nf-dg-hero .nf-d{background:linear-gradient(135deg,#4F46E5,#2F5BFF)}',
-    '.nf-dg-hero b{display:block;font-size:19px;margin:10px 0 4px}',
-    '.nf-dg-hero span.nf-sub{font-size:13px;opacity:.92;line-height:1.45;display:block;max-width:340px}',
-    '.nf-dg-hero .nf-dg-ico svg{width:30px;height:30px}',
     '.nf-dg-kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0 0 6px}',
     '.nf-dg-kpi{padding:14px 16px;border-radius:16px;border:1px solid var(--borda,#E2E5F0);background:var(--card,#fff)}',
     '.nf-dg-kpi small{display:block;font-size:11px;font-weight:700;opacity:.65}',
     '.nf-dg-kpi b{font-size:26px;line-height:1.2}',
-    '.nf-dg-cols{display:grid;gap:18px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}',
-    '@media (max-width:980px){.nf-dg-cols{grid-template-columns:1fr}}',
     /* cartões de diagnóstico */
     '.nf-dg-cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}',
     '.nf-dg-dcard{position:relative;text-align:left;padding:16px;border-radius:18px;border:1px solid var(--borda,#E2E5F0);background:var(--card,#fff);display:flex;flex-direction:column;gap:8px;min-height:120px}',
@@ -629,60 +637,148 @@
     '.nf-ev-chips{margin:6px 0}',
     '.nf-dg-externa{display:flex;gap:6px;margin-top:8px}',
     '.nf-dg-externa input{flex:1}',
-    '.nf-dg-alerta-reg{display:flex;align-items:center;gap:12px}',
     '@media print{.nf-dg-gaveta,.nf-dg-ia-painel{display:none}}'
   ].join('\n');
   document.head.appendChild(estilo2);
 
   /* ---------- painel ---------- */
-  function tileHero(cls, icone, titulo, sub, fn, extra) {
-    var b = h('button', cls); b.type = 'button'; b.appendChild(ico(icone)); b.appendChild(h('b', null, titulo)); b.appendChild(h('span', 'nf-sub', sub));
-    b.addEventListener('click', fn); if (extra) b.setAttribute(extra[0], extra[1]); return b;
+  function opcaoDiagnostico(tipo, icone, nome, detalhe, escolher) {
+    var b = h('button');
+    b.type = 'button';
+    b.dataset.tipo = tipo;
+    b.append(ico(icone), h('b', null, nome), h('span', null, detalhe));
+    b.onclick = escolher;
+    return b;
   }
+
+  function resumoRiscos(alertas, abertas, atrasadas, rascunhos) {
+    var inicio = dataMais(-6), fim = dataMais(0);
+    var recentes = S.ctx.registros.filter(function(r){
+      var valor = r.concluido_em;
+      if (!valor) return false;
+      var data = /^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor : U.ymd(new Date(valor));
+      return r.estado === 'concluido' && data >= inicio && data <= fim;
+    });
+    var linhas = [selEsp.textContent + ' · Riscos em ' + fmtData(fim),
+      'Diagnósticos concluídos nos últimos 7 dias: ' + recentes.length,
+      'Em rascunho: ' + rascunhos,
+      'Ações abertas: ' + abertas.length + ' · Atrasadas: ' + atrasadas.length,
+      'Alertas de projeto: ' + alertas.length];
+    function listar(titulo, itens) {
+      if (!itens.length) return;
+      linhas.push('', titulo);
+      itens.slice(0,5).forEach(x => linhas.push('• ' + x));
+      if (itens.length > 5) linhas.push('Mais ' + (itens.length - 5) + ' no painel.');
+    }
+    listar('Concluídos', recentes.map(r => r.titulo));
+    listar('Pontos de atenção', alertas.map(a => a.projeto_nome + ' — ' + a.texto));
+    listar('Próximas ações', abertas.map(t => t.titulo + ' · ' + (nomeMembro(t.responsavel_id) || 'Sem responsável') + ' · ' + (t.prazo ? fmtData(t.prazo) : 'Sem prazo')));
+    return linhas.join('\n');
+  }
+
   function renderPainel() {
     var rs = S.ctx.registros, ts = S.ctx.tarefas;
-    var rasc = rs.filter(function (r) { return r.estado !== 'concluido'; }).length, conc = rs.length - rasc;
-    var abertas = ts.filter(function (t) { return t.status !== 'feita'; });
-    var atras = abertas.filter(function (t) { return t.prazo && U.data(t.prazo) < hoje(); }).length;
-    var hero = h('div', 'nf-dg-hero');
-    hero.appendChild(tileHero('nf-a', 'antes', 'Antes do evento', 'Prever o que pode furar: registro de riscos com IA e simulação do prazo.', function () { abrirNovo({ tipo: 'preditivo' }); }, ['data-hero', 'preditivo']));
-    hero.appendChild(tileHero('nf-d', 'depois', 'Depois do evento', 'Entender por que aconteceu: 5 Porquês, Ishikawa e árvore de falhas.', function () { abrirNovo({ tipo: 'evento' }); }, ['data-hero', 'evento']));
-    corpo.appendChild(hero);
-    var k = h('div', 'nf-dg-kpis');
-    [['Concluídos', conc], ['Em rascunho', rasc], ['Tarefas abertas', abertas.length], ['Atrasadas', atras]].forEach(function (c) { var d = h('div', 'nf-dg-kpi'); d.appendChild(h('small', null, c[0])); d.appendChild(h('b', null, String(c[1]))); k.appendChild(d); });
-    corpo.appendChild(k);
-    var colunas = h('div', 'nf-dg-cols'); corpo.appendChild(colunas);
-    var esq = h('div'), dir = h('div'); colunas.appendChild(esq); colunas.appendChild(dir);
-
-    var s2 = h('div', 'nf-dg-secao'); s2.appendChild(h('h3', null, 'Alertas de agora')); s2.appendChild(h('span', 'nf-dg-sub', 'lidos dos projetos do espaço')); esq.appendChild(s2);
-    var alertas = NFD.regras().slice(0, 7);
-    if (!alertas.length) esq.appendChild(h('div', 'nf-dg-vazio', S.ctx.projetos.length ? 'Nenhum alerta com os dados de hoje. O histórico de prazos passa a ser anotado a partir de agora e deixa os alertas mais precisos com o tempo.' : 'Este espaço ainda não tem projetos com tarefas para analisar.'));
+    var rasc = rs.filter(r => r.estado !== 'concluido').sort((a,b) => String(b.atualizado_em || '').localeCompare(String(a.atualizado_em || '')));
+    var abertas = ts.filter(t => t.status !== 'feita').sort((a,b) => (a.prazo || '9999').localeCompare(b.prazo || '9999'));
+    var atrasadas = abertas.filter(t => t.prazo && U.data(t.prazo) < hoje());
+    var alertas = NFD.regras();
+    var painel = h('div', 'dg-painel');
+    corpo.appendChild(painel);
+    var barra = h('div','dg-barra');
+    barra.append(h('h3',null,'Visão geral'), NFD.btn('Novo diagnóstico','nf-prim',() => abrirNovo()));
+    var indicadores = h('div','dg-indicadores');
+    [['Alertas',alertas.length],['Rascunhos',rasc.length],['Ações abertas',abertas.length],['Atrasadas',atrasadas.length],['Concluídos',rs.length-rasc.length]].forEach(function(par){
+      var item = h('div');
+      item.append(h('span',null,par[0]),h('strong',null,String(par[1])));
+      if (par[0] === 'Atrasadas' && par[1]) item.className = 'dg-urgente';
+      indicadores.appendChild(item);
+    });
+    var grade = h('div','dg-grade'), esq = h('div','dg-pilha'), dir = h('div','dg-pilha');
+    grade.append(esq,dir);
+    painel.append(barra,indicadores,grade);
+    function secao(pai,titulo) {
+      var bloco = h('section','dg-grupo');
+      bloco.appendChild(h('h3',null,titulo));
+      pai.appendChild(bloco);
+      return bloco;
+    }
+    function linha(pai,titulo,detalhe,acao) {
+      var b = h('button','dg-linha');
+      b.type = 'button';
+      b.append(h('b',null,titulo),h('small',null,detalhe));
+      b.onclick = acao;
+      pai.appendChild(b);
+    }
+    if (abertas.length) {
+      var tarefas = secao(esq, 'Ações por prazo');
+      abertas.slice(0,4).forEach(function(t){
+        var prazo = t.prazo ? (atrasadas.includes(t) ? 'Em atraso · ' : 'Prazo · ') + fmtData(t.prazo) : 'Sem prazo';
+        linha(tarefas,t.titulo,prazo + ' · ' + (nomeMembro(t.responsavel_id) || 'Sem responsável'),() => editarTarefa(t));
+      });
+      tarefas.appendChild(NFD.btn('Ver todas as tarefas','nf-peq',function(){S.aba='tarefas';S.filtroResp='';desenhar();}));
+    }
+    if (rasc.length) {
+      var fila = secao(dir,'Continuar diagnóstico');
+      rasc.forEach(function(r){
+        var def = NFD.ferramentas[r.ferramenta];
+        linha(fila,r.titulo || 'Sem título', [NFD.projetoNome(r.projeto_id),def && def.nome || (r.tipo === 'evento' ? 'Investigação' : 'Prevenção')].filter(Boolean).join(' · '), () => abrirRegistro(r));
+      });
+    }
+    var radar = secao(esq,'Alertas dos projetos');
+    if (!alertas.length) radar.appendChild(h('p',null,S.ctx.projetos.length ? 'Nenhum alerta identificado hoje.' : 'Nenhum projeto disponível para análise.'));
     var ul = h('div', 'nf-dg-lista');
-    alertas.forEach(function (a) {
+    var mais = h('details','dg-mais');
+    mais.appendChild(h('summary',null,'Ver mais alertas (' + (alertas.length - 5) + ')'));
+    alertas.forEach(function (a, indice) {
       var it = h('div', 'nf-dg-item'); it.style.setProperty('--c', NFD.sevCor(a.sev)); it.setAttribute('data-alerta', a.id);
       var t = h('div', 'nf-t'); t.appendChild(h('b', null, NFD.REGRAS[a.regra])); var sm = h('small', null, a.projeto_nome + ' · ' + a.texto); sm.style.whiteSpace = 'normal'; t.appendChild(sm);
       var pas = NFD.blocoPassado(a.texto, a.regra === 'sobrecarga' || a.regra === 'sem_responsavel' ? 'capacidade' : (a.regra === 'bloqueio' ? 'dependencia' : (a.regra === 'retrabalho' ? 'qualidade' : 'estimativa')));
       if (pas) { pas.style.margin = '6px 0 0'; t.appendChild(pas); }
       it.appendChild(t);
-      var bt = h('div'); bt.style.cssText = 'display:flex;flex-direction:column;gap:6px';
+      var bt = h('div','dg-alerta-acoes');
       bt.appendChild(NFD.btn('Registrar risco', 'nf-peq', function () { abrirNovo({ tipo: 'preditivo', ferramenta: 'riscos_ia', titulo: NFD.REGRAS[a.regra] + ': ' + (a.tarefa_titulo || a.projeto_nome), projeto_id: a.projeto_id, opts: { risco: { titulo: a.texto, categoria: a.regra === 'sobrecarga' || a.regra === 'sem_responsavel' ? 'capacidade' : (a.regra === 'bloqueio' ? 'dependencia' : (a.regra === 'retrabalho' ? 'qualidade' : 'estimativa')) } } }); }));
       bt.appendChild(NFD.btn('Investigar causas', 'nf-peq', function () { abrirNovo({ tipo: 'evento', ferramenta: 'porques', titulo: NFD.REGRAS[a.regra] + ': ' + (a.tarefa_titulo || a.projeto_nome), projeto_id: a.projeto_id, opts: { gatilho: { texto: a.texto, ref: a.projeto_id + ':' + a.tarefa_id } } }); }));
-      it.appendChild(bt); ul.appendChild(it);
+      it.appendChild(bt); (indice < 5 ? ul : mais).appendChild(it);
     });
-    esq.appendChild(ul);
+    radar.appendChild(ul);
+    if (alertas.length > 5) radar.appendChild(mais);
 
-    var s3 = h('div', 'nf-dg-secao'); s3.appendChild(h('h3', null, 'Padrões que se repetem')); dir.appendChild(s3);
+
     var cont = {};
     rs.forEach(function (r) { if (r.tipo !== 'evento' || r.estado !== 'concluido') return; ((r.dados && r.dados.causas) || []).forEach(function (c) { if (!c || !(c.evidencias || []).length) return; var k2 = NFD.normCat(c.categoria); (cont[k2] = cont[k2] || { casos: {}, dias: 0, n: 0 }); cont[k2].n++; cont[k2].dias += Number(c.peso_dias) || 0; cont[k2].casos[r.id] = 1; }); });
     var pad = Object.keys(cont).filter(function (c) { return Object.keys(cont[c].casos).length >= 2; }).sort(function (a, b) { return cont[b].dias - cont[a].dias; });
-    if (!pad.length) dir.appendChild(h('div', 'nf-dg-vazio', 'Ainda não há uma categoria de causa que apareça em 2 ou mais diagnósticos concluídos. Os padrões aparecem aqui conforme vocês concluem diagnósticos.'));
+    var padroes = secao(esq,'Causas recorrentes');
+    if (!pad.length) padroes.appendChild(h('p',null,'Nenhuma causa com evidência em dois ou mais diagnósticos concluídos.'));
     pad.forEach(function (c) {
       var it = h('div', 'nf-dg-item'); it.style.setProperty('--c', NFD.catCor[c] || '#7C4DFF'); it.style.marginBottom = '8px';
-      var t = h('div', 'nf-t'); t.appendChild(h('b', null, NFD.catNome(c))); t.appendChild(h('small', null, 'Em ' + Object.keys(cont[c].casos).length + ' diagnósticos · ' + cont[c].n + ' causas com evidência · ' + cont[c].dias + ' dias de atraso')); it.appendChild(t); dir.appendChild(it);
+      var t = h('div', 'nf-t'); t.appendChild(h('b', null, NFD.catNome(c))); t.appendChild(h('small', null, 'Em ' + Object.keys(cont[c].casos).length + ' diagnósticos · ' + cont[c].n + ' causas com evidência · ' + cont[c].dias + ' dias de atraso')); it.appendChild(t); padroes.appendChild(it);
     });
-    var s4 = h('div', 'nf-dg-secao'); s4.appendChild(h('h3', null, 'Relatório do espaço')); dir.appendChild(s4);
-    dir.appendChild(h('div', 'nf-dg-sub', 'Um documento com os alertas, os padrões e todos os diagnósticos concluídos, com os desenhos e as tarefas.'));
-    var br = NFD.btn('Gerar relatório do espaço', 'nf-prim', function () { if (NFD.relatorioEspaco) NFD.relatorioEspaco(); else msg('O relatório ainda não está instalado.', true); }); br.style.marginTop = '8px'; br.setAttribute('data-acao', 'relatorio-espaco'); dir.appendChild(br);
+    var rel = secao(dir,'Resumo do espaço');
+    rel.appendChild(h('p',null,'Conclusões dos últimos 7 dias, alertas atuais e próximas ações.'));
+    var texto = h('textarea','dg-resumo');
+    texto.readOnly = true;
+    texto.hidden = true;
+    texto.setAttribute('aria-label','Resumo para compartilhar');
+    var mostrar = NFD.btn('Gerar resumo','nf-peq',function(){
+      texto.value = resumoRiscos(alertas,abertas,atrasadas,rasc.length);
+      texto.hidden = false;
+      mostrar.replaceWith(copiar);
+      texto.focus();
+    });
+    var copiar = NFD.btn('Copiar resumo','nf-peq',async function(){
+      try {
+        await navigator.clipboard.writeText(texto.value);
+        copiar.textContent = 'Copiado';
+      } catch(e) {
+        texto.focus(); texto.select();
+        copiar.textContent = 'Texto selecionado para copiar';
+      }
+    });
+    var completo = NFD.btn('Relatório completo','nf-peq',() => NFD.relatorioEspaco());
+    completo.dataset.acao = 'relatorio-espaco';
+    var botoes = h('div','dg-botoes');
+    botoes.append(mostrar,completo);
+    rel.append(texto,botoes);
   }
 
   /* ---------- listas por tipo ---------- */
@@ -733,9 +829,9 @@
       folha.appendChild(h('h3', null, est.tipo ? (est.tipo === 'preditivo' ? 'Antes do evento: qual ferramenta usar?' : 'Depois do evento: qual ferramenta usar?') : 'Novo diagnóstico'));
       if (!est.tipo) {
         folha.appendChild(h('p', 'nf-dg-sub', 'O que você quer fazer agora?'));
-        var g = h('div', 'nf-dg-hero');
-        g.appendChild(tileHero('nf-a', 'antes', 'Antes do evento', 'Prever o que pode furar.', function () { est.tipo = 'preditivo'; pintar(); }, ['data-tipo', 'preditivo']));
-        g.appendChild(tileHero('nf-d', 'depois', 'Depois do evento', 'Entender por que aconteceu.', function () { est.tipo = 'evento'; pintar(); }, ['data-tipo', 'evento']));
+        var g = h('div', 'dg-escolha');
+        g.appendChild(opcaoDiagnostico('preditivo','antes','Prevenir um risco','Identifique riscos ou simule o prazo.',function(){est.tipo='preditivo'; pintar();}));
+        g.appendChild(opcaoDiagnostico('evento','depois','Investigar uma causa','Use os 5 Porquês, Ishikawa ou a árvore de falhas.',function(){est.tipo='evento'; pintar();}));
         folha.appendChild(g);
         var ac = h('div', 'nf-v-acoes'); var bc0 = h('button', 'nf-v-btn', 'Cancelar'); bc0.type = 'button'; bc0.addEventListener('click', fechar2); ac.appendChild(bc0); folha.appendChild(ac);
         return;
