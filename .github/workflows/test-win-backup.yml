@@ -1,0 +1,33 @@
+name: Ensaio local de backup Windows
+on:
+  push:
+    branches: [tools/windows-backup]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Testar pacote com D1 local e dados sinteticos
+        shell: pwsh
+        run: |
+          Expand-Archive tools/NowFind-Windows.zip 'teste local'
+          Set-Location 'teste local/backup-windows'
+          $diag = cmd /c 'DIAGNOSTICO.cmd <nul'
+          $diag
+          if ($diag -notmatch 'D0 - Requisitos' -and !($diag -match 'D0 - Requisitos')) { throw 'diag' }
+          $file = (Get-Content INICIAR.cmd -Raw).Replace('pause','rem pause')
+          $file = $file.Replace('login --scopes account:read user:read d1:write --use-keyring','d1 execute DB --local --command="CREATE TABLE usuarios(id TEXT PRIMARY KEY); INSERT INTO usuarios VALUES (1); CREATE TABLE assinaturas(id TEXT); CREATE TABLE pagamentos_asaas(id TEXT);"')
+          $file = $file.Replace('--remote','--local')
+          if ($file.Contains(' login ') -or $file.Contains('--remote')) { throw 'remote' }
+          Set-Content ENSAIO.cmd $file -Encoding ascii
+          $result = cmd /c ENSAIO.cmd
+          $result
+          if (!($result -match 'Totais das 3 tabelas: CONFEREM')) { throw 'restore' }
