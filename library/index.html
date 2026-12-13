@@ -398,7 +398,7 @@ h2{font-size:20px;margin:0 0 14px}
 .precos strong{display:block;font-size:20px}
 .precos small{color:var(--mut);font-size:13px}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
-.combos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+.combos{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:16px;max-height:420px;overflow:auto;padding:2px}
 .combo{display:flex;align-items:center;gap:10px;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:8px 10px;min-height:52px;text-align:left;font-size:13px;font-weight:700}
 .combo[aria-checked=true]{border-color:var(--nav);box-shadow:0 0 0 2px var(--nav) inset}
 .combo .par{display:flex;flex:none}.combo .par i{width:26px;height:26px;border-radius:50%;box-shadow:inset -3px -4px 6px rgba(0,0,0,.18),inset 3px 3px 5px rgba(255,255,255,.45);border:1px solid rgba(0,0,0,.08)}.combo .par i+i{margin-left:-8px}
@@ -588,16 +588,45 @@ let tTimer;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(tTimer); tTimer = setTimeout(() => { t.hidden = true; }, 2800); }
 
 /* combinações de cores: sempre um par (claro + escuro), nunca uma cor sozinha */
-const COMBOS = [
-  {id:'nowfind', nome:'NowFind', par:'Padrão', claro:'#EFEFEF', escuro:'#153A4C'},
-  {id:'oliva', nome:'Bege e oliva', par:'Beige + Olive green', claro:'#E8DCC4', escuro:'#A7B07F', texto:'#2f3318'},
-  {id:'ameixa', nome:'Rosa e ameixa', par:'Pink powder + Plum', claro:'#D9A7B1', escuro:'#7D4A6F'},
-  {id:'grafite', nome:'Cinza e grafite', par:'Light grey + Graphite', claro:'#D1D5DB', escuro:'#2F3136'},
-  {id:'caramelo', nome:'Marfim e caramelo', par:'Ivory + Caramel', claro:'#F5F1E8', escuro:'#B57F50'},
-  {id:'petroleo', nome:'Sálvia e petróleo', par:'Sage + Teal', claro:'#B7C9B1', escuro:'#006D77'},
-  {id:'roxo', nome:'Lavanda e roxo', par:'Lavender + Purple', claro:'#C8B4D9', escuro:'#5A2D6F'}
+const PARES = [
+  ['rosa-ameixa','Rosa antigo e ameixa','Dusty Rose & Plum','#C97B7E','#4A2340'],
+  ['creme-marinho','Creme e marinho','Cream & Navy','#F4EEDC','#1F3A5F'],
+  ['oliva-bege','Oliva e bege','Olive & Beige','#5B6B3A','#DCCBB0'],
+  ['ferrugem-marrom','Ferrugem e marrom','Rust & Brown','#B5532A','#5A3522'],
+  ['petroleo-branco','Petróleo e branco','Teal & White','#0F6B68','#F7F5F0'],
+  ['malva-cinza','Malva e cinza','Mauve & Grey','#C49AAE','#8E8E8E'],
+  ['preto-rosado','Preto e rosado','Black & Blush','#1E1E1E','#EFC4C0'],
+  ['mostarda-marinho','Mostarda e marinho','Mustard & Navy','#E1B23A','#1E3554'],
+  ['salvia-creme','Sálvia e creme','Sage Green & Cream','#8FA27E','#F3EEDB'],
+  ['bordo-bege','Bordô e bege','Burgundy & Beige','#6E1F2C','#DCC7AA'],
+  ['ceu-branco','Azul-céu e branco','Sky Blue & White','#8FB8DE','#F7F6F2'],
+  ['terracota-oliva','Terracota e oliva','Terracotta & Olive','#C25B33','#4F5E35'],
+  ['carvao-rosa','Carvão e rosa-claro','Charcoal & Soft Pink','#4A4A4A','#EBC3C3'],
+  ['lavanda-marfim','Lavanda e marfim','Lavender & Ivory','#C3A0CC','#F6F1E1'],
+  ['petroleo-areia','Petróleo e areia','Teal & Sand','#1E5D66','#DCCCB2'],
+  ['vinho-cinza','Vinho e cinza-claro','Wine & Light Grey','#6B2034','#C9C7C5'],
+  ['pessego-chocolate','Pêssego e chocolate','Peach & Chocolate','#F2B58A','#5B3320'],
+  ['jeans-offwhite','Jeans e off-white','Denim Blue & Off White','#4A6890','#F4F1E6'],
+  ['floresta-bege','Verde-floresta e bege','Forest Green & Beige','#2E4A2C','#D8C8AE'],
+  ['coral-taupe','Coral e taupe','Coral & Taupe','#EE9A93','#9E9086'],
+  ['preto-caramelo','Preto e caramelo','Black & Camel','#1E1E1E','#C79A6A'],
+  ['bebe-malva','Azul-bebê e malva','Powder Blue & Mauve','#A7C0DC','#C49AAE'],
+  ['esmeralda-dourado','Esmeralda e dourado','Emerald & Gold','#1F6B45','#D9A936'],
+  ['marinho-bege','Marinho e bege-claro','Navy & Light Beige','#2A3A50','#EDDDC6'],
+  ['lilas-ameixa','Lilás e ameixa','Lilac & Deep Plum','#A99BC6','#4A2340'],
+  ['mocha-creme','Mocha e creme','Mocha Brown & Cream','#7A5236','#F3E7D2'],
+  ['vermelho-preto','Vermelho e preto','Red & Black','#A82632','#1E1E1E'],
+  ['menta-rosa','Menta e rosa','Mint Green & Rose','#A8D5B5','#E59E9E']
 ];
+const luminancia = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+/* em cada par, a cor mais clara vira o fundo e a mais escura vira o topo e os botões */
+const COMBOS = [{id:'nowfind', nome:'NowFind', par:'Padrão', a:'#EFEFEF', b:'#153A4C'}].concat(PARES.map(p => ({id:p[0], nome:p[1], par:p[2], a:p[3], b:p[4]}))).map(c => {
+  const [claro, escuro] = luminancia(c.a) >= luminancia(c.b) ? [c.a, c.b] : [c.b, c.a];
+  return Object.assign(c, {claro, escuro});
+});
+const ANTIGAS = {oliva:'oliva-bege', ameixa:'rosa-ameixa', grafite:'carvao-rosa', caramelo:'preto-caramelo', petroleo:'petroleo-areia', roxo:'lilas-ameixa'};
 function aplicarPaleta() {
+  if (ANTIGAS[dados.paleta]) dados.paleta = ANTIGAS[dados.paleta];
   const r = document.documentElement, c = COMBOS.find(x => x.id === dados.paleta) || COMBOS[0];
   const props = ['--bg','--nav','--soft','--line','--acc','--accTx','--atual','--marca'];
   props.forEach(p => r.style.removeProperty(p));
@@ -605,21 +634,23 @@ function aplicarPaleta() {
   else {
     r.dataset.paleta = c.id;
     const escuroTema = r.dataset.tema === 'escuro' || (r.dataset.tema !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
+    /* fundo: o claro bem suavizado quando ele é forte; topo: o escuro, escurecido se não der contraste com texto branco */
+    const lc = luminancia(c.claro), forca = lc > 0.6 ? 70 : lc > 0.35 ? 45 : 18;
+    const forte = luminancia(c.escuro) > 0.18 ? 'color-mix(in srgb, ' + c.escuro + ' 62%, #000)' : c.escuro;
     if (!escuroTema) {
-      r.style.setProperty('--bg', 'color-mix(in srgb, ' + c.claro + ' 55%, #ffffff)');
-      r.style.setProperty('--soft', 'color-mix(in srgb, ' + c.claro + ' 45%, #ffffff)');
-      r.style.setProperty('--line', 'color-mix(in srgb, ' + c.claro + ' 70%, #8a8a8a 20%)');
+      r.style.setProperty('--bg', 'color-mix(in srgb, ' + c.claro + ' ' + forca + '%, #ffffff)');
+      r.style.setProperty('--soft', 'color-mix(in srgb, ' + c.claro + ' ' + Math.round(forca * 0.8) + '%, #ffffff)');
+      r.style.setProperty('--line', 'color-mix(in srgb, ' + c.claro + ' ' + Math.min(90, forca + 20) + '%, #8a8a8a 20%)');
     }
-    const forte = c.texto ? 'color-mix(in srgb, ' + c.escuro + ' 55%, ' + c.texto + ')' : c.escuro;
     r.style.setProperty('--nav', forte);
     r.style.setProperty('--acc', forte);
-    r.style.setProperty('--marca', c.claro);
     r.style.setProperty('--accTx', '#ffffff');
+    r.style.setProperty('--marca', lc > 0.12 ? c.claro : '#ffffff');
     r.style.setProperty('--atual', escuroTema ? c.claro : forte);
   }
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c.id === 'nowfind' ? '#153A4C' : c.escuro;
   const box = $('#combos');
-  if (box) box.innerHTML = COMBOS.map(x => '<button type="button" class="combo" role="radio" data-combo="' + x.id + '" aria-checked="' + (x.id === c.id) + '"><span class="par"><i style="background:' + x.claro + '"></i><i style="background:' + x.escuro + '"></i></span><span>' + x.nome + '<small>' + x.par + '</small></span></button>').join('');
+  if (box) box.innerHTML = COMBOS.map(x => '<button type="button" class="combo" role="radio" data-combo="' + x.id + '" aria-checked="' + (x.id === c.id) + '" title="' + x.par + '"><span class="par"><i style="background:' + x.a + '"></i><i style="background:' + x.b + '"></i></span><span>' + x.nome + '<small>' + x.par + '</small></span></button>').join('');
 }
 /* saudação e frase de pensador, trocada a cada vez que o app abre */
 const FRASES = [
