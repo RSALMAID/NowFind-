@@ -36,8 +36,6 @@
 .abas-proj button{border:none;background:transparent;color:var(--texto,#6B7090);padding:11px 14px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}
 .abas-proj button:hover{color:var(--tx,#14172B)}
 .abas-proj button.sel{color:var(--tx,#14172B);border-bottom-color:var(--azul)}
-.abas-proj button:disabled{opacity:.45;cursor:default}
-.abas-proj em{font-style:normal;font-size:10px;font-weight:500;margin-left:4px}
 
 /* quadro por status */
 .col-esp .col-pt.st{width:10px;height:10px}

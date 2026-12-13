@@ -61,7 +61,7 @@
     '.nf-tb-chip svg{width:14px;height:14px;flex:none}',
     '.nf-tb-chip.nf-vazio{opacity:.55;border-style:dashed}',
     '.nf-tb-linha .nf-tb-marco{display:grid;place-items:center}',
-    '.nf-tb-marco label{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;cursor:pointer}',
+    '.nf-tb-marco label{position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;cursor:pointer}',
     '.nf-tb-marco input{position:absolute;opacity:0;width:0;height:0}',
     '.nf-tb-marco svg{width:18px;height:18px;opacity:.35}',
     '.nf-tb-marco input:checked + svg{opacity:1;color:#FFB300;fill:currentColor}',

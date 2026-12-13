@@ -22,8 +22,9 @@
       border: 1px solid var(--borda); border-radius: 12px;
       background: var(--bg); color: var(--tx); font: inherit; font-size: 14px; }
     .nf-con-linha button { flex-shrink: 0; padding: 0 16px; border: 0;
-      border-radius: 12px; background: #2563eb; color: white;
+      border-radius: 12px; background: var(--azul); color: var(--sobre-destaque,#fff);
       font-weight: 600; cursor: pointer; }
+    @media(max-width:480px){.nf-con-linha{flex-direction:column}.nf-con-linha button{min-height:40px}.nf-con-linha input{font-size:16px}}
     .nf-con-linha button:disabled { opacity: .6; cursor: wait; }
     .nf-con-resposta { margin-top: 12px; font-size: 14px; line-height: 1.7;
       overflow-wrap: anywhere; }
@@ -42,11 +43,11 @@
   caixa.innerHTML = `
     <form class="nf-con-linha">
       <label for="nfConPergunta" style="position:absolute;left:-9999px">
-        Pesquisar conhecimento
+        Pesquisar com IA na minha biblioteca
       </label>
       <input id="nfConPergunta" type="text" autocomplete="off"
-             placeholder="🔎 Pesquisar conhecimento na biblioteca...">
-      <button type="submit">Pesquisar</button>
+             placeholder="Pergunte à sua biblioteca">
+      <button type="submit">Pesquisar com IA</button>
     </form>
     <div class="nf-con-resposta" aria-live="polite"></div>
   `;

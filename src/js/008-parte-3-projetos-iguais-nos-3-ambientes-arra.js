@@ -194,23 +194,21 @@ renderPainelProj = function(){
   }
 };
 
-/* a aba "Referências" vira "Arquivos do projeto" no Pessoal e no Profissional */
-var abrirDetalheOriginal = (typeof abrirDetalhe === 'function') ? abrirDetalhe : null;
+var abrirDetalheOriginal = abrirDetalhe;
 
 function ajustarAbas(){
-  var ref = document.querySelector('#abasProj button:not([data-aba])');
-  if (!ref) return;
-  var pode = modoLocal() && abrirDetalheOriginal && projEspAberto && projEspAberto !== 'avulsas';
-  ref.disabled = !pode;
-  ref.innerHTML = pode ? '📎 Arquivos do projeto' : '📎 Referências <em>em breve</em>';
-  ref.onclick = pode ? function(){ abrirDetalheOriginal(projEspAberto); } : null;
+  var arquivos = $('arquivosProjeto');
+  arquivos.hidden = !(modoLocal() && projEspAberto && projEspAberto !== 'avulsas' && acharProjeto(projEspAberto));
 }
+
+$('arquivosProjeto').addEventListener('click', function(){
+  if (modoLocal() && projEspAberto !== 'avulsas') abrirDetalheOriginal(projEspAberto);
+});
 
 var renderProjetoNuvem = renderProjeto;
 renderProjeto = function(){
   renderProjetoNuvem();
   if (modoLocal()) $('projEspaco').textContent = ambiente.toUpperCase();
-  ajustarAbas();
 };
 
 /* clicar num projeto (menu lateral, Hoje) abre o projeto nesta tela */
