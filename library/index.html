@@ -175,7 +175,7 @@ h2{font-size:20px;margin:0 0 14px}
 .livro{background:none;border:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px}
 .capa{position:relative;aspect-ratio:2/3;border-radius:6px 10px 10px 6px;overflow:hidden;box-shadow:var(--sh);background:var(--soft);transition:transform .15s}
 .livro:hover .capa{transform:translateY(-3px)}
-.capa img{width:100%;height:100%;object-fit:cover;display:block}
+.capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:var(--soft)}
 .capa::after{content:"";position:absolute;inset:0 auto 0 0;width:7px;background:linear-gradient(90deg,rgba(0,0,0,.22),rgba(255,255,255,.08) 60%,transparent)}
 .gerada{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:46px 12px 14px 18px;color:#fff}
 #capaPrev .gerada{padding-top:16px}
@@ -462,7 +462,7 @@ const STATUS = [
   {id:'estante', nome:'Na estante', cor:'#6b7a83'},
   {id:'comprar', nome:'Quero comprar', cor:'#c97a00'}
 ];
-const CATS = ['Romance','Ficção','Fantasia','Suspense','Biografia','Negócios','Autoajuda','Técnico','Didático','História','Filosofia','Religião','Ciência','Infantil','HQ e mangá','Poesia'];
+const CATS = ['Literatura','Romance','Ficção','Fantasia','Suspense','Biografia','Negócios','Autoajuda','Técnico','Didático','História','Filosofia','Religião','Ciência','Infantil','HQ e mangá','Poesia'];
 const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -705,41 +705,90 @@ const fontes = {
   async brasil(isbn) {
     const d = await obter('https://brasilapi.com.br/api/isbn/v1/' + isbn);
     if (!d || !d.title) return null;
-    return {titulo: capitular(d.title) + (d.subtitle ? ': ' + capitular(d.subtitle) : ''), autores: (d.authors || []).map(capitular), paginas: d.page_count || null, editora: capitular(d.publisher), ano: d.year ? String(d.year) : '', capa: https(d.cover_url), categoria: ''};
+    return {titulo: capitular(d.title) + (d.subtitle ? ': ' + capitular(d.subtitle) : ''), autores: (d.authors || []).map(capitular), paginas: d.page_count || null, editora: capitular(d.publisher), ano: d.year ? String(d.year) : '', capas: [https(d.cover_url)], assuntos: d.subjects || []};
   },
   async google(isbn) {
-    const g = await obter('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn + '&country=BR');
+    const g = await obter('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn);
     const v = g && g.items && g.items[0] && g.items[0].volumeInfo;
     if (!v || !v.title) return null;
-    const img = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail);
-    return {titulo: v.title + (v.subtitle ? ': ' + v.subtitle : ''), autores: v.authors || [], paginas: v.pageCount || null, editora: v.publisher || '', ano: (v.publishedDate || '').slice(0,4), capa: https(img), categoria: ''};
+    const im = v.imageLinks || {};
+    const grande = im.thumbnail ? https(im.thumbnail).replace('zoom=1', 'zoom=0') : '';
+    return {titulo: v.title + (v.subtitle ? ': ' + v.subtitle : ''), autores: v.authors || [], paginas: v.pageCount || null, editora: v.publisher || '', ano: (v.publishedDate || '').slice(0,4), capas: [https(im.thumbnail), grande, https(im.smallThumbnail)], assuntos: v.categories || []};
   },
   async aberta(isbn) {
     const o = await obter('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data');
     const d = o && o['ISBN:' + isbn];
     if (!d || !d.title) return null;
     const ano = String(d.publish_date || '').match(/\d{4}/);
-    return {titulo: d.title + (d.subtitle ? ': ' + d.subtitle : ''), autores: (d.authors || []).map(a => a.name), paginas: d.number_of_pages || null, editora: (d.publishers || [])[0] ? d.publishers[0].name : '', ano: ano ? ano[0] : '', capa: d.cover ? https(d.cover.medium || d.cover.large) : '', categoria: ''};
+    return {titulo: d.title + (d.subtitle ? ': ' + d.subtitle : ''), autores: (d.authors || []).map(a => a.name), paginas: d.number_of_pages || null, editora: (d.publishers || [])[0] ? d.publishers[0].name : '', ano: ano ? ano[0] : '', capas: d.cover ? [https(d.cover.large), https(d.cover.medium)] : [], assuntos: (d.subjects || []).map(x => x.name || x)};
+  },
+  async busca(isbn) {
+    const o = await obter('https://openlibrary.org/search.json?isbn=' + isbn + '&fields=title,author_name,number_of_pages_median,cover_i,subject,first_publish_year,publisher&limit=1');
+    const d = o && o.docs && o.docs[0];
+    if (!d || !d.title) return null;
+    return {titulo: d.title, autores: d.author_name || [], paginas: d.number_of_pages_median || null, editora: (d.publisher || [])[0] || '', ano: d.first_publish_year ? String(d.first_publish_year) : '', capas: d.cover_i ? ['https://covers.openlibrary.org/b/id/' + d.cover_i + '-L.jpg'] : [], assuntos: (d.subject || []).slice(0, 15)};
   }
 };
-/* consulta as três bases ao mesmo tempo; a BrasilAPI (que inclui a Câmara Brasileira do Livro) tem prioridade */
+/* assuntos das bases (português e inglês) viram uma das categorias do app */
+const MAPA_CAT = [
+  ['HQ e mangá', /comic|graphic novel|manga|mangá|quadrinho|hist[oó]ria em quadrinhos|\bhq\b/i],
+  ['Infantil', /juvenile|children|infant|infantil|juvenil/i],
+  ['Poesia', /poetry|poesia|poema/i],
+  ['Biografia', /biograph|biografia|memoir|mem[oó]ria/i],
+  ['Fantasia', /fantasy|fantasia/i],
+  ['Suspense', /thriller|suspense|myster|mist[eé]rio|crime|policial|detective|horror|terror/i],
+  ['Romance', /\bromance\b|love stor/i],
+  ['Negócios', /business|economic|management|finan|marketing|neg[oó]cio|administra|empreend|economia/i],
+  ['Autoajuda', /self-help|autoajuda|auto-ajuda|desenvolvimento pessoal|personal development|motiva/i],
+  ['Técnico', /computer|technolog|engineer|programa|software|inform[aá]tica|tecnologia|engenharia/i],
+  ['Didático', /study aids|education|did[aá]tic|educa[cç][aã]o|ensino|vestibular|concurso/i],
+  ['Religião', /religion|religi|bible|b[ií]blia|christian|crist|espiritual|spiritual|theolog|teolog/i],
+  ['Filosofia', /philosoph|filosof/i],
+  ['História', /\bhistory\b|hist[oó]ria\b/i],
+  ['Ciência', /science|ci[eê]ncia|mathemat|matem[aá]tic|physics|f[ií]sica|biolog|medic|nature/i],
+  ['Ficção', /fiction|fic[cç][aã]o|novel/i],
+  ['Literatura', /literat/i]
+];
+function categoriaDe(assuntos) {
+  const lista = assuntos.filter(Boolean).map(String);
+  for (const [cat, re] of MAPA_CAT) if (lista.some(a => re.test(a))) return cat;
+  return '';
+}
+function testarImagem(url) {
+  return new Promise(ok => {
+    if (!url) return ok(false);
+    const im = new Image(), t = setTimeout(() => { im.src = ''; ok(false); }, 7000);
+    im.referrerPolicy = 'no-referrer';
+    im.onload = () => { clearTimeout(t); ok(im.naturalWidth > 40 && im.naturalHeight > 60); };
+    im.onerror = () => { clearTimeout(t); ok(false); };
+    im.src = url;
+  });
+}
+async function melhorCapa(urls) {
+  const unicas = [...new Set(urls.filter(Boolean))];
+  const ok = await Promise.all(unicas.map(testarImagem));
+  return unicas.find((u, i) => ok[i]) || '';
+}
+/* consulta as bases ao mesmo tempo; a BrasilAPI (que inclui a Câmara Brasileira do Livro) tem prioridade */
 async function buscarLivro(isbn) {
-  const ordem = ['brasil', 'google', 'aberta'];
+  const ordem = ['brasil', 'google', 'aberta', 'busca'];
   const res = await Promise.allSettled(ordem.map(k => fontes[k](isbn)));
   const achados = res.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value);
   if (!achados.length) return {livro: null, falhaRede: res.every(r => r.status === 'rejected')};
   const livro = {};
-  ['titulo','autores','paginas','editora','ano','capa','categoria'].forEach(c => {
+  ['titulo','autores','paginas','editora','ano'].forEach(c => {
     const v = achados.map(a => a[c]).find(x => x && (!Array.isArray(x) || x.length));
     livro[c] = v || (c === 'autores' ? [] : '');
   });
+  livro.categoria = categoriaDe(achados.flatMap(a => a.assuntos || []));
+  livro.capa = await melhorCapa(achados.flatMap(a => a.capas || []).concat(['https://covers.openlibrary.org/b/isbn/' + isbn + '-L.jpg?default=false']));
   return {livro, falhaRede: false};
 }
 async function encontrado(isbn) {
   const ja = dados.livros.find(l => l.isbn === isbn);
   if (ja) { toast('Esse livro já está na sua biblioteca'); janelaLivro(ja, false); return; }
   if (dados.livros.length >= LIMITE) { janelaPlano(); return; }
-  abrirJanela(cabJ('Procurando o livro') + '<div class="corpo"><div class="carregando"><i></i>Buscando o ISBN ' + esc(isbn) + '…</div></div>');
+  abrirJanela(cabJ('Procurando o livro') + '<div class="corpo"><div class="carregando"><i></i>Buscando capa, título, páginas e categoria do ISBN ' + esc(isbn) + '…</div></div>');
   const {livro, falhaRede} = await buscarLivro(isbn);
   if ($('#fundo').hidden) return;
   if (livro && livro.titulo) janelaLivro(Object.assign({isbn, status:'estante'}, livro), true);
