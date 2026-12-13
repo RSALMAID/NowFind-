@@ -7,8 +7,8 @@
 <meta name="description" content="Sua biblioteca pessoal: escaneie o código de barras do livro, organize por categoria, autor ou estante, marque o que está lendo e acompanhe seus números. Grátis até 50 livros, com a mesma conta do NowFind.">
 <meta name="theme-color" content="#153A4C">
 <link rel="manifest" href="/library/manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="/assets/brand/nowfind-logo.svg">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="/assets/brand/nowfind-library-logo.svg">
+<link rel="apple-touch-icon" href="/library/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/inter-regular.woff" as="font" type="font/woff" crossorigin>
 <style>
 @font-face{font-family:Inter;src:url(/assets/fonts/inter-regular.woff) format("woff");font-weight:400;font-display:swap}
@@ -36,7 +36,7 @@ html.sem-sessao body{padding-bottom:0}
 .topo{background:var(--nav);color:#fff;position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px)}
 .topo .wrap{display:flex;align-items:center;gap:16px;min-height:64px}
 .marca{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;font-size:19px;flex:none}
-.marca img{width:34px;height:34px;border-radius:9px;background:#fff}
+.marca img{width:38px;height:38px}
 .marca span b{color:var(--amber)}
 .abas{display:flex;gap:4px;margin-left:12px}
 .abas a{color:#cfe0e8;text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:700;font-size:15px}
@@ -90,7 +90,7 @@ html.sem-sessao body{padding-bottom:0}
 </style>
 <section id="auth" aria-labelledby="auTitulo">
   <div class="au-arte">
-    <a class="marca" href="/" aria-label="NowFind"><img src="/assets/brand/nowfind-logo.svg" alt="" width="34" height="34"><span>NowFind <b>Library</b></span></a>
+    <a class="marca" href="/" aria-label="NowFind"><img src="/assets/brand/nowfind-library-logo.svg" alt="" width="34" height="34"><span>NowFind <b>Library</b></span></a>
     <div>
       <h1>Sua biblioteca, em qualquer aparelho.</h1>
       <p>Escaneie o livro, organize do seu jeito e acompanhe o que está lendo. Tudo fica guardado na sua conta, protegido por senha.</p>
@@ -128,7 +128,7 @@ html.sem-sessao body{padding-bottom:0}
 
 <header class="topo">
   <div class="wrap">
-    <a class="marca" href="#biblioteca" aria-label="NowFind Library"><img src="/assets/brand/nowfind-logo.svg" alt="" width="34" height="34"><span>NowFind <b>Library</b></span></a>
+    <a class="marca" href="#biblioteca" aria-label="NowFind Library"><img src="/assets/brand/nowfind-library-logo.svg" alt="" width="34" height="34"><span>NowFind <b>Library</b></span></a>
     <nav class="abas" aria-label="Seções">
       <a href="#biblioteca" data-aba="biblioteca">Biblioteca</a>
       <a href="#painel" data-aba="painel">Painel</a>
