@@ -370,6 +370,7 @@ test('cron de agenda entrega com app fechado e repete apenas a falha transitóri
 function biblioteca(t) {
   const f=fixture(), {env,sql}=f;
   sql.exec(readFileSync(new URL('../migrations/0007_library.sql',import.meta.url),'utf8'));
+  sql.exec(readFileSync(new URL('../migrations/0008_library_acervo.sql',import.meta.url),'utf8'));
   sql.exec('CREATE TABLE dados_usuario(usuario_id TEXT PRIMARY KEY,conteudo TEXT,atualizado_em TEXT)');
   env.LIBRARY_PAGAMENTOS='true';
   const pagos=[];

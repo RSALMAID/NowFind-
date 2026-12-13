@@ -75,6 +75,10 @@ function mesclarDados(local, remoto){
   Object.keys(fundo).forEach(function(k){ final[k] = fundo[k]; });
   Object.keys(topo).forEach(function(k){ final[k] = topo[k]; });
  
+  // A Library sincroniza o acervo separadamente. O NowFind não edita essa chave.
+  if (Object.prototype.hasOwnProperty.call(remoto, 'library')) final.library = remoto.library;
+  else delete final.library;
+
   /* exclusões conhecidas pelos dois lados */
   var exc = {};
   [remoto.excluidos, local.excluidos].forEach(function(mapa){
