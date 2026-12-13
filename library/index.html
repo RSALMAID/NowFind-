@@ -930,29 +930,46 @@ async function melhorCapa(urls) {
   const ok = await Promise.all(unicas.map(testarImagem));
   return unicas.find((u, i) => ok[i]) || '';
 }
-/* consulta as bases ao mesmo tempo; a BrasilAPI (que inclui a Câmara Brasileira do Livro) tem prioridade */
+/* busca em etapas: primeiro as bases sem limite (BrasilAPI e Open Library);
+   o Google, que tem cota diária, só entra se ainda faltar alguma informação */
 async function buscarLivro(isbn) {
-  const ordem = ['brasil', 'google', 'aberta', 'busca'];
-  const res = await Promise.allSettled(ordem.map(k => fontes[k](isbn)));
-  const achados = res.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value);
-  if (!achados.length) return {livro: null, falhaRede: res.every(r => r.status === 'rejected')};
-  const livro = {};
-  ['titulo','autores','paginas','editora','ano'].forEach(c => {
-    const v = achados.map(a => a[c]).find(x => x && (!Array.isArray(x) || x.length));
-    livro[c] = v || (c === 'autores' ? [] : '');
-  });
-  const por = {}; ordem.forEach((k, n) => { if (res[n].status === 'fulfilled' && res[n].value) por[k] = res[n].value; });
-  /* páginas: a edição brasileira primeiro; a mediana da obra só se nada mais tiver */
-  livro.paginas = [por.brasil, por.google, por.aberta, por.busca].map(a => a && Number(a.paginas)).find(n => n > 0) || '';
-  /* sem páginas ou capa pelo ISBN: procura a mesma obra pelo título e autor */
-  if ((!livro.paginas || !achados.some(a => (a.capas || []).some(Boolean))) && livro.titulo) {
-    const autor = (livro.autores || [])[0];
-    const [gt, ot] = await Promise.allSettled([fontes.googleTitulo(livro.titulo, autor), fontes.porTitulo(livro.titulo, autor)]);
-    [gt, ot].forEach((r, n) => { const extra = r.status === 'fulfilled' && r.value; if (!extra) return; if (!livro.paginas && extra.paginas) livro.paginas = extra.paginas; achados.push(extra); por[n ? 'titulo' : 'googleTitulo'] = extra; });
+  const por = {}, achados = [];
+  const rodar = async nomes => {
+    const res = await Promise.allSettled(nomes.map(k => fontes[k](isbn)));
+    res.forEach((r, n) => { if (r.status === 'fulfilled' && r.value) { por[nomes[n]] = r.value; achados.push(r.value); } });
+    return res;
+  };
+  const montar = async () => {
+    const livro = {};
+    ['titulo','autores','editora','ano'].forEach(c => {
+      const v = achados.map(a => a[c]).find(x => x && (!Array.isArray(x) || x.length));
+      livro[c] = v || (c === 'autores' ? [] : '');
+    });
+    livro.paginas = [por.brasil, por.aberta, por.google, por.busca, por.googleTitulo, por.titulo].map(a => a && Number(a.paginas)).find(n => n > 0) || '';
+    livro.categoria = categoriaDe(achados.flatMap(a => a.assuntos || []), livro.titulo);
+    livro.capa = await melhorCapa([].concat((por.brasil || {}).capas || [], (por.aberta || {}).capas || [], ['https://covers.openlibrary.org/b/isbn/' + isbn + '-L.jpg?default=false'], (por.google || {}).capas || [], (por.busca || {}).capas || [], (por.googleTitulo || {}).capas || [], (por.titulo || {}).capas || []));
+    return livro;
+  };
+  const completo = l => l.titulo && l.autores.length && l.paginas && l.capa && l.categoria;
+  /* 1. bases gratuitas pelo ISBN */
+  const r1 = await rodar(['brasil', 'aberta', 'busca']);
+  let livro = await montar();
+  if (completo(livro)) return {livro, falhaRede: false};
+  /* 2. Open Library pelo título, ainda sem gastar cota */
+  if (livro.titulo) {
+    try { const ot = await fontes.porTitulo(livro.titulo, livro.autores[0]); if (ot) { por.titulo = ot; achados.push(ot); } } catch (e) {}
+    livro = await montar();
+    if (completo(livro)) return {livro, falhaRede: false};
   }
-  livro.categoria = categoriaDe(achados.flatMap(a => a.assuntos || []), livro.titulo);
-  /* capa: primeiro as da própria edição (pelo ISBN), depois a da obra */
-  livro.capa = await melhorCapa([].concat((por.brasil || {}).capas || [], (por.aberta || {}).capas || [], ['https://covers.openlibrary.org/b/isbn/' + isbn + '-L.jpg?default=false'], (por.google || {}).capas || [], (por.busca || {}).capas || [], (por.googleTitulo || {}).capas || [], (por.titulo || {}).capas || []));
+  /* 3. Google pelo ISBN */
+  const r2 = await rodar(['google']);
+  livro = await montar();
+  if (!completo(livro) && livro.titulo) {
+    /* 4. Google pelo título e autor */
+    try { const gt = await fontes.googleTitulo(livro.titulo, livro.autores[0]); if (gt) { por.googleTitulo = gt; achados.push(gt); } } catch (e) {}
+    livro = await montar();
+  }
+  if (!achados.length) return {livro: null, falhaRede: r1.concat(r2).every(r => r.status === 'rejected')};
   return {livro, falhaRede: false};
 }
 async function encontrado(isbn) {
@@ -970,19 +987,25 @@ async function encontrado(isbn) {
 /* ---------- Busca de livros por título ou autor ---------- */
 const limparTitulo = t => String(t || '').replace(/\s*\((em )?portugu[eê]s[^)]*\)\s*/i, ' ').replace(/\s+/g, ' ').trim();
 async function sugestoesLivro(q) {
-  const pg = obter('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(q) + '&langRestrict=pt&maxResults=8&printType=books&key=' + GKEY).catch(() => null);
-  const po = obter('https://openlibrary.org/search.json?q=' + encodeURIComponent(q) + '&lang=pt&limit=8&fields=title,author_name,cover_i,number_of_pages_median,first_publish_year,subject,editions,editions.title,editions.cover_i,editions.isbn,editions.number_of_pages,editions.publishers,editions.publish_date').catch(() => null);
-  const [g, o] = await Promise.all([pg, po]);
-  if (!g && !o) throw new Error('sem conexão');
+  /* primeiro a Open Library; o Google (com cota diária) só quando ela traz pouca coisa boa */
+  const o = await obter('https://openlibrary.org/search.json?q=' + encodeURIComponent(q) + '&lang=pt&limit=8&fields=title,author_name,cover_i,number_of_pages_median,first_publish_year,subject,editions,editions.title,editions.cover_i,editions.isbn,editions.number_of_pages,editions.publishers,editions.publish_date').catch(() => null);
   const daAberta = ((o && o.docs) || []).map(d => {
     const ed = (d.editions && d.editions.docs && d.editions.docs[0]) || {};
     const capa = ed.cover_i || d.cover_i;
     const ano = String(ed.publish_date || '').match(/\d{4}/);
     return {titulo: limparTitulo(ed.title || d.title), autores: d.author_name || [], paginas: ed.number_of_pages || d.number_of_pages_median || '', ano: ano ? ano[0] : (d.first_publish_year ? String(d.first_publish_year) : ''), editora: (ed.publishers || [])[0] || '', isbn: (ed.isbn || []).find(x => /^97[89]\d{10}$/.test(x)) || '', capaP: capa ? 'https://covers.openlibrary.org/b/id/' + capa + '-S.jpg' : '', capa: capa ? 'https://covers.openlibrary.org/b/id/' + capa + '-L.jpg' : '', assuntos: (d.subject || []).slice(0, 40)};
   }).filter(x => x.titulo);
-  const doGoogle = ((g && g.items) || []).map(x => x.volumeInfo).filter(v => v && v.title).map(v => { const d = deGoogle(v); return Object.assign(d, {capa: d.capas[0] || '', capaP: d.capaP || ''}); });
+  const bons = daAberta.filter(x => x.capa && x.paginas && x.autores.length).length;
+  let doGoogle = [], g = null;
+  if (bons < 3) {
+    g = await obter('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(q) + '&langRestrict=pt&maxResults=8&printType=books&key=' + GKEY).catch(() => null);
+    doGoogle = ((g && g.items) || []).map(x => x.volumeInfo).filter(v => v && v.title).map(v => { const d = deGoogle(v); return Object.assign(d, {capa: d.capas[0] || '', capaP: d.capaP || ''}); });
+  }
+  if (!o && !g) throw new Error('sem conexão');
+  /* os resultados mais completos aparecem primeiro */
+  const nota = x => (x.capa ? 2 : 0) + (x.paginas ? 1 : 0) + (x.autores && x.autores.length ? 1 : 0);
   const vistos = new Set();
-  return doGoogle.concat(daAberta).filter(x => { const k = norm(x.titulo) + '|' + norm((x.autores || [])[0]); if (vistos.has(k)) return false; vistos.add(k); return true; }).slice(0, 10);
+  return daAberta.concat(doGoogle).sort((a, b) => nota(b) - nota(a)).filter(x => { const k = norm(x.titulo) + '|' + norm((x.autores || [])[0]); if (vistos.has(k)) return false; vistos.add(k); return true; }).slice(0, 10);
 }
 const itemSugestao = (x, n) => '<button type="button" role="option" data-sug="' + n + '">' + (x.capaP ? '<img src="' + esc(x.capaP) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<i></i>') + '<div><b>' + esc(x.titulo) + '</b><span>' + esc([(x.autores || [])[0], x.ano, x.paginas ? x.paginas + ' págs.' : ''].filter(Boolean).join(' · ')) + '</span></div></button>';
 function livroDaSugestao(x) {
