@@ -26,4 +26,5 @@ jobs:
         working-directory: api
         run: |
           node --check src/index.js
+          python3 tests/test_backup.py
           node --test tests/*.test.mjs
