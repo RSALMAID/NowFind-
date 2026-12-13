@@ -37,7 +37,7 @@ html.sem-sessao body{padding-bottom:0}
 .topo .wrap{display:flex;align-items:center;gap:16px;min-height:64px}
 .marca{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;font-size:19px;flex:none}
 .marca img{width:38px;height:38px}
-.marca span b{color:var(--amber)}
+.marca span b{color:var(--marca,var(--amber))}
 .abas{display:flex;gap:4px;margin-left:12px}
 .abas a{color:#cfe0e8;text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:700;font-size:15px}
 .abas a[aria-current=page]{background:rgba(255,255,255,.14);color:#fff}
@@ -47,7 +47,8 @@ html.sem-sessao body{padding-bottom:0}
 .uso i b{display:block;height:100%;background:var(--amber);border-radius:9px}
 .bt{border:0;border-radius:12px;min-height:44px;padding:10px 18px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
 .bt svg{width:20px;height:20px;flex:none}
-.bt-amb{background:var(--amber);color:#1b1300}
+.bt-amb{background:var(--acc,var(--amber));color:var(--accTx,#1b1300)}
+:root[data-paleta] .topo .bt-amb{box-shadow:0 0 0 2px rgba(255,255,255,.7)}
 .bt-nav{background:var(--nav);color:#fff}
 .bt-bor{background:transparent;border:2px solid var(--line);color:var(--ink)}
 .bt-txt{background:transparent;color:var(--blue);padding-inline:8px}
@@ -201,13 +202,36 @@ h2{font-size:20px;margin:0 0 14px}
 .vazio>svg{width:100%;height:auto;max-height:300px}
 .nada{color:var(--mut);padding:28px 0;text-align:center}
 @media (max-width:860px){.filtros{grid-template-columns:repeat(2,minmax(0,1fr))}.filtros .busca{grid-column:1/-1}.vazio{grid-template-columns:minmax(0,1fr)}.vazio>svg{max-height:200px;order:-1}}
-@media (max-width:420px){.grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.ferr{margin-left:0}}
+@media (max-width:420px){.ferr{margin-left:0}}
+.ola blockquote{margin:10px 0 4px;max-width:62ch}
+.ola blockquote p{margin:0;font-size:16px;font-style:italic;color:var(--ink)}
+.ola blockquote p::before{content:"“";color:var(--nav);font-weight:700;font-size:1.3em;margin-right:2px}
+.ola blockquote cite{display:block;margin-top:2px;font-size:13px;font-style:normal;font-weight:700;color:var(--mut)}
+.so-cel{display:none}
+@media (max-width:600px){
+  .topo .wrap{min-height:56px}.marca{font-size:17px}.marca img{width:32px;height:32px}
+  main.wrap{padding-top:16px}
+  h1{font-size:25px}.cab{margin-bottom:12px;align-items:flex-start}
+  .ola blockquote p{font-size:14px}#resumoBib{font-size:14px;margin-top:4px}
+  .so-cel{display:inline-flex}.ferr .bt{min-height:40px;padding:6px 12px;font-size:14px}
+  .filtros{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.filtros .campo:not(.busca){display:none}.filtros.aberto .campo:not(.busca){display:flex}
+  .campo label{font-size:12px}.busca label{display:none}.busca svg{bottom:12px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;margin:2px -16px 14px;padding:0 16px 4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;min-height:36px;padding:4px 12px;font-size:13px}
+  .grade{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
+  .livro{gap:5px}.livro .t{font-size:13px}.livro .a{font-size:12px}.estrelas{font-size:11px}
+  .pilula{left:6px;top:6px;font-size:10px;padding:2px 7px}
+  .gerada{padding:30px 8px 8px 12px}.gerada b{font-size:12px}.gerada small{font-size:10px}
+  .grupo h3 b{font-size:16px}
+  .kpis{gap:8px}.kpi{padding:12px 14px}.pn{padding:16px}
+}
 </style>
 <main class="wrap">
   <section class="vista" id="v-biblioteca" aria-labelledby="tBib">
     <div class="cab">
-      <div><h1 id="tBib">Minha biblioteca</h1><p id="resumoBib">Escaneie um livro para começar.</p></div>
+      <div class="ola"><h1 id="tBib"><span id="olaTxt">Minha biblioteca</span></h1><blockquote id="frase" hidden><p id="fraseTxt"></p><cite id="fraseAutor"></cite></blockquote><p id="resumoBib">Escaneie um livro para começar.</p></div>
       <div class="ferr">
+        <button type="button" class="bt bt-bor so-cel" id="btFiltros" aria-expanded="false">Filtros</button>
         <div class="alt" role="group" aria-label="Modo de exibição">
           <button type="button" id="modoGrade" aria-pressed="true" aria-label="Grade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
           <button type="button" id="modoLista" aria-pressed="false" aria-label="Lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
@@ -322,6 +346,11 @@ h2{font-size:20px;margin:0 0 14px}
 .precos strong{display:block;font-size:20px}
 .precos small{color:var(--mut);font-size:13px}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.combos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+.combo{display:flex;align-items:center;gap:10px;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:8px 10px;min-height:52px;text-align:left;font-size:13px;font-weight:700}
+.combo[aria-checked=true]{border-color:var(--nav);box-shadow:0 0 0 2px var(--nav) inset}
+.combo .par{display:flex;flex:none}.combo .par i{width:26px;height:26px;border-radius:50%;box-shadow:inset -3px -4px 6px rgba(0,0,0,.18),inset 3px 3px 5px rgba(255,255,255,.45);border:1px solid rgba(0,0,0,.08)}.combo .par i+i{margin-left:-8px}
+.combo small{display:block;font-weight:400;color:var(--mut);font-size:12px}
 .seg button{border:0;background:var(--card);min-height:44px;padding:8px 14px;font-weight:700}
 .seg button[aria-pressed=true]{background:var(--nav);color:#fff}
 @media (max-width:860px){.ajustes{grid-template-columns:minmax(0,1fr)}}
@@ -359,6 +388,8 @@ h2{font-size:20px;margin:0 0 14px}
       </div>
       <div class="pn">
         <h2>Aparência e app</h2>
+        <p style="margin-bottom:8px">Combinação de cores</p>
+        <div class="combos" id="combos" role="radiogroup" aria-label="Combinação de cores"></div>
         <p>Instale o Library para abrir como um app, até sem internet.</p>
         <div class="linhaBt" style="margin-bottom:14px"><div class="seg" role="group" aria-label="Tema"><button type="button" data-tema="auto">Automático</button><button type="button" data-tema="claro">Claro</button><button type="button" data-tema="escuro">Escuro</button></div></div>
         <div class="linhaBt"><button class="bt bt-amb" type="button" id="ajInstalar" hidden>Instalar o app</button><span id="ajInstalarDica" style="font-size:14px;color:var(--mut)"></span></div>
@@ -386,7 +417,7 @@ h2{font-size:20px;margin:0 0 14px}
 .baixo svg{width:24px;height:24px}
 .baixo [aria-current=page]{color:var(--atual)}
 .baixo .esc{color:#1b1300}
-.baixo .esc span{width:54px;height:54px;border-radius:18px;background:var(--amber);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px rgba(245,158,11,.45)}
+.baixo .esc span{width:54px;height:54px;border-radius:18px;background:var(--acc,var(--amber));color:var(--accTx,#1b1300);display:grid;place-items:center;margin-top:-26px;box-shadow:0 6px 16px rgba(245,158,11,.45)}
 @media (max-width:760px){.baixo{display:grid}}
 @media (min-width:761px){body{padding-bottom:0}}
 </style>
@@ -433,6 +464,7 @@ h2{font-size:20px;margin:0 0 14px}
 .sug b{display:block;font-size:14px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .sug span{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sug p{margin:8px;color:var(--mut);font-size:14px}
+.sug.sug-fixa{position:static;margin-top:8px;box-shadow:none;max-height:360px}
 .aviso.ruim{background:#fde8e8;color:#7a1414}
 :root[data-tema=escuro] .aviso.ruim{background:#3a1720;color:#ffd5d5}
 .carregando{display:flex;align-items:center;gap:12px;padding:20px 0;color:var(--mut)}
@@ -484,7 +516,7 @@ const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 
 const URL_CONTA = 'https://nowfind-ia.raul-almeida-siqueira.workers.dev/api/conta';
-const padrao = () => ({livros:[], excluidos:{}, meta:12, prefsEm:'', tema:'auto', modo:'grade', ultimoBackup:null});
+const padrao = () => ({livros:[], excluidos:{}, meta:12, prefsEm:'', tema:'auto', paleta:'nowfind', modo:'grade', ultimoBackup:null});
 let dados = padrao(), usuario = null;
 let filtroStatus = '', anoPainel = new Date().getFullYear(), instalar = null;
 const chaveLocal = () => CHAVE + '_' + (usuario ? usuario.id : 'anon');
@@ -501,10 +533,71 @@ function salvar() { salvarLocal(); agendarSync(); }
 let tTimer;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(tTimer); tTimer = setTimeout(() => { t.hidden = true; }, 2800); }
 
+/* combinações de cores: sempre um par (claro + escuro), nunca uma cor sozinha */
+const COMBOS = [
+  {id:'nowfind', nome:'NowFind', par:'Padrão', claro:'#EFEFEF', escuro:'#153A4C'},
+  {id:'oliva', nome:'Bege e oliva', par:'Beige + Olive green', claro:'#E8DCC4', escuro:'#A7B07F', texto:'#2f3318'},
+  {id:'ameixa', nome:'Rosa e ameixa', par:'Pink powder + Plum', claro:'#D9A7B1', escuro:'#7D4A6F'},
+  {id:'grafite', nome:'Cinza e grafite', par:'Light grey + Graphite', claro:'#D1D5DB', escuro:'#2F3136'},
+  {id:'caramelo', nome:'Marfim e caramelo', par:'Ivory + Caramel', claro:'#F5F1E8', escuro:'#B57F50'},
+  {id:'petroleo', nome:'Sálvia e petróleo', par:'Sage + Teal', claro:'#B7C9B1', escuro:'#006D77'},
+  {id:'roxo', nome:'Lavanda e roxo', par:'Lavender + Purple', claro:'#C8B4D9', escuro:'#5A2D6F'}
+];
+function aplicarPaleta() {
+  const r = document.documentElement, c = COMBOS.find(x => x.id === dados.paleta) || COMBOS[0];
+  const props = ['--bg','--nav','--soft','--line','--acc','--accTx','--atual','--marca'];
+  props.forEach(p => r.style.removeProperty(p));
+  if (c.id === 'nowfind') { delete r.dataset.paleta; }
+  else {
+    r.dataset.paleta = c.id;
+    const escuroTema = r.dataset.tema === 'escuro' || (r.dataset.tema !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
+    if (!escuroTema) {
+      r.style.setProperty('--bg', 'color-mix(in srgb, ' + c.claro + ' 55%, #ffffff)');
+      r.style.setProperty('--soft', 'color-mix(in srgb, ' + c.claro + ' 45%, #ffffff)');
+      r.style.setProperty('--line', 'color-mix(in srgb, ' + c.claro + ' 70%, #8a8a8a 20%)');
+    }
+    const forte = c.texto ? 'color-mix(in srgb, ' + c.escuro + ' 55%, ' + c.texto + ')' : c.escuro;
+    r.style.setProperty('--nav', forte);
+    r.style.setProperty('--acc', forte);
+    r.style.setProperty('--marca', c.claro);
+    r.style.setProperty('--accTx', '#ffffff');
+    r.style.setProperty('--atual', escuroTema ? c.claro : forte);
+  }
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c.id === 'nowfind' ? '#153A4C' : c.escuro;
+  const box = $('#combos');
+  if (box) box.innerHTML = COMBOS.map(x => '<button type="button" class="combo" role="radio" data-combo="' + x.id + '" aria-checked="' + (x.id === c.id) + '"><span class="par"><i style="background:' + x.claro + '"></i><i style="background:' + x.escuro + '"></i></span><span>' + x.nome + '<small>' + x.par + '</small></span></button>').join('');
+}
+/* saudação e frase de pensador, trocada a cada vez que o app abre */
+const FRASES = [
+  ['Ler é sonhar pela mão de outrem.', 'Fernando Pessoa'],
+  ['Um país se faz com homens e livros.', 'Monteiro Lobato'],
+  ['Quem lê muito e anda muito, vê muito e sabe muito.', 'Miguel de Cervantes'],
+  ['Os livros são os mais silenciosos e constantes amigos.', 'Charles W. Eliot'],
+  ['A leitura é para a mente o que o exercício é para o corpo.', 'Richard Steele'],
+  ['Ler sem refletir é como comer sem digerir.', 'Edmund Burke'],
+  ['Sempre imaginei que o paraíso fosse uma espécie de biblioteca.', 'Jorge Luis Borges'],
+  ['O livro é um mudo que fala, um surdo que responde, um cego que guia, um morto que vive.', 'Padre Antônio Vieira'],
+  ['Tudo vale a pena se a alma não é pequena.', 'Fernando Pessoa'],
+  ['Uma vida sem exame não vale a pena ser vivida.', 'Sócrates'],
+  ['A educação é a arma mais poderosa que você pode usar para mudar o mundo.', 'Nelson Mandela'],
+  ['Feliz aquele que transfere o que sabe e aprende o que ensina.', 'Cora Coralina'],
+  ['Livros não mudam o mundo, quem muda o mundo são as pessoas. Os livros só mudam as pessoas.', 'Mario Quintana'],
+  ['Quem não lê, mal fala, mal ouve, mal vê.', 'Monteiro Lobato']
+];
+function saudar() {
+  const h = new Date().getHours(), periodo = h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite';
+  const nome = usuario ? String(usuario.nome || '').trim().split(/\s+/)[0] : '';
+  $('#olaTxt').textContent = periodo + (nome ? ', ' + nome : '') + '!';
+  let ultima = -1; try { ultima = Number(localStorage.getItem('nowfind_library_frase')); } catch (e) {}
+  let n = Math.floor(Math.random() * FRASES.length); if (n === ultima) n = (n + 1) % FRASES.length;
+  try { localStorage.setItem('nowfind_library_frase', String(n)); } catch (e) {}
+  $('#fraseTxt').textContent = FRASES[n][0]; $('#fraseAutor').textContent = '— ' + FRASES[n][1]; $('#frase').hidden = false;
+}
 function aplicarTema() {
   const r = document.documentElement;
   if (dados.tema === 'claro' || dados.tema === 'escuro') r.dataset.tema = dados.tema; else delete r.dataset.tema;
   document.querySelectorAll('[data-tema]').forEach(b => { if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', String(b.dataset.tema === dados.tema)); });
+  aplicarPaleta();
 }
 
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
@@ -557,6 +650,7 @@ function renderBiblioteca() {
   const total = dados.livros.length;
   $('#vazio').hidden = total > 0;
   $('#comLivros').hidden = total === 0;
+  document.querySelector('#v-biblioteca .ferr').hidden = total === 0;
   const n = s => dados.livros.filter(l => l.status === s).length;
   $('#resumoBib').textContent = total ? total + (total === 1 ? ' livro' : ' livros') + ' · ' + n('lendo') + ' lendo · ' + n('lido') + ' lidos · ' + n('comprar') + ' para comprar' : 'Escaneie um livro para começar.';
   opcoes($('#fCat'), unicos(dados.livros.map(l => l.categoria)), 'Todas');
@@ -687,7 +781,21 @@ function modoAdicionar(modo) {
     $('#isbnIn').focus();
     $('#formIsbn').onsubmit = e => { e.preventDefault(); const v = limparIsbn($('#isbnIn').value); if (!v) { $('#isbnMsg').textContent = 'Esse número não parece um ISBN. Confira os dígitos.'; return; } fecharJanela(); encontrado(v); };
   } else {
-    fecharJanela(); janelaLivro({status:'estante'}, true);
+    c.innerHTML = '<div class="campo busca sug-campo"><label for="buscaManual">Buscar por título ou autor</label><input class="in" id="buscaManual" type="search" autocomplete="off" placeholder="Ex.: O lado difícil das situações difíceis" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div><div class="sug sug-fixa" id="buscaRes" role="listbox"><p>Digite pelo menos 3 letras para ver os livros, com capa e páginas.</p></div><button type="button" class="bt bt-bor" id="semBusca" style="width:100%;margin-top:12px">Cadastrar sem buscar</button>';
+    let tm = null, vez = 0, achados = [];
+    const res = $('#buscaRes');
+    $('#buscaManual').focus();
+    $('#buscaManual').oninput = () => {
+      clearTimeout(tm); const q = $('#buscaManual').value.trim();
+      if (q.length < 3) { res.innerHTML = '<p>Digite pelo menos 3 letras para ver os livros, com capa e páginas.</p>'; return; }
+      tm = setTimeout(async () => {
+        const v = ++vez; res.innerHTML = '<p>Buscando livros…</p>';
+        try { const l = await sugestoesLivro(q); if (v !== vez || !$('#buscaRes')) return; achados = l; res.innerHTML = l.length ? l.map(itemSugestao).join('') : '<p>Nenhum livro encontrado. Tente outras palavras ou cadastre sem buscar.</p>'; }
+        catch (e) { if (v === vez && $('#buscaRes')) res.innerHTML = '<p>Não consegui buscar agora. Confira a internet ou cadastre sem buscar.</p>'; }
+      }, 450);
+    };
+    res.onclick = e => { const b = e.target.closest('[data-sug]'); if (!b) return; const x = achados[Number(b.dataset.sug)]; if (!x) return; fecharJanela(); janelaLivro(livroDaSugestao(x), true, 'Confira os dados e escolha o status.'); };
+    $('#semBusca').onclick = () => { const t = $('#buscaManual').value.trim(); fecharJanela(); janelaLivro({status:'estante', titulo: t}, true); };
   }
 }
 
@@ -859,6 +967,28 @@ async function encontrado(isbn) {
   else janelaLivro({isbn, status:'estante'}, true, 'O ISBN ' + isbn + ' não está cadastrado nas bases de livros. Digite o título abaixo: aparecem sugestões com capa e páginas para você escolher.');
 }
 
+/* ---------- Busca de livros por título ou autor ---------- */
+const limparTitulo = t => String(t || '').replace(/\s*\((em )?portugu[eê]s[^)]*\)\s*/i, ' ').replace(/\s+/g, ' ').trim();
+async function sugestoesLivro(q) {
+  const pg = obter('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(q) + '&langRestrict=pt&maxResults=8&printType=books&key=' + GKEY).catch(() => null);
+  const po = obter('https://openlibrary.org/search.json?q=' + encodeURIComponent(q) + '&lang=pt&limit=8&fields=title,author_name,cover_i,number_of_pages_median,first_publish_year,subject,editions,editions.title,editions.cover_i,editions.isbn,editions.number_of_pages,editions.publishers,editions.publish_date').catch(() => null);
+  const [g, o] = await Promise.all([pg, po]);
+  if (!g && !o) throw new Error('sem conexão');
+  const daAberta = ((o && o.docs) || []).map(d => {
+    const ed = (d.editions && d.editions.docs && d.editions.docs[0]) || {};
+    const capa = ed.cover_i || d.cover_i;
+    const ano = String(ed.publish_date || '').match(/\d{4}/);
+    return {titulo: limparTitulo(ed.title || d.title), autores: d.author_name || [], paginas: ed.number_of_pages || d.number_of_pages_median || '', ano: ano ? ano[0] : (d.first_publish_year ? String(d.first_publish_year) : ''), editora: (ed.publishers || [])[0] || '', isbn: (ed.isbn || []).find(x => /^97[89]\d{10}$/.test(x)) || '', capaP: capa ? 'https://covers.openlibrary.org/b/id/' + capa + '-S.jpg' : '', capa: capa ? 'https://covers.openlibrary.org/b/id/' + capa + '-L.jpg' : '', assuntos: (d.subject || []).slice(0, 40)};
+  }).filter(x => x.titulo);
+  const doGoogle = ((g && g.items) || []).map(x => x.volumeInfo).filter(v => v && v.title).map(v => { const d = deGoogle(v); return Object.assign(d, {capa: d.capas[0] || '', capaP: d.capaP || ''}); });
+  const vistos = new Set();
+  return doGoogle.concat(daAberta).filter(x => { const k = norm(x.titulo) + '|' + norm((x.autores || [])[0]); if (vistos.has(k)) return false; vistos.add(k); return true; }).slice(0, 10);
+}
+const itemSugestao = (x, n) => '<button type="button" role="option" data-sug="' + n + '">' + (x.capaP ? '<img src="' + esc(x.capaP) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<i></i>') + '<div><b>' + esc(x.titulo) + '</b><span>' + esc([(x.autores || [])[0], x.ano, x.paginas ? x.paginas + ' págs.' : ''].filter(Boolean).join(' · ')) + '</span></div></button>';
+function livroDaSugestao(x) {
+  return {status: 'estante', titulo: x.titulo, autores: x.autores || [], paginas: x.paginas || '', isbn: x.isbn || '', editora: x.editora || '', ano: x.ano || '', capa: x.capa || '', categoria: categoriaDe(x.assuntos || [], x.titulo)};
+}
+
 /* ---------- Formulário do livro ---------- */
 /* foto da capa: recorta no formato de livro e reduz para ocupar pouco espaço na conta */
 async function fotoParaCapa(arquivo) {
@@ -902,7 +1032,6 @@ function janelaLivro(l, novo, aviso) {
   /* sugestões enquanto digita o título (Open Library, com preferência para edições em português) */
   let sugTimer = null, sugVez = 0, sugDados = [];
   const sugLista = $('#sugLista');
-  const limparTitulo = t => String(t || '').replace(/\s*\((em )?portugu[eê]s[^)]*\)\s*/i, ' ').replace(/\s+/g, ' ').trim();
   function sugerir() {
     clearTimeout(sugTimer);
     const q = $('#lTitulo').value.trim();
@@ -912,21 +1041,10 @@ function janelaLivro(l, novo, aviso) {
       sugLista.innerHTML = '<p>Buscando livros…</p>'; sugLista.hidden = false;
       try {
         const autor = $('#lAutores').value.split(',')[0].trim();
-        const pg = obter('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(q + (autor ? ' ' + autor : '')) + '&langRestrict=pt&maxResults=8&printType=books&key=' + GKEY).catch(() => null);
-        const o = await obter('https://openlibrary.org/search.json?q=' + encodeURIComponent(q + (autor ? ' ' + autor : '')) + '&lang=pt&limit=8&fields=title,author_name,cover_i,number_of_pages_median,first_publish_year,subject,editions,editions.title,editions.cover_i,editions.isbn,editions.number_of_pages,editions.publishers,editions.publish_date');
+        const lista = await sugestoesLivro(q + (autor ? ' ' + autor : ''));
         if (vez !== sugVez || !$('#sugLista')) return;
-        sugDados = ((o && o.docs) || []).map(d => {
-          const ed = (d.editions && d.editions.docs && d.editions.docs[0]) || {};
-          const capa = ed.cover_i || d.cover_i;
-          const ano = String(ed.publish_date || '').match(/\d{4}/);
-          return {titulo: limparTitulo(ed.title || d.title), autores: d.author_name || [], paginas: ed.number_of_pages || d.number_of_pages_median || '', ano: ano ? ano[0] : (d.first_publish_year ? String(d.first_publish_year) : ''), editora: (ed.publishers || [])[0] || '', isbn: (ed.isbn || []).find(x => /^97[89]\d{10}$/.test(x)) || '', capaP: capa ? 'https://covers.openlibrary.org/b/id/' + capa + '-S.jpg' : '', capa: capa ? 'https://covers.openlibrary.org/b/id/' + capa + '-L.jpg' : '', assuntos: (d.subject || []).slice(0, 40)};
-        }).filter(x => x.titulo);
-        const g = await pg;
-        if (vez !== sugVez || !$('#sugLista')) return;
-        const doGoogle = ((g && g.items) || []).map(x => x.volumeInfo).filter(v => v && v.title).map(v => { const d = deGoogle(v); return Object.assign(d, {capa: d.capas[0] || '', capaP: d.capaP || ''}); });
-        const vistos = new Set();
-        sugDados = doGoogle.concat(sugDados).filter(x => { const k = norm(x.titulo) + '|' + norm((x.autores || [])[0]); if (vistos.has(k)) return false; vistos.add(k); return true; }).slice(0, 10);
-        sugLista.innerHTML = sugDados.length ? sugDados.map((x, n) => '<button type="button" role="option" data-sug="' + n + '">' + (x.capaP ? '<img src="' + esc(x.capaP) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<i></i>') + '<div><b>' + esc(x.titulo) + '</b><span>' + esc([(x.autores || [])[0], x.ano, x.paginas ? x.paginas + ' págs.' : ''].filter(Boolean).join(' · ')) + '</span></div></button>').join('') : '<p>Nenhum livro encontrado com esse título. Continue preenchendo à mão.</p>';
+        sugDados = lista;
+        sugLista.innerHTML = sugDados.length ? sugDados.map(itemSugestao).join('') : '<p>Nenhum livro encontrado com esse título. Continue preenchendo à mão.</p>';
       } catch (e) { if (vez === sugVez && $('#sugLista')) sugLista.innerHTML = '<p>Não consegui buscar agora. Continue preenchendo à mão.</p>'; }
     }, 450);
   }
@@ -1110,9 +1228,12 @@ document.addEventListener('click', e => {
   const lv = t.closest('[data-livro]'); if (lv) { const l = dados.livros.find(x => x.id === lv.dataset.livro); if (l) janelaLivro(l, false); return; }
   const ch = t.closest('[data-status]'); if (ch) { filtroStatus = ch.dataset.status; renderBiblioteca(); return; }
   const tm = t.closest('button[data-tema]'); if (tm) { dados.tema = tm.dataset.tema; salvar(); aplicarTema(); }
+  const cb = t.closest('[data-combo]'); if (cb) { dados.paleta = cb.dataset.combo; salvar(); aplicarPaleta(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#scan').hidden) fecharScanner(); else if (!$('#fundo').hidden) fecharJanela(); } });
 ['#fBusca','#fCat','#fAutor','#fGrupo','#fOrdem'].forEach(s => $(s).addEventListener(s === '#fBusca' ? 'input' : 'change', renderBiblioteca));
+$('#btFiltros').onclick = () => { const f = document.querySelector('.filtros'); const ab = f.classList.toggle('aberto'); $('#btFiltros').setAttribute('aria-expanded', String(ab)); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarPaleta);
 $('#modoGrade').onclick = () => { dados.modo = 'grade'; salvar(); renderBiblioteca(); };
 $('#modoLista').onclick = () => { dados.modo = 'lista'; salvar(); renderBiblioteca(); };
 $('#pAno').onchange = () => { anoPainel = Number($('#pAno').value); renderPainel(); };
@@ -1207,7 +1328,7 @@ function iniciarSessao(u) {
   const primeiro = String(u.nome || u.email || '?').trim();
   $('#euIni').textContent = primeiro.charAt(0).toUpperCase();
   $('#ajNome').textContent = u.nome || ''; $('#ajEmail').textContent = u.email || '';
-  aplicarTema(); rota(); sincronizar();
+  aplicarTema(); saudar(); rota(); sincronizar();
 }
 function sairLocal(msg) {
   try { localStorage.removeItem(chaveLocal()); localStorage.removeItem('nowfind_token'); localStorage.removeItem('nowfind_usuario'); localStorage.removeItem('nowfind_sessao'); } catch (e) {}
