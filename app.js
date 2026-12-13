@@ -3958,6 +3958,11 @@ function aplicarConfig(){
   var fundo = PALETA[c.tema];
   var raiz = document.documentElement.style;
 
+  ['pessoal','profissional'].forEach(function(tipo){
+    var destaque = PALETA[acentoDoAmbiente(tipo)].a;
+    raiz.setProperty('--evento-' + tipo, destaque);
+    raiz.setProperty('--texto-evento-' + tipo, luz(destaque) > 0.179 ? '#000' : '#fff');
+  });
   raiz.setProperty('--azul', cor.a);
   raiz.setProperty('--azul2', cor.b);
   raiz.setProperty('--sobre-destaque', luz(cor.a) > 0.179 ? '#000000' : '#ffffff');
@@ -7196,23 +7201,16 @@ function selecionarTipoEventoHome(tipo){
       ? 'profissional'
       : 'pessoal';
 
-  document
-    .querySelectorAll(
-      '[data-evento-tipo]'
-    )
-    .forEach(function(botao){
-
-      botao.classList.toggle(
-        'sel',
-        botao.getAttribute(
-          'data-evento-tipo'
-        ) ===
-        homeEventoTipoSelecionado
-      );
-
-    });
+  var modal = $('modalEventoHome');
+  var selecionado = homeEventoTipoSelecionado;
+  modal.style.setProperty('--azul', 'var(--evento-' + selecionado + ')');
+  modal.style.setProperty('--sobre-destaque', 'var(--texto-evento-' + selecionado + ')');
+  modal.querySelectorAll('[data-evento-tipo]').forEach(function(botao){
+    var ativo = botao.dataset.eventoTipo === selecionado;
+    botao.classList.toggle('sel', ativo);
+    botao.setAttribute('aria-pressed', String(ativo));
+  });
 }
-
 /* =========================================================
    DIA INTEIRO
    ========================================================= */
@@ -21707,7 +21705,9 @@ restaurarSessao();
         body: JSON.stringify({ email: email })
       });
       var j = await r.json();
-      msgAuth(j.mensagem || j.erro || 'Pedido enviado.', !j.ok);
+      msgAuth(j.ok
+        ? (j.mensagem || 'Pedido enviado.') + ' Confira também o spam ou lixo eletrônico.'
+        : (j.erro || 'Não foi possível enviar o pedido.'), !j.ok);
     } catch (e) {
       msgAuth('Sem conexão com o servidor. Tente de novo.', true);
     } finally { esq.disabled = false; }

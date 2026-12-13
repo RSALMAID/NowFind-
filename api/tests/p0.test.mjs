@@ -215,3 +215,69 @@ test('falha ambígua mantém bloqueio persistente e impede nova cobrança',async
   assert.equal(posts,1);
   assert.equal(sql.prepare('SELECT count(*) n FROM operacoes_financeiras').get().n,1);
 });
+
+test('cotas de IA por plano, validade, virada do dia e concorrência no limite', async () => {
+  for (const [plano, limite, ate] of [['gratis',0,null],['equipe',30,null],['pro',100,null],['pro',0,'2020-01-01']]) {
+    const {sql,call,env}=fixture();
+    let chamadas=0;
+    env.AI={run:async()=>{chamadas++; return {response:'{}'};}};
+    sql.prepare('UPDATE usuarios SET plano=?, plano_ate=?').run(plano,ate);
+    const dia=new Date(Date.now()-10800000).toISOString().slice(0,10);
+    sql.prepare("INSERT INTO uso_ia VALUES('u','2000-01-01',100)").run();
+    if (limite) sql.prepare("INSERT INTO uso_ia VALUES('u',?,?)").run(dia,limite-1);
+    const respostas=await Promise.all([1,2,3].map(()=>call('/api/organizar',{texto:'Revisar entrega amanhã'})));
+    assert.equal(respostas.filter(r=>r.status===429).length,limite?2:3);
+    assert.equal(sql.prepare('SELECT usos FROM uso_ia WHERE dia=?').get(dia)?.usos||0,limite);
+    assert.equal(chamadas>0,limite>0);
+    sql.close();
+  }
+});
+
+test('recuperação gera link por e-mail para a conta de teste e push exige dispositivo',async t=>{
+  const {sql,env,call}=fixture();
+  sql.exec('ALTER TABLE redefinicoes_senha ADD COLUMN criado_em TEXT; CREATE TABLE push_inscricoes(usuario_id TEXT); CREATE TABLE push_testes(id TEXT, usuario_id TEXT, enviar_em TEXT)');
+  env.RESEND_API_KEY='simulado';
+  const entregas=[];
+  t.mock.method(globalThis,'fetch',async (url,init)=>{
+    assert.equal(url,'https://api.resend.com/emails');
+    entregas.push(JSON.parse(init.body));
+    return Response.json({id:'demo'});
+  });
+  const resposta=await call('/api/conta/esqueci',{email:'test@example.invalid'});
+  assert.equal(resposta.status,200);
+  assert.equal(entregas.length,1);
+  assert.deepEqual(entregas[0].to,['test@example.invalid']);
+  const token=entregas[0].text.match(/redefinir=([a-f0-9]{64})/)[1];
+  assert.equal(sql.prepare('SELECT token_hash FROM redefinicoes_senha').get().token_hash,createHash('sha256').update(token).digest('hex'));
+  assert.equal((await call('/api/conta/push/testar',{})).status,400);
+  sql.exec("INSERT INTO push_inscricoes VALUES('u')");
+  assert.equal((await (await call('/api/conta/push/testar',{em_minutos:1})).json()).agendado,true);
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM push_testes').get().n,1);
+  sql.close();
+});
+
+test('ensaio isolado de backup e restauração do esquema financeiro sintético',async t=>{
+  const {backup}=await import('node:sqlite');
+  const {mkdtemp,rm}=await import('node:fs/promises');
+  const {join}=await import('node:path');
+  const {tmpdir}=await import('node:os');
+  const dir=await mkdtemp(join(tmpdir(),'nowfind-dados-ficticios-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const {sql}=fixture();
+  sql.exec("INSERT INTO pagamentos_asaas VALUES('p1','u','PAYMENT_RECEIVED','2026-12-10','sub','2026-12-10'); INSERT INTO uso_ia VALUES('u','2026-12-10',3)");
+  const tabelas=sql.prepare("SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name").all();
+  const conteudo=db=>tabelas.map(({name})=>db.prepare('SELECT * FROM "'+name+'" ORDER BY rowid').all());
+  const esperado=conteudo(sql);
+  await backup(sql,join(dir,'snapshot.sqlite'));
+  sql.exec("UPDATE usuarios SET plano='gratis'");
+  sql.close();
+  const snapshot=new DatabaseSync(join(dir,'snapshot.sqlite'),{readOnly:true});
+  await backup(snapshot,join(dir,'restaurado.sqlite'));
+  snapshot.close();
+  const copia=new DatabaseSync(join(dir,'restaurado.sqlite'),{readOnly:true});
+  try {
+    assert.deepEqual(conteudo(copia),esperado);
+    assert.equal(copia.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+    assert.deepEqual(copia.prepare('PRAGMA foreign_key_check').all(),[]);
+  } finally { copia.close(); }
+});
