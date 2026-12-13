@@ -1,9 +1,12 @@
 /* NowFind Library - service worker: abre o app mesmo sem internet. */
-var CACHE = 'nowfind-library-v4';
+var CACHE = 'nowfind-library-v5';
 var CASCA = [
   '/library/',
   '/library/manifest.webmanifest',
-  '/assets/brand/nowfind-logo.svg',
+  '/assets/brand/nowfind-library-logo.svg',
+  '/library/icon-192.png',
+  '/library/icon-512.png',
+  '/library/apple-touch-icon.png',
   '/assets/fonts/inter-regular.woff',
   '/assets/fonts/inter-bold.woff',
   '/icon-192.png',
