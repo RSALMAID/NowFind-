@@ -21,33 +21,6 @@
     return fetchOriginal(entrada, opcoes);
   };
  
-  /* ---------- 2) tela de login: aviso verdadeiro e links legais ---------- */
-  var avisos = document.querySelectorAll('#auth .aviso');
-  for (var i = 0; i < avisos.length; i++) {
-    var av = avisos[i];
-    if (av.id === 'authMsg' || !/Versão de teste/.test(av.textContent)) continue;
-    av.textContent = '';
-    av.appendChild(document.createTextNode(
-      'Seus dados ficam protegidos na sua conta e sincronizam entre os seus aparelhos. ' +
-      'Ao criar uma conta, você concorda com os '
-    ));
-    var aT = document.createElement('a');
-    aT.href = 'termos.html';
-    aT.target = '_blank';
-    aT.rel = 'noopener';
-    aT.textContent = 'Termos de Uso';
-    av.appendChild(aT);
-    av.appendChild(document.createTextNode(' e com a '));
-    var aP = document.createElement('a');
-    aP.href = 'privacidade.html';
-    aP.target = '_blank';
-    aP.rel = 'noopener';
-    aP.textContent = 'Política de Privacidade';
-    av.appendChild(aP);
-    av.appendChild(document.createTextNode('.'));
-    break;
-  }
- 
   /* ---------- 3) Configurações > Conta e privacidade ---------- */
   var folha = document.querySelector('#modalConfig .folha');
   if (!folha || document.getElementById('nfContaBox')) return;

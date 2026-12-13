@@ -13,6 +13,65 @@ const origin = 'http://127.0.0.1:' + server.address().port;
 let browser;
 const failures = [];
 
+async function checkPublicAccount(browser, width) {
+  const context = await browser.newContext({viewport:{width,height:810},serviceWorkers:'block'});
+  const page = await context.newPage();
+  page.setDefaultTimeout(5500);
+  const requests = [];
+  const files = new Set(['index.html','app.js','app.css','contato.js','privacidade.html','termos.html','excluir-conta.html']);
+  // Serve a compilação real sem a sessão pré-carregada do preview. Nenhuma chamada externa.
+  await context.route('**/*', async route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const file = url.pathname.slice(1) || 'index.html';
+    if (url.origin === origin && files.has(file)) return route.fulfill({path:file});
+    if (url.origin === origin && file.startsWith('assets/')) return route.continue();
+    if (req.method() === 'POST' && url.pathname.startsWith('/api/conta/')) {
+      requests.push([url.pathname,req.postDataJSON()]);
+      return route.fulfill({json:{ok:false,erro:'Resposta simulada'}});
+    }
+    return route.abort();
+  });
+  try {
+    await page.goto(origin);
+    await page.locator('[data-lp=cadastro]:visible').first().click();
+    await page.locator('#inNome').fill('Demonstração');
+    await page.locator('#inEmail').fill('demo@example.invalid');
+    await page.locator('#inSenha').fill('teste-local');
+    await page.locator('#inConfirmar').fill('teste-local');
+    await page.locator('#inCodigoConvite').fill(' DEMO ');
+    await page.locator('#btnAuth').click();
+    assert.match(await page.locator('#authMsg').innerText(),/aceite/);
+    assert.equal(requests.length,0);
+    await page.locator('#inAceite').check();
+    await page.locator('#btnAuth').click();
+    await page.locator('#authMsg').getByText('Resposta simulada').waitFor();
+    assert.equal(requests[0][0],'/api/conta/cadastro');
+    assert.equal(requests[0][1].codigo,'DEMO');
+    assert.equal(requests[0][1].aceite,true);
+    await page.locator('#btnTroca').click();
+    await page.getByText('Esqueci minha senha',{exact:true}).click();
+    await page.locator('#authMsg').getByText('Resposta simulada').waitFor();
+    assert.deepEqual(requests[1],['/api/conta/esqueci',{email:'demo@example.invalid'}]);
+    await page.goto(origin+'/?redefinir='+'a'.repeat(64));
+    await page.locator('#nfRedOk').click();
+    assert.match(await page.locator('#nfRedMsg').innerText(),/8 caracteres/);
+    assert.equal(requests.length,2);
+    await page.getByText('Voltar ao login',{exact:true}).click();
+    await page.locator('#btnAuth').waitFor();
+    assert.equal(new URL(page.url()).search,'');
+    for (const doc of ['termos','privacidade','excluir-conta']) {
+      await page.goto(origin+'/'+doc+'.html');
+      const body = await page.locator('body').innerText();
+      assert.match(body,/aba Conta|Configurações > Conta >/);
+      assert.doesNotMatch(body,/preencher em contato|COLOQUE/);
+      assert.ok(await page.locator('a[href^="mailto:"]').count());
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    }
+    console.log('OK conta e páginas legais',width);
+  } finally { await context.close(); }
+}
+
 async function geometry(page, selector) {
   return page.locator(selector).evaluate(element => {
     const box = element.getBoundingClientRect();
@@ -375,6 +434,7 @@ async function checkWidth(page, width, theme) {
 try {
   if (directory) await mkdir(directory, {recursive:true});
   browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  for (const width of [320,1440]) await checkPublicAccount(browser,width);
   for (const width of widths) {
     for (const theme of themes) {
       const context = await browser.newContext({

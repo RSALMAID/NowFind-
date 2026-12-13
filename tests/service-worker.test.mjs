@@ -52,3 +52,34 @@ test('payload vazio usa texto neutro e o toque foca a janela existente do app', 
   assert.ok(focada);
   assert.deepEqual(abertos, []);
 });
+
+test('primeira instalação guarda a interface completa e preserva a versão anterior em falha', async () => {
+  const eventos = new Map();
+  const arquivos = new Map();
+  const cache = {
+    match: async url => arquivos.get(url),
+    add: async url => {
+      if (url.endsWith('v=incompleta')) throw Error('Arquivo indisponível');
+      arquivos.set(url, true);
+    },
+    put: async (url, response) => arquivos.set(url, response)
+  };
+  const pagina = readFileSync(new URL('../index.html', import.meta.url),'utf8');
+  const ctx = {
+    self: {addEventListener:(nome,fn)=>eventos.set(nome,fn), skipWaiting:async()=>{}},
+    caches:{open:async()=>cache},
+    fetch:async()=>new Response(pagina)
+  };
+  runInNewContext(source,ctx);
+  let instalacao;
+  eventos.get('install')({waitUntil:p=>{instalacao=p;}});
+  await instalacao;
+  for(const path of ['app.js','app.css']){
+    const url = pagina.match(new RegExp('/'+path+'[?]v=[a-z0-9]+'))[0];
+    assert.ok(arquivos.has(url),url);
+  }
+  const anterior = arquivos.get('/index.html');
+  assert.equal(await anterior.clone().text(),pagina);
+  await assert.rejects(ctx.guardarPagina(cache,new Response(pagina.replace(/v=[a-z0-9]+(?=")/g,'v=incompleta'))));
+  assert.equal(arquivos.get('/index.html'), anterior);
+});

@@ -26,19 +26,6 @@
   new MutationObserver(sincronizar).observe(blocoNome, { attributes: true, attributeFilter: ['class'] });
   sincronizar();
 
-  var fetchAntes = window.fetch.bind(window);
-  window.fetch = function (entrada, opcoes) {
-    try {
-      var texto = typeof entrada === 'string' ? entrada : ((entrada && entrada.url) || '');
-      var caminho = new URL(texto, location.href).pathname;
-      if (/\/api\/conta\/cadastro$/.test(caminho) && opcoes && typeof opcoes.body === 'string') {
-        var corpo = JSON.parse(opcoes.body);
-        corpo.codigo = campo.value;
-        opcoes = Object.assign({}, opcoes, { body: JSON.stringify(corpo) });
-      }
-    } catch (e) {}
-    return fetchAntes(entrada, opcoes);
-  };
 })();
 /* ===== AJUSTES 33 - FIM ===== */
     
