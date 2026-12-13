@@ -1,3 +1,4 @@
+import {library, capacidade, confirmarLibrary} from "./library.js";
 import {GEMMA, GPT, LLAMA, WHISPER, modeloConversa, executarIA} from "./ia.js";
 // @ts-nocheck
 /* ===== LEMBRETES COM A TELA FECHADA (push) E AGENDA NO CELULAR (.ics): funções ===== */
@@ -2007,6 +2008,12 @@ if (url.pathname.startsWith("/api/conta/")) {
     const hojeBR = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
 
     /* o Asaas avisa aqui quando um pagamento é confirmado, sem login: confere o token combinado */
+    if (url.pathname === "/api/conta/library") {
+      const u = await usuarioDaSessao();
+      if (!u) return json({ok:false},401);
+      return library(env,u,request,json,nfAsaas,nfCpfValido,nfPagamentoHabilitado(env));
+    }
+
     if (request.method === "POST" && url.pathname === "/api/conta/webhook-asaas") {
       const tokenEnviado = (request.headers.get("asaas-access-token") || "").trim();
       const esperado = String(env.ASAAS_WEBHOOK_TOKEN || "").trim();
@@ -2019,6 +2026,8 @@ if (url.pathname.startsWith("/api/conta/")) {
       try { ev = await request.json(); } catch (e) { return json({ ok: true }); }
       const tipo = String(ev.event || "");
       const pg = ev.payment || {};
+      if (typeof pg.externalReference === 'string' && pg.externalReference.startsWith('library-'))
+        return confirmarLibrary(env,pg,json,nfAsaas);
       const idAssin = pg.subscription || (ev.subscription && ev.subscription.id) || "";
       if (!idAssin) return json({ ok: true });
       const ass = await env.DB.prepare(
@@ -3732,8 +3741,28 @@ return json({
 
         if (request.method === "POST") {
           const b = await request.json();
-          const conteudo = String(b.conteudo || "");
+          let conteudo = String(b.conteudo || "");
           if (!conteudo) return json({ ok: false, erro: "Nada para salvar." }, 400);
+          let novo;
+          try { novo = JSON.parse(conteudo); } catch { return json({ok:false,erro:"Dados inválidos."},400); }
+          if (!novo || typeof novo !== "object" || Array.isArray(novo)) return json({ok:false},400);
+          const anterior = await env.DB.prepare("SELECT conteudo, atualizado_em FROM dados_usuario WHERE usuario_id=?").bind(u.id).first();
+          if (anterior && b.base !== anterior.atualizado_em && (novo.library || !Object.hasOwn(b,'base') && JSON.parse(anterior.conteudo).library))
+            return json({ok:false,conflito:true,...anterior},409);
+          const anteriorLib = anterior && JSON.parse(anterior.conteudo).library;
+          if (novo.library == null && anteriorLib) {
+            novo.library = anteriorLib;
+            conteudo = JSON.stringify(novo);
+          }
+          if (novo.library != null) {
+            const livros = novo.library.livros;
+            if (!Array.isArray(livros)) return json({ok:false,erro:'Biblioteca inválida.'},400);
+            if (livros.length > 50) {
+              const limite = await capacidade(env.DB,u.id);
+              if (limite !== null && livros.length > Math.max(limite,anteriorLib?.livros?.length || 0))
+                return json({ok:false,erro:'Limite de livros atingido.',limite},403);
+            }
+          }
           if (conteudo.length > 1800000) return json({ ok: false, erro: "Dados grandes demais para sincronizar." }, 413);
           const quando = new Date().toISOString();
  
