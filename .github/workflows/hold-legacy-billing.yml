@@ -1,0 +1,79 @@
+name: Pausar cobranças do Worker legado
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nowfind-worker-production
+  cancel-in-progress: false
+jobs:
+  hold:
+    if: github.ref == 'refs/heads/main'
+    environment: worker-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: release
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: legacy
+          ref: e66c9ab41677f25255f18c55683b17374e208e6d
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Verificar alteração limitada e compilar
+        working-directory: legacy/api
+        run: |
+          cmp wrangler.jsonc ../../release/api/wrangler.jsonc
+          node ../../release/api/scripts/hold-legacy-billing.mjs src/index.js
+          git diff --stat
+          npm install --no-save --no-package-lock wrangler@4.173.1
+          npx --no-install wrangler deploy --dry-run --keep-vars
+      - name: Confirmar versão ativa e aplicar pausa
+        working-directory: legacy/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const account=process.env.CLOUDFLARE_ACCOUNT_ID;
+          assert.ok(account==='6a4a600944d6019f3577c07359185e94');
+          async function get(path){
+            const r=await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/workers/scripts/nowfind-ia/'+path,{headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN},redirect:'error'});
+            if(!r.ok)throw Error('HTTP '+r.status);
+            return (await r.json()).result;
+          }
+          const bindings=(await get('settings')).bindings;
+          assert.ok(bindings.some(b=>b.name==='ASAAS_URL' && b.text?.replace(/\/+$/,'')==='https://api-sandbox.asaas.com/v3'));
+          assert.ok(bindings.some(b=>b.name==='DB' && b.id==='321f5678-bd96-42b2-ab81-fe7c030718b9'));
+          const [current]=(await get('deployments')).deployments.sort((a,b)=>Date.parse(b.created_on)-Date.parse(a.created_on));
+          console.log('Implantação ativa',current.created_on);
+          const date=Date.parse(current.created_on);
+          assert.ok(date>=Date.parse('2026-12-10T01:05:30Z') && date<Date.parse('2026-12-10T01:05:50Z'));
+          assert.ok(current.versions.length===1 && current.versions[0].percentage===100);
+          console.log('Versão anterior para reversão',current.versions[0].version_id);
+          JS
+          npx --no-install wrangler deploy --keep-vars --message "Pausa financeira sobre e66c9ab sem migrar D1"
+      - name: Validar sem credenciais e sem identificadores financeiros
+        run: |
+          node --input-type=module <<'JS'
+          const base='https://nowfind-ia.raul-almeida-siqueira.workers.dev/api/conta/';
+          for(const path of ['assinar','cancelar-assinatura','webhook-asaas','eu']){
+            let ok=false;
+            for(let i=0;i<10 && !ok;i++){
+              const res=await fetch(base+path,{redirect:'error',...(path==='eu'?{}:{method:'POST',body:'{}'})});
+              ok=path==='eu'?res.status===401:res.status===503 && (await res.json()).codigo==='PAGAMENTOS_PAUSADOS';
+              if(!ok)await new Promise(done=>setTimeout(done,4000));
+            }
+            if(!ok)throw Error(path);
+            console.log('Verificado',path);
+          }
+          JS
