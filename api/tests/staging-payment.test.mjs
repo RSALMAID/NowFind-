@@ -66,6 +66,6 @@ test('diagnóstico do Asaas só retorna motivos fixos e nomes de eventos esperad
   assert.deepEqual(await check(page([{...hook,apiVersion:2}])),{code:'VERSION'});
   assert.deepEqual(await check(page([{...hook,events:REQUIRED_EVENTS.slice(1)}])),{code:'EVENTS',missing:['PAYMENT_CONFIRMED']});
   assert.deepEqual(await check(Response.json({hasMore:false,totalCount:2,data:[hook]})),{code:'LIST'});
-  assert.deepEqual(await check(new Response('private',{status:401})),{code:'ACCESS'});
+  assert.deepEqual(await check(new Response('private',{status:401})),{code:'ACCESS',status:401});
   assert.deepEqual(await check(page([hook])),{code:'OK'});
 });
