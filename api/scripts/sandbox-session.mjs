@@ -52,13 +52,18 @@ async function main(){
   }
   const {STAGING_ACCESS_KEY:access,STAGING_ASAAS_WEBHOOK_TOKEN:token}=JSON.parse(readFileSync(file));
   const ping=()=>fetch(STAGING_WEBHOOK,{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
-    headers:{'asaas-access-token':token,'Content-Type':'application/json'},body:'{}'});
+    headers:{'X-Staging-Key':access,'asaas-access-token':token,'Content-Type':'application/json'},body:'{}'});
   if(mode==='connect'){
     requireOK(h.interrupted,'Fila não pausada');
     let ready=false;
     for(let i=0;i<12 && !ready;i++){
       const res=await ping();
-      ready=res.status===503 && await res.text()==='Sandbox isolation unverified';
+      const reason=res.headers.get('X-Check')||'';
+      if(/^[A-Z]+-[0-9]{1,3}$/.test(reason)){
+        console.log('Verificado diagnóstico remoto',reason);
+        requireOK(reason==='QUEUE-0','Diagnóstico do provedor');
+      }
+      ready=res.status===503 && reason==='QUEUE-0' && await res.text()==='Sandbox isolation unverified';
       if(!ready)await wait(4000);
     }
     requireOK(ready,'Autenticação do Worker');
@@ -77,6 +82,8 @@ async function main(){
         if(active.interrupted){console.log('Fila ainda pausada');continue;}
         const check=await ping();
         console.log('Verificado estado do receptor HTTP',check.status);
+        const reason=check.headers.get('X-Check')||'';
+        if(/^[A-Z]+-[0-9]{1,3}$/.test(reason))console.log('Verificado motivo',reason);
         accepted=check.status===200 && (await check.json()).ok===true;
       }
       requireOK(accepted,'Fila ou entrega autenticada');
