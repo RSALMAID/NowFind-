@@ -1,5 +1,5 @@
 import app from './index.js';
-import {sandboxCredentials, sandboxTopologyOK} from './staging-payment.js';
+import {sandboxCredentials, sandboxDiagnostic} from './staging-payment.js';
 
 const routes = new Set(['/api/conta/library/acervo','/api/conta/library','/api/conta/cadastro','/api/conta/login','/api/conta/eu','/api/conta/sair','/api/conta/assinatura','/api/conta/assinar','/api/conta/webhook-asaas','/api/conta/cancelar-assinatura']);
 const financial = new Set(['/api/conta/library','/api/conta/assinatura','/api/conta/assinar','/api/conta/webhook-asaas','/api/conta/cancelar-assinatura']);
@@ -45,7 +45,10 @@ export default {
         } catch { return new Response('Staging session unavailable', {status:503}); }
       }
       // Gate every financial request; never use production environment variables.
-      if (!await sandboxTopologyOK(credentials)) return new Response('Sandbox isolation unverified', {status:503});
+      const report=await sandboxDiagnostic(credentials);
+      if (report.code!=='OK') return new Response('Sandbox isolation unverified', {
+        status:503,headers:gated && provider ? {'X-Check':report.code+'-'+(report.status||0)} : {}
+      });
       Object.assign(isolated, credentials, {LIBRARY_PAGAMENTOS:'true'});
     }
     return app.fetch(request, isolated);

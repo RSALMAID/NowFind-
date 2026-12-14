@@ -28,11 +28,11 @@ export async function sandboxDiagnostic(credentials, fetcher = fetch) {
   try {
     if (!credentials?.ASAAS_API_KEY) return {code:'KEY'};
     const result = await fetcher('https://api-sandbox.asaas.com/v3/webhooks?limit=100', {
-      method: 'GET', redirect: 'error',
+      method: 'GET', redirect: 'error', cache:'no-store',
       headers: { access_token: credentials.ASAAS_API_KEY, 'User-Agent': 'NowFind-Staging/1.0', Accept: 'application/json' },
       signal: AbortSignal.timeout(10000)
     });
-    if (result.status !== 200) return {code:'ACCESS'};
+    if (result.status !== 200) return {code:'ACCESS',status:result.status};
     const body = await result.json();
     if (!Array.isArray(body.data) || body.hasMore !== false ||
         (body.totalCount != null && body.totalCount !== body.data.length)) return {code:'LIST'};
