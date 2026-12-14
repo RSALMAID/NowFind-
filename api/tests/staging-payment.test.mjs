@@ -55,3 +55,17 @@ test('links de cobrança não atravessam ambientes',()=>{
     assert.ok(!checkoutValido(sandbox,url));
   assert.equal(sandboxCredentials({...env,STAGING_ASAAS_API_KEY:env.STAGING_ACCESS_KEY}),null);
 });
+
+import {sandboxDiagnostic} from '../src/staging-payment.js';
+test('diagnóstico do Asaas só retorna motivos fixos e nomes de eventos esperados',async()=>{
+  const check = response=>sandboxDiagnostic(sandboxCredentials(env),async()=>response);
+  assert.deepEqual(await check(page([])),{code:'EMPTY'});
+  assert.deepEqual(await check(page([{...hook,url:'https://nowfind-ia.raul-almeida-siqueira.workers.dev/api/conta/webhook-asaas'}])),{code:'DESTINATION'});
+  assert.deepEqual(await check(page([hook,hook])),{code:'MULTIPLE'});
+  assert.deepEqual(await check(page([{...hook,interrupted:true}])),{code:'QUEUE'});
+  assert.deepEqual(await check(page([{...hook,apiVersion:2}])),{code:'VERSION'});
+  assert.deepEqual(await check(page([{...hook,events:REQUIRED_EVENTS.slice(1)}])),{code:'EVENTS',missing:['PAYMENT_CONFIRMED']});
+  assert.deepEqual(await check(Response.json({hasMore:false,totalCount:2,data:[hook]})),{code:'LIST'});
+  assert.deepEqual(await check(new Response('private',{status:401})),{code:'ACCESS'});
+  assert.deepEqual(await check(page([hook])),{code:'OK'});
+});

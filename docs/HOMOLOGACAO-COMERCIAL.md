@@ -56,3 +56,9 @@ A primeira sincronização migra os livros e remove a chave library de dados_usu
 No D1 local, a suíte testa 10.000 livros, acesso gratuito e ilimitado, rollback após erro, concorrência e preservação dos demais dados. A interface usa IndexedDB e exibe até 60 livros por página. Executar `node scripts/check-library-volume.mjs` em Chromium e com `NF_WEBKIT=1` em WebKit. Para o ambiente isolado, `node api/scripts/check-library-staging.mjs` verifica acesso e plano usando STAGING_ACCESS_KEY e STAGING_LIBRARY_SESSION configurados no ambiente. Essa verificação de leitura não comprova uma cobrança real.
 
 Para executar os testes de interface com o provedor simulado, usar `node scripts/check-library.mjs` com Playwright e Chromium ou `NF_WEBKIT=1 node scripts/check-library.mjs` com WebKit. Os testes não acessam o provedor real.
+
+## Verificação prévia do Sandbox
+
+O webhook do Sandbox observado em 09/12 apontava para o Worker de produção. Não reutilizar essa conta nem reenviar os eventos antigos. A execução 49183547884 no staging confirmou 50 livros, bloqueio do 51º, controle de versões e leitura em outra sessão, com pagamento desabilitado.
+
+Na conta dedicada, conferir em Integrações → Webhooks o destino exclusivo indicado em api/src/staging-payment.js. O operador pode usar um gerenciador de segredos para fornecer STAGING_ASAAS_API_KEY ao processo e executar `node api/scripts/check-asaas-staging.mjs`. Nunca copiar a chave para a conversa, arquivo versionado ou linha de comando. O script só consulta a lista de webhooks do Sandbox, recusa redirecionamentos, não altera configuração nem cria cobranças. Se houver mais de um destino ou o destino divergir, preservar a conta e investigar. Uma lista vazia por si só não prova que a conta é exclusiva. O resultado OK não confirma o token do webhook, a entrega, a conciliação ou o pagamento.

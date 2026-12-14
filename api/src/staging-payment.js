@@ -21,22 +21,29 @@ export function sandboxCredentials(env) {
 // Read only. Fail closed on errors, pagination, unknown state or additional destinations.
 // Never return or log provider response content.
 export async function sandboxTopologyOK(credentials, fetcher = fetch) {
+  return (await sandboxDiagnostic(credentials, fetcher)).code === 'OK';
+}
+
+export async function sandboxDiagnostic(credentials, fetcher = fetch) {
   try {
-    if (!credentials) return false;
+    if (!credentials?.ASAAS_API_KEY) return {code:'KEY'};
     const result = await fetcher('https://api-sandbox.asaas.com/v3/webhooks?limit=100', {
       method: 'GET', redirect: 'error',
       headers: { access_token: credentials.ASAAS_API_KEY, 'User-Agent': 'NowFind-Staging/1.0', Accept: 'application/json' },
       signal: AbortSignal.timeout(10000)
     });
-    if (result.status !== 200) return false;
+    if (result.status !== 200) return {code:'ACCESS'};
     const body = await result.json();
-    if (body.hasMore !== false || !Array.isArray(body.data) ||
-        body.data.some(h => typeof h.enabled !== 'boolean')) return false;
-    const enabled = body.data.filter(h => h.enabled);
-    if (body.data.length !== 1 || enabled.length !== 1) return false;
-    const h = enabled[0];
-    return h.url === STAGING_WEBHOOK && h.interrupted === false &&
-      h.apiVersion === 3 && Array.isArray(h.events) &&
-      REQUIRED_EVENTS.every(event => h.events.includes(event));
-  } catch { return false; }
+    if (!Array.isArray(body.data) || body.hasMore !== false ||
+        (body.totalCount != null && body.totalCount !== body.data.length)) return {code:'LIST'};
+    if (body.data.length === 0) return {code:'EMPTY'};
+    if (body.data.length !== 1) return {code:'MULTIPLE'};
+    const [hook] = body.data;
+    if (hook?.url !== STAGING_WEBHOOK) return {code:'DESTINATION'};
+    if (hook.enabled !== true || hook.interrupted !== false) return {code:'QUEUE'};
+    if (hook.apiVersion !== 3) return {code:'VERSION'};
+    if (!Array.isArray(hook.events)) return {code:'LIST'};
+    const missing = REQUIRED_EVENTS.filter(event => !hook.events.includes(event));
+    return missing.length ? {code:'EVENTS', missing} : {code:'OK'};
+  } catch { return {code:'UNAVAILABLE'}; }
 }
