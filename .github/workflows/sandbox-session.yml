@@ -1,0 +1,50 @@
+name: Homologar NowFind no Asaas Sandbox
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nowfind-staging
+  cancel-in-progress: false
+jobs:
+  sandbox:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Testes isolados
+        run: |
+          npm install --no-save --no-package-lock wrangler@4.173.1 miniflare@5.20261208.1
+          node --test tests/*.test.mjs
+          node scripts/staging-config.mjs fdc43af1-873b-4973-8ec6-0bda10c07c24
+      - name: Isolar credenciais
+        env:
+          STAGING_ASAAS_API_KEY: ${{ secrets.STAGING_ASAAS_API_KEY }}
+        run: SESSION_FILE="$RUNNER_TEMP/sandbox.json" node scripts/sandbox-session.mjs prepare
+      - name: Aplicar somente no Worker de homologação
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          test "$CLOUDFLARE_ACCOUNT_ID" = 6a4a600944d6019f3577c07359185e94
+          npx --no-install wrangler deploy --config wrangler.staging.generated.json --secrets-file "$RUNNER_TEMP/sandbox.json"
+      - name: Autenticar e testar somente no Sandbox
+        env:
+          STAGING_ASAAS_API_KEY: ${{ secrets.STAGING_ASAAS_API_KEY }}
+        run: |
+          export SESSION_FILE="$RUNNER_TEMP/sandbox.json"
+          node scripts/sandbox-session.mjs connect
+          node scripts/sandbox-session.mjs test
+      - name: Descartar arquivo temporário
+        if: always()
+        run: node -e "require('node:fs').rmSync(process.env.RUNNER_TEMP+'/sandbox.json',{force:true})"

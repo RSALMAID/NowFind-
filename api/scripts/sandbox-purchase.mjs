@@ -1,0 +1,51 @@
+// Restringir toda simulação aos pagamentos criados pela sessão sintética atual.
+export async function run({asaas,base,access,wait,requireOK,request,random}){
+  const email='ci-'+random().slice(0,20)+'@example.invalid';
+  const senha=random();
+  let session;
+  const call=(route,body)=>request(base+route,{'X-Staging-Key':access,...(session?{Authorization:'Bearer '+session}:{})},
+    body?'POST':'GET',body,'Staging '+route);
+  const reg=await call('cadastro',{nome:'Teste NowFind Sandbox',email,senha,confirmar:senha,aceite:true});
+  requireOK(reg.ok && reg.token && reg.usuario?.id,'Cadastro');
+  session=reg.token;
+  const until=async(fn,label)=>{
+    for(let i=0;i<20;i++){if(await fn()){console.log(label);return;}await wait(3000);}
+    requireOK(false,'Tempo esgotado '+label);
+  };
+  const cpf='52998224725';
+  async function validate(link,price,recurring){
+    requireOK(typeof link==='string' && link.startsWith('https://sandbox.asaas.com/i/'),'Link Sandbox');
+    const id=link.split('/i/')[1];
+    requireOK(/^[a-zA-Z0-9_-]+$/.test(id),'Formato de link');
+    const path='/payments/'+(id.startsWith('pay_')?id:'pay_'+id);
+    const payment=await asaas(path);
+    requireOK(payment.invoiceUrl===link && payment.value===price && payment.status==='PENDING' &&
+      payment.id===path.slice(10) && !!payment.subscription===recurring && /^cus_[a-zA-Z0-9_-]+$/.test(payment.customer),'Cobrança divergente');
+    const customer=await asaas('/customers/'+payment.customer);
+    requireOK(customer.email===email && customer.externalReference===String(reg.usuario.id),'Cliente divergente');
+    await asaas('/sandbox/payment/'+payment.id+'/confirm','POST',{});
+    console.log('Confirmação simulada aceita',price);
+    return path;
+  }
+  try{
+    const plan=await call('library');
+    requireOK(plan.ligado && plan.limite===50 && !plan.pendente && plan.ofertas.ilimitado.valor===9000,'Plano Library');
+    const purchase=await call('library',{pacote:'ilimitado',cpf});
+    const path=await validate(purchase.link,90,false);
+    await until(async()=> (await call('library')).limite===null,'Library ilimitada via webhook');
+    await asaas(path+'/refund','POST',{value:90});
+    await until(async()=> (await call('library')).limite===50,'Estorno Library com retorno ao limite gratuito');
+    const before=await call('assinatura');
+    requireOK(before.plano==='gratis' && !before.assinatura && before.pagamento_ligado,'Assinatura anterior');
+    const sub=await call('assinar',{plano:'equipe',ciclo:'mensal',cpf});
+    try{
+      await validate(sub.url,15,true);
+      await until(async()=> (await call('assinatura')).plano==='equipe','Plano Time via webhook');
+    }finally{
+      await call('cancelar-assinatura',{});
+    }
+    const after=await call('assinatura');
+    requireOK(after.assinatura?.status==='cancelada' && after.plano==='equipe','Cancelamento');
+    console.log('Renovação cancelada, acesso pago preservado.');
+  }finally{await call('sair',{});}
+}
