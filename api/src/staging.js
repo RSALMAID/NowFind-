@@ -26,6 +26,15 @@ export default {
     } catch {
       return new Response('Staging schema unavailable', {status:503});
     }
+    if (path.startsWith('/api/conta/library') || (credentials && financial.has(path))) {
+      try {
+        await env.DB.prepare('SELECT id, usuario_id, estado, pagamento, pacote, link, vagas, valor, cliente, criado_em FROM library_pedidos LIMIT 0').all();
+        await env.DB.prepare('SELECT usuario_id, versao, partes, quantidade FROM library_acervos LIMIT 0').all();
+        await env.DB.prepare('SELECT usuario_id, versao, numero, texto FROM library_blocos LIMIT 0').all();
+      } catch {
+        return new Response('Library schema unavailable', {status:503});
+      }
+    }
     const isolated = { DB: env.DB, NF_AMBIENTE:'staging' };
     if (credentials && financial.has(path)) {
       if (path !== '/api/conta/webhook-asaas') {

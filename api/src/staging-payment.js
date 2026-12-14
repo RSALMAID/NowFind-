@@ -5,6 +5,7 @@ export const REQUIRED_EVENTS = ['PAYMENT_CONFIRMED','PAYMENT_RECEIVED','PAYMENT_
 export function sandboxCredentials(env) {
   if (env.NF_AMBIENTE !== 'staging' || env.STAGING_ASAAS_ENABLED !== 'true' ||
       typeof env.STAGING_ASAAS_API_KEY !== 'string' || !env.STAGING_ASAAS_API_KEY.trim() ||
+      env.STAGING_ASAAS_API_KEY === env.STAGING_ACCESS_KEY ||
       typeof env.STAGING_ASAAS_WEBHOOK_TOKEN !== 'string' ||
       env.STAGING_ASAAS_WEBHOOK_TOKEN.length < 32 ||
       (env.STAGING_ASAAS_WEBHOOK_TOKEN === env.STAGING_ACCESS_KEY ||

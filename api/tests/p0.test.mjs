@@ -133,14 +133,14 @@ test('ciclo financeiro simulado: assinatura, confirmação, renovação e cancel
       assert.equal(body.customer,'cus');
       return Response.json({id:'sub'});
     }
-    if(path==='/v3/subscriptions/sub/payments')return Response.json({data:[{invoiceUrl:'https://example.invalid/invoice'}]});
+    if(path==='/v3/subscriptions/sub/payments')return Response.json({data:[{invoiceUrl:'https://sandbox.asaas.com/i/invoice'}]});
     if(path.startsWith('/v3/payments/'))return Response.json(payments.get(path.split('/').at(-1)));
     if(path==='/v3/subscriptions/sub'&&opts.method==='DELETE')return Response.json({id:'sub',deleted:true});
     throw Error('unexpected simulated request');
   });
   const created=await call('/api/conta/assinar',{plano:'equipe',ciclo:'mensal',cpf:'52998224725'});
   assert.equal(created.status,200);
-  assert.equal((await created.json()).url,'https://example.invalid/invoice');
+  assert.equal((await created.json()).url,'https://sandbox.asaas.com/i/invoice');
   assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'aguardando');
   assert.equal(sql.prepare('SELECT plano FROM usuarios').get().plano,'gratis');
   const event=async(id,type='PAYMENT_RECEIVED')=>call('/api/conta/webhook-asaas',{event:type,payment:{id,subscription:'sub'}});
@@ -195,7 +195,7 @@ test('criação concorrente e repetição reutilizam cobrança sem segundo POST'
     const path=new URL(url).pathname;
     if(path==='/v3/customers'){started();await wait;return Response.json({id:'cus'});}
     if(path==='/v3/subscriptions'){posts++;return Response.json({id:'sub'});}
-    if(path==='/v3/subscriptions/sub/payments')return Response.json({data:[{status:'PENDING',invoiceUrl:'https://example.invalid/invoice'}]});
+    if(path==='/v3/subscriptions/sub/payments')return Response.json({data:[{status:'PENDING',invoiceUrl:'https://sandbox.asaas.com/i/invoice'}]});
     throw Error('unexpected');
   });
   const body={plano:'equipe',ciclo:'mensal',cpf:'52998224725'};

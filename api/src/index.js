@@ -1,3 +1,4 @@
+import {checkoutValido} from './checkout.js';
 import {acervo} from "./acervo.js";
 import {library, capacidade, confirmarLibrary} from "./library.js";
 import {GEMMA, GPT, LLAMA, WHISPER, modeloConversa, executarIA} from "./ia.js";
@@ -17,7 +18,7 @@ async function nfPlanoDe(env, usuarioId) {
 /* Pagamentos ficam desabilitados até configurar um ambiente isolado ou autorizar produção. */
 function nfPagamentoHabilitado(env) {
   const base = String(env.ASAAS_URL || "").replace(/\/+$/, "");
-  return !!env.ASAAS_API_KEY && ((env.ASAAS_AMBIENTE === "producao" && base === "https://api.asaas.com/v3") ||
+  return !!env.ASAAS_API_KEY && !!env.ASAAS_WEBHOOK_TOKEN && ((env.NF_AMBIENTE !== "staging" && env.ASAAS_AMBIENTE === "producao" && base === "https://api.asaas.com/v3") ||
     (env.ASAAS_AMBIENTE === "sandbox-isolado" && base === "https://api-sandbox.asaas.com/v3" && env.NF_AMBIENTE === "staging"));
 }
 const NF_PRECOS = { equipe: { mensal: 15 }, pro: { mensal: 40, anual: 350 } };
@@ -2143,11 +2144,11 @@ if (url.pathname.startsWith("/api/conta/")) {
           liberar = true;
           const pgs = await nfAsaas(env, "/subscriptions/" + encodeURIComponent(reg.assinatura_asaas) + "/payments", "GET");
           const link = pgs.status === 200 && pgs.j?.data?.find(p => p.status === "PENDING")?.invoiceUrl;
-          return link ? json({ ok: true, url: link }) : json({ ok: false, erro: "Cobrança existente; aguarde a conciliação ou o link." }, 409);
+          return checkoutValido(env,link) ? json({ ok: true, url: link }) : json({ ok: false, erro: "Cobrança existente; aguarde a conciliação ou o link." }, 409);
         }
         if (!cliente) {
           const c = await nfAsaas(env, "/customers", "POST", {
-            name: u.nome, email: u.email, cpfCnpj: cpf, externalReference: String(u.id), notificationDisabled: false
+            name: u.nome, email: u.email, cpfCnpj: cpf, externalReference: String(u.id), notificationDisabled: env.NF_AMBIENTE === "staging"
           });
           if (c.status < 200 || c.status >= 300 || !c.j.id) return json({ ok: false, erro: "Não foi possível cadastrar você no meio de pagamento." }, 502);
           cliente = c.j.id;
@@ -2179,7 +2180,7 @@ if (url.pathname.startsWith("/api/conta/")) {
         for (let t = 0; t < 3 && !link; t++) {
           const pgs = await nfAsaas(env, "/subscriptions/" + encodeURIComponent(sub.j.id) + "/payments", "GET");
           const primeira = pgs.j && pgs.j.data && pgs.j.data[0];
-          if (primeira && primeira.invoiceUrl) link = primeira.invoiceUrl;
+          if (pgs.status === 200 && checkoutValido(env,primeira?.invoiceUrl)) link = primeira.invoiceUrl;
           else await new Promise(r => setTimeout(r, 600));
         }
         if (!link) return json({ ok: false, erro: "A cobrança foi criada, mas o link ainda não ficou pronto. Tente de novo em instantes." }, 502);

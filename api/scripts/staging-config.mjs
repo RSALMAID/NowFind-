@@ -7,10 +7,10 @@ export function stagingConfig(databaseId, productionId) {
       databaseId.toLowerCase() === productionId.toLowerCase() ||
       databaseId.startsWith('00000000-')) throw new Error('Informe o UUID de um D1 de staging distinto do banco de produção.');
   return {
-    name: 'nowfind-ia-staging', main: 'src/index.js',
+    name: 'nowfind-ia-staging', main: 'src/staging.js',
     compatibility_date: '2026-10-23',
     workers_dev: true, preview_urls: false,
-    vars: { NF_AMBIENTE: 'staging' },
+    vars: { NF_AMBIENTE: 'staging', STAGING_ASAAS_ENABLED: 'false' },
     d1_databases: [{ binding: 'DB', database_name: 'nowfind-db-staging', database_id: databaseId }]
   };
 }

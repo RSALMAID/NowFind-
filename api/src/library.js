@@ -1,3 +1,4 @@
+import {checkoutValido} from './checkout.js';
 // Centavos. Vagas -1 representam acesso sem limite de quantidade.
 const catalogo = {
   dez: {valor:500,vagas:10},
@@ -15,6 +16,7 @@ export async function library(env, u, request, json, asaas, cpfValido, ativo) {
   const ofertas = env.NF_AMBIENTE === 'staging' && env.ASAAS_AMBIENTE === 'sandbox-isolado' ? catalogo : {ilimitado:catalogo.ilimitado};
   const limite = await capacidade(db,u.id);
   const pendente = await db.prepare("SELECT pacote,valor,link FROM library_pedidos WHERE usuario_id=? AND estado IN ('criando','pendente')").bind(u.id).first();
+  if (pendente && !checkoutValido(env,pendente.link)) pendente.link = null;
   if (request.method === 'GET') return json({ok:true,limite,ofertas,ligado,pendente:ligado?pendente:null});
   if (request.method !== 'POST') return json({ok:false},405);
   if (!ligado) return json({ok:false,erro:'Compras indisponíveis.'},503);
@@ -45,8 +47,7 @@ export async function library(env, u, request, json, asaas, cpfValido, ativo) {
       return json({ok:false,erro:'Cobrança recusada. Confira os dados.'},422);
     }
     const link = p.j.invoiceUrl;
-    const host = env.ASAAS_AMBIENTE==='producao' ? 'https://www.asaas.com/' : 'https://sandbox.asaas.com/';
-    if (p.status!==200 || !p.j.id || !link?.startsWith(host) || p.j.customer!==c.j.id ||
+    if (p.status!==200 || !p.j.id || !checkoutValido(env,link) || p.j.customer!==c.j.id ||
         p.j.externalReference!==id || Number(p.j.value)!==valor/100) return falha();
     await db.prepare("UPDATE library_pedidos SET pagamento=?,link=?,estado='pendente' WHERE id=? AND estado='criando'").bind(p.j.id,link,id).run();
     return json({ok:true,link});

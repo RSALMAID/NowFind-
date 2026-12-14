@@ -1,8 +1,6 @@
 name: Provisionar Worker staging
 on:
-  push:
-    branches: [fix/p0-seguranca]
-    paths: ['.github/workflows/provision-staging.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -10,7 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   staging:
-    if: github.ref == 'refs/heads/fix/p0-seguranca'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
