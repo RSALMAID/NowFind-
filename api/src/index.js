@@ -41,8 +41,7 @@ async function nfAsaas(env, caminho, metodo, corpo) {
 }
 /* Nunca presumir que uma resposta de erro encerrou a recorrência. */
 async function nfCancelarAssinatura(env, id) {
-  const base = String(env.ASAAS_URL || "").replace(/\/+$/, "");
-  if (!env.ASAAS_API_KEY || !["https://api.asaas.com/v3", "https://api-sandbox.asaas.com/v3"].includes(base)) return false;
+  if (!nfPagamentoHabilitado(env)) return false;
   const caminho = "/subscriptions/" + encodeURIComponent(id);
   const r = await nfAsaas(env, caminho, "DELETE");
   if (r.status >= 200 && r.status < 300 && r.j.deleted === true && r.j.id === id) return true;
@@ -2196,6 +2195,7 @@ if (url.pathname.startsWith("/api/conta/")) {
     if (request.method === "POST" && url.pathname === "/api/conta/cancelar-assinatura") {
       const u = await usuarioDaSessao();
       if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
+      if (!nfPagamentoHabilitado(env)) return json({ ok:false, erro:"Pagamentos desativados." },503);
       const lock = await env.DB.prepare("INSERT OR IGNORE INTO operacoes_financeiras(usuario_id, iniciado_em) SELECT id, ? FROM usuarios WHERE id = ?").bind(new Date().toISOString(), u.id).run();
       if (lock.meta.changes !== 1) return json({ ok: false, erro: "Operação financeira em andamento ou aguardando conciliação." }, 409);
       const reg = await env.DB.prepare("SELECT assinatura_asaas FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
