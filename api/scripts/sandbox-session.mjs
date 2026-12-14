@@ -67,10 +67,19 @@ async function main(){
     await asaas(path,'PUT',{authToken:token,interrupted:true});
     const updated=await webhook();
     requireOK(updated.id===h.id && updated.interrupted && updated.hasAuthToken,'Token não confirmado');
-    await asaas(path,'PUT',{interrupted:false});
+    await asaas(path,'PUT',{authToken:token,interrupted:false});
     try{
-      const active=await webhook();
-      requireOK(active.id===h.id && !active.interrupted && active.hasAuthToken && (await ping()).status===200,'Fila ou entrega autenticada');
+      let accepted=false;
+      for(let i=0;i<6 && !accepted;i++){
+        await wait(3000);
+        const active=await webhook();
+        requireOK(active.id===h.id && active.hasAuthToken,'Identidade ou autenticação divergente');
+        if(active.interrupted){console.log('Fila ainda pausada');continue;}
+        const check=await ping();
+        console.log('Verificado estado do receptor HTTP',check.status);
+        accepted=check.status===200 && (await check.json()).ok===true;
+      }
+      requireOK(accepted,'Fila ou entrega autenticada');
       console.log('Fila reativada e teste de autenticação aceito.');
     }catch(e){await asaas(path,'PUT',{interrupted:true});throw e;}
     return;
