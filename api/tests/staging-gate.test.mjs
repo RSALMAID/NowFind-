@@ -11,3 +11,14 @@ test('staging fails closed without access key, environment or permitted path',as
   const DB={prepare:()=>({all:async()=>({results:[]})})};
   assert.equal((await app.fetch(req('/api/conta/eu','synthetic'),{...env,DB})).status,401);
 });
+
+test('Library sem migrações fica indisponível antes de consultar o provedor',async()=>{
+  const DB={prepare(sql){
+    if(sql.includes('library_pedidos')) throw Error('missing');
+    return {all:async()=>({results:[]})};
+  }};
+  const req=new Request('https://test.invalid/api/conta/library',{headers:{'X-Staging-Key':'key'}});
+  const response=await app.fetch(req,{NF_AMBIENTE:'staging',STAGING_ACCESS_KEY:'key',DB});
+  assert.equal(response.status,503);
+  assert.equal(await response.text(),'Library schema unavailable');
+});

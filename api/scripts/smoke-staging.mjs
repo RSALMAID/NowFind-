@@ -25,6 +25,17 @@ assert.equal(sub.pagamento_ligado,false);
 assert.equal(sub.assinatura,null);
 await call('/api/conta/assinar',503,{token:login.token,body:{plano:'equipe',ciclo:'mensal'}});
 await call('/api/conta/cancelar-assinatura',404,{token:login.token,body:{}});
+const library=await fetch(base+'/api/conta/library',{redirect:'error',headers:{'X-Staging-Key':key,Authorization:'Bearer '+login.token}});
+if(library.status===503 && await library.text()==='Library schema unavailable'){
+  console.log('Library: schema 0007/0008 unavailable, checkout blocked.');
+} else {
+  assert.equal(library.status,200);
+  const plan=await library.json();
+  assert.equal(plan.ligado,false);
+  assert.equal(plan.limite,50);
+  await call('/api/conta/library/acervo',200,{token:login.token});
+  console.log('Library: free account verified, checkout blocked.');
+}
 const anonymous=await fetch(base+'/api/conta/webhook-asaas',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:'{}'});
 assert.equal(anonymous.status,404);
 await call('/api/conta/webhook-asaas',401,{body:{event:'PAYMENT_RECEIVED',payment:{id:'synthetic'}}});

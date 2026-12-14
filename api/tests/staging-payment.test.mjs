@@ -40,3 +40,18 @@ test('A fake bearer session cannot reach Asaas in the enabled staging mode',asyn
   const req=new Request('https://test.invalid/api/conta/assinar',{method:'POST',headers:{'X-Staging-Key':'synthetic',Authorization:'Bearer fake'}});
   assert.equal((await app.fetch(req,{...env,DB})).status,401);
 });
+
+import {checkoutValido} from '../src/checkout.js';
+test('links de cobrança não atravessam ambientes',()=>{
+  const sandbox={...env,ASAAS_AMBIENTE:'sandbox-isolado'};
+  const prod={NF_AMBIENTE:'producao',ASAAS_AMBIENTE:'producao'};
+  const real='https://www.asaas.com/i/test';
+  const fake='https://sandbox.asaas.com/i/test';
+  assert.ok(checkoutValido(prod,real));
+  assert.ok(checkoutValido(sandbox,fake));
+  assert.ok(!checkoutValido(prod,fake));
+  assert.ok(!checkoutValido({...prod,NF_AMBIENTE:'staging'},real));
+  for(const url of [real,'https://sandbox.asaas.com.example.invalid/i/test','http://sandbox.asaas.com/i/test',null,''])
+    assert.ok(!checkoutValido(sandbox,url));
+  assert.equal(sandboxCredentials({...env,STAGING_ASAAS_API_KEY:env.STAGING_ACCESS_KEY}),null);
+});

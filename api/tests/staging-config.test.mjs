@@ -9,7 +9,8 @@ test('staging não herda cron, IA, pagamento ou segredos de produção',()=>{
   const c=stagingConfig('12345678-1234-4234-8234-123456789abc',production);
   assert.equal(c.name,'nowfind-ia-staging');
   assert.equal(c.d1_databases[0].database_name,'nowfind-db-staging');
-  assert.deepEqual(c.vars,{NF_AMBIENTE:'staging'});
+  assert.equal(c.main,'src/staging.js');
+  assert.deepEqual(c.vars,{NF_AMBIENTE:'staging',STAGING_ASAAS_ENABLED:'false'});
   assert.equal(c.preview_urls,false);
   for(const key of ['ai','triggers','routes','secrets']) assert.equal(c[key],undefined);
 });

@@ -18,7 +18,7 @@ test('D1 local + wrapper + Asaas contract mock: purchase, duplicated delivery, r
     "INSERT INTO usuarios VALUES('u','Teste','test@example.invalid','gratis',NULL,'old','old')",
     "INSERT INTO sessoes VALUES('session','u','2099-01-01')"
   ]) await DB.prepare(statement).run();
-  for(const file of ['0004_pagamentos_periodo.sql','0005_operacoes_financeiras.sql']){
+  for(const file of ['0004_pagamentos_periodo.sql','0005_operacoes_financeiras.sql','0007_library.sql','0008_library_acervo.sql']){
     const sql=readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8').replace(/^--.*$/gm,'');
     for(const statement of sql.split(';').map(s=>s.trim()).filter(Boolean)) await DB.prepare(statement).run();
   }
@@ -32,21 +32,44 @@ test('D1 local + wrapper + Asaas contract mock: purchase, duplicated delivery, r
     assert.equal(opts.redirect,'error');
     calls.push([opts.method,path]);
     if(path==='/v3/webhooks')return Response.json({hasMore:false,data:[{url:STAGING_WEBHOOK,enabled:true,interrupted:false,apiVersion:3,events:REQUIRED_EVENTS}]});
-    if(path==='/v3/customers'&&opts.method==='POST')return Response.json({id:'cus_test'});
+    if(path==='/v3/customers'&&opts.method==='POST'){
+      assert.equal(JSON.parse(opts.body).notificationDisabled,true);
+      return Response.json({id:'cus_test'});
+    }
+    if(path==='/v3/payments'&&opts.method==='POST'){
+      const payment=JSON.parse(opts.body);
+      assert.equal(payment.value,90);
+      pay.set('book',{...payment,id:'book',invoiceUrl:'https://sandbox.asaas.com/i/book',status:'PENDING'});
+      return Response.json(pay.get('book'));
+    }
     if(path==='/v3/subscriptions'&&opts.method==='POST'){
       const data=JSON.parse(opts.body);
       assert.equal(data.customer,'cus_test');assert.equal(data.value,15);assert.equal(data.cycle,'MONTHLY');
       return Response.json({id:'sub_test'});
     }
-    if(path==='/v3/subscriptions/sub_test/payments')return Response.json({data:[{status:'PENDING',invoiceUrl:'https://example.invalid/invoice'}]});
+    if(path==='/v3/subscriptions/sub_test/payments')return Response.json({data:[{status:'PENDING',invoiceUrl:'https://sandbox.asaas.com/i/invoice'}]});
     if(path.startsWith('/v3/payments/'))return Response.json(pay.get(path.split('/').at(-1)));
     if(path==='/v3/subscriptions/sub_test'&&opts.method==='DELETE')return Response.json({id:'sub_test',deleted:true});
     throw Error('Unexpected simulated network request');
   });
   const call=(path,body,webhook=false)=>worker.fetch(new Request('https://test.invalid'+path,{method:'POST',headers:{'Content-Type':'application/json',...(webhook?{'asaas-access-token':token}:{'X-Staging-Key':'test-key',Authorization:'Bearer session'})},body:JSON.stringify(body)}),env);
+  const buy=()=>call('/api/conta/library',{pacote:'ilimitado',cpf:'52998224725'});
+  assert.equal((await buy()).status,200);
+  assert.equal((await buy()).status,409);
+  const book=pay.get('book');
+  const notify=event=>call('/api/conta/webhook-asaas',{event,payment:book},true);
+  const state=async()=> (await DB.prepare('SELECT estado FROM library_pedidos').first()).estado;
+  assert.equal(await state(),'pendente');
+  book.status='RECEIVED';
+  for (let i=0;i<2;i++) assert.equal((await notify('PAYMENT_RECEIVED')).status,200);
+  assert.equal(await state(),'pago');
+  book.status='REFUNDED';
+  assert.equal((await notify('PAYMENT_REFUNDED')).status,200);
+  assert.equal(await state(),'revogado');
+  assert.equal(calls.filter(([m,p])=>m==='POST'&&p==='/v3/payments').length,1);
   const purchase={plano:'equipe',ciclo:'mensal',cpf:'52998224725'};
   const first=await call('/api/conta/assinar',purchase);
-  assert.equal(first.status,200);assert.equal((await first.json()).url,'https://example.invalid/invoice');
+  assert.equal(first.status,200);assert.equal((await first.json()).url,'https://sandbox.asaas.com/i/invoice');
   assert.equal((await call('/api/conta/assinar',purchase)).status,200);
   assert.equal(calls.filter(([m,p])=>m==='POST'&&p==='/v3/subscriptions').length,1);
   assert.equal((await DB.prepare('SELECT plano FROM usuarios').first()).plano,'gratis');
