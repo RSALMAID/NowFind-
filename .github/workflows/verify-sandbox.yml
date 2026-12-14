@@ -1,0 +1,18 @@
+name: Consultar webhook Asaas Sandbox
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verificar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Conferir somente o destino e a fila do Sandbox
+        env:
+          STAGING_ASAAS_API_KEY: ${{ secrets.STAGING_ASAAS_API_KEY }}
+        run: node api/scripts/check-asaas-staging.mjs

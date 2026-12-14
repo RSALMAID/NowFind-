@@ -24,7 +24,7 @@ const sub=await call('/api/conta/assinatura',200,{token:login.token});
 assert.equal(sub.pagamento_ligado,false);
 assert.equal(sub.assinatura,null);
 await call('/api/conta/assinar',503,{token:login.token,body:{plano:'equipe',ciclo:'mensal'}});
-await call('/api/conta/cancelar-assinatura',404,{token:login.token,body:{}});
+await call('/api/conta/cancelar-assinatura',503,{token:login.token,body:{}});
 const token=login.token;
 const plan=await call('/api/conta/library',200,{token});
 assert.equal(plan.ligado,false);

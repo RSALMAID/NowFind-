@@ -458,3 +458,15 @@ test('Library preserva livros em atualização do NowFind e rejeita uma base ant
   assert.equal((await call('/api/conta/dados',{conteudo:'{"library":{"livros":[]}}',base:'antiga'})).status,409);
   assert.equal(JSON.parse(sql.prepare('SELECT conteudo FROM dados_usuario').get().conteudo).library.livros.length,50);
 });
+
+test('produção com destino Sandbox não cancela nem reserva a assinatura',async t=>{
+  const {sql,call,env}=fixture();
+  env.NF_AMBIENTE='producao';
+  env.ASAAS_AMBIENTE='producao';
+  let requests=0;
+  t.mock.method(globalThis,'fetch',async()=>{requests++;return Response.json({deleted:true});});
+  assert.equal((await call('/api/conta/cancelar-assinatura',{})).status,503);
+  assert.equal(requests,0);
+  assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'aguardando');
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM operacoes_financeiras').get().n,0);
+});
