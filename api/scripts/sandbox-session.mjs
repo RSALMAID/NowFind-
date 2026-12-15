@@ -13,7 +13,14 @@ function requireOK(ok,step){if(!ok)throw new SafeError(step);}
 async function request(url,headers,method,body,step,expected=200){
   const res=await fetch(url,{method,headers:{'Content-Type':'application/json',...headers},
     redirect:'error',signal:AbortSignal.timeout(20000),body:body?JSON.stringify(body):undefined});
-  if(res.status!==expected)throw new SafeError(step+' HTTP '+res.status);
+  if(res.status!==expected){
+    const errors=(await res.json().catch(()=>null))?.errors;
+    const desc=String(errors?.[0]?.description||'').toLowerCase();
+    for (const term of ['saldo','boleto','pix','cartão','cpf','e-mail','permissão','forma de pagamento','estorno','prazo']){
+      if(desc.includes(term)){console.log('Verificado tipo de erro',term);break;}
+    }
+    throw new SafeError(step+' HTTP '+res.status);
+  }
   return res.json();
 }
 const asaas=(path,method='GET',body)=>request(api+path,{access_token:key,'User-Agent':'NowFind-Staging/1.0'},method,body,'Sandbox '+method+' '+path.split('/')[1]);
@@ -39,7 +46,7 @@ async function main(){
   const h=await webhook();
   const mode=process.argv[2];
   if(mode==='prepare'){
-    requireOK(h.interrupted,'Pausar fila antes de trocar autenticação');
+
     const config='wrangler.staging.generated.json';
     const c=JSON.parse(readFileSync(config));
     requireOK(c.name==='nowfind-ia-staging' && c.main==='src/staging.js' && c.vars.NF_AMBIENTE==='staging' &&
@@ -47,6 +54,12 @@ async function main(){
     c.vars.STAGING_ASAAS_ENABLED='true';
     writeFileSync(config,JSON.stringify(c));
     writeFileSync(file,JSON.stringify({STAGING_ACCESS_KEY:random(),STAGING_ASAAS_WEBHOOK_TOKEN:random(),STAGING_ASAAS_API_KEY:key}),{mode:0o600,flag:'wx'});
+    if(!h.interrupted){
+      requireOK(h.hasAuthToken,'Webhook sem autenticação');
+      await asaas('/webhooks/'+h.id,'PUT',{interrupted:true});
+      const paused=await webhook();
+      requireOK(paused.id===h.id && paused.interrupted,'Não foi possível pausar a fila');
+    }
     console.log('Produção bloqueada, fila pausada, sete eventos e D1 verificados.');
     return;
   }
