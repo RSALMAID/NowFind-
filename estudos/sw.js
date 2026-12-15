@@ -1,0 +1,48 @@
+/* NowFind Estudos - service worker: abre o app mesmo sem internet. */
+var CACHE = 'nowfind-estudos-v1';
+var CASCA = [
+  '/estudos/',
+  '/estudos/manifest.webmanifest',
+  '/assets/brand/nowfind-estudos-logo.svg',
+  '/estudos/icon-192.png',
+  '/estudos/icon-512.png',
+  '/estudos/apple-touch-icon.png',
+  '/assets/fonts/inter-regular.woff',
+  '/assets/fonts/inter-bold.woff',
+  '/icon-192.png',
+  '/icon-512.png'
+];
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return Promise.all(CASCA.map(function (u) { return c.add(u).catch(function () {}); }));
+  }).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (ks) {
+    return Promise.all(ks.filter(function (k) { return k.indexOf('nowfind-estudos-') === 0 && k !== CACHE; })
+      .map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+self.addEventListener('fetch', function (e) {
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  /* a página: sempre tenta a versão mais nova; sem internet, usa a guardada */
+  if (req.mode === 'navigate' && url.pathname.indexOf('/estudos') === 0) {
+    e.respondWith(fetch(req).then(function (res) {
+      if (res && res.ok) { var copia = res.clone(); caches.open(CACHE).then(function (c) { c.put('/estudos/', copia); }); }
+      return res;
+    }).catch(function () { return caches.match('/estudos/'); }));
+    return;
+  }
+  if (CASCA.indexOf(url.pathname) >= 0) {
+    e.respondWith(caches.match(req).then(function (emCache) {
+      var rede = fetch(req).then(function (res) {
+        if (res && res.ok) { var copia = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copia); }); }
+        return res;
+      }).catch(function () { return emCache; });
+      return emCache || rede;
+    }));
+  }
+});
