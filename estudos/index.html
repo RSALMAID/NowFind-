@@ -559,7 +559,6 @@ mark{background:#FFE58A;color:inherit;border-radius:3px;padding:0 2px}
           <div class="seg" role="group" aria-label="Tipo"><button type="button" data-bt="" aria-pressed="true">Tudo</button><button type="button" data-bt="nota" aria-pressed="false">Anotações</button><button type="button" data-bt="arquivo" aria-pressed="false">Arquivos</button><button type="button" data-bt="foto" aria-pressed="false">Fotos</button><button type="button" data-bt="link" aria-pressed="false">Links</button></div>
           <select class="in" id="bibMat" aria-label="Matéria" style="width:auto;min-height:40px"></select>
           <input class="in" id="bibBusca" type="search" placeholder="Filtrar pelo título…" style="max-width:280px;min-height:40px">
-          <a class="bt bt-bor" href="/library/" style="margin-left:auto"><svg class="i"><use href="#i-livro"/></svg>Meus livros no Library</a>
         </div>
         <div class="bib" id="listaBib"></div>
       </section>
@@ -1584,7 +1583,7 @@ function trocarModo(cad) {
   $('#auTroca').textContent = cad ? 'Entrar' : 'Criar conta';
   ['#auCNome','#auCConf','#auCCod','#auCAceite'].forEach(s => { $(s).hidden = !cad; });
   $('#auTitulo').textContent = cad ? 'Criar sua conta' : 'Entrar no Estudos';
-  $('#auDesc').textContent = cad ? 'A conta vale para o Estudos, o Library e o NowFind.' : 'Use o e-mail e a senha da sua conta NowFind.';
+  $('#auDesc').textContent = cad ? 'A conta vale para o Estudos e o NowFind.' : 'Use o e-mail e a senha da sua conta NowFind.';
   $('#auBotao').textContent = cad ? 'Criar minha conta' : 'Entrar';
   $('#auSenha').autocomplete = cad ? 'new-password' : 'current-password';
   $('#auEsqueci').hidden = cad;
