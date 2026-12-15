@@ -12,6 +12,12 @@ src=src.replace(marker,marker+`
     if (request.method === "POST" && ["/api/conta/assinar","/api/conta/cancelar-assinatura","/api/conta/webhook-asaas"].includes(url.pathname)) {
       return json({ok:false, codigo:"PAGAMENTOS_PAUSADOS", erro:"Pagamentos temporariamente indisponíveis."},503);
     }`).replace(flag,'pagamento_ligado: false');
+// Publicar a modalidade sem convite já prevista no cadastro. A versão
+// anterior mantém o convite configurado para uma eventual reversão.
+const gate='const CODIGO = String(env.CODIGO_CONVITE || "").trim();';
+assert.equal(src.split(gate).length,2);
+assert.ok(src.includes('dentroDoLimite("cadastro-ip|"'));
+src=src.replace(gate,'const CODIGO = env.CADASTRO_PUBLICO === "sim" ? "" : String(env.CODIGO_CONVITE || "").trim();');
 writeFileSync(file,src);
 const {default:worker}=await import(pathToFileURL(file));
 const env={ASAAS_URL:'https://api-sandbox.asaas.com/v3',ASAAS_API_KEY:'test',ASAAS_WEBHOOK_TOKEN:'test'};
@@ -25,3 +31,8 @@ for (const route of ['assinar','cancelar-assinatura','webhook-asaas']) {
 }
 assert.equal((await worker.fetch(new Request('https://example.invalid/api/conta/eu'),env)).status,401);
 console.log('Bloqueio validado sem acesso ao D1 ou ao Asaas.');
+
+const cadastro = await worker.fetch(new Request('https://example.invalid/api/conta/cadastro',
+  {method:'POST',body:'{}'}),{...env,CADASTRO_PUBLICO:"sim",CODIGO_CONVITE:'apenas-teste'});
+assert.equal(cadastro.status,400);
+assert.match((await cadastro.json()).erro,/Preencha nome/);

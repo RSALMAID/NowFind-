@@ -121,10 +121,5 @@
       border-radius:12px;
       font-size:0 !important;
     }
-    body.home-aberta #btnConfigHome::before{
-      content:"⚙";
-      font-size:19px;
-      line-height:1;
-    }
   }
   /* ===== AJUSTES 21 - FIM ===== */

@@ -11462,12 +11462,12 @@ function escreverTexto(alvo, texto){
   bloco.id = 'blocoCodigo';
   bloco.className = 'oculto';
   var rotulo = document.createElement('label');
-  rotulo.textContent = 'Código de convite';
+  rotulo.textContent = 'Código de convite (opcional)';
   rotulo.setAttribute('for', 'inCodigoConvite');
   var campo = document.createElement('input');
   campo.id = 'inCodigoConvite';
   campo.type = 'text';
-  campo.placeholder = 'Peça a quem convidou você';
+  campo.placeholder = 'Deixe em branco se não tiver um código';
   campo.setAttribute('autocapitalize', 'off');
   campo.setAttribute('autocomplete', 'off');
   bloco.appendChild(rotulo);
@@ -22001,6 +22001,8 @@ restaurarSessao();
     caixaBusca.classList.remove('oculto');
   }
 
+  var celular = window.matchMedia('(max-width: 699px)');
+  celular.addEventListener('change', atualizarTopo);
   function atualizarTopo(){
     if (!topo) return;
     var amb = (typeof ambiente !== 'undefined' && ambiente) ? ambiente : 'pessoal';
@@ -22022,6 +22024,17 @@ restaurarSessao();
     }
     campo.placeholder = equipe ? 'Buscar nesta equipe' : escopo ? 'Buscar neste ambiente' : 'Buscar tarefas, projetos, compromissos ou notas...';
     campo.setAttribute('aria-label', campo.placeholder);
+    var compacto = celular.matches && document.body.classList.contains('home-aberta');
+    var avatar = $('btnAvatar');
+    var destino = compacto ? avatar.parentElement : topo;
+    if (sino.parentElement !== destino) {
+      var ancora = compacto ? avatar : topo.querySelector('.nf-topo-nova');
+      [$('nfTemaRapido'), $('btnConfigHome'), sino].forEach(function(b){ destino.insertBefore(b, ancora); });
+    }
+    var fab = $('nfFab');
+    var localFab = compacto ? document.querySelector('#view-home .home-cabecalho') : document.body;
+    if (fab && localFab && fab.parentElement !== localFab) localFab.appendChild(fab);
+    if (compacto) campo.placeholder = 'Buscar…';
     var noProjeto = escopo && projEspAberto && !$('view-espaco').classList.contains('oculto') && !$('espProjeto').classList.contains('oculto');
     topo.querySelector('.nf-topo-nova').hidden = !!noProjeto || (escopo === 'compartilhado' && !equipe);
     var hoje = homeDataLocalISO(new Date());
@@ -22413,6 +22426,7 @@ restaurarSessao();
     topo.appendChild(el('span', null, linha));
     caixa.appendChild(topo);
 
+    if (!estado.pagamento_ligado) return;
     var opcoes = el('div', 'nf-plano-ops');
     if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'mensal', 'Time', estado.precos.equipe.mensal, 'IA limitada e 1 Espaço'));
     if (estado.plano !== 'pro'){
@@ -22431,8 +22445,7 @@ restaurarSessao();
       });
       caixa.appendChild(c);
     }
-    if (!estado.pagamento_ligado) caixa.appendChild(el('p', 'dica', 'Novas assinaturas estão indisponíveis no momento.'));
-    else caixa.appendChild(el('p', 'dica', 'Você paga por cartão, Pix ou boleto, em página segura do Asaas. O NowFind não guarda dados do seu cartão.'));
+    caixa.appendChild(el('p', 'dica', 'Você paga por cartão, Pix ou boleto, em página segura do Asaas. O NowFind não guarda dados do seu cartão.'));
   }
 
   function carregar(){
@@ -22617,7 +22630,7 @@ restaurarSessao();
     foco.sort(function(a,b){
       return Number(!!b.urgente)-Number(!!a.urgente) || String(a.prazo || '9999').localeCompare(String(b.prazo || '9999'));
     });
-    var indicadores = [['entrada','Tarefas pendentes',abertas.length-emCurso],['relogio','Em andamento',emCurso],['check','Concluídas',itens.length-abertas.length]];
+    var indicadores = [['entrada','Pendentes',abertas.length-emCurso],['relogio','Em andamento',emCurso],['check','Concluídas',itens.length-abertas.length]];
     bloco.replaceChildren();
     indicadores.forEach(function(reg){
       var card = mk('div','nf-home-kpi');

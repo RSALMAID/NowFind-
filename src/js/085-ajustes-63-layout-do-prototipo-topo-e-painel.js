@@ -132,6 +132,8 @@
     caixaBusca.classList.remove('oculto');
   }
 
+  var celular = window.matchMedia('(max-width: 699px)');
+  celular.addEventListener('change', atualizarTopo);
   function atualizarTopo(){
     if (!topo) return;
     var amb = (typeof ambiente !== 'undefined' && ambiente) ? ambiente : 'pessoal';
@@ -153,6 +155,17 @@
     }
     campo.placeholder = equipe ? 'Buscar nesta equipe' : escopo ? 'Buscar neste ambiente' : 'Buscar tarefas, projetos, compromissos ou notas...';
     campo.setAttribute('aria-label', campo.placeholder);
+    var compacto = celular.matches && document.body.classList.contains('home-aberta');
+    var avatar = $('btnAvatar');
+    var destino = compacto ? avatar.parentElement : topo;
+    if (sino.parentElement !== destino) {
+      var ancora = compacto ? avatar : topo.querySelector('.nf-topo-nova');
+      [$('nfTemaRapido'), $('btnConfigHome'), sino].forEach(function(b){ destino.insertBefore(b, ancora); });
+    }
+    var fab = $('nfFab');
+    var localFab = compacto ? document.querySelector('#view-home .home-cabecalho') : document.body;
+    if (fab && localFab && fab.parentElement !== localFab) localFab.appendChild(fab);
+    if (compacto) campo.placeholder = 'Buscar…';
     var noProjeto = escopo && projEspAberto && !$('view-espaco').classList.contains('oculto') && !$('espProjeto').classList.contains('oculto');
     topo.querySelector('.nf-topo-nova').hidden = !!noProjeto || (escopo === 'compartilhado' && !equipe);
     var hoje = homeDataLocalISO(new Date());
