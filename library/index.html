@@ -936,7 +936,13 @@ function renderUso() {
   $('#ajPlanoTxt').textContent = livre ? 'Seu plano não limita a quantidade de livros.' :
     n >= LIMITE ? 'Limite atingido. Seus livros continuam disponíveis.' : 'Espaço para mais '+(LIMITE-n)+(LIMITE-n===1?' livro.':' livros.');
   const ativos = planoLib?.ligado && !livre && !planoLib.pendente;
-  const ofertas = planoLib?.ofertas || {ilimitado:{vagas:-1,valor:9000}};
+  $('#pacotes').style.display = ativos ? '' : 'none';
+  $('#pedidoLib').replaceChildren();
+  if (!planoLib?.ligado || livre) {
+    $('#pacotes').replaceChildren();
+    return;
+  }
+  const ofertas = planoLib.ofertas || {};
   $('#pacotes').innerHTML = '<div class="'+(LIMITE===50?'on':'')+'"><span>Grátis</span><strong>50 livros</strong><small>Incluídos na conta</small></div>' +
     Object.entries(ofertas).map(([chave,p])=>'<div class="'+(livre && p.vagas===-1?'on':'')+'"><span>'+esc(nomeLib(p.vagas))+'</span><strong>'+precoLib(p.valor)+'</strong><small>Pagamento único</small>'+
       (ativos?'<button type="button" class="bt bt-nav" data-pacote="'+esc(chave)+'">Comprar</button>':'')+'</div>').join('');
@@ -949,7 +955,7 @@ function renderUso() {
       a.href=planoLib.pendente.link; a.textContent='Retomar pagamento'; a.className='bt bt-bor';
       pedido.appendChild(a);
     }
-  } else if (!livre && !ativos) pedido.textContent='Compras indisponíveis no momento.';
+  }
 }
 async function consultarPlano() {
   const conta=usuario;
@@ -1017,6 +1023,10 @@ function confirmar(titulo, texto, rotulo, acao) {
 }
 
 function janelaPlano() {
+  if (!planoLib?.ligado || planoLib.pendente) {
+    abrirJanela(cabJ('Limite de '+LIMITE+' livros')+'<div class="corpo">Sua estante está cheia. Para adicionar outro livro, remova um dos atuais. Você pode salvar uma cópia da estante nos ajustes.</div><div class="pe"><button class="bt bt-nav" data-fechar>Entendi</button></div>');
+    return;
+  }
   abrirJanela(cabJ('Limite de '+LIMITE+' livros')+'<div class="corpo">Você pode remover um livro ou consultar as opções para ampliar sua biblioteca.</div><div class="pe"><button class="bt bt-nav" id="verOpcoes">Ver opções</button></div>');
   $('#verOpcoes').onclick=()=>{fecharJanela();location.hash='ajustes';rota();consultarPlano();$('#pacotes').scrollIntoView({block:'center'});};
 }

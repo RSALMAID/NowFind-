@@ -150,7 +150,7 @@
     foco.sort(function(a,b){
       return Number(!!b.urgente)-Number(!!a.urgente) || String(a.prazo || '9999').localeCompare(String(b.prazo || '9999'));
     });
-    var indicadores = [['entrada','Tarefas pendentes',abertas.length-emCurso],['relogio','Em andamento',emCurso],['check','Concluídas',itens.length-abertas.length]];
+    var indicadores = [['entrada','Pendentes',abertas.length-emCurso],['relogio','Em andamento',emCurso],['check','Concluídas',itens.length-abertas.length]];
     bloco.replaceChildren();
     indicadores.forEach(function(reg){
       var card = mk('div','nf-home-kpi');

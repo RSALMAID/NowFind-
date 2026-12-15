@@ -89,6 +89,7 @@
     topo.appendChild(el('span', null, linha));
     caixa.appendChild(topo);
 
+    if (!estado.pagamento_ligado) return;
     var opcoes = el('div', 'nf-plano-ops');
     if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'mensal', 'Time', estado.precos.equipe.mensal, 'IA limitada e 1 Espaço'));
     if (estado.plano !== 'pro'){
@@ -107,8 +108,7 @@
       });
       caixa.appendChild(c);
     }
-    if (!estado.pagamento_ligado) caixa.appendChild(el('p', 'dica', 'Novas assinaturas estão indisponíveis no momento.'));
-    else caixa.appendChild(el('p', 'dica', 'Você paga por cartão, Pix ou boleto, em página segura do Asaas. O NowFind não guarda dados do seu cartão.'));
+    caixa.appendChild(el('p', 'dica', 'Você paga por cartão, Pix ou boleto, em página segura do Asaas. O NowFind não guarda dados do seu cartão.'));
   }
 
   function carregar(){

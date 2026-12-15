@@ -8,12 +8,12 @@
   bloco.id = 'blocoCodigo';
   bloco.className = 'oculto';
   var rotulo = document.createElement('label');
-  rotulo.textContent = 'Código de convite';
+  rotulo.textContent = 'Código de convite (opcional)';
   rotulo.setAttribute('for', 'inCodigoConvite');
   var campo = document.createElement('input');
   campo.id = 'inCodigoConvite';
   campo.type = 'text';
-  campo.placeholder = 'Peça a quem convidou você';
+  campo.placeholder = 'Deixe em branco se não tiver um código';
   campo.setAttribute('autocapitalize', 'off');
   campo.setAttribute('autocomplete', 'off');
   bloco.appendChild(rotulo);

@@ -39,7 +39,7 @@ async function checkPublicAccount(browser, width) {
     await page.locator('#inEmail').fill('demo@example.invalid');
     await page.locator('#inSenha').fill('teste-local');
     await page.locator('#inConfirmar').fill('teste-local');
-    await page.locator('#inCodigoConvite').fill(' DEMO ');
+    if (width >= 900) await page.locator('#inCodigoConvite').fill(' DEMO ');
     await page.locator('#btnAuth').click();
     assert.match(await page.locator('#authMsg').innerText(),/aceite/);
     assert.equal(requests.length,0);
@@ -47,7 +47,7 @@ async function checkPublicAccount(browser, width) {
     await page.locator('#btnAuth').click();
     await page.locator('#authMsg').getByText('Resposta simulada').waitFor();
     assert.equal(requests[0][0],'/api/conta/cadastro');
-    assert.equal(requests[0][1].codigo,'DEMO');
+    assert.equal(requests[0][1].codigo,width >= 900 ? 'DEMO' : '');
     assert.equal(requests[0][1].aceite,true);
     await page.locator('#btnTroca').click();
     await page.getByText('Esqueci minha senha',{exact:true}).click();
@@ -140,6 +140,14 @@ async function checkWidth(page, width, theme) {
   assert.ok(abertas.left >= -1 && abertas.right <= width + 1);
   assert.equal(await page.locator('.nf-home-ia-convite').count(), 0);
   const columns = await page.locator('#homeCalendario').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+  if (width < 700) {
+    const atalhos = await page.locator('#nnMenu .nn-item:visible').evaluateAll(items => items.map(b=>b.getBoundingClientRect().top));
+    assert.equal(atalhos.length,6);
+    assert.equal(new Set(atalhos).size,2);
+    assert.ok((await geometry(page,'#nfHomeIndicadores')).width >= calendar.width - 1);
+    assert.ok((await geometry(page,'#nfFab')).bottom < calendar.top);
+    assert.ok(await page.locator('.nf-busca input').isVisible());
+  }
   assert.equal(columns, 7, 'O calendário deve manter sete colunas');
   assert.ok(calendar.left >= -1 && calendar.right <= width + 1, 'O calendário deve caber na tela');
   assert.ok(await page.locator('#homeListaNotas').isHidden());

@@ -2997,11 +2997,6 @@ body.home-aberta .oculto-home{
       border-radius:12px;
       font-size:0 !important;
     }
-    body.home-aberta #btnConfigHome::before{
-      content:"⚙";
-      font-size:19px;
-      line-height:1;
-    }
   }
   /* ===== AJUSTES 21 - FIM ===== */
       /* ===== AJUSTES 22 - BARRA SUPERIOR ===== */
@@ -3329,7 +3324,7 @@ html.nf-land,html.nf-land body{background:#EFEFEF}
 .lp-passos li{display:flex;gap:18px;align-items:flex-start}
 .lp-passos li>b{flex:none;width:44px;height:44px;border-radius:50%;background:#4F5FFF;color:#fff;display:grid;place-items:center;font-family:Poppins,Inter,Arial,sans-serif;font-size:19px}
 .lp-passos h3{font-size:19px;margin-bottom:4px}
-.lp-planos{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px;align-items:stretch}
+.lp-planos{display:grid;grid-template-columns:repeat(2,1fr);max-width:780px;margin-inline:auto;gap:18px;margin-top:40px;align-items:stretch}
 .lp-plano{background:#fff;border:1px solid var(--lp-ln);border-radius:22px;padding:26px;display:flex;flex-direction:column;gap:12px;position:relative}
 .lp-plano-dest{border:2px solid #153A4C;box-shadow:0 18px 40px rgba(21,58,76,.16)}
 .lp-etq{position:absolute;top:-13px;left:22px;background:#4F5FFF;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:4px 12px}
@@ -4416,6 +4411,65 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .nf-home-ia-con
 }
 
 #view-home .home-grade-secundaria > #nfListas {grid-column:1 / -1}
+
+@media(max-width:699px){
+  body.home-aberta #app>header {
+    padding:calc(6px + env(safe-area-inset-top)) var(--nf-home-gutter) 4px!important;
+    height:auto!important;min-height:0!important;background:var(--n-side1)!important;
+    border:0!important;box-shadow:none!important;gap:0
+  }
+  body.home-aberta #app>header .marca {gap:7px;min-width:0}
+  body.home-aberta #app>header .marca small {display:none}
+  body.home-aberta #app>header .marca h1 {font-size:19px!important}
+  body.home-aberta #app>header .marca :is(.logo,img) {height:31px!important;width:31px!important}
+  body.home-aberta #app>header>div:last-child {gap:1px!important}
+  body.home-aberta #app>header :is(.nf-topo-acao,.nf-sino) {
+    display:grid!important;place-items:center;position:relative;
+    width:42px!important;height:44px!important;padding:0!important;
+    background:transparent!important;border:0!important;color:var(--n-item)!important
+  }
+  body.home-aberta #app>header button svg {width:21px;height:21px}
+  body.home-aberta #app>header #btnAvatar {width:33px;height:33px;margin-left:4px}
+  body.home-aberta #app main .nf-topo {display:flex;flex-wrap:nowrap;gap:8px;padding-block:6px 13px;margin-bottom:14px}
+  body.home-aberta #app .nf-topo .nf-busca {order:0;flex:1 1 0;min-width:0}
+  body.home-aberta #app .nf-busca input {height:44px;font-size:16px;padding-inline:10px;border-radius:12px}
+  body.home-aberta #app .nf-busca-res {width:calc(100vw - 2 * var(--nf-home-gutter))}
+  body.home-aberta #app main .nf-topo .nf-topo-nova {height:44px!important;padding:0 12px;font-size:14px;border-radius:12px}
+  body.home-aberta #app #view-home #nnMenu {
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;
+    background:var(--n-card);border:1px solid var(--n-borda);border-radius:16px;
+    padding:5px 0!important;margin:0 0 20px!important
+  }
+  body.home-aberta #app #view-home #nnMenu .nn-item:not([data-desktop]) {
+    flex-direction:column;justify-content:center;align-items:center;gap:5px;
+    padding:4px 0!important;margin:0!important;border:none!important;
+    font-size:clamp(11px,3vw,13px)!important;height:58px!important;width:100%!important;
+    background:transparent!important;color:var(--n-tx)!important
+  }
+  #view-home #nnMenu .nn-item svg {width:21px!important;height:21px!important;color:var(--nf-home-acento-texto)}
+  body.home-aberta #app #view-home .home-cabecalho {display:flex;align-items:center;justify-content:space-between;margin:0;width:100%}
+  body.home-aberta #app #view-home .home-saudacao h1 {font-size:25px!important}
+  #view-home .home-cabecalho #nfFab {position:static!important;flex:none;width:44px;height:44px}
+  #app #view-home #nfHomeIndicadores {width:100%;gap:0;margin:0;background:var(--n-card);border:1px solid var(--n-borda);border-radius:15px;padding:13px 0}
+  #app #view-home .nf-home-kpi {padding:0;min-height:0;text-align:center;border:0;border-radius:0;align-items:center;justify-content:center;background:none;box-shadow:none}
+  #app #view-home .nf-home-kpi + .nf-home-kpi {border-left:1px solid var(--n-borda)}
+  #app #view-home .nf-home-kpi svg {display:none}
+  #app #view-home .nf-home-kpi div {display:flex;flex-direction:column-reverse;gap:4px}
+  #app #view-home .nf-home-kpi strong {font-size:23px}
+  #app #view-home .nf-home-kpi span {font-size:clamp(11px,3vw,13px);color:var(--n-mut)}
+  #app #view-home .home-calendario-card {border-radius:16px}
+}
+@media(max-width:374px){
+  #app #view-home .nf-home-cal-topo {display:grid;grid-template-columns:1fr auto}
+  #app #view-home .nf-home-cal-topo h2 {grid-area:1/1}
+  #app #view-home .nf-home-cal-setas {grid-area:1/2}
+  #app #view-home .nf-home-cal-topo .cal-acoes {grid-column:1/-1;margin:0;display:flex}
+  #app #view-home .nf-home-cal-topo .cal-acoes button {flex:1}
+}
+@media(max-width:359px){
+  body.home-aberta #app>header .marca .logo {display:none}
+  body.home-aberta #app .nf-topo .nf-topo-nova {padding-inline:7px!important;font-size:13px!important}
+}
 /* Visão geral */
 #view-home .home-grade-principal {align-items:start}
 #view-home .cal-grade {grid-auto-rows:minmax(clamp(45px,4vw,68px),auto)}

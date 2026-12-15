@@ -1,6 +1,12 @@
-name: Pausar cobranças do Worker legado
+name: Lançamento gratuito com cobranças pausadas
 on:
   workflow_dispatch:
+    inputs:
+      confirmar:
+        required: true
+        type: boolean
+        default: false
+        description: Abrir cadastro público gratuito em produção
 permissions:
   contents: read
 concurrency:
@@ -8,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   hold:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.confirmar
     environment: worker-production
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -30,12 +36,12 @@ jobs:
       - name: Verificar alteração limitada e compilar
         working-directory: legacy/api
         run: |
-          cmp wrangler.jsonc ../../release/api/wrangler.jsonc
+          # Manter o arquivo de configuração da revisão legada fixada acima.
           node ../../release/api/scripts/hold-legacy-billing.mjs src/index.js
           git diff --stat
           npm install --no-save --no-package-lock wrangler@4.173.1
           npx --no-install wrangler deploy --dry-run --keep-vars
-      - name: Confirmar versão ativa e aplicar pausa
+      - name: Confirmar versão pausada e abrir cadastro
         working-directory: legacy/api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -56,21 +62,21 @@ jobs:
           assert.ok(bindings.some(b=>b.name==='DB' && b.id==='321f5678-bd96-42b2-ab81-fe7c030718b9'));
           const [current]=(await get('deployments')).deployments.sort((a,b)=>Date.parse(b.created_on)-Date.parse(a.created_on));
           console.log('Implantação ativa',current.created_on);
-          const date=Date.parse(current.created_on);
-          assert.ok(date>=Date.parse('2026-12-10T01:05:30Z') && date<Date.parse('2026-12-10T01:05:50Z'));
+
+          assert.equal(current.versions[0].version_id,'f46d98fb-a340-442d-bcd2-a83ea9d34cb9');
           assert.ok(current.versions.length===1 && current.versions[0].percentage===100);
           console.log('Versão anterior para reversão',current.versions[0].version_id);
           JS
-          npx --no-install wrangler deploy --keep-vars --message "Pausa financeira sobre e66c9ab sem migrar D1"
+          npx --no-install wrangler deploy --keep-vars --var CADASTRO_PUBLICO:sim --message "Cadastro gratuito sobre e66c9ab sem migrar D1 e sem vendas"
       - name: Validar sem credenciais e sem identificadores financeiros
         run: |
           node --input-type=module <<'JS'
           const base='https://nowfind-ia.raul-almeida-siqueira.workers.dev/api/conta/';
-          for(const path of ['assinar','cancelar-assinatura','webhook-asaas','eu']){
+          for(const path of ['cadastro','assinar','cancelar-assinatura','webhook-asaas','eu']){
             let ok=false;
             for(let i=0;i<10 && !ok;i++){
               const res=await fetch(base+path,{redirect:'error',...(path==='eu'?{}:{method:'POST',body:'{}'})});
-              ok=path==='eu'?res.status===401:res.status===503 && (await res.json()).codigo==='PAGAMENTOS_PAUSADOS';
+              ok=path==='cadastro'?res.status===400 && (await res.json()).erro.includes('Preencha nome'):path==='eu'?res.status===401:res.status===503 && (await res.json()).codigo==='PAGAMENTOS_PAUSADOS';
               if(!ok)await new Promise(done=>setTimeout(done,4000));
             }
             if(!ok)throw Error(path);
