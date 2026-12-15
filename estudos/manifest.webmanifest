@@ -1,6 +1,6 @@
 {
-  "name": "NowFind Estudos",
-  "short_name": "Estudos",
+  "name": "NowFind Study",
+  "short_name": "Study",
   "description": "Matérias com o seu conhecimento, pesquisa com respostas, post-its de ideias, agenda de provas e estudo em grupo.",
   "id": "/estudos/",
   "start_url": "/estudos/",

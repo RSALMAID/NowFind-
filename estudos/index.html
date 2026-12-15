@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>NowFind Estudos</title>
+<title>NowFind Study</title>
 <meta name="description" content="Estude com tudo num lugar só: matérias com o seu conhecimento anexado, pesquisa com respostas, post-its de ideias, agenda de provas e estudo em grupo. Mesma conta do NowFind.">
 <meta name="theme-color" content="#0C1222">
 <link rel="manifest" href="/estudos/manifest.webmanifest">
@@ -458,7 +458,7 @@ svg.i{stroke-width:2}
 <!-- ===================== LOGIN ===================== -->
 <section id="auth" aria-labelledby="auTitulo">
   <div class="au-arte">
-    <a class="marca" href="/" aria-label="NowFind"><img src="/assets/brand/nowfind-estudos-logo.svg" alt="" width="34" height="34"><span>NowFind <b>Estudos</b></span></a>
+    <a class="marca" href="/" aria-label="NowFind"><img src="/assets/brand/nowfind-estudos-logo.svg" alt="" width="34" height="34"><span>NowFind <b>Study</b></span></a>
     <div>
       <h1>Tudo o que você estuda, num lugar só.</h1>
       <p>Guarde o conhecimento de cada matéria, pesquise e encontre a resposta, anote ideias em post-its e nunca perca a data de uma prova. Sozinho ou em grupo.</p>
@@ -468,7 +468,7 @@ svg.i{stroke-width:2}
   </div>
   <div class="au-lado">
     <div class="au-caixa">
-      <h2 id="auTitulo">Entrar no Estudos</h2>
+      <h2 id="auTitulo">Entrar no Study</h2>
       <p id="auDesc">Use o e-mail e a senha da sua conta NowFind.</p>
       <form id="formAuth" novalidate>
         <div class="campo" id="auCNome" hidden><label for="auNome">Nome</label><input class="in" id="auNome" autocomplete="name"></div>
@@ -497,7 +497,7 @@ svg.i{stroke-width:2}
 <!-- ===================== APP ===================== -->
 <div class="app">
   <aside class="lado" aria-label="Menu">
-    <a class="marca" href="#painel" aria-label="NowFind Estudos"><img src="/assets/brand/nowfind-estudos-logo.svg" alt="" width="34" height="34"><span>NowFind <b>Estudos</b></span></a>
+    <a class="marca" href="#painel" aria-label="NowFind Study"><img src="/assets/brand/nowfind-estudos-logo.svg" alt="" width="34" height="34"><span>NowFind <b>Study</b></span></a>
     <div class="amb" role="group" aria-label="Ambiente">
       <button type="button" data-amb="pessoal" aria-pressed="true"><svg class="i"><use href="#i-eu"/></svg>Estudo</button>
       <button type="button" data-amb="grupo" aria-pressed="false"><svg class="i"><use href="#i-grupo"/></svg>Em grupo</button>
@@ -878,7 +878,7 @@ async function sincronizar() {
 
 function avisoServidor() {
   const a = $('#avisoServidor');
-  if (servidorPronto === false) { a.hidden = false; a.textContent = 'A sincronização do Estudos está sendo ativada na sua conta. Enquanto isso, tudo o que você criar fica guardado neste aparelho e sobe sozinho depois.'; }
+  if (servidorPronto === false) { a.hidden = false; a.textContent = 'A sincronização do Study está sendo ativada na sua conta. Enquanto isso, tudo o que você criar fica guardado neste aparelho e sobe sozinho depois.'; }
   else a.hidden = true;
 }
 
@@ -936,7 +936,7 @@ function renderTitulo() {
   if (aba === 'materia') { const m = matPorId(materiaAberta); t = m ? m.nome : 'Matéria'; }
   if (amb === 'grupo' && g) sub = (sub ? sub + ' · ' : '') + 'Grupo: ' + g.nome + (membrosGrupo.length ? ' · ' + membrosGrupo.length + (membrosGrupo.length === 1 ? ' pessoa' : ' pessoas') : '');
   $('#titulo').textContent = t; $('#subtitulo').textContent = sub;
-  document.title = (aba === 'painel' ? 'Painel' : t) + ' · NowFind Estudos';
+  document.title = (aba === 'painel' ? 'Painel' : t) + ' · NowFind Study';
 }
 
 function render() {
@@ -1475,7 +1475,7 @@ function renderGrupo() {
     '<div class="membros" style="margin-bottom:12px">' + membrosGrupo.map(m => '<span class="ava" title="' + esc(m.nome) + '">' + esc(iniciais(m.nome)) + '</span>').join('') + '</div>' +
     '<div style="display:grid;gap:6px;margin-bottom:14px;font-size:14px">' + membrosGrupo.map(m => '<div style="display:flex;gap:8px;align-items:center"><b>' + esc(m.nome) + '</b><span style="color:var(--mut)">' + (m.papel === 'dono' ? 'criou o grupo' : 'participa') + '</span>' + (dono && m.papel !== 'dono' ? '<button class="bt bt-txt" type="button" style="margin-left:auto;min-height:30px;color:var(--perigo)" data-remover="' + esc(m.id) + '">Remover</button>' : '') + '</div>').join('') +
     ((membrosGrupo.pendentes || []).length ? '<div style="color:var(--mut)">Aguardando: ' + membrosGrupo.pendentes.map(p => esc(p.email)).join(', ') + '</div>' : '') + '</div>' +
-    (dono ? '<form id="formConvidar" style="display:flex;gap:10px;flex-wrap:wrap"><input class="in" id="convEmail" type="email" placeholder="E-mail de quem vai estudar com você" style="flex:1;min-width:200px"><button class="bt bt-esc" type="submit">Convidar</button></form><p style="color:var(--mut);font-size:13px;margin:8px 0 0">A pessoa precisa ter conta no NowFind (é grátis) e aceitar o convite no Estudos.</p>' : '') +
+    (dono ? '<form id="formConvidar" style="display:flex;gap:10px;flex-wrap:wrap"><input class="in" id="convEmail" type="email" placeholder="E-mail de quem vai estudar com você" style="flex:1;min-width:200px"><button class="bt bt-esc" type="submit">Convidar</button></form><p style="color:var(--mut);font-size:13px;margin:8px 0 0">A pessoa precisa ter conta no NowFind (é grátis) e aceitar o convite no Study.</p>' : '') +
     '<hr class="linha-sep"><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="bt bt-bor" type="button" data-ir="painel">Abrir o painel do grupo</button>' + (dono ? '<button class="bt bt-txt" type="button" id="excluirGrupo" style="color:var(--perigo)">Excluir grupo</button>' : '<button class="bt bt-txt" type="button" id="sairGrupo" style="color:var(--perigo)">Sair do grupo</button>') + '</div>';
   const fc = $('#formConvidar');
   if (fc) fc.onsubmit = async e => {
@@ -1654,8 +1654,8 @@ function trocarModo(cad) {
   $('#auTxtTroca').textContent = cad ? 'Já tem conta?' : 'Ainda não tem conta?';
   $('#auTroca').textContent = cad ? 'Entrar' : 'Criar conta';
   ['#auCNome','#auCConf','#auCCod','#auCAceite'].forEach(s => { $(s).hidden = !cad; });
-  $('#auTitulo').textContent = cad ? 'Criar sua conta' : 'Entrar no Estudos';
-  $('#auDesc').textContent = cad ? 'A conta vale para o Estudos e o NowFind.' : 'Use o e-mail e a senha da sua conta NowFind.';
+  $('#auTitulo').textContent = cad ? 'Criar sua conta' : 'Entrar no Study';
+  $('#auDesc').textContent = cad ? 'A conta vale para o Study e o NowFind.' : 'Use o e-mail e a senha da sua conta NowFind.';
   $('#auBotao').textContent = cad ? 'Criar minha conta' : 'Entrar';
   $('#auSenha').autocomplete = cad ? 'new-password' : 'current-password';
   $('#auEsqueci').hidden = cad;
