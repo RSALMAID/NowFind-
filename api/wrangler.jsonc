@@ -5,6 +5,7 @@
   "main": "src/index.js",
   // Data de compatibilidade igual à do painel do Cloudflare.
   "compatibility_date": "2026-10-23",
+  "compatibility_flags": ["fetch_redirect_error"],
 
   // Banco D1 (no código é env.DB)
   "d1_databases": [
