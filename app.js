@@ -229,7 +229,7 @@ async function sairDaConta(){
   localStorage.removeItem('nowfind_token');
   localStorage.removeItem('nowfind_usuario');
   localStorage.removeItem('nowfind_sessao');
-  location.reload();
+  location.replace('/');
 }
 
 async function restaurarSessao(){
@@ -21843,7 +21843,14 @@ restaurarSessao();
 /* ===== AJUSTES 62 - PÁGINA DE VENDAS ANTES DO LOGIN ===== */
 (function () {
   var corpo = document.documentElement;
+  var logado = false;
+  try { logado = !!localStorage.getItem('nowfind_token'); } catch (e) {}
+  /* no site com a conta aberta (/?site), Entrar e Criar conta levam direto ao app */
+  if (corpo.classList.contains('nf-site') && logado) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-lp=entrar]'), function (b) { b.textContent = 'Abrir o NowFind'; });
+  }
   function ir(modo) {
+    if (corpo.classList.contains('nf-site') && logado) { location.href = '/'; return; }
     corpo.classList.remove('nf-land');
     window.scrollTo(0, 0);
     var t = document.getElementById('authTitulo');

@@ -145,7 +145,7 @@ svg{stroke-width:2}
         <button class="bt bt-amb" type="submit" id="auRedBt">Salvar nova senha</button>
         <button type="button" class="au-link" id="auRedVoltar">Voltar para entrar</button>
       </form>
-      <p class="au-rodape"><a href="/">Conhecer o NowFind</a></p>
+      <p class="au-rodape"><a href="/">← Voltar ao site</a></p>
     </div>
   </div>
 </section>
@@ -458,7 +458,7 @@ h2{font-size:20px;margin:0 0 14px}
         <h2>Sua conta</h2>
         <p style="margin-bottom:6px"><b id="ajNome" style="color:var(--ink)"></b><br><span id="ajEmail"></span></p>
         <p id="ajSync" style="font-size:14px"></p>
-        <div class="linhaBt"><button class="bt bt-nav" type="button" id="ajSincronizar">Sincronizar agora</button><button class="bt bt-bor" type="button" id="ajSair">Sair</button></div>
+        <div class="linhaBt"><button class="bt bt-nav" type="button" id="ajSincronizar">Sincronizar agora</button><a class="bt bt-bor" href="/?site">Voltar ao site</a><button class="bt bt-bor" type="button" id="ajSair">Sair</button></div>
         <p style="margin:12px 0 0;font-size:14px">É a mesma conta do NowFind. Para excluir a conta e todos os dados, use a <a href="/excluir-conta.html" style="color:var(--blue)">página de exclusão</a>.</p>
       </div>
       <div class="pn">
@@ -517,7 +517,7 @@ h2{font-size:20px;margin:0 0 14px}
 @media (max-width:760px){.baixo{display:grid}}
 @media (min-width:761px){body{padding-bottom:0}}
 </style>
-<footer class="rodape"><div class="wrap"><span>NowFind Library · parte do <a href="/">NowFind</a></span><a href="/privacidade.html#library">Privacidade</a><a href="/termos.html">Termos</a></div></footer>
+<footer class="rodape"><div class="wrap"><span>NowFind Library · parte do <a href="/?site">NowFind</a></span><a href="/?site">Voltar ao site</a><a href="/privacidade.html#library">Privacidade</a><a href="/termos.html">Termos</a></div></footer>
 <nav class="baixo" aria-label="Navegação">
   <a href="#inicio" data-aba="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Início</a>
   <a href="#biblioteca" data-aba="biblioteca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a1 1 0 0 1 1-1h3v15M8 4h3v15M14 6l3-1 3 14-3 1z"/><path d="M3 20h18"/></svg>Biblioteca</a>
@@ -1714,7 +1714,7 @@ async function sair() {
   if (estadoSync !== 'ok') { confirmar('Sair sem salvar?', 'Há mudanças que só estão neste aparelho. Baixe um backup antes de sair para não perdê-las.', 'Sair mesmo assim', fazerSaida); return; }
   fazerSaida();
 }
-async function fazerSaida() { const t = token(); try { if (t) await fetch(URL_CONTA + '/sair', {method: 'POST', headers: {'Authorization': 'Bearer ' + t}}); } catch (e) {} sairLocal(); }
+async function fazerSaida() { const t = token(); try { if (t) await fetch(URL_CONTA + '/sair', {method: 'POST', headers: {'Authorization': 'Bearer ' + t}}); } catch (e) {} sairLocal(); location.href = '/'; }
 function mostrarMsg(t, bom) { $('#auMsg').textContent = t || ''; $('#auMsg').hidden = !t; $('#auMsg').classList.toggle('bom', !!bom); }
 function trocarModo(cad) {
   modoCad = cad;
