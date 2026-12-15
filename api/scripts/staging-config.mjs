@@ -9,6 +9,7 @@ export function stagingConfig(databaseId, productionId) {
   return {
     name: 'nowfind-ia-staging', main: 'src/staging.js',
     compatibility_date: '2026-10-23',
+    compatibility_flags: ['fetch_redirect_error'],
     workers_dev: true, preview_urls: false,
     vars: { NF_AMBIENTE: 'staging', STAGING_ASAAS_ENABLED: 'false' },
     d1_databases: [{ binding: 'DB', database_name: 'nowfind-db-staging', database_id: databaseId }]

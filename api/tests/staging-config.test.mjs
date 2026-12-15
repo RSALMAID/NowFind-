@@ -14,3 +14,15 @@ test('staging não herda cron, IA, pagamento ou segredos de produção',()=>{
   assert.equal(c.preview_urls,false);
   for(const key of ['ai','triggers','routes','secrets']) assert.equal(c[key],undefined);
 });
+
+test('workerd aceita a política de redirecionamentos do Asaas sem requisitar a rede',async t=>{
+  const {Miniflare}=await import('miniflare');
+  const c=stagingConfig('12345678-1234-4234-8234-123456789abc',production);
+  const contents=`export default {fetch(){
+    return new Response(new Request('https://api-sandbox.asaas.com/v3/webhooks',{cache:'no-store',redirect:'error'}).redirect);
+  }}`;
+  const mf=new Miniflare({workers:[{config:{name:'compat',compatibilityDate:c.compatibility_date,
+    compatibilityFlags:c.compatibility_flags,manifest:{mainModule:'index.js',modules:{'index.js':{type:'esm',contents}}},env:{}}}],telemetry:{enabled:false}});
+  t.after(()=>mf.dispose());
+  assert.equal(await (await mf.dispatchFetch('http://localhost/')).text(),'error');
+});
