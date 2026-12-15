@@ -14,11 +14,11 @@
 @font-face{font-family:Inter;src:url(/assets/fonts/inter-regular.woff) format("woff");font-weight:400;font-display:swap}
 @font-face{font-family:Inter;src:url(/assets/fonts/inter-bold.woff) format("woff");font-weight:700;font-display:swap}
 :root{color-scheme:light;--atual:#153A4C;--bg:#EFEFEF;--card:#fff;--ink:#13232c;--mut:#5b6a73;--line:#dfe4e7;--nav:#153A4C;--blue:#00638E;--deep:#00065F;--amber:#F59E0B;--soft:#e6eef2;--sh:0 1px 2px rgba(21,58,76,.06),0 8px 24px rgba(21,58,76,.08)}
-:root[data-tema=escuro]{color-scheme:dark;--atual:#F59E0B;--bg:#0f172a;--card:#16213a;--ink:#e9eff4;--mut:#9fb0bf;--line:#26355a;--soft:#1c2a48;--sh:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.3)}
-@media (prefers-color-scheme:dark){:root:not([data-tema=claro]){color-scheme:dark;--atual:#F59E0B;--bg:#0f172a;--card:#16213a;--ink:#e9eff4;--mut:#9fb0bf;--line:#26355a;--soft:#1c2a48;--sh:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.3)}}
+:root[data-tema=escuro]{color-scheme:dark;--atual:#FACC15;--bg:#090D16;--card:#141D30;--ink:#FFFFFF;--mut:#CBD5E1;--line:rgba(255,255,255,.14);--soft:#1E293B;--sh:0 4px 20px rgba(0,0,0,.35);--campo:#0B111E;--campoBd:rgba(255,255,255,.15);--cardBd:rgba(255,255,255,.14);--rot:#94A3B8;--ph:#94A3B8;--segBg:#0B111E;--selBg:#24324D;--selTx:#FFFFFF;--selBd:rgba(255,255,255,.25);--bt2:#1E293B;--bt2Bd:rgba(255,255,255,.18);--bt2Tx:#F8FAFC;--bt2H:#283548;--blue:#FACC15;--amber:#FACC15}
+@media (prefers-color-scheme:dark){:root:not([data-tema=claro]){color-scheme:dark;--atual:#FACC15;--bg:#090D16;--card:#141D30;--ink:#FFFFFF;--mut:#CBD5E1;--line:rgba(255,255,255,.14);--soft:#1E293B;--sh:0 4px 20px rgba(0,0,0,.35);--campo:#0B111E;--campoBd:rgba(255,255,255,.15);--cardBd:rgba(255,255,255,.14);--rot:#94A3B8;--ph:#94A3B8;--segBg:#0B111E;--selBg:#24324D;--selTx:#FFFFFF;--selBd:rgba(255,255,255,.25);--bt2:#1E293B;--bt2Bd:rgba(255,255,255,.18);--bt2Tx:#F8FAFC;--bt2H:#283548;--blue:#FACC15;--amber:#FACC15}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
@@ -28,6 +28,29 @@ button{cursor:pointer}
 html.sem-sessao .topo,html.sem-sessao main,html.sem-sessao .rodape,html.sem-sessao .baixo{display:none!important}
 html:not(.sem-sessao) #auth{display:none}
 html.sem-sessao body{padding-bottom:0}
+
+/* =====================================================================
+   CAMADA DE NITIDEZ: superfícies, controles e tipografia (escuro e claro)
+   ===================================================================== */
+:root{--campo:var(--card);--campoBd:var(--line);--cardBd:transparent;--rot:var(--mut);--ph:#7b8a95;--segBg:var(--card);--selBg:var(--nav);--selTx:#fff;--selBd:transparent;--bt2:transparent;--bt2Bd:var(--line);--bt2Tx:var(--ink);--bt2H:var(--soft)}
+.kpi,.pn,.vazio,.janela,.linha,.combo,.modo{border:1px solid var(--cardBd)}
+.combo,.modo{border-color:var(--campoBd)}
+.pn,.kpi{padding:24px}
+.in{background:var(--campo);border:1px solid var(--campoBd)}
+.in:focus{border-color:var(--atual);box-shadow:0 0 0 3px color-mix(in srgb,var(--atual) 22%,transparent)}
+::placeholder{color:var(--ph);opacity:1}
+.seg{background:var(--segBg);border:1px solid var(--campoBd);padding:3px;gap:3px;border-radius:12px}
+.seg button{background:transparent;border:1px solid transparent;border-radius:9px;color:var(--rot);font-weight:500;min-height:40px}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--selBg);color:var(--selTx);border-color:var(--selBd);font-weight:600}
+.bt-bor{background:var(--bt2);border:1px solid var(--bt2Bd);color:var(--bt2Tx)}
+.bt-bor:hover{background:var(--bt2H)}
+.kpi small,.pn h2 small,.precos span{color:var(--rot);font-weight:500}
+svg{stroke-width:2}
+
+:root[data-tema=escuro]:not([data-paleta]){--nav:#0F1626}
+@media (prefers-color-scheme:dark){:root:not([data-tema=claro]):not([data-paleta]){--nav:#0F1626}}
+.topo{border-bottom:1px solid rgba(255,255,255,.08)}
 </style>
 </head>
 <body>
