@@ -23,18 +23,16 @@ export async function run({asaas,base,access,wait,requireOK,request,random}){
       payment.id===path.slice(10) && !!payment.subscription===recurring && /^cus_[a-zA-Z0-9_-]+$/.test(payment.customer),'Cobrança divergente');
     const customer=await asaas('/customers/'+payment.customer);
     requireOK(customer.email===email && customer.externalReference===String(reg.usuario.id),'Cliente divergente');
-    await asaas('/sandbox/payment/'+payment.id+'/confirm','POST',{});
+    if(!recurring){
+      const pix=await asaas(path,'PUT',{billingType:'PIX',value:price,dueDate:payment.dueDate});
+      requireOK(pix.id===payment.id && pix.billingType==='PIX' && pix.value===price,'Seleção Pix');
+    }
+    const confirmed=await asaas('/sandbox/payment/'+payment.id+'/confirm','POST',{});
+    if(['PIX','CREDIT_CARD','BOLETO','UNDEFINED'].includes(confirmed.billingType))console.log('Verificado meio simulado',confirmed.billingType);
     console.log('Confirmação simulada aceita',price);
     return path;
   }
   try{
-    const plan=await call('library');
-    requireOK(plan.ligado && plan.limite===50 && !plan.pendente && plan.ofertas.ilimitado.valor===9000,'Plano Library');
-    const purchase=await call('library',{pacote:'ilimitado',cpf});
-    const path=await validate(purchase.link,90,false);
-    await until(async()=> (await call('library')).limite===null,'Library ilimitada via webhook');
-    await asaas(path+'/refund','POST',{value:90});
-    await until(async()=> (await call('library')).limite===50,'Estorno Library com retorno ao limite gratuito');
     const before=await call('assinatura');
     requireOK(before.plano==='gratis' && !before.assinatura && before.pagamento_ligado,'Assinatura anterior');
     const sub=await call('assinar',{plano:'equipe',ciclo:'mensal',cpf});
@@ -47,5 +45,12 @@ export async function run({asaas,base,access,wait,requireOK,request,random}){
     const after=await call('assinatura');
     requireOK(after.assinatura?.status==='cancelada' && after.plano==='equipe','Cancelamento');
     console.log('Renovação cancelada, acesso pago preservado.');
+    const plan=await call('library');
+    requireOK(plan.ligado && plan.limite===50 && !plan.pendente && plan.ofertas.ilimitado.valor===9000,'Plano Library');
+    const purchase=await call('library',{pacote:'ilimitado',cpf});
+    const path=await validate(purchase.link,90,false);
+    await until(async()=> (await call('library')).limite===null,'Library ilimitada via webhook');
+    await asaas(path+'/refund','POST',{value:90});
+    await until(async()=> (await call('library')).limite===50,'Estorno Library com retorno ao limite gratuito');
   }finally{await call('sair',{});}
 }
