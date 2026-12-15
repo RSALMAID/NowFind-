@@ -280,3 +280,50 @@ html.nf-land,html.nf-land body{background:#090E1C}
   .lx-revela{opacity:1;transform:none;transition:none}
 }
 /* ===== PÁGINA DE VENDAS ANIMADA - FIM ===== */
+
+/* ===== PÁGINA DE VENDAS: MODO DIA ===== */
+.lx-tema{width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.lx-tema svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lx-tema .sol{display:none}
+html.lx-dia .lx-tema .lua{display:none}html.lx-dia .lx-tema .sol{display:block}
+html.nf-land.lx-dia,html.nf-land.lx-dia body,html.lx-dia #landing{background:#F4F6FB}
+html.lx-dia .lx-topo{background:rgba(255,255,255,.86);border-bottom-color:#E3E7F0}
+html.lx-dia .lx-topo .lp-nome{color:#4F5FFF}html.lx-dia .lx-topo .lp-nome b{color:#00065F}
+html.lx-dia #landing .lx-topo .lp-menu a{color:#3B4660}html.lx-dia #landing .lx-topo .lp-menu a:hover{background:#EEF1F8;color:#0B1222}
+html.lx-dia .lx-topo .lp-btn-fantasma{color:#0B1222}html.lx-dia .lx-topo .lp-btn-fantasma:hover{background:#EEF1F8}
+html.lx-dia .lx-topo .lp-btn-cheio{background:#0B1222;color:#fff}
+html.lx-dia .lx-tema{border-color:#D8DDEA;background:#fff;color:#0B1222}
+html.lx-dia .lx-hero,html.lx-dia .lx-app-sec,html.lx-dia .lx-planos-sec{color:#0B1222}
+html.lx-dia .lx-orbe{opacity:.22}html.lx-dia .lx-orbe.o2{opacity:.16}html.lx-dia .lx-orbe.o3{opacity:.18}
+html.lx-dia .lx-grade{background-image:linear-gradient(rgba(11,18,34,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(11,18,34,.05) 1px,transparent 1px)}
+html.lx-dia .lx-selo{background:#fff;border-color:#DDE2EE;color:#4F5FFF}
+html.lx-dia #landing .lx-hero h1,html.lx-dia #landing .lx-app-sec h2,html.lx-dia #landing .lx-planos-sec h2,html.lx-dia #landing .lx-plano h3,html.lx-dia #landing .lx-final h2{color:#0B1222}
+html.lx-dia .lx-troca span:nth-child(1){background-image:linear-gradient(90deg,#4F5FFF,#7C83FF)}
+html.lx-dia .lx-troca span:nth-child(2){background-image:linear-gradient(90deg,#EA580C,#F59E0B)}
+html.lx-dia .lx-troca span:nth-child(3){background-image:linear-gradient(90deg,#CA8A04,#EAB308)}
+html.lx-dia #landing .lx-hero-txt p,html.lx-dia #landing .lx-txt p,html.lx-dia #landing .lx-sub{color:#4A5568}
+html.lx-dia .lx-btn-luz{background:#0B1222;color:#fff;box-shadow:0 10px 30px rgba(11,18,34,.25)}
+html.lx-dia .lx-btn-vidro{background:#fff;color:#0B1222;border-color:#0B1222}
+html.lx-dia .lx-tela{box-shadow:0 40px 90px rgba(11,18,34,.28)}
+html.lx-dia .lx-cap{color:#6B7590}
+html.lx-dia .lx-palco[data-cap="0"] .lx-cap[data-ir="0"] span,html.lx-dia .lx-palco[data-cap="1"] .lx-cap[data-ir="1"] span,html.lx-dia .lx-palco[data-cap="2"] .lx-cap[data-ir="2"] span{color:#0B1222}
+html.lx-dia .lx-cap i{background:#DDE2EE}html.lx-dia .lx-cap b{background:#0B1222}
+html.lx-dia .lx-pausa{border-color:#D8DDEA;background:#fff;color:#0B1222}
+html.lx-dia .lx-app{background:#fff;border-color:#E3E7F0;color:#0B1222;box-shadow:0 6px 20px rgba(11,18,34,.06)}
+html.lx-dia .lx-app span{color:#6B7590}
+html.lx-dia .lx-faixa{background:#fff;border-color:#E3E7F0}
+html.lx-dia .lx-faixa span{color:#C9D0E0}html.lx-dia .lx-faixa span:nth-child(3n+1){color:#4F5FFF}html.lx-dia .lx-faixa span:nth-child(3n+2){color:#EA580C}html.lx-dia .lx-faixa span:nth-child(3n){color:#CA8A04}
+html.lx-dia .lx-app-sec{background:radial-gradient(ellipse at 80% 50%,color-mix(in srgb,var(--cor) 16%,transparent),transparent 60%),#F4F6FB}
+html.lx-dia .lx-inv{background:radial-gradient(ellipse at 20% 50%,color-mix(in srgb,var(--cor) 16%,transparent),transparent 60%),#FFFFFF}
+html.lx-dia .lx-lista{color:#2D3748}
+html.lx-dia .lx-lista li::before{background-color:var(--cor)}
+html.lx-dia .lx-flut{box-shadow:0 24px 60px rgba(11,18,34,.14);border:1px solid #E7EAF2}
+html.lx-dia .lx-flut.f3{border-color:transparent}
+html.lx-dia .lx-etq{color:color-mix(in srgb,var(--cor) 80%,#000)}
+html.lx-dia .lx-planos-sec{background:#F4F6FB}
+html.lx-dia .lx-plano{background:#fff;border-color:#E3E7F0;box-shadow:0 10px 30px rgba(11,18,34,.06)}
+html.lx-dia .lx-plano ul{color:#4A5568}
+html.lx-dia .lx-final{background:#EEF1FA}
+html.lx-dia .lx-rodape{background:#fff;border-top-color:#E3E7F0}
+html.lx-dia .lx-rodape .lp-nome{color:#4F5FFF}html.lx-dia .lx-rodape .lp-nome b{color:#00065F}
+html.lx-dia #landing .lx-rodape p,html.lx-dia .lx-rodape .lp-nav-leg a{color:#4A5568}
