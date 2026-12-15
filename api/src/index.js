@@ -2345,7 +2345,7 @@ if (url.pathname.startsWith("/api/conta/")) {
       passos.push(env.DB.prepare("UPDATE diag_tarefas SET criado_por = 'excluido' WHERE criado_por = ?").bind(u.id));
       passos.push(env.DB.prepare("UPDATE diag_tarefas SET responsavel_id = NULL WHERE responsavel_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM uso_ia WHERE usuario_id = ?").bind(u.id));
-      passos.push(env.DB.prepare("DELETE FROM tentativas_login WHERE chave LIKE ? OR chave = ?").bind(u.email + "|%", "esqueci-email|" + String(u.email || "").toLowerCase()));
+      passos.push(env.DB.prepare("DELETE FROM tentativas_login WHERE instr(chave, ?) = 1 OR chave = ?").bind(u.email + "|", "esqueci-email|" + String(u.email || "").toLowerCase()));
       passos.push(env.DB.prepare("DELETE FROM sessoes WHERE usuario_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM usuarios WHERE id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM operacoes_financeiras WHERE usuario_id = ?").bind(u.id));

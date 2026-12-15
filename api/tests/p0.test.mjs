@@ -470,3 +470,17 @@ test('produção com destino Sandbox não cancela nem reserva a assinatura',asyn
   assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'aguardando');
   assert.equal(sql.prepare('SELECT count(*) AS n FROM operacoes_financeiras').get().n,0);
 });
+
+test('exclusão trata e-mail longo, % e _ como texto literal no D1',()=>{
+  const {sql}=fixture();
+  const source=readFileSync(new URL('../src/index.js',import.meta.url),'utf8');
+  const query=source.match(/"(DELETE FROM tentativas_login WHERE instr[^"]+)"/)[1];
+  const email='a_%'+'x'.repeat(55)+'@example.invalid';
+  const outra=email.replace('_%','bc')+'|127.0.0.1';
+  for(const key of [email+'|127.0.0.1','esqueci-email|'+email,outra]){
+    sql.prepare('INSERT INTO tentativas_login(chave) VALUES(?)').run(key);
+  }
+  sql.prepare(query).run(email+'|','esqueci-email|'+email);
+  assert.deepEqual(sql.prepare('SELECT chave FROM tentativas_login').all().map(r=>r.chave),[outra]);
+  sql.close();
+});
