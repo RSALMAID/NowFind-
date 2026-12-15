@@ -15,10 +15,10 @@
 @font-face{font-family:Inter;src:url(/assets/fonts/inter-regular.woff) format("woff");font-weight:400;font-display:swap}
 @font-face{font-family:Inter;src:url(/assets/fonts/inter-bold.woff) format("woff");font-weight:700;font-display:swap}
 :root{color-scheme:light;--bg:#F4F5FB;--card:#fff;--ink:#141B2D;--mut:#5F6B7E;--line:#E4E7F0;--soft:#F0F2F9;--acc:#CA8A04;--accSoft:#FEF6D8;--accTx:#1A1400;--tl:#0D9488;--am:#D97706;--es:#111B2F;--escuro:#111B2F;--ok:#169C67;--aviso:#D97706;--perigo:#D63A3A;--sh:0 1px 2px rgba(17,27,47,.04),0 6px 20px rgba(17,27,47,.06);--r:14px}
-:root[data-tema=escuro]{color-scheme:dark;--bg:#0C1222;--card:#141B2E;--ink:#E7ECF6;--mut:#8F9BB3;--line:#222C45;--soft:#1A2338;--acc:#FACC15;--accSoft:#3A3212;--accTx:#1A1400;--tl:#2DD4BF;--am:#F5B544;--sh:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25)}
+:root[data-tema=escuro]{color-scheme:dark;--bg:#090D16;--lado:#0F1626;--card:#141D30;--ink:#FFFFFF;--tx2:#CBD5E1;--mut:#CBD5E1;--rot:#94A3B8;--line:rgba(255,255,255,.14);--div:rgba(255,255,255,.08);--soft:#1E293B;--campo:#0B111E;--sel:#24324D;--acc:#FACC15;--accSoft:rgba(250,204,21,.14);--accTx:#090D16;--tl:#2DD4BF;--am:#F5B544;--sh:0 4px 20px rgba(0,0,0,.35)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--acc)}
@@ -344,6 +344,78 @@ mark{background:#FFE58A;color:inherit;border-radius:3px;padding:0 2px}
 .tema-rap .sol{display:none}:root[data-tema=claro] .tema-rap .sol{display:block}:root[data-tema=claro] .tema-rap .lua{display:none}
 .eu-mini{display:none}
 @media (max-width:820px){.barra-amb{flex-direction:column;gap:8px}.barra-dir{gap:8px}}
+
+/* =====================================================================
+   CAMADA DE NITIDEZ (modo escuro): superfícies, tipografia, controles
+   ===================================================================== */
+:root{--lado:var(--card);--div:var(--line);--rot:var(--mut);--campo:var(--card);--sel:var(--card);--tx2:var(--mut)}
+
+/* ícones: traço 2 e tamanhos 18/20 */
+svg.i{stroke-width:2}
+.nav svg.i{width:18px;height:18px;stroke-width:2}
+
+/* cartões: mais respiro */
+.card{padding:24px}
+.card h2,.sec-tit{font-size:15.5px;font-weight:600}
+.kpi small{font-size:13px;font-weight:500}
+.kpi span,.prova .det,.mat .meta,.item-cab small,.resp-ia small,.mprog small,.barra .sub,.cab-mat div div{font-size:14px;line-height:1.5}
+.ajustes-largura,#v-ajustes>.dois,#v-grupo>.dois{max-width:1120px}
+
+:root[data-tema=escuro] body{background:var(--bg)}
+:root[data-tema=escuro] .lado{background:var(--lado);border-right:1px solid var(--div)}
+:root[data-tema=escuro] .barra{background:var(--lado);border-bottom:1px solid var(--div)}
+:root[data-tema=escuro] .lado-pe{border-top-color:var(--div)}
+:root[data-tema=escuro] .card,:root[data-tema=escuro] .mat,:root[data-tema=escuro] .item,:root[data-tema=escuro] .prova,:root[data-tema=escuro] .achado,:root[data-tema=escuro] .bib-c,:root[data-tema=escuro] .foco,:root[data-tema=escuro] .eu{background:var(--card);border:1px solid var(--line);box-shadow:var(--sh)}
+:root[data-tema=escuro] .card .prova{box-shadow:none;background:#18223A}
+:root[data-tema=escuro] .kpi{border-color:color-mix(in srgb,var(--k) 45%,rgba(255,255,255,.14))}
+
+/* tipografia */
+:root[data-tema=escuro] .barra h1,:root[data-tema=escuro] .card h2,:root[data-tema=escuro] .sec-tit,:root[data-tema=escuro] .mat h3,:root[data-tema=escuro] .prova h4,:root[data-tema=escuro] .item-cab h4,:root[data-tema=escuro] .cab-mat h2,:root[data-tema=escuro] .janela h3,:root[data-tema=escuro] .bib-c h4{color:#FFFFFF;font-weight:700}
+:root[data-tema=escuro] .barra .sub,:root[data-tema=escuro] .kpi span,:root[data-tema=escuro] .prova .det,:root[data-tema=escuro] .mat .meta,:root[data-tema=escuro] .vazio,:root[data-tema=escuro] .item-cab small,:root[data-tema=escuro] .bib-c p,:root[data-tema=escuro] .mprog small,:root[data-tema=escuro] #v-ajustes p,:root[data-tema=escuro] .achado p{color:var(--tx2)}
+:root[data-tema=escuro] .kpi small,:root[data-tema=escuro] .campo label,:root[data-tema=escuro] .mes-tit,:root[data-tema=escuro] .cal .ds,:root[data-tema=escuro] .dia small,:root[data-tema=escuro] .eu small,:root[data-tema=escuro] .semana .sc{color:var(--rot);font-weight:500}
+:root[data-tema=escuro] .nav a{color:var(--rot);font-weight:500}
+:root[data-tema=escuro] .nav a:hover{background:#18223A;color:#FFFFFF}
+:root[data-tema=escuro] .nav a[aria-current=page]{background:var(--accSoft);color:var(--acc);font-weight:600}
+:root[data-tema=escuro] .nav .cont{background:#1E293B;color:#CBD5E1}
+
+/* botões secundários */
+:root[data-tema=escuro] .bt-bor,:root[data-tema=escuro] .bt-ic{background:#1E293B;color:#F8FAFC;border:1px solid rgba(255,255,255,.18)}
+:root[data-tema=escuro] .bt-bor:hover,:root[data-tema=escuro] .bt-ic:hover{background:#283548}
+:root[data-tema=escuro] .bt-txt{color:var(--acc)}
+
+/* botões de destaque: amarelo forte */
+:root[data-tema=escuro] .bt-esc,:root[data-tema=escuro] .bt-acc,:root[data-tema=escuro] .foco .foco-ini,:root[data-tema=escuro] .fab .novo{background:#FACC15;color:#090D16;font-weight:700;border:0;transition:box-shadow .2s,filter .2s}
+:root[data-tema=escuro] .bt-esc:hover,:root[data-tema=escuro] .bt-acc:hover,:root[data-tema=escuro] .foco .foco-ini:hover,:root[data-tema=escuro] .fab .novo:hover{filter:brightness(1.06);box-shadow:0 0 0 4px rgba(250,204,21,.18),0 8px 28px rgba(250,204,21,.35)}
+.fab .novo{background:#FACC15;color:#090D16}
+
+/* seletores de opção (Noite/Dia, 25/45/60, Estudo/Em grupo, filtros) */
+:root[data-tema=escuro] .provas-top .seg,:root[data-tema=escuro] .amb{background:#0B111E;border:1px solid rgba(255,255,255,.1);padding:4px}
+:root[data-tema=escuro] .provas-top .seg button,:root[data-tema=escuro] .amb button{color:var(--rot);font-weight:500;border:1px solid transparent}
+:root[data-tema=escuro] .provas-top .seg button:hover,:root[data-tema=escuro] .amb button:hover{color:#FFFFFF}
+:root[data-tema=escuro] .provas-top .seg button[aria-pressed=true],:root[data-tema=escuro] .amb button[aria-pressed=true]{background:#24324D;color:#FFFFFF;border-color:rgba(255,255,255,.25);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 8px rgba(0,0,0,.3);font-weight:600}
+:root[data-tema=escuro] .filtros button,:root[data-tema=escuro] .anexar .tipos button{background:#0B111E;border:1px solid rgba(255,255,255,.14);color:#CBD5E1;font-weight:500}
+:root[data-tema=escuro] .filtros button[aria-pressed=true]{background:#24324D;border-color:rgba(255,255,255,.25);color:#fff}
+:root[data-tema=escuro] .anexar .tipos button[aria-pressed=true]{background:var(--accSoft);border-color:var(--acc);color:var(--acc)}
+
+/* campos e pesquisa */
+:root[data-tema=escuro] .in,:root[data-tema=escuro] .busca-rap input,:root[data-tema=escuro] select.in{background:#0B111E;border:1px solid rgba(255,255,255,.15);color:#FFFFFF}
+:root[data-tema=escuro] .in:focus,:root[data-tema=escuro] .busca-rap input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(250,204,21,.16)}
+:root[data-tema=escuro] ::placeholder{color:#94A3B8;opacity:1}
+:root[data-tema=escuro] .busca-rap svg{color:#94A3B8}
+:root[data-tema=escuro] .arq{border-color:rgba(255,255,255,.18);color:#CBD5E1}
+
+/* chips e detalhes */
+:root[data-tema=escuro] .chip{background:#1E293B;color:#CBD5E1}
+:root[data-tema=escuro] .dia{background:#1E293B}
+:root[data-tema=escuro] .falta{background:#1E293B;color:#E2E8F0}
+:root[data-tema=escuro] .sino-lista{background:#141D30;border-color:rgba(255,255,255,.14)}
+:root[data-tema=escuro] .janela{background:#141D30;border:1px solid rgba(255,255,255,.14)}
+:root[data-tema=escuro] .vazio{border-color:rgba(255,255,255,.14)}
+:root[data-tema=escuro] .resp-ia{background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.25)}
+:root[data-tema=escuro] .semana .sd{border-left-color:rgba(255,255,255,.1)}
+:root[data-tema=escuro] .heat i{background:#1E293B}
+
+@media (max-width:820px){.card{padding:16px}}
 </style>
 </head>
 <body>
