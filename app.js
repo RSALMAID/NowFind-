@@ -22813,6 +22813,17 @@ $('swotProjeto').onclick = function(){
   } else {
     Array.prototype.forEach.call(document.querySelectorAll('#landing .lx-revela'), function (el) { el.classList.add('visto'); });
   }
+  var botaoTema = document.getElementById('lxTema');
+  function marcarTema() {
+    var dia = document.documentElement.classList.contains('lx-dia');
+    if (botaoTema) botaoTema.setAttribute('aria-label', dia ? 'Mudar para o modo noite' : 'Mudar para o modo dia');
+  }
+  if (botaoTema) botaoTema.addEventListener('click', function () {
+    var dia = document.documentElement.classList.toggle('lx-dia');
+    try { localStorage.setItem('nowfind_land_tema', dia ? 'dia' : 'noite'); } catch (e) {}
+    marcarTema();
+  });
+  marcarTema();
   marcarPausa();
   mostrar(0);
   requestAnimationFrame(quadro);
