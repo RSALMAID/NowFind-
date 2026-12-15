@@ -18,6 +18,10 @@ const gate='const CODIGO = String(env.CODIGO_CONVITE || "").trim();';
 assert.equal(src.split(gate).length,2);
 assert.ok(src.includes('dentroDoLimite("cadastro-ip|"'));
 src=src.replace(gate,'const CODIGO = env.CADASTRO_PUBLICO === "sim" ? "" : String(env.CODIGO_CONVITE || "").trim();');
+// Comparação literal para e-mails longos e caracteres especiais no D1.
+const anterior='passos.push(env.DB.prepare("DELETE FROM tentativas_login WHERE chave LIKE ? OR chave = ?").bind(u.email + "|%", "esqueci-email|" + String(u.email || "").toLowerCase()));';
+assert.equal(src.split(anterior).length,2);
+src=src.replace(anterior,'passos.push(env.DB.prepare("DELETE FROM tentativas_login WHERE instr(chave, ?) = 1 OR chave = ?").bind(u.email + "|", "esqueci-email|" + String(u.email || "").toLowerCase()));');
 writeFileSync(file,src);
 const {default:worker}=await import(pathToFileURL(file));
 const env={ASAAS_URL:'https://api-sandbox.asaas.com/v3',ASAAS_API_KEY:'test',ASAAS_WEBHOOK_TOKEN:'test'};
