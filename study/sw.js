@@ -1,12 +1,12 @@
 /* NowFind Study - service worker: abre o app mesmo sem internet. */
-var CACHE = 'nowfind-estudos-v6';
+var CACHE = 'nowfind-study-v1';
 var CASCA = [
-  '/estudos/',
-  '/estudos/manifest.webmanifest',
-  '/assets/brand/nowfind-estudos-logo.svg',
-  '/estudos/icon-192.png',
-  '/estudos/icon-512.png',
-  '/estudos/apple-touch-icon.png',
+  '/study/',
+  '/study/manifest.webmanifest',
+  '/assets/brand/nowfind-study-logo.svg',
+  '/study/icon-192.png',
+  '/study/icon-512.png',
+  '/study/apple-touch-icon.png',
   '/assets/fonts/inter-regular.woff',
   '/assets/fonts/inter-bold.woff',
   '/icon-192.png',
@@ -19,7 +19,7 @@ self.addEventListener('install', function (e) {
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
-    return Promise.all(ks.filter(function (k) { return k.indexOf('nowfind-estudos-') === 0 && k !== CACHE; })
+    return Promise.all(ks.filter(function (k) { return k.indexOf('nowfind-study-') === 0 && k !== CACHE; })
       .map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
@@ -29,11 +29,11 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   /* a página: sempre tenta a versão mais nova; sem internet, usa a guardada */
-  if (req.mode === 'navigate' && url.pathname.indexOf('/estudos') === 0) {
+  if (req.mode === 'navigate' && url.pathname.indexOf('/study') === 0) {
     e.respondWith(fetch(req).then(function (res) {
-      if (res && res.ok) { var copia = res.clone(); caches.open(CACHE).then(function (c) { c.put('/estudos/', copia); }); }
+      if (res && res.ok) { var copia = res.clone(); caches.open(CACHE).then(function (c) { c.put('/study/', copia); }); }
       return res;
-    }).catch(function () { return caches.match('/estudos/'); }));
+    }).catch(function () { return caches.match('/study/'); }));
     return;
   }
   if (CASCA.indexOf(url.pathname) >= 0) {

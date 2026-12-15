@@ -91,7 +91,7 @@ async function sairDaConta(){
   localStorage.removeItem('nowfind_token');
   localStorage.removeItem('nowfind_usuario');
   localStorage.removeItem('nowfind_sessao');
-  location.reload();
+  location.replace('/');
 }
 
 async function restaurarSessao(){

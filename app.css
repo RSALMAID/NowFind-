@@ -5147,6 +5147,10 @@ html.lx-dia .lx-rodape{background:#fff;border-top-color:#E3E7F0}
 html.lx-dia .lx-rodape .lp-nome{color:#4F5FFF}html.lx-dia .lx-rodape .lp-nome b{color:#00065F}
 html.lx-dia #landing .lx-rodape p,html.lx-dia .lx-rodape .lp-nav-leg a{color:#4A5568}
 
+/* ===== SITE COM A CONTA ABERTA (/?site): só a página de vendas ===== */
+html.nf-site body>*:not(#landing):not(script):not(style){display:none!important}
+html.nf-site #landing{display:block!important}
+
 /* =====================================================================
    NITIDEZ DO TEMA NOITE: superfícies mais profundas, bordas nítidas,
    textos de apoio mais claros e controles com contraste alto.
