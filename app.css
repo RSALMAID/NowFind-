@@ -5151,6 +5151,58 @@ html.lx-dia #landing .lx-rodape p,html.lx-dia .lx-rodape .lp-nav-leg a{color:#4A
 html.nf-site body>*:not(#landing):not(script):not(style){display:none!important}
 html.nf-site #landing{display:block!important}
 
+/* ===== PÁGINA DE VENDAS: NOWFIND DECISOR (4º app) ===== */
+.lx-troca span:nth-child(4){background-image:linear-gradient(90deg,#FF8A5B,#F25623)}
+.lx-hero[data-cap="3"] .lx-troca span:nth-child(4){opacity:1;transform:none}
+html.lx-dia .lx-troca span:nth-child(4){background-image:linear-gradient(90deg,#F25623,#C2410C)}
+.lx-palco[data-cap="3"] .lx-tela::before{--glow:#F25623}
+.lx-palco[data-cap="3"] .lx-cap[data-ir="3"] span{color:#fff}
+html.lx-dia .lx-palco[data-cap="3"] .lx-cap[data-ir="3"] span{color:#0B1222}
+.lx-jan-dc{width:min(80%,800px)}
+.lx-dc{display:grid;grid-template-columns:minmax(0,1fr) clamp(150px,15vw,210px);gap:18px;align-items:center;height:calc(100% - 30px);padding:18px 22px;background:#F7F7F9}
+.lx-dc-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lx-dc-main>small{font-size:13px;font-weight:800;color:#171717}
+.lx-dc-sim{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:#6B7280;background:#fff;border:1px solid #ECEDF1;border-radius:10px;padding:8px 12px}
+.lx-dc-sim b{font-variant-numeric:tabular-nums;color:#F25623;font-size:14px}
+.lx-dc-bar{display:grid;grid-template-columns:minmax(90px,.9fr) minmax(0,2fr) 40px;gap:10px;align-items:center;font-size:12.5px;font-weight:600;color:#171717}
+.lx-dc-bar i{height:10px;border-radius:99px;background:#E6E8EF;overflow:hidden}
+.lx-dc-bar i b{display:block;height:100%;width:0;border-radius:99px;background:var(--c,#F25623)}
+.lx-dc-bar em{font-style:normal;text-align:right;font-weight:800;opacity:0}
+.lx-cena.ativa .lx-dc-bar i b{animation:lxDcBarra 1.6s 1.4s cubic-bezier(.2,.8,.2,1) both}
+.lx-cena.ativa .lx-dc-bar em{animation:lxSobe .4s 2.8s both}
+@keyframes lxDcBarra{from{width:0}to{width:var(--w)}}
+.lx-dc-voi{display:flex;flex-direction:column;gap:2px;font-size:12px;border-left:3px solid #F25623;background:#FFF1EB;border-radius:0 10px 10px 0;padding:8px 12px;opacity:0}
+.lx-dc-voi b{color:#C2410C}.lx-dc-voi span{color:#171717;font-weight:600}
+.lx-cena.ativa .lx-dc-voi{animation:lxSobe .5s 4.4s both}
+.lx-dc-anel{position:relative;display:grid;place-items:center;text-align:center}
+.lx-dc-anel svg{width:100%;height:auto}
+.lx-dc-arco{stroke-dasharray:0 302}
+.lx-cena.ativa .lx-dc-arco{animation:lxDcArco 1.8s 1.4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lxDcArco{from{stroke-dasharray:0 302}to{stroke-dasharray:217 302}}
+.lx-dc-anel>b{position:absolute;top:50%;left:50%;transform:translate(-50%,-62%);font:800 clamp(22px,2.2vw,32px) Inter,Arial,sans-serif;color:#171717;opacity:0}
+.lx-dc-anel>small{font-size:11.5px;font-weight:700;color:#6B7280;margin-top:6px}
+.lx-cena.ativa .lx-dc-anel>b{animation:lxDcNum .5s 2.9s both}
+@keyframes lxDcNum{from{opacity:0}to{opacity:1}}
+.lx-dc-sug{position:absolute;right:clamp(28px,5vw,70px);top:clamp(70px,10vw,120px);background:#F25623;color:#171717;font-weight:800;font-size:14px;border-radius:12px;padding:10px 16px;box-shadow:0 14px 40px rgba(242,86,35,.45);opacity:0;z-index:4}
+.lx-cena.ativa .lx-dc-sug{animation:lxPop .5s 3.4s both}
+.lx-antecipado{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--cor) 18%,transparent);color:var(--cor);margin-left:4px}
+.lx-nota-ant{font-size:13px!important;opacity:.75;margin-top:12px!important}
+.lx-apps{grid-template-columns:repeat(4,1fr)}
+.lx-planos{grid-template-columns:repeat(4,1fr)}
+.lx-planos .lx-plano:nth-child(4){transition-delay:.36s}
+@media (max-width:1180px){.lx-planos{grid-template-columns:repeat(2,1fr)}.lx-apps{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:860px){.lx-apps{grid-template-columns:repeat(4,1fr)}.lx-planos{grid-template-columns:1fr}}
+@media (max-width:640px){
+  .lx-jan-dc{left:12px;right:12px;width:auto;height:64%;bottom:12px}
+  .lx-dc{grid-template-columns:minmax(0,1fr) 96px;gap:10px;padding:12px}
+  .lx-dc-bar{grid-template-columns:72px minmax(0,1fr) 32px;font-size:11px;gap:6px}
+  .lx-dc-anel>small{display:none}
+  .lx-dc-sug{top:auto;right:auto;left:24px;bottom:24px;font-size:12.5px}
+  .lx-dc-voi{display:none}
+}
+@media (prefers-reduced-motion:reduce){.lx-dc-bar i b{width:var(--w)}.lx-dc-bar em,.lx-dc-voi,.lx-dc-anel>b,.lx-dc-sug{opacity:1}.lx-dc-arco{stroke-dasharray:217 302}}
+/* ===== NOWFIND DECISOR NA PÁGINA DE VENDAS - FIM ===== */
+
 /* =====================================================================
    NITIDEZ DO TEMA NOITE: superfícies mais profundas, bordas nítidas,
    textos de apoio mais claros e controles com contraste alto.
