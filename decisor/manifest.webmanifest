@@ -1,0 +1,16 @@
+{
+  "name": "NowFind Decisor",
+  "short_name": "Decisor",
+  "description": "Decisões com análise estatística: pesos coerentes, 10.000 cenários, ponto de virada e diário de decisões. Tudo no seu aparelho.",
+  "id": "/decisor/",
+  "start_url": "/decisor/",
+  "scope": "/decisor/",
+  "display": "standalone",
+  "background_color": "#090D16",
+  "theme_color": "#090D16",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/decisor/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/decisor/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
