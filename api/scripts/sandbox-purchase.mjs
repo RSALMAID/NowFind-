@@ -69,5 +69,5 @@ export async function run({asaas,base,access,wait,requireOK,request,random}){
     await asaas(path+'/refund','POST',{value:90});
     await until(async()=> (await call('library')).limite===50,'Estorno Library com retorno ao limite gratuito');
     if(subscriptionFailure) throw subscriptionFailure;
-  }finally{await call('sair',{});}
+  }finally{await call('sair',{}).catch(()=>{console.log('Verificado erro de saída da conta de teste');process.exitCode=1;});}
 }

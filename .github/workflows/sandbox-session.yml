@@ -43,6 +43,7 @@ jobs:
           STAGING_ASAAS_API_KEY: ${{ secrets.STAGING_ASAAS_API_KEY }}
         run: |
           export SESSION_FILE="$RUNNER_TEMP/sandbox.json"
+          sleep 35
           node scripts/sandbox-session.mjs connect
           node scripts/sandbox-session.mjs test
       - name: Descartar arquivo temporário
