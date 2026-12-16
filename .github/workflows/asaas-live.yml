@@ -1,0 +1,77 @@
+name: Validar ou ativar vendas no Asaas
+on:
+  workflow_dispatch:
+    inputs:
+      operacao:
+        description: A consulta nunca cria cobranças ou webhooks
+        type: choice
+        options: [consultar, ativar]
+        default: consultar
+      revisao:
+        description: SHA completo revisado, obrigatório para ativar
+        type: string
+        required: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nowfind-worker-production
+  cancel-in-progress: false
+jobs:
+  vendas:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: worker-production
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: api
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - run: echo "SESSION_FILE=$RUNNER_TEMP/nowfind-live.json" >> "$GITHUB_ENV"
+      - name: Verificar credencial real, D1 e webhooks sem criar cobranças
+        env:
+          ASAAS_PRODUCTION_API_KEY: ${{ secrets.ASAAS_PRODUCTION_API_KEY }}
+        run: node scripts/asaas-live.mjs check
+      - name: Conferir revisão e homologação financeira
+        if: inputs.operacao == 'ativar'
+        env:
+          REVISAO: ${{ inputs.revisao }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$REVISAO" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          # Library (compra e estorno), Time (assinatura e cancelamento).
+          for run in 49682940901 49683263112; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion)" = success
+          done
+          npm install --no-save --no-package-lock wrangler@4.173.1 miniflare@5.20261208.1
+          node --test tests/*.test.mjs
+          npx --no-install wrangler deploy --dry-run --keep-vars
+      - name: Configurar webhook exclusivo para a produção
+        if: inputs.operacao == 'ativar'
+        env:
+          ASAAS_PRODUCTION_API_KEY: ${{ secrets.ASAAS_PRODUCTION_API_KEY }}
+        run: node scripts/asaas-live.mjs activate
+      - name: Publicar apenas no Worker de produção e verificar autenticação
+        if: inputs.operacao == 'ativar'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test "$CLOUDFLARE_ACCOUNT_ID" = 6a4a600944d6019f3577c07359185e94
+          npx --no-install wrangler deploy --keep-vars --secrets-file "$SESSION_FILE" \
+            --var NF_AMBIENTE:producao --var ASAAS_AMBIENTE:producao \
+            --var ASAAS_URL:https://api.asaas.com/v3 --var LIBRARY_PAGAMENTOS:true --var CADASTRO_PUBLICO:sim
+          node scripts/asaas-live.mjs verify
+      - name: Descartar credenciais temporárias
+        if: always()
+        run: node -e "require('node:fs').rmSync(process.env.SESSION_FILE,{force:true})"
