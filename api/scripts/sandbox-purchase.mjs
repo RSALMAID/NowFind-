@@ -51,22 +51,31 @@ export async function run({asaas,base,access,wait,requireOK,request,random}){
     return path;
   }
   try{
-    if (process.env.SANDBOX_APP !== 'library') {
+    const app=process.env.SANDBOX_APP;
+    if (app !== 'library') {
+      const plano=app==='pro-mensal'||app==='pro-anual'?'pro':'equipe';
+      const ciclo=app==='pro-anual'?'anual':'mensal';
+      const price=plano==='equipe'?15:ciclo==='anual'?350:40;
       const before=await call('assinatura');
       requireOK(before.plano==='gratis' && !before.assinatura && before.pagamento_ligado,'Assinatura anterior');
-      const sub=await call('assinar',{plano:'equipe',ciclo:'mensal',cpf});
+      requireOK(before.precos?.[plano]?.[ciclo]===price,'Preço divergente');
+      const sub=await call('assinar',{plano,ciclo,cpf});
       try{
-        await validate(sub.url,15,true);
-        await until(async()=> (await call('assinatura')).plano==='equipe','Plano Time via webhook');
+        await validate(sub.url,price,true);
+        await until(async()=>{
+          const state=await call('assinatura');
+          return state.plano===plano && state.assinatura?.ciclo===ciclo &&
+            state.assinatura.status==='ativa' && Date.parse(state.valido_ate)>Date.now();
+        },'Plano '+plano+' '+ciclo+' via webhook');
       }finally{
         await call('cancelar-assinatura',{});
         console.log('Verificado cancelamento da assinatura sintética');
       }
       const after=await call('assinatura');
-      requireOK(after.assinatura?.status==='cancelada' && after.plano==='equipe','Cancelamento');
+      requireOK(after.assinatura?.status==='cancelada' && after.plano===plano,'Cancelamento');
       console.log('Renovação cancelada, acesso pago preservado.');
     }
-    if (process.env.SANDBOX_APP !== 'nowfind') {
+    if (app==='library'||app==='ambos'||!app) {
       const plan=await call('library');
       requireOK(plan.ligado && plan.limite===50 && !plan.pendente && plan.ofertas.ilimitado.valor===9000,'Plano Library');
       const purchase=await call('library',{pacote:'ilimitado',cpf});
