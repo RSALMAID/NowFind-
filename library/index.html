@@ -476,6 +476,7 @@ h2{font-size:20px;margin:0 0 14px}
         <div class="planoUso"><b id="ajUso">0</b><span>livros cadastrados</span></div>
         <div class="medidor"><b id="ajMedidor" style="width:0%"></b></div>
         <div class="precos" id="pacotes"></div>
+        <p id="condLib" style="font-size:12.5px;opacity:.75;margin:8px 0 0" hidden>Pagamento único, sem renovação automática, por cartão, Pix ou boleto no Asaas. Você pode desistir em até 7 dias com devolução integral pelo e-mail contato@nowfind.dev. Ao comprar, você concorda com os <a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade.html#library" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
         <div id="pedidoLib" aria-live="polite"></div>
         <p id="ajPlanoTxt" style="margin:0">Você pode guardar até 50 livros de graça.</p>
       </div>
@@ -970,6 +971,7 @@ function renderUso() {
     n >= LIMITE ? 'Limite atingido. Seus livros continuam disponíveis.' : 'Espaço para mais '+(LIMITE-n)+(LIMITE-n===1?' livro.':' livros.');
   const ativos = planoLib?.ligado && !livre && !planoLib.pendente;
   $('#pacotes').style.display = ativos ? '' : 'none';
+  $('#condLib').hidden = !ativos;
   $('#pedidoLib').replaceChildren();
   if (!planoLib?.ligado || livre) {
     $('#pacotes').replaceChildren();

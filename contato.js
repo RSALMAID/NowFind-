@@ -7,5 +7,5 @@ window.NOWFIND_CONTATO = {
   responsavel: 'Raul Almeida Siqueira da Silva',
   cidade: 'Mangaratiba-RJ',
   cpf: '119.565.687-43',
-  endereco: 'Rua João Cândido,número 20, Itcuruça, mangaratiba-RJ'
+  endereco: 'Rua João Cândido, 20, Itacuruçá, Mangaratiba-RJ'
 };

@@ -40,6 +40,13 @@
       inp.value = d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
     });
     lab.appendChild(inp); f.appendChild(lab);
+    var periodo = ciclo === 'anual' ? 'todo ano' : 'todo mês';
+    var info = el('p', 'dica nf-plano-condicoes');
+    info.appendChild(document.createTextNode('A assinatura renova sozinha ' + periodo + ', no mesmo valor, até você cancelar em Meu plano. Cancelando, o plano segue até o fim do período pago. Você pode desistir em até 7 dias da contratação com devolução integral, pelo e-mail contato@nowfind.dev. Ao continuar, você concorda com os '));
+    var lt = el('a', null, 'Termos de Uso'); lt.href = '/termos.html'; lt.target = '_blank'; lt.rel = 'noopener';
+    var lp = el('a', null, 'Política de Privacidade'); lp.href = '/privacidade.html'; lp.target = '_blank'; lp.rel = 'noopener';
+    info.appendChild(lt); info.appendChild(document.createTextNode(' e a ')); info.appendChild(lp); info.appendChild(document.createTextNode('.'));
+    f.appendChild(info);
     var bt = el('button', 'nf-plano-btn', 'Ir para o pagamento'); bt.type = 'submit';
     var vo = el('button', 'nf-plano-link', 'Voltar'); vo.type = 'button';
     vo.addEventListener('click', function(){ desenhar(); });
