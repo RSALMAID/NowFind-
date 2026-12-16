@@ -1,0 +1,60 @@
+/* ===== CELULAR: janela de evento sem escorregar de lado =====
+   No iPhone, campos de data e hora têm largura mínima própria; em duas colunas
+   eles empurravam a janela para fora da tela e ela "andava" para os lados. */
+#modalEventoHome,#modalEventoHome .evento-folha{max-width:100vw;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y}
+#modalEventoHome .evento-folha{box-sizing:border-box}
+#modalEventoHome .evento-folha *{box-sizing:border-box}
+#modalEventoHome input,#modalEventoHome select,#modalEventoHome textarea{max-width:100%;min-width:0}
+#modalEventoHome input[type="date"],#modalEventoHome input[type="time"]{width:100%;-webkit-appearance:none;appearance:none;min-height:48px;text-align:left}
+#modalEventoHome input[type="date"]::-webkit-date-and-time-value,#modalEventoHome input[type="time"]::-webkit-date-and-time-value{text-align:left;margin:0}
+@media (max-width:760px){
+  #modalEventoHome .evento-grade-data{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)!important}
+  #modalEventoHome .evento-grade-data>*{min-width:0}
+  #modalEventoHome .evento-tipos{grid-template-columns:minmax(0,1fr)!important}
+}
+html:has(#modalEventoHome:not(.oculto)),body:has(#modalEventoHome:not(.oculto)){overflow-x:hidden}
+/* ===== JANELA DE EVENTO - FIM ===== */
+
+/* ===== CELULAR: tela inicial no visual novo ===== */
+#view-home .nf-robo-ola{display:none}
+@media (max-width:899px){
+  /* atalhos: um botão para cada */
+  body[class] #app #view-home #nnMenu{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;gap:10px!important}
+  body[class] #app #view-home #nnMenu .nn-item:not(.on){background:var(--n-card,#fff)!important;border:1px solid var(--n-linha,#E3E7EF)!important;border-radius:16px!important;min-height:76px!important;padding:12px 6px!important;justify-content:center;gap:8px!important;box-shadow:0 2px 10px rgba(13,19,34,.05)}
+  body.tema-noite[class] #app #view-home #nnMenu .nn-item:not(.on){background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02))!important;border-color:rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 18px rgba(0,0,0,.25)}
+  body[class] #app #view-home #nnMenu .nn-item svg{width:26px!important;height:26px!important}
+
+  /* saudação com o robô espiando por cima dos números */
+  body[class] #app #view-home .home-cabecalho{position:relative;padding-right:118px!important;min-height:84px}
+  body[class] #app #view-home .nf-robo-ola{display:block;position:absolute;right:2px;bottom:-30px;width:112px;height:112px;padding:0;border:0;background:transparent;cursor:pointer;z-index:3;-webkit-tap-highlight-color:transparent}
+  body[class] #app #view-home .nf-robo-ola .nf-robo{display:block;width:100%!important;height:100%!important;background-color:transparent!important;filter:drop-shadow(0 10px 18px rgba(34,211,238,.25))}
+  body.home-aberta #nfFab{display:none!important}
+
+  /* números num cartão de vidro, cada um com sua cor */
+  body[class] #app #view-home #nfHomeIndicadores{position:relative;z-index:2}
+  body[class] #app #view-home #nfHomeIndicadores .nf-home-kpi strong{font-size:30px!important;font-weight:800!important}
+  body[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(1) strong{color:#F59E0B!important}
+  body[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(2) strong{color:#3B82F6!important}
+  body[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(3) strong{color:#10B981!important}
+  body[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(4) strong{color:#94A3B8!important}
+  body.tema-noite[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(1) strong{color:#FBBF24!important;text-shadow:0 0 18px rgba(251,191,36,.35)}
+  body.tema-noite[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(2) strong{color:#60A5FA!important;text-shadow:0 0 18px rgba(96,165,250,.35)}
+  body.tema-noite[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(3) strong{color:#34D399!important;text-shadow:0 0 18px rgba(52,211,153,.35)}
+  body.tema-noite[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(4) strong{color:#CBD5E1!important}
+
+  /* cartões com acabamento de vidro no modo noite */
+  body.tema-noite[class] #app #view-home :is(#nfHomeIndicadores,.home-card,.nf-home-foco,.nf-home-abertas){background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02)),var(--n-card,#121A2E)!important;border-color:rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.3)!important}
+}
+/* ===== TELA INICIAL NO CELULAR - FIM ===== */
+@media (max-width:899px){body[class] #app #view-home #nnMenu .nn-item.on{border-radius:16px!important;min-height:76px!important;padding:12px 6px!important;justify-content:center}}
+
+/* ===== TODAS AS JANELAS: nada sai da largura da tela no celular ===== */
+.modal{overflow-x:hidden;overscroll-behavior-x:none}
+.modal>.folha,.modal>div{max-width:100vw;box-sizing:border-box;overflow-x:hidden}
+.modal .folha *{box-sizing:border-box}
+.modal .folha :is(input,select,textarea){max-width:100%;min-width:0}
+.modal .folha input:is([type="date"],[type="time"],[type="datetime-local"]){width:100%;-webkit-appearance:none;appearance:none;min-height:48px;text-align:left;display:block}
+.modal .folha input:is([type="date"],[type="time"],[type="datetime-local"])::-webkit-date-and-time-value{text-align:left;margin:0}
+.modal .folha :is(div,label,section,details,fieldset){min-width:0}
+html:has(.modal:not(.oculto)),body:has(.modal:not(.oculto)){overflow-x:hidden}
+/* ===== JANELAS - FIM ===== */
