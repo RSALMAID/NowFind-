@@ -1,6 +1,6 @@
 /* NowFind - service worker
    Abre o app mesmo sem internet (guarda a "casca" do app) e mantém os lembretes. */
-var CACHE = 'nowfind-shell-v21';
+var CACHE = 'nowfind-shell-v22';
 var CASCA = [
   '/contato.js',
   '/manifest.webmanifest',

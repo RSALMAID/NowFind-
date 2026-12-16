@@ -651,6 +651,12 @@ svg.i{stroke-width:2}
         <div class="dois">
           <div class="card">
             <h2>Conta</h2>
+            <div id="studyPlano" hidden>
+              <b id="studyNivel"></b>
+              <p id="studyBeneficios" style="margin:6px 0 12px;color:var(--mut);font-size:14px"></p>
+              <a id="studyAssinar" class="bt bt-bor" href="/?plano=study" hidden>Ver planos do NowFind</a>
+              <hr class="linha-sep">
+            </div>
             <p style="margin:0 0 4px"><b id="ajNome"></b></p>
             <p style="margin:0 0 14px;color:var(--mut)" id="ajEmail"></p>
             <p style="margin:0 0 14px;color:var(--mut);font-size:14px" id="ajSync"></p>
@@ -799,6 +805,25 @@ async function chamar(caminho, corpo) {
   let j = {}; try { j = await r.json(); } catch (e) {}
   return {r, j};
 }
+
+async function atualizarPlanoStudy(){
+  const conta=usuario;
+  if(!conta) return;
+  try{
+    const {j}=await chamar('/assinatura');
+    if (usuario!==conta || !j.ok) return;
+    const pago=j.plano==='equipe' || j.plano==='pro';
+    const nivel=j.plano==='equipe'?'Time':j.plano==='pro'?'Pro':'Grátis';
+    $('#studyNivel').textContent='NowFind '+nivel;
+    $('#studyBeneficios').textContent=pago
+      ? 'Study incluído no seu plano. Crie grupos sem limite e use o tutor com a cota de IA da conta.'
+      : 'Área pessoal, pesquisa nos materiais e um grupo de estudo gratuito.'+(j.pagamento_ligado?' O Time e o Pro incluem grupos ilimitados e tutor com IA.':'');
+    $('#studyAssinar').hidden=!j.pagamento_ligado;
+    $('#studyAssinar').textContent=pago?'Gerenciar assinatura':'Ver planos do NowFind';
+    $('#studyPlano').hidden=false;
+  }catch{ if(usuario===conta) $('#studyPlano').hidden=true; }
+}
+window.addEventListener('pageshow',e=>{if(e.persisted && location.hash==='#ajustes') atualizarPlanoStudy();});
 
 function marcarSync(e) {
   estadoSync = e;
@@ -964,7 +989,7 @@ function render() {
   $('#contBib').textContent = todosItens().length;
   renderSino();
   if (aba === 'grupo') renderGrupo();
-  if (aba === 'ajustes') { $('#ajNome').textContent = usuario.nome || ''; $('#ajEmail').textContent = usuario.email || ''; }
+  if (aba === 'ajustes') { atualizarPlanoStudy(); $('#ajNome').textContent = usuario.nome || ''; $('#ajEmail').textContent = usuario.email || ''; }
   renderPostits();
 }
 
@@ -1641,7 +1666,7 @@ async function iniciarSessao(u) {
   carregarConvites();
 }
 function sairLocal(msg) {
-  usuario = null; clearInterval(pollTimer);
+  $('#studyPlano').hidden=true; usuario = null; clearInterval(pollTimer);
   try { localStorage.removeItem('nowfind_token'); localStorage.removeItem('nowfind_usuario'); } catch (e) {}
   document.documentElement.classList.add('sem-sessao');
   $('#ideias').innerHTML = '';
