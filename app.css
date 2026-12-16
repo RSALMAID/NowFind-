@@ -5411,3 +5411,14 @@ html:has(#modalEventoHome:not(.oculto)),body:has(#modalEventoHome:not(.oculto)){
 }
 /* ===== TELA INICIAL NO CELULAR - FIM ===== */
 @media (max-width:899px){body[class] #app #view-home #nnMenu .nn-item.on{border-radius:16px!important;min-height:76px!important;padding:12px 6px!important;justify-content:center}}
+
+/* ===== TODAS AS JANELAS: nada sai da largura da tela no celular ===== */
+.modal{overflow-x:hidden;overscroll-behavior-x:none}
+.modal>.folha,.modal>div{max-width:100vw;box-sizing:border-box;overflow-x:hidden}
+.modal .folha *{box-sizing:border-box}
+.modal .folha :is(input,select,textarea){max-width:100%;min-width:0}
+.modal .folha input:is([type="date"],[type="time"],[type="datetime-local"]){width:100%;-webkit-appearance:none;appearance:none;min-height:48px;text-align:left;display:block}
+.modal .folha input:is([type="date"],[type="time"],[type="datetime-local"])::-webkit-date-and-time-value{text-align:left;margin:0}
+.modal .folha :is(div,label,section,details,fieldset){min-width:0}
+html:has(.modal:not(.oculto)),body:has(.modal:not(.oculto)){overflow-x:hidden}
+/* ===== JANELAS - FIM ===== */
