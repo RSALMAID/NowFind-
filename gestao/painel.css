@@ -1,0 +1,42 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6fb;color:#14233e;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:white;border-bottom:1px solid #dde3ef}
+nav,main{max-width:1152px;padding:0 24px;margin:auto}
+nav,.top,.actions,h2,.line,label{display:flex;align-items:center;gap:12px}
+nav{height:70px;font-size:20px;font-weight:750}
+nav span{border-left:1px solid #dde3ef;padding-left:12px;font-size:15px;color:#60718a}
+a,small{color:#404bc1;font-weight:650;text-decoration:none}
+a{font-size:14px}
+a:hover{text-decoration:underline}
+nav a{margin-left:auto}
+main{padding-bottom:45px}
+.top,h2,.line,label{justify-content:space-between}
+.top{margin-top:34px;flex-wrap:wrap}
+small{font-size:11px;letter-spacing:1px}
+h1{font-size:clamp(28px,4vw,36px);letter-spacing:-1.2px;line-height:1.2;margin:5px 0}
+h2,h3{font-size:17px;letter-spacing:-.35px;margin:0 0 16px}
+h3{font-size:15px;margin:20px 0 0}
+input,button{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #d4dcec;background:white;color:inherit;min-width:0}
+button{color:white;background:#4552d8;border:none;cursor:pointer;font-weight:600}
+button:disabled{opacity:.6}
+input[type=number]{width:125px}
+p,article span{color:#52647c;font-size:14px}
+#status{margin:12px 0 22px}
+section{display:grid;gap:16px;margin-bottom:16px}
+.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pair{grid-template-columns:1fr 1fr}
+article{background:white;border:1px solid #dfe5ef;border-radius:18px;padding:22px;min-width:0;overflow-wrap:anywhere}
+main article:last-child{margin-bottom:0}
+#dados>article{margin-top:16px}
+.kpis h2{font-size:15px;margin:0;font-weight:550}
+strong{display:block;font-size:clamp(23px,2.3vw,30px);letter-spacing:-.8px;margin:12px 0 5px}
+.lead{background:linear-gradient(125deg,#222a65,#404eca);color:white;border:0}
+.lead span{color:#e3e7ff}
+.line,details{padding:12px 0;border-top:1px solid #e8ecf3}
+.line b{text-align:right}
+progress{width:100%;accent-color:#198875;margin-top:18px;height:12px}
+progress.warn{accent-color:#cc5916}
+summary{cursor:pointer;font-weight:550}
+p:last-child{margin-bottom:0}
+@media(max-width:850px){.kpis{grid-template-columns:1fr 1fr}.pair{grid-template-columns:100%}section{gap:10px}nav,main{padding-inline:15px}article{padding:16px}.actions{max-width:100%}nav{gap:7px;font-size:17px}.top{margin-top:22px}.kpis article{padding:14px}.kpis span{font-size:12px}}
+@media(max-width:370px){nav span{display:none}.kpis{grid-template-columns:100%}}

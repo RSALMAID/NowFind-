@@ -91,6 +91,7 @@
     caixa.appendChild(topo);
 
     if (estado.proprietario) {
+      var gestao = el('a','nf-plano-link','Abrir painel de gestão →'); gestao.href = '/gestao/'; caixa.appendChild(gestao);
       caixa.appendChild(el('p','dica','Espaços e grupos ilimitados, Study completo e Library sem limite de livros. A cota de IA do Pro vale para toda a conta.'));
       return;
     }
