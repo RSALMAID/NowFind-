@@ -16,7 +16,6 @@ html:has(#modalEventoHome:not(.oculto)),body:has(#modalEventoHome:not(.oculto)){
 /* ===== JANELA DE EVENTO - FIM ===== */
 
 /* ===== CELULAR: tela inicial no visual novo ===== */
-#view-home .nf-robo-ola{display:none}
 @media (max-width:899px){
   /* atalhos: um botão para cada */
   body[class] #app #view-home #nnMenu{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;gap:10px!important}
@@ -25,10 +24,7 @@ html:has(#modalEventoHome:not(.oculto)),body:has(#modalEventoHome:not(.oculto)){
   body[class] #app #view-home #nnMenu .nn-item svg{width:26px!important;height:26px!important}
 
   /* saudação com o robô espiando por cima dos números */
-  body[class] #app #view-home .home-cabecalho{position:relative;padding-right:132px!important;min-height:132px;overflow:visible!important;display:flex;align-items:center}
-  body[class] #app #view-home .nf-robo-ola{display:block;position:absolute;right:0;top:50%;transform:translateY(-50%);width:128px;height:128px;padding:0;border:0;background:transparent;cursor:pointer;z-index:3;-webkit-tap-highlight-color:transparent}
-  body[class] #app #view-home .nf-robo-ola .nf-robo{display:block;width:100%!important;height:100%!important;background-color:transparent!important;filter:drop-shadow(0 10px 18px rgba(34,211,238,.25))}
-  body.home-aberta #nfFab{display:none!important}
+  
 
   /* números num cartão de vidro, cada um com sua cor */
   body[class] #app #view-home #nfHomeIndicadores{position:relative;z-index:2}
@@ -58,3 +54,9 @@ html:has(#modalEventoHome:not(.oculto)),body:has(#modalEventoHome:not(.oculto)){
 .modal .folha :is(div,label,section,details,fieldset){min-width:0}
 html:has(.modal:not(.oculto)),body:has(.modal:not(.oculto)){overflow-x:hidden}
 /* ===== JANELAS - FIM ===== */
+
+/* ===== ROBÔ 3D: um só, grande, solto em todas as telas e arrastável ===== */
+body[class] #nfFab{width:104px!important;height:104px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;z-index:9000}
+body[class] #nfFab .nf-robo{width:100%!important;height:100%!important;filter:drop-shadow(0 12px 22px rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(34,211,238,.22))}
+@media (max-width:899px){body[class] #nfFab{width:88px!important;height:88px!important}}
+/* ===== ROBÔ 3D - FIM ===== */

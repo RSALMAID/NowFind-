@@ -132,7 +132,7 @@
   function aplicar() {
     pendente = false;
     observador.disconnect();
-    try { roboSaudacao(); saudar(); marcarSemana(); numeros(); linhaDoDia(); lateralExtra(); } catch (e) {}
+    try { var ola = document.getElementById('nfRoboOla'); if (ola) ola.remove(); saudar(); marcarSemana(); numeros(); linhaDoDia(); lateralExtra(); } catch (e) {}
     observador.observe(home, { childList: true, subtree: true });
   }
   observador = new MutationObserver(function () { if (!pendente) { pendente = true; requestAnimationFrame(aplicar); } });
