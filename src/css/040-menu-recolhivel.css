@@ -1,0 +1,38 @@
+/* ===== MENU LATERAL RECOLHÍVEL (computador, Visão geral) =====
+   Fica recolhido só com os ícones e abre por cima do conteúdo
+   quando o mouse passa por ele (ou quando recebe foco pelo teclado). */
+@media (min-width:900px){
+  body:is(.tema-nowfind,.tema-noite).home-aberta[class]{--nf-home-menu:76px}
+  body:is(.tema-noite,.tema-nowfind).home-aberta[class] #nnMenu{
+    width:76px;padding:14px 12px;overflow-x:hidden;overflow-y:auto;z-index:60;
+    transition:width .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s;scrollbar-width:none
+  }
+  body:is(.tema-noite,.tema-nowfind).home-aberta[class] #nnMenu::-webkit-scrollbar{display:none}
+  body:is(.tema-noite,.tema-nowfind).home-aberta[class] #nnMenu:hover,
+  body:is(.tema-noite,.tema-nowfind).home-aberta[class] #nnMenu:focus-within{
+    width:252px;box-shadow:16px 0 48px rgba(0,0,0,.35)
+  }
+  body.tema-nowfind.home-aberta[class] #nnMenu:hover,
+  body.tema-nowfind.home-aberta[class] #nnMenu:focus-within{box-shadow:16px 0 48px rgba(13,19,34,.14)}
+
+  /* ícones sempre no mesmo lugar; o texto aparece ao abrir */
+  body.home-aberta[class] #nnMenu .nn-item{min-height:46px;padding:0 0 0 14px;gap:16px;white-space:nowrap;border-radius:12px;flex:none}
+  body.home-aberta[class] #nnMenu .nn-item svg{width:22px;height:22px}
+  body.home-aberta[class] #nnMenu .nn-item span,
+  body.home-aberta[class] #nnMenu .nn-logo b,
+  body.home-aberta[class] #nnMenu .nn-user>div,
+  body.home-aberta[class] #nnMenu .nn-esp-rot{opacity:0;transition:opacity .14s;white-space:nowrap}
+  body.home-aberta[class] #nnMenu:is(:hover,:focus-within) .nn-item span,
+  body.home-aberta[class] #nnMenu:is(:hover,:focus-within) .nn-logo b,
+  body.home-aberta[class] #nnMenu:is(:hover,:focus-within) .nn-user>div,
+  body.home-aberta[class] #nnMenu:is(:hover,:focus-within) .nn-esp-rot{opacity:1;transition-delay:.06s}
+
+  body.home-aberta[class] #nnMenu .nn-logo{margin:2px 0 20px;padding:0 0 0 9px;gap:12px;white-space:nowrap;flex:none}
+  body.home-aberta[class] #nnMenu .nn-esp-rot{height:34px;padding:12px 0 0 14px;flex:none;overflow:hidden}
+  body.home-aberta[class] #nnMenu .nn-user{padding:12px 0 0 8px;gap:12px;white-space:nowrap;flex:none}
+  body.home-aberta[class] #nnMenu .nn-user .nn-av{flex:none}
+}
+@media (min-width:900px) and (prefers-reduced-motion:reduce){
+  body.home-aberta[class] #nnMenu,body.home-aberta[class] #nnMenu *{transition:none!important}
+}
+/* ===== MENU LATERAL RECOLHÍVEL - FIM ===== */
