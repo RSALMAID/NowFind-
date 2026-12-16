@@ -1,0 +1,84 @@
+/* ===== VISÃO GERAL NOVA ===== */
+/* saudação */
+body[class] #app #view-home #homeSaudacao{letter-spacing:-.03em}
+body[class] #app #view-home #nfHomeIndicadores{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+body[class] #app #view-home .nf-semana .cal-dia{box-shadow:none;outline:0}
+
+/* semana em destaque */
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-semana{display:none}
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia:not(.nf-na-semana){display:none!important}
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;grid-auto-rows:auto!important;padding:4px 16px 18px;border:0!important;background:none!important}
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia{display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-height:118px!important;padding:12px 6px 10px!important;border:1px solid transparent!important;border-radius:16px!important;background:var(--n-card2,rgba(127,127,127,.08))!important;text-align:center;transition:transform .15s,border-color .15s}
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia:hover{transform:translateY(-2px);border-color:var(--n-borda,rgba(127,127,127,.3))!important}
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia::before{font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--n-mut,#7E89A6)}
+body[class] #app #view-home .nf-semana .cal-dia:nth-child(7n+1)::before{content:"DOM"}
+body[class] #app #view-home .nf-semana .cal-dia:nth-child(7n+2)::before{content:"SEG"}
+body[class] #app #view-home .nf-semana .cal-dia:nth-child(7n+3)::before{content:"TER"}
+body[class] #app #view-home .nf-semana .cal-dia:nth-child(7n+4)::before{content:"QUA"}
+body[class] #app #view-home .nf-semana .cal-dia:nth-child(7n+5)::before{content:"QUI"}
+body[class] #app #view-home .nf-semana .cal-dia:nth-child(7n+6)::before{content:"SEX"}
+body[class] #app #view-home .nf-semana .cal-dia:nth-child(7n+7)::before{content:"SÁB"}
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia-numero{font-size:24px!important;font-weight:800!important;line-height:1.1;width:auto!important;height:auto!important;background:none!important;color:var(--n-tx,inherit)}
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia.fora .cal-dia-numero{opacity:.55}
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia-eventos{width:100%;display:flex;flex-direction:column;gap:3px;margin-top:4px}
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-evento{font-size:10.5px!important;padding:2px 5px!important;border-radius:6px!important;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia.hoje{background:var(--nf-home-acento,#3B82F6)!important;box-shadow:0 10px 26px color-mix(in srgb,var(--nf-home-acento,#3B82F6) 40%,transparent)}
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia.hoje::before,
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia.hoje .cal-dia-numero{color:var(--sobre-destaque,#fff)!important}
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia.hoje .cal-evento{background:rgba(255,255,255,.22)!important;color:#fff!important;border-color:transparent!important}
+body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia.selecionado:not(.hoje){border-color:var(--nf-home-acento,#3B82F6)!important}
+body[class] #app #view-home .nf-sem-intervalo{display:block;font-size:13px;font-weight:500;color:var(--n-mut,#7E89A6);letter-spacing:0;margin-top:2px}
+
+/* 4º número */
+body[class] #app #view-home .nf-home-kpi-compromissos svg{color:#22D3EE}
+
+/* linha do dia */
+body[class] #app #view-home .nf-linha-dia{min-height:0}
+body[class] #app #view-home .nf-linha-dia #homeAgendaLista{position:relative;display:flex;flex-direction:column;gap:10px;padding:6px 0 4px 26px}
+body[class] #app #view-home .nf-linha-dia #homeAgendaLista::before{content:"";position:absolute;left:8px;top:10px;bottom:10px;width:2px;border-radius:2px;background:var(--n-linha,rgba(127,127,127,.2))}
+body[class] #app #view-home .nf-linha-dia #homeAgendaLista .home-vazio{margin-left:-26px}
+body[class] #app #view-home .nf-linha-dia .agenda-evento{position:relative;display:grid!important;grid-template-columns:62px 4px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;padding:12px 14px!important;border-radius:14px!important;background:var(--n-card2,rgba(127,127,127,.08))!important;border:1px solid transparent!important;text-align:left}
+body[class] #app #view-home .nf-linha-dia .agenda-evento::before{content:"";position:absolute;left:-24px;top:50%;margin-top:-7px;width:10px;height:10px;border-radius:50%;background:var(--nf-home-acento,#3B82F6);border:2px solid var(--n-card,#121A2E)}
+body[class] #app #view-home .nf-linha-dia .agenda-evento-hora{font-weight:800;font-size:14px;color:var(--n-tx,inherit)}
+body[class] #app #view-home .nf-linha-dia .agenda-evento-barra{height:34px;border-radius:4px}
+body[class] #app #view-home .nf-linha-dia .agenda-evento-info{text-align:left!important;align-items:flex-start!important}
+body[class] #app #view-home .nf-linha-dia .agenda-evento.nf-agora{background:color-mix(in srgb,#22D3EE 13%,transparent)!important;border-color:color-mix(in srgb,#22D3EE 45%,transparent)!important}
+body[class] #app #view-home .nf-linha-dia .agenda-evento.nf-agora::before{background:#22D3EE;box-shadow:0 0 0 6px color-mix(in srgb,#22D3EE 22%,transparent);animation:nfPulsoAgora 2s ease-in-out infinite}
+@keyframes nfPulsoAgora{50%{box-shadow:0 0 0 10px color-mix(in srgb,#22D3EE 0%,transparent)}}
+body[class] #app #view-home .nf-linha-dia .agenda-evento.nf-passou{opacity:.55}
+body[class] #app #view-home .nf-linha-dia .nf-selo-agora{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:color-mix(in srgb,#22D3EE 18%,transparent);color:#0E9FB5}
+body.tema-noite #app #view-home .nf-linha-dia .nf-selo-agora{color:#22D3EE}
+
+/* prioridades: progresso */
+body[class] #app #view-home .nf-prog{margin-top:14px;padding-top:12px;border-top:1px solid var(--n-linha,rgba(127,127,127,.18))}
+body[class] #app #view-home .nf-prog small{display:block;font-size:12.5px;color:var(--n-mut,#7E89A6);margin-bottom:8px}
+body[class] #app #view-home .nf-prog-t{display:block;height:8px;border-radius:99px;background:var(--n-card2,rgba(127,127,127,.14));overflow:hidden}
+body[class] #app #view-home .nf-prog-t i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--nf-home-acento,#3B82F6),#22D3EE);transition:width .5s}
+
+/* cartão do assistente */
+body[class] #app #view-home .nf-assist-card{display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;padding:16px 18px!important;background:linear-gradient(135deg,color-mix(in srgb,var(--nf-home-acento,#3B82F6) 14%,var(--n-card,#fff)),color-mix(in srgb,#22D3EE 12%,var(--n-card,#fff)))!important;color:var(--n-tx,inherit);font:inherit;order:9}
+body[class] #app #view-home .nf-assist-card .nf-robo{width:56px!important;height:56px!important;flex:none}
+body[class] #app #view-home .nf-assist-card b{display:block;font-size:15px}
+body[class] #app #view-home .nf-assist-card small{display:block;letter-spacing:0;text-transform:none;font-family:inherit;font-size:13px;line-height:1.45;color:var(--n-mut,inherit)}
+body[class] #app #view-home .nf-assist-card:hover{filter:brightness(1.05)}
+
+@media (max-width:899px){
+  body[class] #app #view-home .home-calendario-card.nf-semana .cal-grade{gap:5px;padding:4px 8px 12px}
+  body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia{min-height:72px!important;padding:8px 2px!important;border-radius:12px!important}
+  body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia::before{font-size:10px;letter-spacing:.02em}
+  body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia-numero{font-size:18px!important}
+  body[class] #app #view-home .home-calendario-card.nf-semana .cal-evento{display:none!important}
+  body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia[data-n="1"] .cal-dia-eventos::after,
+  body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia[data-n="2"] .cal-dia-eventos::after,
+  body[class] #app #view-home .home-calendario-card.nf-semana .cal-dia[data-n="3"] .cal-dia-eventos::after{content:"•";color:#22D3EE;font-size:18px;line-height:.6;text-align:center}
+  body[class] #app #view-home .nf-linha-dia .agenda-evento{grid-template-columns:52px 4px minmax(0,1fr);gap:10px}
+  body[class] #app #view-home .nf-linha-dia .nf-selo-agora{grid-column:3;justify-self:start}
+}
+@media (prefers-reduced-motion:reduce){body[class] #app #view-home .nf-linha-dia .agenda-evento.nf-agora::before{animation:none}}
+/* ===== VISÃO GERAL NOVA - FIM ===== */
+body[class] #app #view-home .nf-linha-dia{padding:20px 22px!important}
+body[class] #app #view-home .nf-linha-dia .home-card-topo{padding:0 0 12px!important;margin:0!important}
+body[class] #app #view-home .nf-linha-dia .home-card-topo small{display:block;font-size:17px!important;font-weight:700!important;letter-spacing:-.01em!important;text-transform:none!important;color:var(--n-tx,inherit)!important;opacity:1!important}
+body[class] #app #view-home .nf-linha-dia #homeAgendaData{font-size:13px!important;font-weight:500!important;color:var(--n-mut,#7E89A6)!important;margin-top:2px}
+body[class] #app #view-home .nf-linha-dia #homeAgendaLista:has(.home-vazio)::before{display:none}
+body[class] #app #view-home .nf-home-abertas{width:100%;box-sizing:border-box}
