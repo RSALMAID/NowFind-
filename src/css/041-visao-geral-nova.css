@@ -82,3 +82,7 @@ body[class] #app #view-home .nf-linha-dia .home-card-topo small{display:block;fo
 body[class] #app #view-home .nf-linha-dia #homeAgendaData{font-size:13px!important;font-weight:500!important;color:var(--n-mut,#7E89A6)!important;margin-top:2px}
 body[class] #app #view-home .nf-linha-dia #homeAgendaLista:has(.home-vazio)::before{display:none}
 body[class] #app #view-home .nf-home-abertas{width:100%;box-sizing:border-box}
+#nfFab{cursor:grab;user-select:none;-webkit-user-select:none}
+#nfFab.nf-arrastando{cursor:grabbing;transform:scale(1.12);filter:drop-shadow(0 10px 18px rgba(0,0,0,.35));transition:transform .12s}
+#nfFab.nf-arrastando .nf-robo{pointer-events:none}
+body:has(.modal:not(.oculto)) #nfFab,body:has(.nf-v-modal) #nfFab{display:none!important}

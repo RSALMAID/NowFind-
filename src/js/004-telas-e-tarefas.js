@@ -1,3 +1,11 @@
+/* prioridade escolhida na janela de tarefa (4 níveis); mantém urgente/importante em dia */
+function nfPrioCaptura(){
+  var r = document.querySelector('input[name="capPrio"]:checked');
+  var v = r ? r.value : ($('capUrgente').checked ? 'urgente' : $('capImportante').checked ? 'importante' : 'geral');
+  $('capUrgente').checked = v === 'urgente';
+  $('capImportante').checked = v === 'importante';
+  return v;
+}
 function trocarTela(nome){
   var tela = nome;
   if (typeof ambiente !== 'undefined' && ambiente === 'compartilhado' &&
@@ -59,7 +67,9 @@ $('resultadoIA').innerHTML = '';
   $('txtCaptura').value = item ? item.texto : '';
   $('capImportante').checked = !!item?.importante;
   $('capUrgente').checked = !!item?.urgente;
-  $('capMaisOpcoes').open = $('capImportante').checked || $('capUrgente').checked;
+  var prioCap = item ? (item.urgente ? 'urgente' : item.importante ? 'importante' : item.prioridade === 'baixa' ? 'baixa' : 'geral') : 'geral';
+  document.querySelectorAll('input[name="capPrio"]').forEach(function(r){ r.checked = r.value === prioCap; });
+  $('capMaisOpcoes').open = true;
   $('capDestino').hidden = !!capturaTipoFixo;
   $('capCampoProjeto').hidden = !!capturaProjetoFixo;
   $('capContexto').textContent = capturaTipoFixo ? (tipo === 'profissional' ? 'Profissional' : 'Pessoal') + (proj ? ' / ' + proj.nome : '') : '';
@@ -126,8 +136,10 @@ function salvarCaptura(){
     var it = acharItem(editandoId);
     if (!it) return;
     it.texto = texto;
+    nfPrioCaptura();
     it.urgente = $('capUrgente').checked;
     it.importante = $('capImportante').checked;
+    it.prioridade = nfPrioCaptura();
     it.tipo = tipo;
     it.projetoId = pid;
     it.atualizadoEm = agora();
@@ -138,6 +150,7 @@ function salvarCaptura(){
     }
     if (analiseParaSalvar) it.analiseIA = analiseParaSalvar;
   } else {
+    nfPrioCaptura();
     dados.itens.unshift({
       id: novoId('t'),
       texto: texto,
@@ -147,6 +160,7 @@ function salvarCaptura(){
       status: capturaDireta ? 'afazer' : 'entrada',
       urgente: $('capUrgente').checked,
       importante: $('capImportante').checked,
+      prioridade: nfPrioCaptura(),
       prazo: pz,
       analiseIA: analiseParaSalvar,
       criadoEm: agora()

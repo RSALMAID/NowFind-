@@ -147,7 +147,6 @@ async function checkWidth(page, width, theme) {
     assert.equal(atalhos.length,6);
     assert.equal(new Set(atalhos).size,2);
     assert.ok((await geometry(page,'#nfHomeIndicadores')).width >= calendar.width - 1);
-    assert.ok((await geometry(page,'#nfFab')).bottom < calendar.top);
     assert.ok(await page.locator('.nf-busca input').isVisible());
   }
   assert.equal(columns, 7, 'O calendário deve manter sete colunas');
@@ -382,8 +381,8 @@ async function checkWidth(page, width, theme) {
     };
     for (const [fase, cor] of Object.entries(fases)) {
       const card = page.locator('#aba-quadro .card-esp[data-fase="' + fase + '"]').first();
-      assert.equal(await card.evaluate(el => getComputedStyle(el).borderTopColor), cor);
-      assert.equal(await card.evaluate(el => getComputedStyle(el).borderInlineStartColor), cor);
+      /* cartão limpo: a cor do status fica na barrinha da esquerda */
+      assert.equal(await card.evaluate(el => getComputedStyle(el, '::before').backgroundColor), cor);
     }
     const cartao = await page.locator('#aba-quadro .card-esp').first().elementHandle();
     const abaQuadro = page.locator('#abasProj button[data-aba="quadro"]');

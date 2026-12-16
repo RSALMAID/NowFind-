@@ -67,7 +67,7 @@ function paraTarefaLocal(i){
     descricao: '',
     status: i.status,
     prazo: prazoValido(i.prazo) ? i.prazo : null,
-    prioridade: i.urgente ? 'urgente' : (i.importante ? 'importante' : 'geral'),
+    prioridade: i.urgente ? 'urgente' : (i.importante ? 'importante' : (i.prioridade === 'baixa' ? 'baixa' : 'geral')),
     responsaveis: [],
     criadoEm: i.criadoEm || '',
     atualizadoEm: i.atualizadoEm || i.criadoEm || ''

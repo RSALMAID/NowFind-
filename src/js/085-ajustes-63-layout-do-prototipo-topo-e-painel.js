@@ -163,7 +163,7 @@
       [$('nfTemaRapido'), $('btnConfigHome'), sino].forEach(function(b){ destino.insertBefore(b, ancora); });
     }
     var fab = $('nfFab');
-    var localFab = compacto ? document.querySelector('#view-home .home-cabecalho') : document.body;
+    var localFab = document.body; /* o robô fica solto e pode ser arrastado */
     if (fab && localFab && fab.parentElement !== localFab) localFab.appendChild(fab);
     if (compacto) campo.placeholder = 'Buscar…';
     var noProjeto = escopo && projEspAberto && !$('view-espaco').classList.contains('oculto') && !$('espProjeto').classList.contains('oculto');
