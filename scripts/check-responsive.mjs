@@ -381,8 +381,8 @@ async function checkWidth(page, width, theme) {
     };
     for (const [fase, cor] of Object.entries(fases)) {
       const card = page.locator('#aba-quadro .card-esp[data-fase="' + fase + '"]').first();
-      assert.equal(await card.evaluate(el => getComputedStyle(el).borderTopColor), cor);
-      assert.equal(await card.evaluate(el => getComputedStyle(el).borderInlineStartColor), cor);
+      /* cartão limpo: a cor do status fica na barrinha da esquerda */
+      assert.equal(await card.evaluate(el => getComputedStyle(el, '::before').backgroundColor), cor);
     }
     const cartao = await page.locator('#aba-quadro .card-esp').first().elementHandle();
     const abaQuadro = page.locator('#abasProj button[data-aba="quadro"]');
