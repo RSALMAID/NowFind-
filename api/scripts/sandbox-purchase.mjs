@@ -27,9 +27,11 @@ export async function run({asaas,base,access,wait,requireOK,request,random}){
     // https://docs.asaas.com/docs/testando-pagamento-com-cartão-de-crédito
     const name='Teste NowFind Sandbox';
     const payload={
-      creditCard:{holderName:name,number:'4539656048392220',expiryMonth:'12',expiryYear:String(new Date().getUTCFullYear()+3),ccv:'123'},
+      creditCard:{holderName:name,number:recurring?'4539656048392220':'5263837253278275',expiryMonth:'12',expiryYear:String(new Date().getUTCFullYear()+3),ccv:'123'},
       creditCardHolderInfo:{name,email,cpfCnpj:cpf,postalCode:'01001000',addressNumber:'1',phone:'1130000000'}
     };
+    // Aguarda a disponibilização da fatura antes de simular o checkout.
+    await wait(8000);
     let failure;
     try{
       await asaas(path+'/payWithCreditCard','POST',payload);
@@ -49,33 +51,30 @@ export async function run({asaas,base,access,wait,requireOK,request,random}){
     return path;
   }
   try{
-    let subscriptionFailure;
-    try{
-    const before=await call('assinatura');
-    requireOK(before.plano==='gratis' && !before.assinatura && before.pagamento_ligado,'Assinatura anterior');
-    const sub=await call('assinar',{plano:'equipe',ciclo:'mensal',cpf});
-    try{
-      await validate(sub.url,15,true);
-      await until(async()=> (await call('assinatura')).plano==='equipe','Plano Time via webhook');
-    }finally{
-      await call('cancelar-assinatura',{});
-      console.log('Verificado cancelamento da assinatura sintética');
+    if (process.env.SANDBOX_APP !== 'library') {
+      const before=await call('assinatura');
+      requireOK(before.plano==='gratis' && !before.assinatura && before.pagamento_ligado,'Assinatura anterior');
+      const sub=await call('assinar',{plano:'equipe',ciclo:'mensal',cpf});
+      try{
+        await validate(sub.url,15,true);
+        await until(async()=> (await call('assinatura')).plano==='equipe','Plano Time via webhook');
+      }finally{
+        await call('cancelar-assinatura',{});
+        console.log('Verificado cancelamento da assinatura sintética');
+      }
+      const after=await call('assinatura');
+      requireOK(after.assinatura?.status==='cancelada' && after.plano==='equipe','Cancelamento');
+      console.log('Renovação cancelada, acesso pago preservado.');
     }
-    const after=await call('assinatura');
-    requireOK(after.assinatura?.status==='cancelada' && after.plano==='equipe','Cancelamento');
-    console.log('Renovação cancelada, acesso pago preservado.');
-    }catch(error){
-      subscriptionFailure=error;
-      console.log('Verificado erro na assinatura. Testando compra única separadamente.');
+    if (process.env.SANDBOX_APP !== 'nowfind') {
+      const plan=await call('library');
+      requireOK(plan.ligado && plan.limite===50 && !plan.pendente && plan.ofertas.ilimitado.valor===9000,'Plano Library');
+      const purchase=await call('library',{pacote:'ilimitado',cpf});
+      const path=await validate(purchase.link,90,false);
+      await until(async()=> (await call('library')).limite===null,'Library ilimitada via webhook');
+      await asaas(path+'/refund','POST',{});
+      await until(async()=> (await asaas(path)).status==='REFUNDED','Estorno confirmado pelo Sandbox');
+      await until(async()=> (await call('library')).limite===50,'Estorno Library com retorno ao limite gratuito');
     }
-    const plan=await call('library');
-    requireOK(plan.ligado && plan.limite===50 && !plan.pendente && plan.ofertas.ilimitado.valor===9000,'Plano Library');
-    const purchase=await call('library',{pacote:'ilimitado',cpf});
-    const path=await validate(purchase.link,90,false);
-    await until(async()=> (await call('library')).limite===null,'Library ilimitada via webhook');
-    await asaas(path+'/refund','POST',{});
-    await until(async()=> (await asaas(path)).status==='REFUNDED','Estorno confirmado pelo Sandbox');
-    await until(async()=> (await call('library')).limite===50,'Estorno Library com retorno ao limite gratuito');
-    if(subscriptionFailure) throw subscriptionFailure;
   }finally{await call('sair',{}).catch(()=>{console.log('Verificado erro de saída da conta de teste');process.exitCode=1;});}
 }
