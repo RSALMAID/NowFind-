@@ -1,6 +1,12 @@
 name: Homologar NowFind no Asaas Sandbox
 on:
   workflow_dispatch:
+    inputs:
+      app:
+        type: choice
+        description: Teste de pagamento
+        default: ambos
+        options: [ambos, nowfind, library]
 permissions:
   contents: read
 concurrency:
@@ -42,6 +48,7 @@ jobs:
         env:
           STAGING_ASAAS_API_KEY: ${{ secrets.STAGING_ASAAS_API_KEY }}
         run: |
+          export SANDBOX_APP="${{ inputs.app }}"
           export SESSION_FILE="$RUNNER_TEMP/sandbox.json"
           sleep 35
           node scripts/sandbox-session.mjs connect
