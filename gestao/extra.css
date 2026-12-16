@@ -1,0 +1,58 @@
+/* NowFind Gestão · visual na identidade do NowFind (noite padrão, dia opcional) */
+@font-face{font-family:Inter;src:url(/assets/fonts/inter-regular.woff) format("woff");font-weight:400 500;font-display:swap}
+@font-face{font-family:Inter;src:url(/assets/fonts/inter-bold.woff) format("woff");font-weight:600 800;font-display:swap}
+:root{--g-bg:#090D16;--g-top:#0D1324;--g-card:#121A2E;--g-card2:#172038;--g-tx:#F3F6FF;--g-tx2:#B4BFD6;--g-rot:#7E89A6;--g-ln:rgba(255,255,255,.1);--g-ac:#3B82F6;--g-ac2:#22D3EE;--g-sh:0 6px 24px rgba(0,0,0,.35);color-scheme:dark}
+:root.claro{--g-bg:#F3F5FA;--g-top:#FFFFFF;--g-card:#FFFFFF;--g-card2:#F6F7FB;--g-tx:#0D1322;--g-tx2:#475169;--g-rot:#7A849B;--g-ln:#E4E8F0;--g-sh:0 1px 2px rgba(13,19,34,.04),0 8px 24px rgba(13,19,34,.06);color-scheme:light}
+body{background:var(--g-bg);color:var(--g-tx);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+header{background:var(--g-top);border-bottom:1px solid var(--g-ln)}
+nav{color:var(--g-tx)}
+nav img{border-radius:9px}
+nav span{border-color:var(--g-ln);color:var(--g-ac2);font-weight:700}
+a,small{color:var(--g-ac)}
+:root:not(.claro) a,:root:not(.claro) small{color:#7FB0FF}
+h1,h2,h3,strong,b{color:var(--g-tx)}
+p,article span,.line,summary{color:var(--g-tx2)}
+article{background:var(--g-card);border-color:var(--g-ln);box-shadow:var(--g-sh);border-radius:20px}
+.line,details{border-top-color:var(--g-ln)}
+input{background:var(--g-card2);border-color:var(--g-ln);color:var(--g-tx)}
+input:focus{outline:2px solid var(--g-ac);outline-offset:1px}
+button{background:var(--g-ac);border-radius:12px;font-weight:700}
+button:hover:not(:disabled){filter:brightness(1.08)}
+#exportar{background:var(--g-card2);color:var(--g-tx);border-color:var(--g-ln)}
+.lead{background:linear-gradient(135deg,#1D4ED8,#3B82F6 55%,#22D3EE);box-shadow:0 14px 34px rgba(59,130,246,.35)}
+.lead h2,.lead strong,:root.claro .lead h2{color:#fff!important}.lead span{color:#E0F2FE}
+.kpis h2{color:var(--g-tx2);font-size:13.5px;letter-spacing:.01em}
+.links a{background:var(--g-card2);border-color:var(--g-ln);color:var(--g-tx)}
+.links span{color:var(--g-rot)}
+progress{accent-color:var(--g-ac2)}
+
+/* botão de tema */
+.g-tema{margin-left:auto;min-height:38px;width:40px;padding:0;background:var(--g-card2);color:var(--g-tx);border:1px solid var(--g-ln);font-size:17px;line-height:1}
+.g-tema+a{margin-left:12px}
+
+/* comparação com o mês anterior */
+.g-delta{display:block;width:fit-content;max-width:100%;font-style:normal;font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;margin:0 0 6px;background:var(--g-card2);color:var(--g-tx2)}
+.g-delta.sobe{color:#10B981;background:rgba(16,185,129,.12)}
+.g-delta.desce{color:#EF4444;background:rgba(239,68,68,.12)}
+.g-delta.inv.sobe{color:#F59E0B;background:rgba(245,158,11,.14)}
+.g-delta.inv.desce{color:#10B981;background:rgba(16,185,129,.12)}
+.lead .g-delta{background:rgba(255,255,255,.18);color:#fff}
+
+/* resumo de saúde */
+.g-saude{display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 20px}
+.g-chip{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--g-card);border:1px solid var(--g-ln);color:var(--g-tx2)}
+.g-chip i{width:8px;height:8px;border-radius:50%;background:var(--g-rot)}
+.g-chip.ok i{background:#10B981}.g-chip.atencao i{background:#F59E0B}.g-chip.alerta i{background:#EF4444}
+
+/* tendência de 6 meses */
+.g-tend{margin-bottom:16px}
+.g-grafs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.g-graf{background:var(--g-card2);border:1px solid var(--g-ln);border-radius:16px;padding:14px 14px 6px}
+.g-graf-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.g-graf-cab b{font-size:13.5px;color:var(--g-tx2);font-weight:600}
+.g-graf-cab span{font-size:16px;font-weight:800;color:var(--g-tx)}
+.g-graf svg{width:100%;height:auto;display:block}
+.g-eixo{stroke:var(--g-ln)}
+.g-rot{fill:var(--g-rot);font:600 11px Inter,system-ui,sans-serif}
+.g-carregando,.g-nota{font-size:13px}
+@media(max-width:850px){.g-grafs{grid-template-columns:minmax(0,1fr)}}
