@@ -89,12 +89,15 @@
     topo.appendChild(el('span', null, linha));
     caixa.appendChild(topo);
 
+    if (estado.plano === 'equipe' || estado.plano === 'pro') {
+      caixa.appendChild(el('p','dica','Study incluído sem custo adicional. Grupos ilimitados e tutor com a cota de IA do plano.'));
+    }
     if (!estado.pagamento_ligado) return;
     var opcoes = el('div', 'nf-plano-ops');
-    if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'mensal', 'Time', estado.precos.equipe.mensal, 'IA limitada e 1 Espaço'));
+    if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'mensal', 'Time', estado.precos.equipe.mensal, 'Study, IA limitada e 1 Espaço'));
     if (estado.plano !== 'pro'){
-      opcoes.appendChild(opcao('pro', 'mensal', 'Pro', estado.precos.pro.mensal, 'IA ampliada e Espaços ilimitados'));
-      opcoes.appendChild(opcao('pro', 'anual', 'Pro anual', estado.precos.pro.anual, 'Sai a R$ 29,17/mês'));
+      opcoes.appendChild(opcao('pro', 'mensal', 'Pro', estado.precos.pro.mensal, 'Study, IA ampliada e Espaços ilimitados'));
+      opcoes.appendChild(opcao('pro', 'anual', 'Pro anual', estado.precos.pro.anual, 'Study e todos os recursos Pro'));
     }
     if (opcoes.children.length) caixa.appendChild(opcoes);
 
@@ -120,6 +123,21 @@
     }).catch(function(){ if (caixa) caixa.textContent = 'Não foi possível carregar a assinatura. Reabra a seção para tentar novamente.'; });
   }
 
+  if (new URLSearchParams(location.search).get('plano') === 'study') {
+    function abrirPlanoStudy(){
+      if (!tokenAtual() || $('app').classList.contains('oculto')) return;
+      document.removeEventListener('nf:tela', abrirPlanoStudy);
+      var endereco=new URL(location.href);
+      endereco.searchParams.delete('plano');
+      history.replaceState(history.state,'',endereco);
+      $('btnConfigHome').click();
+      selecionar('plano');
+    }
+    document.addEventListener('nf:tela', abrirPlanoStudy);
+    window.addEventListener('load',function(){
+      if(new URLSearchParams(location.search).get('plano')==='study') abrirPlanoStudy();
+    },{once:true});
+  }
   var menu = document.getElementById('cfgMenu');
   var folha = menu.parentElement;
   function selecionar(painel){
