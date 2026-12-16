@@ -509,3 +509,25 @@ test('Proprietário: identidade vinculada, Pro sem prazo, sem compras e sem tran
   assert.equal((await get('eu')).usuario.plano,'gratis');
   assert.equal((await get('assinatura')).proprietario,undefined);
 });
+
+test('gestão privada, créditos líquidos por mês e dados agregados',async t=>{
+  const {sql,env}=fixture();
+  const get=async (mes='2026-12',token='session')=>worker.fetch(new Request('https://test.invalid/api/conta/gestao?mes='+mes,{headers:{Authorization:'Bearer '+token}}),env);
+  assert.equal((await get('2026-12','invalido')).status,401);
+  assert.equal((await get()).status,403);
+  Object.assign(env,{NF_AMBIENTE:'producao',ASAAS_AMBIENTE:'producao',ASAAS_URL:'https://api.asaas.com/v3',ASAAS_API_KEY:'$aact_prod_synthetic',NF_OWNER_SHA256:createHash('sha256').update(JSON.stringify(['u','test@example.invalid'])).digest('hex')});
+  assert.equal((await get('2026-13')).status,400);
+  sql.exec("ALTER TABLE usuarios ADD COLUMN criado_em TEXT DEFAULT '2026-12-10'; INSERT INTO consumo_ia VALUES ('u','2026-12','modelo',5,1,1,50,70,10000)");
+  const p={id:'pay',externalReference:'uabcdef:pro:mensal',status:'RECEIVED',value:40,netValue:38,creditDate:'2026-12-08'};
+  const data=[p,{...p,id:'lib',externalReference:'library-'+crypto.randomUUID(),value:5,netValue:4},{...p,id:'outro',externalReference:'fora'},{...p,id:'velho',creditDate:'2026-11-30'}];
+  t.mock.method(globalThis,'fetch',async()=>Response.json({data,hasMore:false}));
+  const r=await get(), result=await r.json();
+  assert.equal(r.headers.get('Cache-Control'),'private, no-store');
+  assert.deepEqual(result.caixa,{nowfind:4000,library:500,liquido:4200,quantidade:2});
+  assert.equal(result.contas.time,0);
+  assert.equal(result.contas.novas,1);
+  assert.equal(result.ia[0].chamadas,5);
+  assert.ok(!JSON.stringify(result).includes('example.invalid'));
+  data.push(p);
+  assert.equal((await (await get()).json()).caixa,null);
+});
