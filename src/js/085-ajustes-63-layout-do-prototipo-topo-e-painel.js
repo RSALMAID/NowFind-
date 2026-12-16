@@ -137,10 +137,12 @@
   function atualizarTopo(){
     if (!topo) return;
     var amb = (typeof ambiente !== 'undefined' && ambiente) ? ambiente : 'pessoal';
-    var nomeAmb = { pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Espaços' }[amb] || 'NowFind';
+    var nomeAmb = { pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Equipes' }[amb] || 'NowFind';
     var noInicio = document.body.classList.contains('home-aberta') || document.body.classList.contains('na-home');
     var local = noInicio ? 'NowFind' : nomeAmb;
     var nomeTela = noInicio ? 'Início' : (NOMES_TELA[telaAtual] || 'Meu dia');
+    /* Pessoal e Profissional usam a mesma tela de projetos das equipes: o caminho mostra "Projetos" */
+    if (!noInicio && telaAtual === 'espaco' && amb !== 'compartilhado') nomeTela = 'Projetos';
     if (trilha.querySelector('span')?.textContent !== local || trilha.querySelector('b')?.textContent !== nomeTela){
       trilha.replaceChildren(el('span',null,local), el('i',null,'/'), el('b',null,nomeTela));
     }
