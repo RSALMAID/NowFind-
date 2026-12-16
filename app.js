@@ -22520,10 +22520,10 @@ restaurarSessao();
     }
     if (!estado.pagamento_ligado) return;
     var opcoes = el('div', 'nf-plano-ops');
-    if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'mensal', 'Time', estado.precos.equipe.mensal, 'Study, IA limitada e 1 Espaço'));
+    if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'mensal', 'Time', estado.precos.equipe.mensal, 'Study, 1 espaço e 30 pedidos de IA por dia'));
     if (estado.plano !== 'pro'){
-      opcoes.appendChild(opcao('pro', 'mensal', 'Pro', estado.precos.pro.mensal, 'Study, IA ampliada e Espaços ilimitados'));
-      opcoes.appendChild(opcao('pro', 'anual', 'Pro anual', estado.precos.pro.anual, 'Study e todos os recursos Pro'));
+      opcoes.appendChild(opcao('pro', 'mensal', 'Pro', estado.precos.pro.mensal, 'Study, espaços ilimitados e 100 pedidos de IA por dia'));
+      opcoes.appendChild(opcao('pro', 'anual', 'Pro anual', estado.precos.pro.anual, 'Mesmos recursos do Pro mensal. Economia de R$ 130 por ano.'));
     }
     if (opcoes.children.length) caixa.appendChild(opcoes);
 
