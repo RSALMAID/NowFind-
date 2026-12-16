@@ -119,11 +119,20 @@
     var velho = document.getElementById('nfAssistCard'); if (velho) velho.remove();
   }
 
+  /* robô 3D ao lado da saudação (celular); um toque abre o assistente */
+  function roboSaudacao() {
+    var cab = home.querySelector('.home-cabecalho'); if (!cab || document.getElementById('nfRoboOla')) return;
+    var b = mk('button', 'nf-robo-ola'); b.type = 'button'; b.id = 'nfRoboOla'; b.setAttribute('aria-label', 'Abrir o assistente');
+    b.appendChild(mk('span', 'nf-robo nf-robo-parado'));
+    b.addEventListener('click', function () { var f = document.getElementById('nfFab'); if (f) f.click(); });
+    cab.appendChild(b);
+  }
+
   var pendente = false, observador;
   function aplicar() {
     pendente = false;
     observador.disconnect();
-    try { saudar(); marcarSemana(); numeros(); linhaDoDia(); lateralExtra(); } catch (e) {}
+    try { roboSaudacao(); saudar(); marcarSemana(); numeros(); linhaDoDia(); lateralExtra(); } catch (e) {}
     observador.observe(home, { childList: true, subtree: true });
   }
   observador = new MutationObserver(function () { if (!pendente) { pendente = true; requestAnimationFrame(aplicar); } });
