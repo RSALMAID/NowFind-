@@ -2,6 +2,7 @@
 // Configuração conferida com o painel do Cloudflare (banco, data e cron).
 {
   "name": "nowfind-ia",
+  "vars": { "NF_OWNER_SHA256": "5439429dd954746d48adec24861036cd75720c29609ff47f7b599b79d97b7d8b" },
   "main": "src/index.js",
   // Data de compatibilidade igual à do painel do Cloudflare.
   "compatibility_date": "2026-10-23",

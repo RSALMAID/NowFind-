@@ -80,15 +80,20 @@
     caixa.appendChild(el('h3', null, 'Meu plano'));
     if (!estado){ caixa.appendChild(el('p', 'dica', 'Carregando...')); return; }
     var topo = el('div', 'nf-plano-atual');
-    topo.appendChild(el('strong', null, NOME[estado.plano] || estado.plano));
+    topo.appendChild(el('strong', null, estado.proprietario ? 'Pro · Proprietário' : NOME[estado.plano] || estado.plano));
     var st = estado.assinatura && estado.assinatura.status;
     var linha = estado.valido_ate ? ('válido até ' + dataBR(estado.valido_ate)) : (estado.plano === 'gratis' ? 'sem IA e sem Espaços' : 'sem data de vencimento');
+    if (estado.proprietario) linha = 'Vitalício · Sem cobrança ou renovação';
     if (st === 'cancelada' && estado.valido_ate) linha += ' · renovação cancelada';
     if (st === 'aguardando') linha = 'aguardando a confirmação do pagamento';
     if (st === 'atrasada') linha += ' · pagamento em atraso';
     topo.appendChild(el('span', null, linha));
     caixa.appendChild(topo);
 
+    if (estado.proprietario) {
+      caixa.appendChild(el('p','dica','Espaços e grupos ilimitados, Study completo e Library sem limite de livros. A cota de IA do Pro vale para toda a conta.'));
+      return;
+    }
     if (estado.plano === 'equipe' || estado.plano === 'pro') {
       caixa.appendChild(el('p','dica','Study incluído sem custo adicional. Grupos ilimitados e tutor com a cota de IA do plano.'));
     }

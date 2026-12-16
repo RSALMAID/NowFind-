@@ -814,7 +814,7 @@ async function atualizarPlanoStudy(){
     if (usuario!==conta || !j.ok) return;
     const pago=j.plano==='equipe' || j.plano==='pro';
     const nivel=j.plano==='equipe'?'Time':j.plano==='pro'?'Pro':'Grátis';
-    $('#studyNivel').textContent='NowFind '+nivel;
+    $('#studyNivel').textContent='NowFind '+nivel+(j.proprietario?' · Proprietário':'');
     $('#studyBeneficios').textContent=pago
       ? 'Study incluído no seu plano. Crie grupos sem limite e use o tutor com a cota de IA da conta.'
       : 'Área pessoal, pesquisa nos materiais e um grupo de estudo gratuito.'+(j.pagamento_ligado?' O Time e o Pro incluem grupos ilimitados e tutor com IA.':'');
