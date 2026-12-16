@@ -1,2 +1,9 @@
 /* Caixa de entrada retirada */
 #view-entrada,#blocoParaDecidir,[data-nav="entrada"]{display:none!important}
+/* Celular: 5 atalhos (3 em cima, 2 embaixo, ocupando a largura toda) */
+@media (max-width:699px){
+  body.home-aberta[class] #app #view-home #nnMenu{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+  body.home-aberta[class] #app #view-home #nnMenu .nn-item:not([data-desktop]){grid-column:span 2}
+  body.home-aberta[class] #app #view-home #nnMenu .nn-item[data-nav="conhecimento"],
+  body.home-aberta[class] #app #view-home #nnMenu .nn-item[data-nav="esp"]{grid-column:span 3}
+}

@@ -115,10 +115,8 @@
     if (!card) { card = mk('article', 'g-tend'); card.id = 'gTendencia'; kpis.after(card); }
     card.replaceChildren(mk('h2', null, 'Últimos 6 meses'), mk('p', 'g-carregando', 'Carregando o histórico…'));
     var meses = mesesAntes(mesBase, 6), dados = [];
-    for (var i = 0; i < meses.length; i++) {
-      try { dados.push(await buscar(meses[i], ctrl.signal)); } catch (e) { if (ctrl.signal.aborted) return; dados.push(null); }
-      if (ctrl.signal.aborted) return;
-    }
+    dados = await Promise.all(meses.map(function (m) { return buscar(m, ctrl.signal).catch(function () { return null; }); }));
+    if (ctrl.signal.aborted) return;
     var rot = function (m) { return MESES[Number(m.slice(5, 7)) - 1]; };
     var serie = function (k) { return meses.map(function (m, i) { return { rot: rot(m), v: dados[i] ? dados[i][k] : null }; }); };
     var grade = mk('div', 'g-grafs');

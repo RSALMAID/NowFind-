@@ -144,7 +144,7 @@ async function checkWidth(page, width, theme) {
   const columns = await page.locator('#homeCalendario').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
   if (width < 700) {
     const atalhos = await page.locator('#nnMenu .nn-item:visible').evaluateAll(items => items.map(b=>b.getBoundingClientRect().top));
-    assert.equal(atalhos.length,6);
+    assert.equal(atalhos.length,5);
     assert.equal(new Set(atalhos).size,2);
     assert.ok((await geometry(page,'#nfHomeIndicadores')).width >= calendar.width - 1);
     assert.ok(await page.locator('.nf-busca input').isVisible());
