@@ -1,0 +1,29 @@
+name: Conferir vínculo do titular sem alterar assinaturas
+on:
+  workflow_dispatch:
+    inputs:
+      verificador:
+        description: Verificador scrypt com sal aleatório, sem e-mail
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  conferir:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: worker-production
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Validar vínculo e consultar recorrência
+        run: node api/scripts/conferir-titular.mjs
+        env:
+          MATCH: ${{ inputs.verificador }}
+          STAGING_ASAAS_API_KEY: ${{ secrets.STAGING_ASAAS_API_KEY }}
+          ASAAS_PRODUCTION_API_KEY: ${{ secrets.ASAAS_PRODUCTION_API_KEY }}
