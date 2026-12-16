@@ -157,7 +157,7 @@ function salvarCaptura(){
       tipo: tipo,
       projetoId: pid,
       origem: 'texto',
-      status: capturaDireta ? 'afazer' : 'entrada',
+      status: 'afazer',
       urgente: $('capUrgente').checked,
       importante: $('capImportante').checked,
       prioridade: nfPrioCaptura(),

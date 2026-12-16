@@ -5435,3 +5435,5 @@ body[class] #nfFab{width:104px!important;height:104px!important;padding:0!import
 body[class] #nfFab .nf-robo{width:100%!important;height:100%!important;filter:drop-shadow(0 12px 22px rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(34,211,238,.22))}
 @media (max-width:899px){body[class] #nfFab{width:88px!important;height:88px!important}}
 /* ===== ROBÔ 3D - FIM ===== */
+/* Caixa de entrada retirada */
+#view-entrada,#blocoParaDecidir,[data-nav="entrada"]{display:none!important}

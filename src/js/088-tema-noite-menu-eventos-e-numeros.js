@@ -69,7 +69,6 @@
       ['tar', 'Tarefas', function(e){ escolher(e.currentTarget, 'hoje'); }],
       ['proj', 'Projetos', function(e){ escolher(e.currentTarget, 'projetos'); }],
       ['conhecimento', 'Conhecimento', function(){ document.getElementById('btnAdicionarReferencia').click(); }],
-      ['entrada', 'Caixa de entrada', function(e){ escolher(e.currentTarget, 'entrada'); }],
       ['esp', 'Equipes', function(){ entrar('compartilhado'); }],
       ['cfg', 'Configurações', function(){ var b = document.getElementById('btnConfigHome'); if (b) b.click(); }]
     ];
