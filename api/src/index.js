@@ -2076,7 +2076,7 @@ if (url.pathname.startsWith("/api/conta/")) {
         const vencimento = String(pagamento.dueDate || "");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(vencimento)) return json({ ok: false }, 409);
         if (!preco || pagamento.id !== idPagamento || pagamento.subscription !== idAssin ||
-            pagamento.customer !== ass.cliente_asaas || Number(pagamento.value) !== preco ||
+            pagamento.customer !== ass.cliente_asaas || Number(pagamento.originalValue ?? pagamento.value) !== preco ||
             !["CONFIRMED", "RECEIVED"].includes(pagamento.status)) return json({ ok: false }, 409);
         const dias = (ass.ciclo === "anual" ? 365 : 31) + 3;
         const resultado = await env.DB.batch([
@@ -2296,7 +2296,20 @@ if (url.pathname.startsWith("/api/conta/")) {
         ),
         mensagens: await lista(
           "SELECT espaco_id, texto, criado_em FROM mensagens_espaco WHERE usuario_id = ? ORDER BY id"
-        )
+        ),
+        library: await (async () => {
+          try {
+            const m = await env.DB.prepare("SELECT versao, partes FROM library_acervos WHERE usuario_id = ?").bind(u.id).first();
+            if (!m) return null;
+            const blocos = ((await env.DB.prepare("SELECT texto FROM library_blocos WHERE usuario_id = ? AND versao = ? ORDER BY numero").bind(u.id, m.versao).all()).results) || [];
+            const texto = blocos.map(b => b.texto).join("");
+            try { return JSON.parse(texto); } catch (e) { return texto; }
+          } catch (e) { return null; }
+        })(),
+        aceites: await lista("SELECT versao, aceito_em FROM aceites WHERE usuario_id = ?"),
+        assinatura: await lista("SELECT plano, ciclo, status, atualizado_em FROM assinaturas WHERE usuario_id = ?"),
+        pagamentos: await lista("SELECT evento, recebido_em, vencimento FROM pagamentos_asaas WHERE usuario_id = ?"),
+        compras_library: await lista("SELECT pacote, valor, estado FROM library_pedidos WHERE usuario_id = ?")
       });
     }
     /* EXCLUIR A PRÓPRIA CONTA (pede a senha; apaga tudo que é só da pessoa) */
