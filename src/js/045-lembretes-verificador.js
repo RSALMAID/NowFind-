@@ -161,7 +161,16 @@
           'Notification' in window &&
           Notification.permission === 'granted'
         ){
-          new Notification(ev.titulo || 'Lembrete', { body: quando });
+          /* no celular (app na tela de início) "new Notification" não existe: o aviso sai pelo service worker */
+          var opcoes = { body: quando, icon: '/icon-192.png', badge: '/icon-192.png', tag: 'lembrete-' + chave, vibrate: [200, 100, 200] };
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+            navigator.serviceWorker.getRegistration().then(function (reg) {
+              if (reg && reg.showNotification) return reg.showNotification(ev.titulo || 'Lembrete', opcoes);
+              try { new Notification(ev.titulo || 'Lembrete', opcoes); } catch (e2) {}
+            }).catch(function () {});
+          } else {
+            new Notification(ev.titulo || 'Lembrete', opcoes);
+          }
         }
       } catch(e){}
     }
