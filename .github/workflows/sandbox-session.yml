@@ -6,7 +6,7 @@ on:
         type: choice
         description: Teste de pagamento
         default: ambos
-        options: [ambos, nowfind, library]
+        options: [ambos, nowfind, library, pro-mensal, pro-anual, pro]
 permissions:
   contents: read
 concurrency:
@@ -52,7 +52,12 @@ jobs:
           export SESSION_FILE="$RUNNER_TEMP/sandbox.json"
           sleep 35
           node scripts/sandbox-session.mjs connect
-          node scripts/sandbox-session.mjs test
+          if [ "$SANDBOX_APP" = pro ]; then
+            SANDBOX_APP=pro-mensal node scripts/sandbox-session.mjs test
+            SANDBOX_APP=pro-anual node scripts/sandbox-session.mjs test
+          else
+            node scripts/sandbox-session.mjs test
+          fi
       - name: Descartar arquivo temporário
         if: always()
         run: node -e "require('node:fs').rmSync(process.env.RUNNER_TEMP+'/sandbox.json',{force:true})"
