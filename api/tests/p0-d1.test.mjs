@@ -1,3 +1,4 @@
+import {prepararBanco,conferirBanco} from '../src/schema.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Miniflare} from 'miniflare';
@@ -20,10 +21,9 @@ test('D1 local: pagamentos concorrentes e token de recuperação',async(t)=>{
     "INSERT INTO sessoes VALUES('session','u','2099-01-01')",
     "INSERT INTO assinaturas VALUES('u','sub','equipe','mensal','cus','aguardando',NULL)"
   ]) await DB.prepare(statement).run();
-  for(const file of ['0004_pagamentos_periodo.sql','0005_operacoes_financeiras.sql']) {
-    const sql=readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8').replace(/^--.*$/gm,'');
-    for(const statement of sql.split(';').map(s=>s.trim()).filter(Boolean)) await DB.prepare(statement).run();
-  }
+  await prepararBanco(DB);
+  await prepararBanco(DB);
+  await conferirBanco(DB);
   const locks=await Promise.all(Array.from({length:5},()=>DB.prepare("INSERT OR IGNORE INTO operacoes_financeiras(usuario_id,iniciado_em) SELECT id, ? FROM usuarios WHERE id = ?").bind('2026-12-11','u').run()));
   assert.equal(locks.reduce((n,r)=>n+r.meta.changes,0),1);
   await DB.prepare("DELETE FROM operacoes_financeiras WHERE usuario_id = ?").bind('u').run();

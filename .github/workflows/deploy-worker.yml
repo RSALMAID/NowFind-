@@ -72,4 +72,4 @@ jobs:
           export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$RAW_ACCOUNT" | tr -d '[:space:]')"
           test -n "$CLOUDFLARE_API_TOKEN"
           test "${#CLOUDFLARE_ACCOUNT_ID}" -eq 32
-          npx --no-install wrangler deploy --keep-vars
+          npx --no-install wrangler deploy --keep-vars --var CADASTRO_PUBLICO:sim --var NF_PREPARAR_D1:0008

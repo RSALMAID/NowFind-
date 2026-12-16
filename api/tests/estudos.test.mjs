@@ -59,4 +59,13 @@ test('Estudos: área pessoal e grupos ficam fora do app principal', async t => {
   assert.equal(salvo.j.ok, true);
   const k = await call('/api/conta/espacos/projetos', {espaco_id: p1.j.espaco.id, projeto_id: 'k_mat1', conteudo: '{"itens":[]}', versao: 0});
   assert.equal(k.j.ok, true, 'área pessoal guarda vários blocos');
+
+  for (const plano of ['equipe','pro']){
+    await DB.prepare("UPDATE usuarios SET plano=? WHERE id='u'").bind(plano).run();
+    const extra=await call('/api/conta/espacos',{nome:'Turma '+plano,tipo:'estudo'});
+    assert.equal(extra.j.ok,true);
+  }
+  await DB.prepare("UPDATE usuarios SET plano_ate='2020-01-01' WHERE id='u'").run();
+  assert.equal((await call('/api/conta/espacos',{nome:'Outra',tipo:'estudo'})).status,403);
+  assert.equal((await call('/api/conta/espacos?tipo=estudo')).j.espacos.length,4);
 });

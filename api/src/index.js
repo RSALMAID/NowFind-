@@ -1,3 +1,4 @@
+import {prepararBanco,conferirBanco} from './schema.js';
 import {checkoutValido} from './checkout.js';
 import {acervo} from "./acervo.js";
 import {library, capacidade, confirmarLibrary} from "./library.js";
@@ -653,6 +654,9 @@ export default {
 /* No começo do Worker, logo DEPOIS da linha "export default {" e ANTES da linha "async fetch(request, env) {", cole estas 3 linhas: */
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(nfExecutarLembretes(env));
+    if (env.NF_PREPARAR_D1 === '0008' && env.NF_AMBIENTE !== 'staging') {
+      ctx.waitUntil(conferirBanco(env.DB).catch(()=>prepararBanco(env.DB)));
+    }
     const instante = new Date(controller.scheduledTime);
     if (env.ASAAS_CONCILIACAO === "diagnostico" && instante.getUTCHours() === 6 && instante.getUTCMinutes() === 0) {
       ctx.waitUntil(nfConciliarAssinaturas(env).then(r => { if (r) console.log("asaas_conciliacao", JSON.stringify(r)); }).catch(() => console.error("asaas_conciliacao_indisponivel")));
@@ -1821,6 +1825,15 @@ if (url.pathname.startsWith("/api/conta/")) {
 
   try {
 
+    if (request.method === "GET" && url.pathname === "/api/conta/disponibilidade") {
+      try {
+        await conferirBanco(env.DB);
+        return json({ok:true, pagamentos:nfPagamentoHabilitado(env), library:nfPagamentoHabilitado(env) && env.LIBRARY_PAGAMENTOS==='true'});
+      } catch { return json({ok:false},503); }
+    }
+    if (request.method === "POST" && ["/api/conta/assinar","/api/conta/cancelar-assinatura","/api/conta/webhook-asaas"].includes(url.pathname) && !nfPagamentoHabilitado(env)) {
+      return json({ok:false,codigo:"PAGAMENTOS_PAUSADOS",erro:"Pagamentos temporariamente indisponíveis."},503);
+    }
     /* ESQUECI A SENHA: sempre responde igual (não revela se o e-mail existe) */
     if (request.method === "POST" && url.pathname === "/api/conta/esqueci") {
       const b = await request.json().catch(() => ({}));
@@ -1890,7 +1903,7 @@ if (url.pathname.startsWith("/api/conta/")) {
       const email = String(b.email || "").trim().toLowerCase();
       const senha = String(b.senha || "");
       const confirmar = String(b.confirmar || "");
-            const CODIGO = String(env.CODIGO_CONVITE || "").trim();
+            const CODIGO = env.CADASTRO_PUBLICO === "sim" ? "" : String(env.CODIGO_CONVITE || "").trim();
       if (CODIGO) {
         const chaveCad = "cadastro|" + (request.headers.get("CF-Connecting-IP") || "");
         let tent = null;
@@ -4930,7 +4943,7 @@ return json({
                 return json({ ok: false, erro: "No plano Grátis você pode criar 1 grupo de estudo. Para mais, use um plano pago." }, 403);
               }
             }
-          } catch (e) { /* segue sem limite */ }
+          } catch (e) { return json({ok:false,erro:"Não foi possível conferir o limite de grupos."},503); }
         }
         /* limite de compartilhados por plano: Grátis 0, Equipe 1, Pro ilimitado */
         if (tipo !== "estudo" && tipo !== "estudo_pessoal") try {
