@@ -19,11 +19,6 @@
   }
   function contar(el) {
     el.textContent = el.getAttribute('data-de');
-    if (el.hasAttribute('data-sobe')) {
-      var alvo = Number(el.getAttribute('data-sobe')), passos = 24;
-      for (var k = 1; k <= passos; k++) (function (n) { depois(500 + n * 70, function () { el.textContent = Math.round(alvo * n / passos).toLocaleString('pt-BR'); }); })(k);
-      return;
-    }
     depois(4300, function () { el.textContent = el.getAttribute('data-para'); });
   }
   function mostrar(n) {
