@@ -5384,8 +5384,8 @@ html:has(#modalEventoHome:not(.oculto)),body:has(#modalEventoHome:not(.oculto)){
 @media (max-width:899px){
   /* atalhos: um botão para cada */
   body[class] #app #view-home #nnMenu{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;gap:10px!important}
-  body[class] #app #view-home #nnMenu .nn-item{background:var(--n-card,#fff)!important;border:1px solid var(--n-linha,#E3E7EF)!important;border-radius:16px!important;min-height:76px!important;padding:12px 6px!important;justify-content:center;gap:8px!important;box-shadow:0 2px 10px rgba(13,19,34,.05)}
-  body.tema-noite[class] #app #view-home #nnMenu .nn-item{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02))!important;border-color:rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 18px rgba(0,0,0,.25)}
+  body[class] #app #view-home #nnMenu .nn-item:not(.on){background:var(--n-card,#fff)!important;border:1px solid var(--n-linha,#E3E7EF)!important;border-radius:16px!important;min-height:76px!important;padding:12px 6px!important;justify-content:center;gap:8px!important;box-shadow:0 2px 10px rgba(13,19,34,.05)}
+  body.tema-noite[class] #app #view-home #nnMenu .nn-item:not(.on){background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02))!important;border-color:rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 18px rgba(0,0,0,.25)}
   body[class] #app #view-home #nnMenu .nn-item svg{width:26px!important;height:26px!important}
 
   /* saudação com o robô espiando por cima dos números */
@@ -5410,3 +5410,4 @@ html:has(#modalEventoHome:not(.oculto)),body:has(#modalEventoHome:not(.oculto)){
   body.tema-noite[class] #app #view-home :is(#nfHomeIndicadores,.home-card,.nf-home-foco,.nf-home-abertas){background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02)),var(--n-card,#121A2E)!important;border-color:rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.3)!important}
 }
 /* ===== TELA INICIAL NO CELULAR - FIM ===== */
+@media (max-width:899px){body[class] #app #view-home #nnMenu .nn-item.on{border-radius:16px!important;min-height:76px!important;padding:12px 6px!important;justify-content:center}}
