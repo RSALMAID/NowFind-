@@ -51,3 +51,4 @@ p:last-child{margin-bottom:0}
 .actions{flex-wrap:wrap;gap:8px}
 #exportar{background:white;color:#404bc1;border:1px solid #d4dcec}
 @media(max-width:580px){.actions{width:100%}.actions input{width:100%}.actions button{flex:1}}
+#aviso button{display:block;margin:22px auto 0}
