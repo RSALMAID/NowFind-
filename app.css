@@ -5369,8 +5369,8 @@ body[class] #aba-quadro .card-esp .ce-rodape:not(:has(*)) ~ *,body[class] #aba-q
    O robô e a faixa lateral ficam no tamanho normal. */
 @media (min-width:900px){
   body[class] #app #view-home{max-width:none!important;margin-inline:0!important;width:auto!important}
-  body.home-aberta[class] #app > main > *:not(#view-home){zoom:.8}
-  body[class] #app #view-home > *:not(#nnMenu){zoom:.8}
+  body.home-aberta[class] #app > main > *:not(#view-home){zoom:var(--nf-escala,.8)}
+  body[class] #app #view-home > *:not(#nnMenu){zoom:var(--nf-escala,.8)}
 }
 /* ===== MIOLO DA TELA - FIM ===== */
 /* ===== CELULAR: janela de evento sem escorregar de lado =====
