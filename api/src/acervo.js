@@ -12,7 +12,7 @@ function separar(texto) {
   return partes;
 }
 
-export async function acervo(db,uid,req,json) {
+export async function acervo(db,uid,req,json,ilimitado=false) {
   const stmt=(sql,...args)=>db.prepare(sql).bind(...args);
   const meta=()=>stmt('SELECT * FROM library_acervos WHERE usuario_id=?',uid).first();
   const ler=async()=>{
@@ -51,7 +51,7 @@ export async function acervo(db,uid,req,json) {
     anterior=origem && JSON.parse(origem.conteudo).library?.livros?.length || 0;
   }
   const n=lib.livros.length;
-  if(n>Math.max(50,anterior)){
+  if(!ilimitado && n>Math.max(50,anterior)){
     const limite=await capacidade(db,uid);
     if(limite!==null && n>limite) return json({ok:false,limite,erro:'Limite de livros atingido.'},403);
   }

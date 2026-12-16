@@ -1,3 +1,4 @@
+import {proprietario} from './proprietario.js';
 import {checkoutValido} from './checkout.js';
 // Centavos. Vagas -1 representam acesso sem limite de quantidade.
 const catalogo = {
@@ -11,6 +12,10 @@ export async function capacidade(db, uid) {
 }
 
 export async function library(env, u, request, json, asaas, cpfValido, ativo) {
+  if (await proprietario(env,u)) {
+    if (request.method==='GET') return json({ok:true,proprietario:true,limite:null,ofertas:{},ligado:false,pendente:null});
+    return json({ok:false,erro:'Acesso ilimitado já incluído.'},409);
+  }
   const db = env.DB;
   const ligado = ativo && env.LIBRARY_PAGAMENTOS === 'true' && !!env.ASAAS_WEBHOOK_TOKEN;
   const ofertas = env.NF_AMBIENTE === 'staging' && env.ASAAS_AMBIENTE === 'sandbox-isolado' ? catalogo : {ilimitado:catalogo.ilimitado};

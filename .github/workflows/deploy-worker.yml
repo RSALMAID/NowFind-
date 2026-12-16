@@ -73,3 +73,15 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN"
           test "${#CLOUDFLARE_ACCOUNT_ID}" -eq 32
           npx --no-install wrangler deploy --keep-vars --var CADASTRO_PUBLICO:sim --var NF_PREPARAR_D1:0008
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const {CLOUDFLARE_ACCOUNT_ID:id,CLOUDFLARE_API_TOKEN:token}=process.env;
+          const expected=readFileSync('wrangler.jsonc','utf8').match(/"NF_OWNER_SHA256":\s*"([a-f0-9]{64})"/)?.[1];
+          if(expected){
+            const res=await fetch('https://api.cloudflare.com/client/v4/accounts/'+id+'/workers/scripts/nowfind-ia/settings',{redirect:'error',headers:{Authorization:'Bearer '+token}});
+            const bindings=(await res.json()).result?.bindings||[];
+            const value=name=>bindings.find(b=>b.name===name)?.text;
+            if(!res.ok || value('NF_OWNER_SHA256')!==expected || value('NF_AMBIENTE')!=='producao') throw Error('Conferir configuração do titular no Worker');
+            console.log('Vínculo de proprietário conferido no Worker de produção.');
+          }
+          JS

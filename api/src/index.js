@@ -1,3 +1,4 @@
+import {proprietario} from './proprietario.js';
 import {prepararBanco,conferirBanco} from './schema.js';
 import {checkoutValido} from './checkout.js';
 import {acervo} from "./acervo.js";
@@ -10,7 +11,8 @@ const NF_ENC = new TextEncoder();
    Contas sem data (testadores) não vencem. Se as colunas ainda não existem, cai no que der. */
 async function nfPlanoDe(env, usuarioId) {
   try {
-    const r = await env.DB.prepare("SELECT plano, plano_ate FROM usuarios WHERE id = ?").bind(usuarioId).first();
+    const r = await env.DB.prepare("SELECT id, email, plano, plano_ate FROM usuarios WHERE id = ?").bind(usuarioId).first();
+    if (await proprietario(env,r)) return "pro";
     if (!r || !["gratis", "equipe", "pro"].includes(r.plano)) return "gratis";
     if (r.plano_ate && !(Date.parse(r.plano_ate) > Date.now())) return "gratis";
     return r.plano;
@@ -2025,7 +2027,7 @@ if (url.pathname.startsWith("/api/conta/")) {
     if (url.pathname === "/api/conta/library/acervo") {
       const u = await usuarioDaSessao();
       if (!u) return json({ok:false},401);
-      return await acervo(env.DB,u.id,request,json);
+      return await acervo(env.DB,u.id,request,json,await proprietario(env,u));
     }
 
     if (url.pathname === "/api/conta/library") {
@@ -2115,6 +2117,7 @@ if (url.pathname.startsWith("/api/conta/")) {
     if (request.method === "GET" && url.pathname === "/api/conta/assinatura") {
       const u = await usuarioDaSessao();
       if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
+      if (await proprietario(env,u)) return json({ok:true,plano:"pro",proprietario:true,valido_ate:null,assinatura:null,precos:NF_PRECOS,pagamento_ligado:false});
       const plano = (await nfPlanoDe(env, u.id)) || "pro";
       let ate = null, ass = null;
       try {
@@ -2129,6 +2132,7 @@ if (url.pathname.startsWith("/api/conta/")) {
     if (request.method === "POST" && url.pathname === "/api/conta/assinar") {
       const u = await usuarioDaSessao();
       if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
+      if (await proprietario(env,u)) return json({ok:false,erro:"O acesso de proprietário dispensa assinatura."},409);
       if (!nfPagamentoHabilitado(env)) return json({ ok: false, erro: "O pagamento ainda não está ligado." }, 503);
       if (!(await dentroDoLimite("assinar:" + u.id, 8, 3600000))) {
         return json({ ok: false, erro: "Muitas tentativas. Tente de novo em uma hora." }, 429);
@@ -2208,6 +2212,7 @@ if (url.pathname.startsWith("/api/conta/")) {
     if (request.method === "POST" && url.pathname === "/api/conta/cancelar-assinatura") {
       const u = await usuarioDaSessao();
       if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
+      if (await proprietario(env,u)) return json({ok:false,erro:"O acesso de proprietário dispensa assinatura."},409);
       if (!nfPagamentoHabilitado(env)) return json({ ok:false, erro:"Pagamentos desativados." },503);
       const lock = await env.DB.prepare("INSERT OR IGNORE INTO operacoes_financeiras(usuario_id, iniciado_em) SELECT id, ? FROM usuarios WHERE id = ?").bind(new Date().toISOString(), u.id).run();
       if (lock.meta.changes !== 1) return json({ ok: false, erro: "Operação financeira em andamento ou aguardando conciliação." }, 409);
@@ -3820,7 +3825,7 @@ return json({
             const livros = novo.library.livros;
             if (!Array.isArray(livros)) return json({ok:false,erro:'Biblioteca inválida.'},400);
             if (livros.length > 50) {
-              const limite = await capacidade(env.DB,u.id);
+              const limite = await proprietario(env,u) ? null : await capacidade(env.DB,u.id);
               if (limite !== null && livros.length > Math.max(limite,anteriorLib?.livros?.length || 0))
                 return json({ok:false,erro:'Limite de livros atingido.',limite},403);
             }

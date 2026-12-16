@@ -966,7 +966,7 @@ function renderUso() {
     $(id).parentElement.hidden = livre;
     $(id).style.width = Math.min(100,n/LIMITE*100)+'%';
   }
-  $('#ajPlanoTxt').textContent = livre ? 'Seu plano não limita a quantidade de livros.' :
+  $('#ajPlanoTxt').textContent = livre ? (planoLib?.proprietario ? 'Proprietário · Livros ilimitados, sem cobrança.' : 'Seu plano não limita a quantidade de livros.') :
     n >= LIMITE ? 'Limite atingido. Seus livros continuam disponíveis.' : 'Espaço para mais '+(LIMITE-n)+(LIMITE-n===1?' livro.':' livros.');
   const ativos = planoLib?.ligado && !livre && !planoLib.pendente;
   $('#pacotes').style.display = ativos ? '' : 'none';

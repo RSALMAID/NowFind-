@@ -487,3 +487,25 @@ test('exclusão trata e-mail longo, % e _ como texto literal no D1',()=>{
   assert.deepEqual(sql.prepare('SELECT chave FROM tentativas_login').all().map(r=>r.chave),[outra]);
   sql.close();
 });
+
+test('Proprietário: identidade vinculada, Pro sem prazo, sem compras e sem transferência por e-mail',async t=>{
+  const {sql,env,call}=fixture();
+  env.NF_AMBIENTE='producao';
+  env.ASAAS_AMBIENTE='producao';
+  env.ASAAS_URL='https://api.asaas.com/v3';
+  env.ASAAS_API_KEY='$aact_prod_synthetic';
+  env.NF_OWNER_SHA256=createHash('sha256').update(JSON.stringify(['u','test@example.invalid'])).digest('hex');
+  sql.exec("UPDATE usuarios SET plano_ate='2000-01-01'");
+  const get=async path=>(await worker.fetch(new Request('https://test.invalid/api/conta/'+path,{headers:{Authorization:'Bearer session'}}),env)).json();
+  t.mock.method(globalThis,'fetch',async()=>assert.fail('Não deve acessar o Asaas'));
+  assert.equal((await get('eu')).usuario.plano,'pro');
+  const plan=await get('assinatura');
+  assert.ok(plan.proprietario && !plan.pagamento_ligado && !plan.assinatura && plan.valido_ate===null);
+  assert.equal((await get('library')).limite,null);
+  for(const route of ['assinar','cancelar-assinatura','library']){
+    assert.equal((await call('/api/conta/'+route,{})).status,409);
+  }
+  sql.exec("UPDATE usuarios SET id='novo'; UPDATE sessoes SET usuario_id='novo'");
+  assert.equal((await get('eu')).usuario.plano,'gratis');
+  assert.equal((await get('assinatura')).proprietario,undefined);
+});
