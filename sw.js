@@ -1,6 +1,6 @@
 /* NowFind - service worker
    Abre o app mesmo sem internet (guarda a "casca" do app) e mantém os lembretes. */
-var CACHE = 'nowfind-shell-v24';
+var CACHE = 'nowfind-shell-v25';
 var CASCA = [
   '/contato.js',
   '/manifest.webmanifest',
@@ -13,12 +13,12 @@ var CASCA = [
   '/assets/fonts/inter-regular.woff',
   '/assets/fonts/inter-bold.woff',
   '/assets/brand/nowfind-wordmark.svg',
-  '/assets/brand/robo-parado.svg',
-  '/assets/brand/robo-parado-estatico.svg',
-  '/assets/brand/robo-pensando.svg',
-  '/assets/brand/robo-pensando-estatico.svg',
-  '/assets/brand/robo-encontrei.svg',
-  '/assets/brand/robo-encontrei-estatico.svg'
+  '/assets/brand/robo-parado.svg?v=3d',
+  '/assets/brand/robo-parado-estatico.svg?v=3d',
+  '/assets/brand/robo-pensando.svg?v=3d',
+  '/assets/brand/robo-pensando-estatico.svg?v=3d',
+  '/assets/brand/robo-encontrei.svg?v=3d',
+  '/assets/brand/robo-encontrei-estatico.svg?v=3d'
 ];
  
 // Só substitui a página offline quando os dois arquivos da sua versão estão disponíveis.

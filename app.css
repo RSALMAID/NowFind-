@@ -3815,18 +3815,18 @@ body:is(.tema-noite,.tema-nowfind)[class] .pc-chip-atr{background:#E5484D;color:
 body.tema-noite[class] .pc-chip-and{color:#B3BCFF}
 
 /* Identidade oficial: robô decorativo e estados de interação. A marca não depende da cor de destaque. */
-.nf-robo,.ico-ia{display:inline-block;flex:none;width:1.65em;height:1.65em;vertical-align:middle;background-color:transparent!important;background-image:url(/assets/brand/robo-parado.svg)!important;background-repeat:no-repeat!important;background-position:center!important;background-size:contain!important;-webkit-mask:none!important;mask:none!important}
-.nf-robo-pensando{background-image:url(/assets/brand/robo-pensando.svg)!important}
-.nf-robo-encontrei{background-image:url(/assets/brand/robo-encontrei.svg)!important}
+.nf-robo,.ico-ia{display:inline-block;flex:none;width:1.65em;height:1.65em;vertical-align:middle;background-color:transparent!important;background-image:url(/assets/brand/robo-parado.svg?v=3d)!important;background-repeat:no-repeat!important;background-position:center!important;background-size:contain!important;-webkit-mask:none!important;mask:none!important}
+.nf-robo-pensando{background-image:url(/assets/brand/robo-pensando.svg?v=3d)!important}
+.nf-robo-encontrei{background-image:url(/assets/brand/robo-encontrei.svg?v=3d)!important}
 .chat-msg.ia .chat-avatar.nf-robo{width:38px;height:38px;border-radius:0;background-color:transparent!important}
 .nf-as-msg.ia .nf-robo{float:left;margin-right:7px;width:27px;height:27px}
 .nf-as-topo h3 .nf-robo,.home-ia h2 .nf-robo{width:32px;height:32px}
 #nfFab .nf-robo{width:100%;height:100%;background-color:transparent!important;border-radius:0}
 .lp-rec-ico .nf-robo{width:30px;height:30px}
 @media(prefers-reduced-motion:reduce){
-.nf-robo,.ico-ia{background-image:url(/assets/brand/robo-parado-estatico.svg)!important}
-.nf-robo-pensando{background-image:url(/assets/brand/robo-pensando-estatico.svg)!important}
-.nf-robo-encontrei{background-image:url(/assets/brand/robo-encontrei-estatico.svg)!important}
+.nf-robo,.ico-ia{background-image:url(/assets/brand/robo-parado-estatico.svg?v=3d)!important}
+.nf-robo-pensando{background-image:url(/assets/brand/robo-pensando-estatico.svg?v=3d)!important}
+.nf-robo-encontrei{background-image:url(/assets/brand/robo-encontrei-estatico.svg?v=3d)!important}
 }
 /* Síntese executiva, sem dependências externas, com os tokens do tema. */
 .nf-exec-resumo{margin:18px 0;display:grid;gap:12px}
@@ -5389,8 +5389,8 @@ html:has(#modalEventoHome:not(.oculto)),body:has(#modalEventoHome:not(.oculto)){
   body[class] #app #view-home #nnMenu .nn-item svg{width:26px!important;height:26px!important}
 
   /* saudação com o robô espiando por cima dos números */
-  body[class] #app #view-home .home-cabecalho{position:relative;padding-right:118px!important;min-height:84px}
-  body[class] #app #view-home .nf-robo-ola{display:block;position:absolute;right:2px;bottom:-30px;width:112px;height:112px;padding:0;border:0;background:transparent;cursor:pointer;z-index:3;-webkit-tap-highlight-color:transparent}
+  body[class] #app #view-home .home-cabecalho{position:relative;padding-right:132px!important;min-height:132px;overflow:visible!important;display:flex;align-items:center}
+  body[class] #app #view-home .nf-robo-ola{display:block;position:absolute;right:0;top:50%;transform:translateY(-50%);width:128px;height:128px;padding:0;border:0;background:transparent;cursor:pointer;z-index:3;-webkit-tap-highlight-color:transparent}
   body[class] #app #view-home .nf-robo-ola .nf-robo{display:block;width:100%!important;height:100%!important;background-color:transparent!important;filter:drop-shadow(0 10px 18px rgba(34,211,238,.25))}
   body.home-aberta #nfFab{display:none!important}
 
