@@ -5353,12 +5353,12 @@ body[class] #aba-quadro .card-esp .ce-titulo{padding-right:28px}
 body[class] #aba-quadro .card-esp .ce-topo:not(:has(.ce-pri)):not(:has(.chip-status > *)){display:none!important}
 body[class] #aba-quadro .card-esp .ce-rodape:not(:has(*)){display:none}
 body[class] #aba-quadro .card-esp .ce-rodape:not(:has(*)) ~ *,body[class] #aba-quadro .card-esp .ce-titulo:last-child{margin-bottom:0!important}
-/* ===== MIOLO DA TELA 20% MENOR E SEMPRE NA LARGURA TODA (computador) =====
-   O conteúdo do meio usa 80% do tamanho e acompanha a largura da janela em qualquer zoom.
+/* ===== MIOLO DA TELA INICIAL 20% MENOR E SEMPRE NA LARGURA TODA (computador) =====
+   Só na tela inicial, o conteúdo do meio usa 80% do tamanho e acompanha a largura da janela em qualquer zoom.
    O robô e a faixa lateral ficam no tamanho normal. */
 @media (min-width:900px){
   body[class] #app #view-home{max-width:none!important;margin-inline:0!important;width:auto!important}
-  body[class] #app > main > *:not(#view-home){zoom:.8}
+  body.home-aberta[class] #app > main > *:not(#view-home){zoom:.8}
   body[class] #app #view-home > *:not(#nnMenu){zoom:.8}
 }
 /* ===== MIOLO DA TELA - FIM ===== */
