@@ -8,8 +8,8 @@
     pid: null, agrupar: 'status', ordem: 'manual', desc: false, busca: '', fStatus: '', fPrio: '', fResp: '',
     soAtrasadas: false, marcadas: {}, colapsados: {}
   };
-  var PRIOS = [['urgente', 'Urgente', '#E5202E'], ['importante', 'Importante', '#FFB300'], ['geral', 'Geral', '#8E96B5']];
-  var ORDEM_PRIO = { urgente: 0, importante: 1, geral: 2 };
+  var PRIOS = [['urgente', 'Urgente', '#E5202E'], ['importante', 'Importante', '#F59E0B'], ['geral', 'Normal', '#8E96B5'], ['baixa', 'Baixa', '#B8BFD3']];
+  var ORDEM_PRIO = { urgente: 0, importante: 1, geral: 2, baixa: 3 };
 
   var estilo = document.createElement('style');
   estilo.id = 'nfEstiloTabela';

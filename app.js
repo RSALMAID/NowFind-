@@ -270,6 +270,14 @@ function abrirApp(u){
 }
 
 /* NAVEGAÇÃO */
+/* prioridade escolhida na janela de tarefa (4 níveis); mantém urgente/importante em dia */
+function nfPrioCaptura(){
+  var r = document.querySelector('input[name="capPrio"]:checked');
+  var v = r ? r.value : ($('capUrgente').checked ? 'urgente' : $('capImportante').checked ? 'importante' : 'geral');
+  $('capUrgente').checked = v === 'urgente';
+  $('capImportante').checked = v === 'importante';
+  return v;
+}
 function trocarTela(nome){
   var tela = nome;
   if (typeof ambiente !== 'undefined' && ambiente === 'compartilhado' &&
@@ -331,7 +339,9 @@ $('resultadoIA').innerHTML = '';
   $('txtCaptura').value = item ? item.texto : '';
   $('capImportante').checked = !!item?.importante;
   $('capUrgente').checked = !!item?.urgente;
-  $('capMaisOpcoes').open = $('capImportante').checked || $('capUrgente').checked;
+  var prioCap = item ? (item.urgente ? 'urgente' : item.importante ? 'importante' : item.prioridade === 'baixa' ? 'baixa' : 'geral') : 'geral';
+  document.querySelectorAll('input[name="capPrio"]').forEach(function(r){ r.checked = r.value === prioCap; });
+  $('capMaisOpcoes').open = true;
   $('capDestino').hidden = !!capturaTipoFixo;
   $('capCampoProjeto').hidden = !!capturaProjetoFixo;
   $('capContexto').textContent = capturaTipoFixo ? (tipo === 'profissional' ? 'Profissional' : 'Pessoal') + (proj ? ' / ' + proj.nome : '') : '';
@@ -398,8 +408,10 @@ function salvarCaptura(){
     var it = acharItem(editandoId);
     if (!it) return;
     it.texto = texto;
+    nfPrioCaptura();
     it.urgente = $('capUrgente').checked;
     it.importante = $('capImportante').checked;
+    it.prioridade = nfPrioCaptura();
     it.tipo = tipo;
     it.projetoId = pid;
     it.atualizadoEm = agora();
@@ -410,6 +422,7 @@ function salvarCaptura(){
     }
     if (analiseParaSalvar) it.analiseIA = analiseParaSalvar;
   } else {
+    nfPrioCaptura();
     dados.itens.unshift({
       id: novoId('t'),
       texto: texto,
@@ -419,6 +432,7 @@ function salvarCaptura(){
       status: capturaDireta ? 'afazer' : 'entrada',
       urgente: $('capUrgente').checked,
       importante: $('capImportante').checked,
+      prioridade: nfPrioCaptura(),
       prazo: pz,
       analiseIA: analiseParaSalvar,
       criadoEm: agora()
@@ -5790,7 +5804,7 @@ function paraTarefaLocal(i){
     descricao: '',
     status: i.status,
     prazo: prazoValido(i.prazo) ? i.prazo : null,
-    prioridade: i.urgente ? 'urgente' : (i.importante ? 'importante' : 'geral'),
+    prioridade: i.urgente ? 'urgente' : (i.importante ? 'importante' : (i.prioridade === 'baixa' ? 'baixa' : 'geral')),
     responsaveis: [],
     criadoEm: i.criadoEm || '',
     atualizadoEm: i.atualizadoEm || i.criadoEm || ''
@@ -13907,7 +13921,7 @@ function escreverTexto(alvo, texto){
     if (m.texto !== undefined) item.texto = m.texto;
     if (m.status !== undefined) item.status = m.status;
     if (m.prazo !== undefined) item.prazo = m.prazo;
-    if (m.prioridade !== undefined) { item.urgente = m.prioridade === 'urgente'; item.importante = m.prioridade === 'importante'; }
+    if (m.prioridade !== undefined) { item.urgente = m.prioridade === 'urgente'; item.importante = m.prioridade === 'importante'; item.prioridade = m.prioridade; }
     if (m.inicio !== undefined) item.inicio = m.inicio;
     if (m.deps !== undefined) item.deps = m.deps;
     if (m.marco !== undefined) item.marco = !!m.marco;
@@ -14005,7 +14019,7 @@ function escreverTexto(alvo, texto){
     return visita(pred);
   };
   /* "Sem projeto" e "projeto" aparecem no mesmo mecanismo */
-  NFV.prioridadeDe = function (t) { return t.prioridade === 'urgente' || t.prioridade === 'importante' ? t.prioridade : 'geral'; };
+  NFV.prioridadeDe = function (t) { return t.prioridade === 'urgente' || t.prioridade === 'importante' || t.prioridade === 'baixa' ? t.prioridade : 'geral'; };
   NFV.statusInfo = function (id) { return infoStatus(id); };
 
   /* as tarefas locais passam a levar os campos novos para as visões */
@@ -14354,8 +14368,8 @@ function escreverTexto(alvo, texto){
     pid: null, agrupar: 'status', ordem: 'manual', desc: false, busca: '', fStatus: '', fPrio: '', fResp: '',
     soAtrasadas: false, marcadas: {}, colapsados: {}
   };
-  var PRIOS = [['urgente', 'Urgente', '#E5202E'], ['importante', 'Importante', '#FFB300'], ['geral', 'Geral', '#8E96B5']];
-  var ORDEM_PRIO = { urgente: 0, importante: 1, geral: 2 };
+  var PRIOS = [['urgente', 'Urgente', '#E5202E'], ['importante', 'Importante', '#F59E0B'], ['geral', 'Normal', '#8E96B5'], ['baixa', 'Baixa', '#B8BFD3']];
+  var ORDEM_PRIO = { urgente: 0, importante: 1, geral: 2, baixa: 3 };
 
   var estilo = document.createElement('style');
   estilo.id = 'nfEstiloTabela';
@@ -20951,7 +20965,7 @@ function escreverTexto(alvo, texto){
   /* ---------- Burnup / Burndown ---------- */
   function graficoBurn(itens, tarefas) {
     var c = cartao(est.modo === 'burnup' ? 'Burnup: entregue × escopo' : 'Burndown: o que falta',
-      est.modo === 'burnup' ? 'Evolução das tarefas atuais criadas e concluídas; referência linear pelo prazo atual, sem baseline histórica.' : 'Mostra quantas tarefas ainda faltam até o prazo. A linha tracejada é o ritmo ideal.', true);
+      est.modo === 'burnup' ? 'Tarefas criadas e concluídas até hoje. A linha tracejada é o ritmo para terminar no prazo.' : 'Mostra quantas tarefas ainda faltam até o prazo. A linha tracejada é o ritmo ideal.', true);
     if (!itens.length) { c.appendChild(el('div', 'nf-pn-vazio', 'Crie tarefas para ver este gráfico.')); return c; }
     var hoje = inicioDia(Date.now());
     var prazoMax = null;
@@ -21167,9 +21181,12 @@ function escreverTexto(alvo, texto){
     cards.appendChild(kpiExec('Concluído',m.percentual==null?'—':m.percentual+'%',m.validado+' validadas · '+m.concluido+' realizadas ou validadas'));
     cards.appendChild(kpiExec('Atrasadas',String(m.atrasadas.length),'Prazo anterior a hoje e ainda abertas',m.atrasadas.length>0));
     cards.appendChild(kpiExec('Sem prazo',String(m.semPrazo),'Inclui datas ausentes ou inválidas'));
-    cards.appendChild(kpiExec('Sem responsável',String(m.semResponsavel),'Tarefas abertas sem atribuição'));
+    if (typeof modoLocal === 'function' && modoLocal()) {
+      var emCurso = (m.fases || []).filter(function(f){ return f.status === 'andamento'; }).reduce(function(a, f){ return a + f.total; }, 0);
+      cards.appendChild(kpiExec('Em andamento', String(emCurso), 'Tarefas sendo feitas agora'));
+    } else cards.appendChild(kpiExec('Sem responsável',String(m.semResponsavel),'Tarefas abertas sem atribuição'));
     box.appendChild(cards);
-    var bullet=cartao('Vencimentos até hoje · meta de 100% concluídos','Referência operacional: tarefas cujo prazo atual é hoje ou anterior. Não mede baseline nem entrega pontual histórica.');
+    var bullet=cartao('Prazos até hoje','Das tarefas com prazo até hoje, quantas já foram concluídas.');
     if(m.percentualVencimentos==null)bullet.appendChild(el('p','nf-pn-vazio','Nenhuma tarefa com vencimento até hoje.'));
     else {
       var linha=el('div','nf-exec-bullet');
@@ -21179,62 +21196,55 @@ function escreverTexto(alvo, texto){
       bullet.appendChild(linha);bullet.appendChild(el('p','nf-exec-detalhe',m.vencimentosConcluidos+' de '+m.vencimentos+' · '+m.percentualVencimentos+'% | Meta: 100%'));
     }
     box.appendChild(bullet);
-    box.appendChild(el('p','nf-pn-nota','SPI e CPI: sem dados consolidados. Riscos registrados: consulte a matriz abaixo. Tendência e variação: consulte os registros de evolução. Nenhum valor estimado é apresentado como indicador confirmado.'));
     return box;
   }
   /* Observações explícitas do estado disponível neste aparelho. Sem retroatividade. */
+  /* Evolução: um retrato por dia, guardado sozinho quando o projeto é aberto. */
+  var retratados = {};
   function historicoExec(reg) {
-    var c=cartao('Evolução registrada','Fotografia dos totais do projeto, sem nomes ou conteúdo de tarefas. Horário de Brasília.',true);
+    var c=cartao('Evolução','Um retrato por dia, guardado automaticamente quando você abre o projeto.',true);
     var H=window.NFHistoricoPainel;
-    var id=projEspAberto, amb=ambiente, sessao=tokenAtual();
+    var id=projEspAberto, amb=ambiente;
     if(!H||!modoLocal()||id==='avulsas'){
-      c.appendChild(el('p','nf-pn-vazio','Disponível inicialmente em projetos pessoais e profissionais. Histórico compartilhado exige sincronização e revisão de concorrência.'));
+      c.appendChild(el('p','nf-pn-vazio','A evolução aparece nos projetos pessoais e profissionais.'));
       return c;
     }
     function projeto(){return (dados.projetos||[]).find(function(p){return p.id===id&&(p.tipo||'pessoal')===amb;});}
     var p=projeto();if(!p)return c;
-    var h=H.mesclar(p.historicoPainel,[]);
-    var b=el('button','nf-exec-tarefa','Registrar evolução de hoje');b.type='button';
-    b.onclick=function(){
-      if(!sessao||tokenAtual()!==sessao||ambiente!==amb||projEspAberto!==id||!modoLocal())return;
-      var atual=projeto();if(!atual)return;
-      var anterior=atual.historicoPainel;
+    var chave=amb+'|'+id+'|'+hojeISO();
+    if(!retratados[chave]){
+      retratados[chave]=true;
       try{
-        var ts=new Date();
         var tarefas=(dados.itens||[]).filter(function(t){return t.projetoId===id&&(t.tipo||'pessoal')===amb;});
-        atual.historicoPainel=H.registrar(anterior,tarefas,ts);
-        salvarDados();
-      }catch(e){
-        atual.historicoPainel=anterior;
-        toast('Não foi possível confirmar o registro. Verifique a sincronização.',true);return;
-      }
-      toast('Evolução registrada neste aparelho. Confira o status de sincronização.',false);
-      if(ambiente===amb&&projEspAberto===id)montar();
-    };
-    c.appendChild(b);
-    c.appendChild(el('p','nf-pn-nota','Até 180 dias registrados; a última observação do dia substitui a anterior. Dias sem registro não são estimados. Sincroniza pelos dados existentes da conta.'));
-    if(!h.length){c.appendChild(el('p','nf-pn-vazio','Nenhuma observação ainda. Registre o estado atual para iniciar a série.'));return c;}
+        var antes=JSON.stringify(p.historicoPainel||null);
+        var depois=H.registrar(p.historicoPainel,tarefas,new Date());
+        if(JSON.stringify(depois)!==antes){p.historicoPainel=depois;salvarDados();}
+      }catch(e){}
+    }
+    var h=H.mesclar(p.historicoPainel,[]);
+    if(!h.length){c.appendChild(el('p','nf-pn-vazio','O primeiro retrato é guardado hoje. Volte nos próximos dias para ver a evolução.'));return c;}
     var ult=h[h.length-1], d=H.comparar(h);
     var fmt=function(n){return n>0?'+'+n:String(n);};
     var ks=el('div','nf-exec-kpis');
-    ks.appendChild(kpiExec('Escopo registrado',String(ult.total),d?fmt(d.escopo)+' tarefas desde '+d.de:'Primeira observação'));
-    ks.appendChild(kpiExec('Concluído registrado',H.percentual(ult)==null?'—':H.percentual(ult)+'%',d&&d.pp!==null?fmt(d.pp)+' p.p. desde '+d.de:'Sem comparação válida'));
-    ks.appendChild(kpiExec('Atrasos registrados',String(ult.atrasadas),d?fmt(d.atrasadas)+' desde '+d.de:'Primeira observação',ult.atrasadas>0));
+    ks.appendChild(kpiExec('Tarefas no projeto',String(ult.total),d?fmt(d.escopo)+' desde '+d.de:'Primeiro dia'));
+    ks.appendChild(kpiExec('Concluído',H.percentual(ult)==null?'—':H.percentual(ult)+'%',d&&d.pp!==null?fmt(d.pp)+' pontos desde '+d.de:'Primeiro dia'));
+    ks.appendChild(kpiExec('Atrasadas',String(ult.atrasadas),d?fmt(d.atrasadas)+' desde '+d.de:'Primeiro dia',ult.atrasadas>0));
     c.appendChild(ks);
+    if(h.length<2)return c;
     var pts=h.slice(-30), x0=paraMs(pts[0].dia), x1=paraMs(ult.dia);
-    if(pts.length===1){x0-=DIA;x1+=DIA;}
     var E=escalas(x0,x1,Math.max.apply(null,pts.map(function(r){return r.total;}))), s=nova();
-    s.setAttribute('aria-label','Escopo total e tarefas concluídas nos dias efetivamente registrados.');
+    s.setAttribute('aria-label','Tarefas no projeto e concluídas, um ponto por dia guardado.');
     eixos(s,E,'tarefas');
     [['total','#8492A6'],['concluido','#3B82F6']].forEach(function(serie){
+      var dd=pts.map(function(r,k){return (k?'L':'M')+E.X(paraMs(r.dia)).toFixed(1)+' '+E.Y(r[serie[0]]).toFixed(1);}).join('');
+      no(s,'path',{d:dd,fill:'none',stroke:serie[1],'stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round'});
       pts.forEach(function(r){
-        var ponto=no(s,'circle',{cx:E.X(paraMs(r.dia)),cy:E.Y(r[serie[0]]),r:4,fill:serie[1]});
-        no(ponto,'title',{},r.dia+' · '+r[serie[0]]+' '+(serie[0]==='total'?'tarefas no escopo':'concluídas'));
+        var ponto=no(s,'circle',{cx:E.X(paraMs(r.dia)),cy:E.Y(r[serie[0]]),r:3.5,fill:serie[1]});
+        no(ponto,'title',{},r.dia+' · '+r[serie[0]]+' '+(serie[0]==='total'?'tarefas':'concluídas'));
       });
     });
     c.appendChild(s);
-    c.appendChild(legenda([['Escopo registrado','#8492A6','pt'],['Concluídas registradas','#3B82F6','pt']]));
-    c.appendChild(el('p','nf-pn-nota','Última observação: '+ult.dia+'. Pontos são observações, não uma curva planejada nem histórico diário completo. O escopo pode diminuir após exclusões ou transferências.'));
+    c.appendChild(legenda([['Tarefas no projeto','#8492A6','pt'],['Concluídas','#3B82F6','pt']]));
     return c;
   }
   function concentracaoExec(m) {
@@ -22103,7 +22113,7 @@ restaurarSessao();
       [$('nfTemaRapido'), $('btnConfigHome'), sino].forEach(function(b){ destino.insertBefore(b, ancora); });
     }
     var fab = $('nfFab');
-    var localFab = compacto ? document.querySelector('#view-home .home-cabecalho') : document.body;
+    var localFab = document.body; /* o robô fica solto e pode ser arrastado */
     if (fab && localFab && fab.parentElement !== localFab) localFab.appendChild(fab);
     if (compacto) campo.placeholder = 'Buscar…';
     var noProjeto = escopo && projEspAberto && !$('view-espaco').classList.contains('oculto') && !$('espProjeto').classList.contains('oculto');
@@ -23042,20 +23052,7 @@ $('swotProjeto').onclick = function(){
       if (p.querySelector('small').textContent !== rotulo) p.querySelector('small').textContent = rotulo;
       p.querySelector('i').style.width = pct + '%';
     }
-    if (lateral && !document.getElementById('nfAssistCard')) {
-      var c = mk('button', 'home-card nf-assist-card'); c.type = 'button'; c.id = 'nfAssistCard';
-      c.appendChild(mk('span', 'nf-robo nf-robo-parado'));
-      var tx = mk('span', 'nf-assist-tx'); tx.appendChild(mk('b', null, 'Assistente')); tx.appendChild(mk('small', 'nf-assist-msg', ''));
-      c.appendChild(tx);
-      c.addEventListener('click', function () { var f = document.getElementById('nfFab'); if (f) f.click(); });
-      lateral.appendChild(c);
-    }
-    var msg = document.querySelector('#nfAssistCard .nf-assist-msg');
-    if (msg) {
-      var n = eventosDe(new Date()).length;
-      var t2 = n ? 'Você tem ' + n + (n === 1 ? ' compromisso' : ' compromissos') + ' hoje. Quer ajuda para organizar o dia?' : 'Dia livre na agenda. Quer ajuda para planejar a semana?';
-      if (msg.textContent !== t2) msg.textContent = t2;
-    }
+    var velho = document.getElementById('nfAssistCard'); if (velho) velho.remove();
   }
 
   var pendente = false, observador;
@@ -23071,6 +23068,104 @@ $('swotProjeto').onclick = function(){
   aplicar();
 })();
 /* ===== VISÃO GERAL NOVA - FIM ===== */
+/* ===== CARTÕES DO QUADRO E PRIORIDADE EM 4 NÍVEIS =====
+   Cartão limpo: prioridade escrita (não um ponto solto), prazo e, só nas equipes, responsáveis. */
+(function () {
+  if (typeof cardTarefa !== 'function') return;
+  var PR = { urgente: ['Urgente', 'urg'], importante: ['Importante', 'imp'], geral: ['Normal', 'nor'], baixa: ['Baixa', 'bai'] };
+  var local = function () { return typeof modoLocal === 'function' && modoLocal(); };
+  var base = cardTarefa;
+  cardTarefa = function (pid, t, mostrarStatus) {
+    var c = base(pid, t, mostrarStatus);
+    c.querySelectorAll('.ce-prio').forEach(function (p) { p.remove(); });
+    var p = PR[t.prioridade] ? t.prioridade : 'geral';
+    c.setAttribute('data-prio', p);
+    var topo = c.querySelector('.ce-topo');
+    if (topo && p !== 'geral') {
+      var s = document.createElement('span');
+      s.className = 'ce-pri ce-pri-' + PR[p][1];
+      s.textContent = PR[p][0];
+      s.title = 'Prioridade: ' + PR[p][0];
+      topo.insertBefore(s, topo.querySelector('.ce-avancar'));
+    }
+    var av = c.querySelector('.ce-avancar'); if (av) c.appendChild(av);
+    if (local()) c.querySelectorAll('.ce-rodape .pilha').forEach(function (a) { a.remove(); });
+    var prazo = c.querySelector('.chip-prazo');
+    if (prazo) prazo.textContent = prazo.textContent.replace(/^📅\s*/, '');
+    var nota = c.querySelector('.chip-nota');
+    if (nota) { nota.textContent = ''; nota.classList.add('ce-tem-nota'); }
+    return c;
+  };
+  if (typeof abrirTarefaEsp === 'function') {
+    var abrirBase = abrirTarefaEsp;
+    abrirTarefaEsp = function () {
+      var r = abrirBase.apply(this, arguments);
+      var esconder = local();
+      ['teRespRot', 'teResp'].forEach(function (id) { var e = document.getElementById(id); if (e) e.hidden = esconder; });
+      return r;
+    };
+  }
+})();
+/* ===== CARTÕES E PRIORIDADE - FIM ===== */
+/* ===== ROBÔ SOLTO E ARRASTÁVEL =====
+   Arraste o robô para onde quiser; a posição fica guardada neste aparelho.
+   Um toque sem arrastar continua abrindo o assistente. */
+(function () {
+  var fab = document.getElementById('nfFab');
+  if (!fab) return;
+  var CHAVE = 'nowfind_robo_posicao', MARGEM = 8;
+  fab.style.touchAction = 'none';
+  fab.setAttribute('title', 'Assistente (arraste para mudar de lugar)');
+  function ler() { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { return null; } }
+  function colocar(x, y) {
+    var w = fab.offsetWidth || 52, h = fab.offsetHeight || 52;
+    x = Math.max(MARGEM, Math.min(innerWidth - w - MARGEM, x));
+    y = Math.max(MARGEM, Math.min(innerHeight - h - MARGEM, y));
+    fab.style.setProperty('left', x + 'px', 'important');
+    fab.style.setProperty('top', y + 'px', 'important');
+    fab.style.setProperty('right', 'auto', 'important');
+    fab.style.setProperty('bottom', 'auto', 'important');
+    fab.style.setProperty('position', 'fixed', 'important');
+    return { x: x, y: y };
+  }
+  function aplicar() {
+    var p = ler(); if (!p) return;
+    colocar(p.fx * innerWidth, p.fy * innerHeight);
+  }
+  var ini = null, arrastou = false;
+  fab.addEventListener('pointerdown', function (e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    var r = fab.getBoundingClientRect();
+    ini = { px: e.clientX, py: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
+    arrastou = false;
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!ini || e.pointerId !== ini.id) return;
+    if (!arrastou && Math.hypot(e.clientX - ini.px, e.clientY - ini.py) < 6) return;
+    if (!arrastou) { arrastou = true; fab.classList.add('nf-arrastando'); try { fab.setPointerCapture(e.pointerId); } catch (x) {} }
+    colocar(e.clientX - ini.dx, e.clientY - ini.dy);
+    e.preventDefault();
+  }, { passive: false });
+  function soltar(e) {
+    if (!ini || (e && e.pointerId !== ini.id)) return;
+    if (arrastou) {
+      var r = fab.getBoundingClientRect();
+      try { localStorage.setItem(CHAVE, JSON.stringify({ fx: r.left / innerWidth, fy: r.top / innerHeight })); } catch (x) {}
+      fab.classList.remove('nf-arrastando');
+    }
+    ini = null;
+  }
+  window.addEventListener('pointerup', soltar);
+  window.addEventListener('pointercancel', soltar);
+  /* depois de arrastar, o clique que o navegador dispara não abre o assistente */
+  fab.addEventListener('click', function (e) {
+    if (arrastou) { e.stopImmediatePropagation(); e.preventDefault(); arrastou = false; }
+  }, true);
+  window.addEventListener('resize', aplicar);
+  new MutationObserver(aplicar).observe(fab, { attributes: true, attributeFilter: ['class'] });
+  aplicar();
+})();
+/* ===== ROBÔ ARRASTÁVEL - FIM ===== */
 /* AJUSTES 64 - o app terminou de montar a primeira tela: tira a tela de espera */
 (function(){
   function liberar(){ document.documentElement.classList.add('nf-pronto'); }

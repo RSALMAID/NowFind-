@@ -171,7 +171,7 @@
   /* ---------- Burnup / Burndown ---------- */
   function graficoBurn(itens, tarefas) {
     var c = cartao(est.modo === 'burnup' ? 'Burnup: entregue × escopo' : 'Burndown: o que falta',
-      est.modo === 'burnup' ? 'Evolução das tarefas atuais criadas e concluídas; referência linear pelo prazo atual, sem baseline histórica.' : 'Mostra quantas tarefas ainda faltam até o prazo. A linha tracejada é o ritmo ideal.', true);
+      est.modo === 'burnup' ? 'Tarefas criadas e concluídas até hoje. A linha tracejada é o ritmo para terminar no prazo.' : 'Mostra quantas tarefas ainda faltam até o prazo. A linha tracejada é o ritmo ideal.', true);
     if (!itens.length) { c.appendChild(el('div', 'nf-pn-vazio', 'Crie tarefas para ver este gráfico.')); return c; }
     var hoje = inicioDia(Date.now());
     var prazoMax = null;
@@ -387,9 +387,12 @@
     cards.appendChild(kpiExec('Concluído',m.percentual==null?'—':m.percentual+'%',m.validado+' validadas · '+m.concluido+' realizadas ou validadas'));
     cards.appendChild(kpiExec('Atrasadas',String(m.atrasadas.length),'Prazo anterior a hoje e ainda abertas',m.atrasadas.length>0));
     cards.appendChild(kpiExec('Sem prazo',String(m.semPrazo),'Inclui datas ausentes ou inválidas'));
-    cards.appendChild(kpiExec('Sem responsável',String(m.semResponsavel),'Tarefas abertas sem atribuição'));
+    if (typeof modoLocal === 'function' && modoLocal()) {
+      var emCurso = (m.fases || []).filter(function(f){ return f.status === 'andamento'; }).reduce(function(a, f){ return a + f.total; }, 0);
+      cards.appendChild(kpiExec('Em andamento', String(emCurso), 'Tarefas sendo feitas agora'));
+    } else cards.appendChild(kpiExec('Sem responsável',String(m.semResponsavel),'Tarefas abertas sem atribuição'));
     box.appendChild(cards);
-    var bullet=cartao('Vencimentos até hoje · meta de 100% concluídos','Referência operacional: tarefas cujo prazo atual é hoje ou anterior. Não mede baseline nem entrega pontual histórica.');
+    var bullet=cartao('Prazos até hoje','Das tarefas com prazo até hoje, quantas já foram concluídas.');
     if(m.percentualVencimentos==null)bullet.appendChild(el('p','nf-pn-vazio','Nenhuma tarefa com vencimento até hoje.'));
     else {
       var linha=el('div','nf-exec-bullet');
@@ -399,62 +402,55 @@
       bullet.appendChild(linha);bullet.appendChild(el('p','nf-exec-detalhe',m.vencimentosConcluidos+' de '+m.vencimentos+' · '+m.percentualVencimentos+'% | Meta: 100%'));
     }
     box.appendChild(bullet);
-    box.appendChild(el('p','nf-pn-nota','SPI e CPI: sem dados consolidados. Riscos registrados: consulte a matriz abaixo. Tendência e variação: consulte os registros de evolução. Nenhum valor estimado é apresentado como indicador confirmado.'));
     return box;
   }
   /* Observações explícitas do estado disponível neste aparelho. Sem retroatividade. */
+  /* Evolução: um retrato por dia, guardado sozinho quando o projeto é aberto. */
+  var retratados = {};
   function historicoExec(reg) {
-    var c=cartao('Evolução registrada','Fotografia dos totais do projeto, sem nomes ou conteúdo de tarefas. Horário de Brasília.',true);
+    var c=cartao('Evolução','Um retrato por dia, guardado automaticamente quando você abre o projeto.',true);
     var H=window.NFHistoricoPainel;
-    var id=projEspAberto, amb=ambiente, sessao=tokenAtual();
+    var id=projEspAberto, amb=ambiente;
     if(!H||!modoLocal()||id==='avulsas'){
-      c.appendChild(el('p','nf-pn-vazio','Disponível inicialmente em projetos pessoais e profissionais. Histórico compartilhado exige sincronização e revisão de concorrência.'));
+      c.appendChild(el('p','nf-pn-vazio','A evolução aparece nos projetos pessoais e profissionais.'));
       return c;
     }
     function projeto(){return (dados.projetos||[]).find(function(p){return p.id===id&&(p.tipo||'pessoal')===amb;});}
     var p=projeto();if(!p)return c;
-    var h=H.mesclar(p.historicoPainel,[]);
-    var b=el('button','nf-exec-tarefa','Registrar evolução de hoje');b.type='button';
-    b.onclick=function(){
-      if(!sessao||tokenAtual()!==sessao||ambiente!==amb||projEspAberto!==id||!modoLocal())return;
-      var atual=projeto();if(!atual)return;
-      var anterior=atual.historicoPainel;
+    var chave=amb+'|'+id+'|'+hojeISO();
+    if(!retratados[chave]){
+      retratados[chave]=true;
       try{
-        var ts=new Date();
         var tarefas=(dados.itens||[]).filter(function(t){return t.projetoId===id&&(t.tipo||'pessoal')===amb;});
-        atual.historicoPainel=H.registrar(anterior,tarefas,ts);
-        salvarDados();
-      }catch(e){
-        atual.historicoPainel=anterior;
-        toast('Não foi possível confirmar o registro. Verifique a sincronização.',true);return;
-      }
-      toast('Evolução registrada neste aparelho. Confira o status de sincronização.',false);
-      if(ambiente===amb&&projEspAberto===id)montar();
-    };
-    c.appendChild(b);
-    c.appendChild(el('p','nf-pn-nota','Até 180 dias registrados; a última observação do dia substitui a anterior. Dias sem registro não são estimados. Sincroniza pelos dados existentes da conta.'));
-    if(!h.length){c.appendChild(el('p','nf-pn-vazio','Nenhuma observação ainda. Registre o estado atual para iniciar a série.'));return c;}
+        var antes=JSON.stringify(p.historicoPainel||null);
+        var depois=H.registrar(p.historicoPainel,tarefas,new Date());
+        if(JSON.stringify(depois)!==antes){p.historicoPainel=depois;salvarDados();}
+      }catch(e){}
+    }
+    var h=H.mesclar(p.historicoPainel,[]);
+    if(!h.length){c.appendChild(el('p','nf-pn-vazio','O primeiro retrato é guardado hoje. Volte nos próximos dias para ver a evolução.'));return c;}
     var ult=h[h.length-1], d=H.comparar(h);
     var fmt=function(n){return n>0?'+'+n:String(n);};
     var ks=el('div','nf-exec-kpis');
-    ks.appendChild(kpiExec('Escopo registrado',String(ult.total),d?fmt(d.escopo)+' tarefas desde '+d.de:'Primeira observação'));
-    ks.appendChild(kpiExec('Concluído registrado',H.percentual(ult)==null?'—':H.percentual(ult)+'%',d&&d.pp!==null?fmt(d.pp)+' p.p. desde '+d.de:'Sem comparação válida'));
-    ks.appendChild(kpiExec('Atrasos registrados',String(ult.atrasadas),d?fmt(d.atrasadas)+' desde '+d.de:'Primeira observação',ult.atrasadas>0));
+    ks.appendChild(kpiExec('Tarefas no projeto',String(ult.total),d?fmt(d.escopo)+' desde '+d.de:'Primeiro dia'));
+    ks.appendChild(kpiExec('Concluído',H.percentual(ult)==null?'—':H.percentual(ult)+'%',d&&d.pp!==null?fmt(d.pp)+' pontos desde '+d.de:'Primeiro dia'));
+    ks.appendChild(kpiExec('Atrasadas',String(ult.atrasadas),d?fmt(d.atrasadas)+' desde '+d.de:'Primeiro dia',ult.atrasadas>0));
     c.appendChild(ks);
+    if(h.length<2)return c;
     var pts=h.slice(-30), x0=paraMs(pts[0].dia), x1=paraMs(ult.dia);
-    if(pts.length===1){x0-=DIA;x1+=DIA;}
     var E=escalas(x0,x1,Math.max.apply(null,pts.map(function(r){return r.total;}))), s=nova();
-    s.setAttribute('aria-label','Escopo total e tarefas concluídas nos dias efetivamente registrados.');
+    s.setAttribute('aria-label','Tarefas no projeto e concluídas, um ponto por dia guardado.');
     eixos(s,E,'tarefas');
     [['total','#8492A6'],['concluido','#3B82F6']].forEach(function(serie){
+      var dd=pts.map(function(r,k){return (k?'L':'M')+E.X(paraMs(r.dia)).toFixed(1)+' '+E.Y(r[serie[0]]).toFixed(1);}).join('');
+      no(s,'path',{d:dd,fill:'none',stroke:serie[1],'stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round'});
       pts.forEach(function(r){
-        var ponto=no(s,'circle',{cx:E.X(paraMs(r.dia)),cy:E.Y(r[serie[0]]),r:4,fill:serie[1]});
-        no(ponto,'title',{},r.dia+' · '+r[serie[0]]+' '+(serie[0]==='total'?'tarefas no escopo':'concluídas'));
+        var ponto=no(s,'circle',{cx:E.X(paraMs(r.dia)),cy:E.Y(r[serie[0]]),r:3.5,fill:serie[1]});
+        no(ponto,'title',{},r.dia+' · '+r[serie[0]]+' '+(serie[0]==='total'?'tarefas':'concluídas'));
       });
     });
     c.appendChild(s);
-    c.appendChild(legenda([['Escopo registrado','#8492A6','pt'],['Concluídas registradas','#3B82F6','pt']]));
-    c.appendChild(el('p','nf-pn-nota','Última observação: '+ult.dia+'. Pontos são observações, não uma curva planejada nem histórico diário completo. O escopo pode diminuir após exclusões ou transferências.'));
+    c.appendChild(legenda([['Tarefas no projeto','#8492A6','pt'],['Concluídas','#3B82F6','pt']]));
     return c;
   }
   function concentracaoExec(m) {

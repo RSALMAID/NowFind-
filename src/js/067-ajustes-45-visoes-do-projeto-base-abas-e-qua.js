@@ -75,7 +75,7 @@
     if (m.texto !== undefined) item.texto = m.texto;
     if (m.status !== undefined) item.status = m.status;
     if (m.prazo !== undefined) item.prazo = m.prazo;
-    if (m.prioridade !== undefined) { item.urgente = m.prioridade === 'urgente'; item.importante = m.prioridade === 'importante'; }
+    if (m.prioridade !== undefined) { item.urgente = m.prioridade === 'urgente'; item.importante = m.prioridade === 'importante'; item.prioridade = m.prioridade; }
     if (m.inicio !== undefined) item.inicio = m.inicio;
     if (m.deps !== undefined) item.deps = m.deps;
     if (m.marco !== undefined) item.marco = !!m.marco;
@@ -173,7 +173,7 @@
     return visita(pred);
   };
   /* "Sem projeto" e "projeto" aparecem no mesmo mecanismo */
-  NFV.prioridadeDe = function (t) { return t.prioridade === 'urgente' || t.prioridade === 'importante' ? t.prioridade : 'geral'; };
+  NFV.prioridadeDe = function (t) { return t.prioridade === 'urgente' || t.prioridade === 'importante' || t.prioridade === 'baixa' ? t.prioridade : 'geral'; };
   NFV.statusInfo = function (id) { return infoStatus(id); };
 
   /* as tarefas locais passam a levar os campos novos para as visões */

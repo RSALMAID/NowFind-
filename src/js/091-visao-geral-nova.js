@@ -116,20 +116,7 @@
       if (p.querySelector('small').textContent !== rotulo) p.querySelector('small').textContent = rotulo;
       p.querySelector('i').style.width = pct + '%';
     }
-    if (lateral && !document.getElementById('nfAssistCard')) {
-      var c = mk('button', 'home-card nf-assist-card'); c.type = 'button'; c.id = 'nfAssistCard';
-      c.appendChild(mk('span', 'nf-robo nf-robo-parado'));
-      var tx = mk('span', 'nf-assist-tx'); tx.appendChild(mk('b', null, 'Assistente')); tx.appendChild(mk('small', 'nf-assist-msg', ''));
-      c.appendChild(tx);
-      c.addEventListener('click', function () { var f = document.getElementById('nfFab'); if (f) f.click(); });
-      lateral.appendChild(c);
-    }
-    var msg = document.querySelector('#nfAssistCard .nf-assist-msg');
-    if (msg) {
-      var n = eventosDe(new Date()).length;
-      var t2 = n ? 'Você tem ' + n + (n === 1 ? ' compromisso' : ' compromissos') + ' hoje. Quer ajuda para organizar o dia?' : 'Dia livre na agenda. Quer ajuda para planejar a semana?';
-      if (msg.textContent !== t2) msg.textContent = t2;
-    }
+    var velho = document.getElementById('nfAssistCard'); if (velho) velho.remove();
   }
 
   var pendente = false, observador;

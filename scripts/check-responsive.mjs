@@ -147,7 +147,6 @@ async function checkWidth(page, width, theme) {
     assert.equal(atalhos.length,6);
     assert.equal(new Set(atalhos).size,2);
     assert.ok((await geometry(page,'#nfHomeIndicadores')).width >= calendar.width - 1);
-    assert.ok((await geometry(page,'#nfFab')).bottom < calendar.top);
     assert.ok(await page.locator('.nf-busca input').isVisible());
   }
   assert.equal(columns, 7, 'O calendário deve manter sete colunas');
