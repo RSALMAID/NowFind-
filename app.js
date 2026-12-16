@@ -430,7 +430,7 @@ function salvarCaptura(){
       tipo: tipo,
       projetoId: pid,
       origem: 'texto',
-      status: capturaDireta ? 'afazer' : 'entrada',
+      status: 'afazer',
       urgente: $('capUrgente').checked,
       importante: $('capImportante').checked,
       prioridade: nfPrioCaptura(),
@@ -1566,7 +1566,7 @@ function abrirAudio(){
 editandoId = null;
 capturaDireta = false;
 $('capTitulo').textContent = 'O que está na sua cabeça?';
-$('btnSalvarCaptura').textContent = 'Salvar na Entrada';
+$('btnSalvarCaptura').textContent = 'Salvar tarefa';
 $('btnExcluirItem').classList.add('oculto');
 $('blocoAnexosTarefa').classList.add('oculto');
 
@@ -1887,7 +1887,7 @@ async function salvarAudio(){
         duracao,
 
       status:
-        'entrada',
+        'afazer',
 
       urgente:
         false,
@@ -22739,7 +22739,6 @@ restaurarSessao();
       ['tar', 'Tarefas', function(e){ escolher(e.currentTarget, 'hoje'); }],
       ['proj', 'Projetos', function(e){ escolher(e.currentTarget, 'projetos'); }],
       ['conhecimento', 'Conhecimento', function(){ document.getElementById('btnAdicionarReferencia').click(); }],
-      ['entrada', 'Caixa de entrada', function(e){ escolher(e.currentTarget, 'entrada'); }],
       ['esp', 'Equipes', function(){ entrar('compartilhado'); }],
       ['cfg', 'Configurações', function(){ var b = document.getElementById('btnConfigHome'); if (b) b.click(); }]
     ];
@@ -23260,6 +23259,41 @@ $('swotProjeto').onclick = function(){
   aplicar();
 })();
 /* ===== ROBÔ ARRASTÁVEL - FIM ===== */
+/* Sem caixa de entrada: tudo que é capturado vira tarefa direto.
+   O que ainda estiver parado na entrada passa para "A fazer", para nada sumir. */
+(function(){
+  function migrar(){
+    if (typeof dados === 'undefined' || !dados || !Array.isArray(dados.itens)) return false;
+    var mudou = false;
+    dados.itens.forEach(function(i){
+      if (i && i.status === 'entrada'){ i.status = 'afazer'; i.atualizadoEm = (typeof agora === 'function') ? agora() : i.atualizadoEm; mudou = true; }
+    });
+    return mudou;
+  }
+  if (typeof renderizarTudo === 'function'){
+    var base = renderizarTudo;
+    renderizarTudo = function(){
+      if (migrar() && typeof salvarDados === 'function') salvarDados();
+      return base.apply(this, arguments);
+    };
+  }
+  if (typeof escolher === 'function'){
+    var esc = escolher;
+    escolher = function(el, nome){ return esc.call(this, el, nome === 'entrada' ? 'hoje' : nome); };
+  }
+})();
+/* Mesma proporção em qualquer monitor: o miolo da tela inicial cresce junto com a largura
+   da janela, para um monitor grande não mostrar tudo miúdo e um menor não ficar apertado.
+   Referência: 80% numa janela de 1520px (notebook com escala de 125%). */
+(function(){
+  function ajustar(){
+    var w = window.innerWidth || document.documentElement.clientWidth;
+    var e = Math.min(1.1, Math.max(0.8, 0.8 * w / 1520));
+    document.documentElement.style.setProperty('--nf-escala', e.toFixed(3));
+  }
+  ajustar();
+  window.addEventListener('resize', ajustar);
+})();
 /* AJUSTES 64 - o app terminou de montar a primeira tela: tira a tela de espera */
 (function(){
   function liberar(){ document.documentElement.classList.add('nf-pronto'); }

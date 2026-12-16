@@ -5369,8 +5369,8 @@ body[class] #aba-quadro .card-esp .ce-rodape:not(:has(*)) ~ *,body[class] #aba-q
    O robô e a faixa lateral ficam no tamanho normal. */
 @media (min-width:900px){
   body[class] #app #view-home{max-width:none!important;margin-inline:0!important;width:auto!important}
-  body.home-aberta[class] #app > main > *:not(#view-home){zoom:.8}
-  body[class] #app #view-home > *:not(#nnMenu){zoom:.8}
+  body.home-aberta[class] #app > main > *:not(#view-home){zoom:var(--nf-escala,.8)}
+  body[class] #app #view-home > *:not(#nnMenu){zoom:var(--nf-escala,.8)}
 }
 /* ===== MIOLO DA TELA - FIM ===== */
 /* ===== CELULAR: janela de evento sem escorregar de lado =====
@@ -5435,3 +5435,12 @@ body[class] #nfFab{width:104px!important;height:104px!important;padding:0!import
 body[class] #nfFab .nf-robo{width:100%!important;height:100%!important;filter:drop-shadow(0 12px 22px rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(34,211,238,.22))}
 @media (max-width:899px){body[class] #nfFab{width:88px!important;height:88px!important}}
 /* ===== ROBÔ 3D - FIM ===== */
+/* Caixa de entrada retirada */
+#view-entrada,#blocoParaDecidir,[data-nav="entrada"]{display:none!important}
+/* Celular: 5 atalhos (3 em cima, 2 embaixo, ocupando a largura toda) */
+@media (max-width:699px){
+  body.home-aberta[class] #app #view-home #nnMenu{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+  body.home-aberta[class] #app #view-home #nnMenu .nn-item:not([data-desktop]){grid-column:span 2}
+  body.home-aberta[class] #app #view-home #nnMenu .nn-item[data-nav="conhecimento"],
+  body.home-aberta[class] #app #view-home #nnMenu .nn-item[data-nav="esp"]{grid-column:span 3}
+}

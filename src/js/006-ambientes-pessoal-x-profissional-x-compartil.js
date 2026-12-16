@@ -168,7 +168,7 @@ function abrirAudio(){
 editandoId = null;
 capturaDireta = false;
 $('capTitulo').textContent = 'O que está na sua cabeça?';
-$('btnSalvarCaptura').textContent = 'Salvar na Entrada';
+$('btnSalvarCaptura').textContent = 'Salvar tarefa';
 $('btnExcluirItem').classList.add('oculto');
 $('blocoAnexosTarefa').classList.add('oculto');
 
@@ -489,7 +489,7 @@ async function salvarAudio(){
         duracao,
 
       status:
-        'entrada',
+        'afazer',
 
       urgente:
         false,

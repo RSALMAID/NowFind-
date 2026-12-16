@@ -56,3 +56,19 @@ progress{accent-color:var(--g-ac2)}
 .g-rot{fill:var(--g-rot);font:600 11px Inter,system-ui,sans-serif}
 .g-carregando,.g-nota{font-size:13px}
 @media(max-width:850px){.g-grafs{grid-template-columns:minmax(0,1fr)}}
+
+/* Tela toda e acompanha o zoom: largura fluida, tipografia em rem, grades que se reorganizam */
+html{font-size:100%}
+body{font-size:.9375rem}
+nav,main{max-width:none;width:100%;padding-inline:clamp(16px,3vw,48px)}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.pair{grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr))}
+.links div{grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))!important}
+.g-grafs{grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
+@media(max-width:850px){.g-grafs{grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}}
+@media(min-width:1700px){
+  #dados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  #dados>.kpis,#dados>.g-tend,#dados>.links{grid-column:1/-1}
+  #dados>section.pair{margin:0}
+  #dados>article{margin-top:0!important}
+}
