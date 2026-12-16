@@ -289,7 +289,7 @@ async function nfExecutarLembretes(env, agora) {
     const fila = [];
     const noPrazo = (inicio, lead) => inicio.getTime() - lead * 60000 <= agora.getTime() && agora.getTime() <= inicio.getTime() + 5 * 60000;
     /* 1) eventos pessoais e profissionais */
-    if (prefs.eventos) {
+    if (prefs.eventos) try {
       const evs = ((await env.DB.prepare(
         "SELECT id, titulo, inicio, fim, dia_inteiro, local, lembrete_minutos, repeticao, repeticao_config FROM eventos WHERE usuario_id = ? AND (repeticao <> 'nenhuma' OR datetime(fim) >= datetime(?)) LIMIT 600"
       ).bind(uid, new Date(agora.getTime() - 3600000).toISOString()).all()).results) || [];
@@ -303,9 +303,9 @@ async function nfExecutarLembretes(env, agora) {
           fila.push({ chave: "ev:" + e.id + ":" + oc.toISOString() + ":" + uid, aviso: { titulo: e.titulo, corpo: (falta > 1 ? "Começa em " + falta + " min" : "Começa agora") + " · " + nomeHora(oc, prefs.tz) + (e.local ? " · " + e.local : ""), tag: "ev-" + e.id, url: "/app" } });
         }
       }
-    }
+    } catch { console.warn("push_falha_eventos"); }
     /* 2) eventos da agenda dos espaços de que a pessoa participa */
-    if (Number(prefs.espaco_min) > 0) {
+    if (Number(prefs.espaco_min) > 0) try {
       const lead = Number(prefs.espaco_min);
       const ags = ((await env.DB.prepare(
         "SELECT a.id, a.titulo, a.inicio, a.local, a.participantes, a.projeto_nome, e.nome AS espaco_nome, e.tipo AS espaco_tipo FROM agenda_espaco a " +
@@ -322,9 +322,9 @@ async function nfExecutarLembretes(env, agora) {
         const rotulo = a.espaco_tipo === "projeto" ? (a.projeto_nome || a.espaco_nome) : (a.projeto_nome ? a.espaco_nome + "-" + a.projeto_nome : a.espaco_nome);
         fila.push({ chave: "ag:" + a.id + ":" + uid, aviso: { titulo: rotulo + " · " + a.titulo, corpo: (falta > 1 ? "Começa em " + falta + " min" : "Começa agora") + " · " + nomeHora(ini, prefs.tz) + (a.local ? " · " + a.local : ""), tag: "ag-" + a.id, url: "/app" } });
       }
-    }
+    } catch { console.warn("push_falha_espacos"); }
     /* 3) resumo do dia */
-    if (prefs.resumo_hora && /^\d{2}:\d{2}$/.test(prefs.resumo_hora)) {
+    if (prefs.resumo_hora && /^\d{2}:\d{2}$/.test(prefs.resumo_hora)) try {
       const loc = nfPartesLocais(agora, prefs.tz);
       const [hh, mm] = prefs.resumo_hora.split(":").map(Number);
       const minLocal = Number(loc.hora) * 60 + Number(loc.min), minAlvo = hh * 60 + mm;
@@ -357,7 +357,7 @@ async function nfExecutarLembretes(env, agora) {
           fila.push({ chave: "res:" + uid + ":" + loc.ymd, aviso: { titulo: "Seu dia no NowFind", corpo: partes.join(" · "), tag: "resumo", url: "/app" } });
         }
       }
-    }
+    } catch { console.warn("push_falha_resumo"); }
     for (const f of fila) {
       const ja = await env.DB.prepare("SELECT 1 AS x FROM push_enviados WHERE chave = ?").bind(f.chave).first();
       if (ja) continue;
@@ -371,7 +371,7 @@ async function nfExecutarLembretes(env, agora) {
         if (!reserva) continue;
         const r = await nfEnviarPush(env, s, { quando: agora.toISOString(), ...f.aviso }, { origem: "lembrete" });
         if (r.ok) resumo.enviados++;
-        else if (r.status === 0 || r.status === 408 || r.status >= 500) {
+        else if (r.status === 0 || r.status === 408 || r.status === 429 || r.status >= 500) {
           // Duas novas tentativas, uma por ciclo, enquanto o aviso ainda é válido.
           for (let i = 1; i <= 2; i++) {
             const nova = await env.DB.prepare(
@@ -2614,7 +2614,8 @@ if (url.pathname.startsWith("/api/conta/")) {
       }
       if (url.pathname === "/api/conta/push/testar" && request.method === "POST") {
         const b = await lerCorpo();
-        const insc = ((await env.DB.prepare("SELECT * FROM push_inscricoes WHERE usuario_id = ?").bind(u.id).all()).results) || [];
+        const aparelhos = ((await env.DB.prepare("SELECT * FROM push_inscricoes WHERE usuario_id = ?").bind(u.id).all()).results) || [];
+        const insc = b.endpoint ? aparelhos.filter(s => s.endpoint === b.endpoint) : aparelhos;
         if (!insc.length) return json({ ok: false, erro: "Nenhum aparelho com avisos ativos. Ative primeiro." }, 400);
         const em = Math.floor(Number(b.em_minutos) || 0);
         if (em > 0) {
