@@ -40,3 +40,10 @@ summary{cursor:pointer;font-weight:550}
 p:last-child{margin-bottom:0}
 @media(max-width:850px){.kpis{grid-template-columns:1fr 1fr}.pair{grid-template-columns:100%}section{gap:10px}nav,main{padding-inline:15px}article{padding:16px}.actions{max-width:100%}nav{gap:7px;font-size:17px}.top{margin-top:22px}.kpis article{padding:14px}.kpis span{font-size:12px}}
 @media(max-width:370px){nav span{display:none}.kpis{grid-template-columns:100%}}
+#aviso{padding-top:15vh;text-align:center}
+#aviso a{display:inline-block;margin-top:20px}
+#dados>.links{margin:0 0 16px}
+.links div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.links a{padding:13px 15px;border:1px solid #dde3ef;border-radius:12px;background:#f7f9ff}
+.links a:hover,.links a:focus-visible{border-color:#4552d8;text-decoration:none}
+.links span{display:block;font-weight:400;margin-top:3px}
