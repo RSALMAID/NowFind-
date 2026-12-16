@@ -31,7 +31,7 @@ export async function gestao(env, titular, mes, asaas){
     COUNT(CASE WHEN strftime('%Y-%m',criado_em,'-3 hours')=? THEN 1 END) novas,
     COUNT(CASE WHEN id<>? AND plano='equipe' AND (plano_ate IS NULL OR julianday(plano_ate)>julianday('now')) THEN 1 END) time,
     COUNT(CASE WHEN id<>? AND plano='pro' AND (plano_ate IS NULL OR julianday(plano_ate)>julianday('now')) THEN 1 END) pro
-    FROM usuarios`).bind(mes,titular).first();
+    FROM usuarios`).bind(mes,titular,titular).first();
   const ia=(await db.prepare(`SELECT modelo,SUM(chamadas) chamadas,SUM(falhas) falhas,
     SUM(sem_medicao) lacunas,SUM(nanos_usd) nanos,SUM(entrada) entrada,SUM(saida) saida
     FROM consumo_ia WHERE mes=? GROUP BY modelo ORDER BY 5 DESC`).bind(mes).all()).results;

@@ -74,6 +74,7 @@ function render({contas:c,acervos:a,estudos:e,caixa:f,ia,uso,mes}){
 const aviso=el('aviso');
 let tarefa;
 function limpar(){
+  aviso.querySelector('button')?.remove();
   tarefa?.abort();
   tarefa=null;
   document.title='NowFind';
@@ -82,6 +83,8 @@ function limpar(){
   aviso.hidden=false;
 }
 async function load(){
+  aviso.querySelector('button')?.remove();
+  let mensagem='Não foi possível conectar ao servidor.';
   const token=localStorage.getItem('nowfind_token');
   if(!token){limpar();return}
   tarefa?.abort();
@@ -101,9 +104,12 @@ async function load(){
     const res=await fetch('https://nowfind-ia.raul-almeida-siqueira.workers.dev/api/conta/gestao?mes='+encodeURIComponent(mes),{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error',signal:controller.signal});
     if(controller.signal.aborted)return;
     if([401,403,404].includes(res.status)){limpar();return}
+    mensagem='O servidor não conseguiu carregar os indicadores.';
+    if(!res.ok)throw Error();
     const data=await res.json();
     if(controller.signal.aborted||token!==localStorage.getItem('nowfind_token'))return;
-    if(!res.ok||!data.ok||!data.painel)throw Error();
+    if(!data.ok||!data.painel)throw Error();
+    mensagem='Não foi possível exibir os indicadores.';
     if(!el('mes')){
       // Só o modelo fixo autorizado. Valores dinâmicos usam textContent.
       const template=document.createElement('template');
@@ -139,7 +145,11 @@ async function load(){
   }catch{
     if(controller!==tarefa)return;
     limpar();
-    aviso.querySelector('h1').textContent='Conexão indisponível. Recarregue a página.';
+    aviso.querySelector('h1').textContent=controller.signal.aborted?'A resposta demorou demais.':mensagem;
+    const retry=document.createElement('button');
+    retry.textContent='Tentar novamente';
+    retry.onclick=load;
+    aviso.querySelector('h1').after(retry);
   }finally{clearTimeout(timer)}
 }
 addEventListener('storage',e=>{if(!e.key||e.key==='nowfind_token'){limpar();location.reload()}});

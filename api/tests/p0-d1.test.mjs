@@ -87,3 +87,27 @@ test('Library D1: migração, sincronização grande, recuperação e conflito',
   assert.equal((await ler()).conteudo===conteudo,true);
   assert.equal((await DB.prepare("SELECT count(DISTINCT versao) n FROM library_blocos").first()).n,1);
 });
+
+test('D1 local: painel do proprietário abre e conta Time e Pro sem o titular',async t=>{
+  const mf=new Miniflare({workers:[{config:{name:"isolated",compatibilityDate:"2026-10-23",manifest:{mainModule:"index.js",modules:{"index.js":{type:"esm",contents:"export default {fetch(){return new Response('isolated')}}"}}},env:{DB:{type:"d1",id:"dashboard"}}}}],telemetry:{enabled:false}});
+  t.after(()=>mf.dispose());
+  const DB=await mf.getD1Database('DB');
+  for(const sql of [
+    "CREATE TABLE usuarios(id TEXT PRIMARY KEY,nome,email,plano,plano_ate,criado_em)",
+    "INSERT INTO usuarios VALUES ('u','Teste','test@example.invalid','pro',NULL,'2026-12-10'),('v','B','b@example.invalid','pro',NULL,'2026-12-11'),('w','C','c@example.invalid','equipe',NULL,'2026-12-12')",
+    'CREATE TABLE sessoes(token,usuario_id,expira_em)',
+    "INSERT INTO sessoes VALUES('s','u','2099-01-01'),('outro','v','2099-01-01')",
+    'CREATE TABLE uso_ia(usuario_id,dia,usos)',
+    'CREATE TABLE espacos(dono_id,tipo)',
+    'CREATE TABLE library_acervos(usuario_id,quantidade)',
+    ...readFileSync(new URL('../migrations/0006_consumo_ia.sql',import.meta.url),'utf8').split(';').filter(q=>q.trim())
+  ])await DB.prepare(sql).run();
+  const env={DB,NF_AMBIENTE:'producao',NF_OWNER_SHA256:createHash('sha256').update(JSON.stringify(['u','test@example.invalid'])).digest('hex')};
+  const get=token=>worker.fetch(new Request('https://test.invalid/api/conta/gestao?mes=2026-12',{headers:{Authorization:'Bearer '+token}}),env);
+  assert.equal((await get('outro')).status,404);
+  const res=await get('s');
+  assert.equal(res.status,200);
+  const data=await res.json();
+  assert.deepEqual(data.contas,{total:3,novas:3,time:1,pro:1});
+  assert.match(data.painel,/Acessos rápidos/);
+});
