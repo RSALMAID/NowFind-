@@ -115,7 +115,7 @@ async function checkWidth(page, width, theme) {
   await page.locator('#nfHomeIndicadores .nf-home-kpi').nth(2).waitFor();
   assert.ok(await page.getByRole('heading',{name:'Minhas prioridades'}).isVisible());
   await page.getByRole('heading',{name:'Próximos compromissos',exact:true}).waitFor();
-  const day = page.locator('#homeCalendario .cal-dia').first();
+  const day = page.locator('#homeCalendario .cal-dia.nf-na-semana').first();
   await day.waitFor({state:'visible'});
   const calendar = await geometry(page, '#homeCalendario');
   assert.equal(await page.locator('.cal-semana span').first().textContent(),'Dom');
@@ -124,13 +124,15 @@ async function checkWidth(page, width, theme) {
   assert.ok(barraHome.bottom <= foco.top + 1);
   if (width >= 900) {
     assert.ok(foco.left >= calendar.right);
-    assert.ok((await geometry(page, '.home-coluna-lateral .home-agenda')).left >= calendar.right);
-    const agenda = await geometry(page,'.home-coluna-lateral .home-agenda');
+    /* Visão geral nova: a semana fica em cima, a linha do dia logo abaixo e as listas na coluna lateral */
+    assert.equal(await page.locator('#homeCalendario .cal-dia.nf-na-semana').count(), 7);
+    const agenda = await geometry(page,'.home-agenda.nf-linha-dia');
+    assert.ok(Math.abs(agenda.left - calendar.left) < 20 && agenda.top >= calendar.bottom);
     const listas = await geometry(page,'#nfListas');
-    assert.ok(Math.abs(listas.left - agenda.left) < 2 && Math.abs(listas.right - agenda.right) < 2);
-    assert.ok(listas.top >= agenda.bottom && listas.top - agenda.bottom <= 18);
+    assert.ok(listas.left >= calendar.right);
+    assert.ok(Math.abs(listas.left - foco.left) < 2 && Math.abs(listas.right - foco.right) < 2);
     const lista = await geometry(page, '.nf-home-abertas');
-    assert.ok(lista.top - calendar.bottom >= 8 && lista.top - calendar.bottom < 32 && Math.abs(lista.left - calendar.left) < 3);
+    assert.ok(lista.top - agenda.bottom >= 8 && lista.top - agenda.bottom < 32 && Math.abs(lista.left - agenda.left) < 3);
   }
   const tarefasAbertas = page.getByRole('region', {name:'Outras tarefas abertas'});
   await tarefasAbertas.getByRole('button', {name:'Teste afazer',exact:true}).waitFor();
