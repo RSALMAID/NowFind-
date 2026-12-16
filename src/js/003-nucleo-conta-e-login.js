@@ -69,6 +69,7 @@ async function autenticar(){
     $('inAceite').checked = false;
     msgAuth('');
     abrirApp(retorno.usuario);
+    if (window.NowFindCelular) window.NowFindCelular.sincronizar(true);
 
   } catch(e){
     msgAuth('Sem conexão com o servidor. Tente de novo.', true);

@@ -207,6 +207,7 @@ async function autenticar(){
     $('inAceite').checked = false;
     msgAuth('');
     abrirApp(retorno.usuario);
+    if (window.NowFindCelular) window.NowFindCelular.sincronizar(true);
 
   } catch(e){
     msgAuth('Sem conexão com o servidor. Tente de novo.', true);
@@ -8110,6 +8111,9 @@ async function salvarEventoHome(){
       resposta.dados.evento;
 
     fecharEventoHome();
+    if (window.NowFindCelular && evento.lembrete_minutos != null && !evento.dia_inteiro) {
+      window.NowFindCelular.conferirEvento();
+    }
 
     if (eventoSalvo){
 
@@ -15816,9 +15820,12 @@ function escreverTexto(alvo, texto){
       c2.repeticao = b.repeticao || 'nenhuma';
       c2.repeticao_config = b.repeticao_config || null;
     }
+    if (d.lembrete !== undefined) c2.lembrete_minutos = d.lembrete;
+    else if (!existente && !d.inteiro) c2.lembrete_minutos = 30;
     var r2 = await apiEventosHome('/salvar', 'POST', c2);
     if (!r2.dados || !r2.dados.ok) throw new Error((r2.dados && r2.dados.erro) || 'Não foi possível salvar o evento.');
     var salvo = r2.dados.evento;
+    if (window.NowFindCelular && c2.lembrete_minutos != null && !d.inteiro) window.NowFindCelular.conferirEvento();
     var mudouLigacao = !existente || (existente.projetoId || '') !== (destino.projetoId || '');
     if (salvo && salvo.id && mudouLigacao && (destino.projetoId || existente)) {
       try { await apiEventosHome('/projeto', 'POST', { evento_id: salvo.id, projeto_id: destino.projetoId || '', projeto_nome: destino.projetoNome || '', ambiente: destino.ambiente || 'pessoal' }); } catch (e) {}
@@ -16760,6 +16767,29 @@ function escreverTexto(alvo, texto){
     var par2 = h('div', 'nf-ev-par');
     par2.appendChild(campo('Término', inDataF)); par2.appendChild(campo('Hora', inHoraF));
     folha.appendChild(par1); folha.appendChild(par2);
+    var lembrete = document.createElement('select');
+    lembrete.setAttribute('aria-label','Lembrete do evento');
+    var minutos = ev ? (ev.bruto && ev.bruto.lembrete_minutos) : 30;
+    var tempos = [0,5,10,15,30,60,1440];
+    if (minutos != null && !tempos.includes(Number(minutos))) tempos.push(Number(minutos));
+    lembrete.add(new Option('Usar padrão da agenda',''));
+    tempos.forEach(function(m){
+      lembrete.add(new Option(m===0?'Na hora do evento':m===1440?'1 dia antes':m+' minutos antes',String(m)));
+    });
+    lembrete.value = minutos == null ? '' : String(minutos);
+    var campoLembrete=campo('Lembrete',lembrete);
+    folha.appendChild(campoLembrete);
+    var configurar=h('button','nf-ev-mais','Avisos com a tela bloqueada');
+    configurar.type='button';
+    configurar.onclick=function(){ if(window.NowFindCelular) window.NowFindCelular.abrir(); };
+    folha.appendChild(configurar);
+    function mostrarLembrete(){
+      var dest=destinoAtual();
+      campoLembrete.style.display = !dest || dest.kind==='espaco' || ckInteiro.checked || somenteLeitura ? 'none' : '';
+      configurar.hidden=ckInteiro.checked || !window.NowFindCelular || somenteLeitura;
+    }
+    selDest.addEventListener('change',mostrarLembrete);
+    ckInteiro.addEventListener('change',mostrarLembrete);
     folha.appendChild(aviso);
     var inLocal = input('text', ev ? ev.local : '', 300);
     inLocal.setAttribute('aria-label', 'Local');
@@ -16868,6 +16898,7 @@ function escreverTexto(alvo, texto){
     selDest.addEventListener('change', function () { escolhidos = null; atualizarPessoas(); });
     if (somenteLeitura) { [inTitulo, selDest, ckInteiro, inLocal, inDesc].forEach(function (i) { i.disabled = true; }); [inDataI, inDataF].forEach(function (i) { i.disabled = true; }); }
     atualizarHoras();
+    mostrarLembrete();
     await atualizarPessoas();
 
     bSalvar.addEventListener('click', async function () {
@@ -16881,7 +16912,7 @@ function escreverTexto(alvo, texto){
       bSalvar.textContent = 'Salvando...';
       try {
         var dest = destinoAtual();
-        var salvo = await NFV.ev.salvar(dest, { titulo: titulo, ini: d.ini, fim: d.fim, inteiro: d.inteiro, local: inLocal.value.trim(), descricao: inDesc.value.trim(), participantes: dest.kind === 'espaco' ? (escolhidos || []) : [], tipo: dest.tipo }, ev);
+        var salvo = await NFV.ev.salvar(dest, { lembrete: d.inteiro || lembrete.value === '' ? null : Number(lembrete.value), titulo: titulo, ini: d.ini, fim: d.fim, inteiro: d.inteiro, local: inLocal.value.trim(), descricao: inDesc.value.trim(), participantes: dest.kind === 'espaco' ? (escolhidos || []) : [], tipo: dest.tipo }, ev);
         if (ev && ev.origem !== (dest.kind === 'espaco' ? 'espaco' : 'pessoal')) { try { await NFV.ev.excluir(ev); } catch (e2) {} }
         fechar();
         if (typeof toast === 'function') toast(ev ? 'Evento atualizado.' : 'Evento criado.', false);
@@ -19684,7 +19715,7 @@ function escreverTexto(alvo, texto){
   function instalado() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
   /* o aparelho consegue receber avisos com a tela fechada? */
   function suporte() {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    if (!('serviceWorker' in navigator) || (!('PushManager' in window) && !(window.ServiceWorkerRegistration && 'pushManager' in window.ServiceWorkerRegistration.prototype)) || !('Notification' in window)) {
       return { ok: false, motivo: ehIOS() && !instalado() ? 'ios' : 'navegador' };
     }
     if (ehIOS() && !instalado()) return { ok: false, motivo: 'ios' };
@@ -19698,7 +19729,7 @@ function escreverTexto(alvo, texto){
   async function registro() {
     var r = await navigator.serviceWorker.getRegistration();
     if (!r) r = await navigator.serviceWorker.register('/sw.js');
-    try { await r.update(); } catch (e) {}
+    // Não segurar a inscrição enquanto o navegador verifica atualizações.
     return await navigator.serviceWorker.ready;
   }
   var Audio = window.AudioContext || window.webkitAudioContext;
@@ -19824,6 +19855,13 @@ function escreverTexto(alvo, texto){
       prefs = e.j && e.j.prefs;
       var ativo = !!(sub && e.j && e.j.este_aparelho && Notification.permission === 'granted');
       estado.eventos = !!(prefs && Number(prefs.eventos));
+      if (ativo && !estado.eventos) {
+        status.appendChild(h('span','nf-cel-aviso','Os avisos dos eventos pessoais e profissionais estão desligados.'));
+        status.appendChild(botao('Ativar avisos de eventos','nf-prim',async function(){
+          await salvarPref({eventos:true});
+          await atualizarEstado();
+        }));
+      }
       if (ativo && !(Date.now() - Date.parse(e.j.cron_ultima) < 180000))
         status.appendChild(h('span','nf-cel-aviso','O servidor não confirmou a verificação nos últimos 3 minutos. Os avisos podem atrasar.'));
       estado.ativo = ativo; if (window.NFHomeAtualizar) window.NFHomeAtualizar();
@@ -19835,6 +19873,8 @@ function escreverTexto(alvo, texto){
       else {
         var b2 = botao('Enviar um teste agora', '', testar); b2.setAttribute('data-acao', 'testar-avisos'); acoes.appendChild(b2);
         var b4 = botao(MOVEL ? 'Testar com a tela bloqueada (em 1 minuto)' : 'Enviar teste em 1 minuto', 'nf-prim', testarDepois); b4.setAttribute('data-acao', 'testar-bloqueado'); acoes.appendChild(b4);
+        var reparar = botao('Renovar avisos neste aparelho', '', function(){ ativar(true); });
+        reparar.setAttribute('data-acao','renovar-avisos'); acoes.appendChild(reparar);
         var b3 = botao('Desativar ' + T.onde, 'nf-perigo', desativar); b3.setAttribute('data-acao', 'desativar-avisos'); acoes.appendChild(b3);
       }
       var bvf = botao('Verificar avisos', '', diagnosticar); bvf.setAttribute('data-acao', 'verificar-avisos'); acoes.appendChild(bvf);
@@ -19850,29 +19890,33 @@ function escreverTexto(alvo, texto){
       }
       desenharPrefs();
     }
-    async function ativar() {
+    async function ativar(renovar) {
       mostrar('', '');
       try {
-        var perm = await Notification.requestPermission();
-        if (perm !== 'granted') { mostrar('erro', 'Sem a permissão do navegador não dá para avisar. Toque em "Permitir" quando o navegador perguntar.'); return atualizarEstado(); }
-        var k = await api(URL_PUSH, '/chave', 'GET');
-        if (!k.j.ok) throw new Error(k.j.erro || 'Não consegui a chave de segurança.');
-        var reg = await registro();
-        var s = await reg.pushManager.getSubscription();
-        if (!s) s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveParaBytes(k.j.chave) });
-        var js = s.toJSON();
-        var r = await api(URL_PUSH, '/inscrever', 'POST', { endpoint: js.endpoint, keys: js.keys, agente: navigator.userAgent.slice(0, 150), tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo') });
-        if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível ativar.');
-        mostrar('ok', 'Pronto! Os avisos estão ativos ' + T.onde + '. Toque em "Enviar um teste agora" para conferir.');
-      } catch (e) { mostrar('erro', 'Não consegui ativar os avisos: ' + (e.message || 'erro desconhecido') + '. Confira se o NowFind está instalado/atualizado e tente de novo.'); }
+        var perm = Notification.permission==='granted'?'granted':await Notification.requestPermission();
+        if (perm !== 'granted') { mostrar('erro','Permita notificações para receber os avisos.'); return atualizarEstado(); }
+        localStorage.removeItem('nf_push_desligado');
+        if (renovar===true) mostrar('aviso','Renovando o registro deste aparelho…');
+        await registrarAparelho(renovar===true);
+        mostrar('ok','Aparelho registrado. Use o teste com a tela bloqueada para conferir.');
+      } catch(e) { mostrar('erro','Não foi possível ativar os avisos. '+e.message); }
       await atualizarEstado();
     }
     async function desativar() {
-      try { var reg = await registro(); var s = await reg.pushManager.getSubscription(); if (s) { var ep = s.endpoint; await s.unsubscribe(); await api(URL_PUSH, '/cancelar', 'POST', { endpoint: ep }); } } catch (e) {}
-      mostrar('ok', 'Avisos desativados ' + T.onde + '.'); await atualizarEstado();
+      localStorage.setItem('nf_push_desligado','1');
+      try {
+        if(emCurso) await emCurso.catch(function(){});
+        var reg=await registro(), s=await reg.pushManager.getSubscription();
+        if(s){
+          await s.unsubscribe();
+          await api(URL_PUSH,'/cancelar','POST',{endpoint:s.endpoint});
+        }
+        mostrar('ok','Avisos desativados '+T.onde+'.');
+      } catch(e){mostrar('erro','Não foi possível confirmar a desativação. Confira as permissões do aparelho.');}
+      await atualizarEstado();
     }
     async function testar() {
-      var r = await api(URL_PUSH, '/testar', 'POST');
+      var r = await api(URL_PUSH, '/testar', 'POST', {endpoint:sub.endpoint});
       if (!r.j.ok) { mostrar('erro', r.j.erro || 'Não foi possível enviar o teste.'); return; }
       var det = r.j.detalhes || [];
       if (!det.length) { mostrar('ok', r.j.enviados ? 'Teste enviado. Em alguns segundos deve aparecer uma notificação. ' + T.dicaTeste : 'O serviço de avisos do aparelho não aceitou o envio agora. Tente ativar de novo.'); return; }
@@ -19885,7 +19929,7 @@ function escreverTexto(alvo, texto){
     /* traduz a resposta do serviço de avisos (Apple, Google...) para uma frase clara */
     function explicar(d) {
       var nome = nomeServico(d.host), st = Number(d.status), mot = d.motivo ? ' (' + String(d.motivo).replace(/[{}"]/g, '').slice(0, 120) + ')' : '';
-      if (st >= 200 && st < 300) return { ok: true, texto: nome + ' aceitou o aviso (código ' + st + '). Se não apareceu no aparelho, o problema está nele: confira as permissões e se o sw.js novo está ativo (veja a verificação abaixo).' };
+      if (st >= 200 && st < 300) return { ok: true, texto: nome + ' aceitou o aviso (código ' + st + '). Se não apareceu, confira as permissões e toque em Renovar avisos neste aparelho.' };
       if (st === 404 || st === 410) return { ok: false, texto: nome + ' diz que esta inscrição não existe mais (código ' + st + '). Desative e ative os avisos de novo neste aparelho.' };
       if (st === 401 || st === 403) return { ok: false, texto: nome + ' recusou a assinatura de segurança do NowFind (código ' + st + mot + '). Desative e ative os avisos de novo; se continuar, me mande este texto.' };
       if (st === 413) return { ok: false, texto: 'O aviso ficou grande demais para o serviço (código 413).' };
@@ -20004,25 +20048,64 @@ function escreverTexto(alvo, texto){
   /* Mantém a inscrição dos avisos viva sozinha: ao abrir o app (inclusive pelo ícone da
      tela de início), se a permissão já foi dada, recria a inscrição que o aparelho perdeu
      e reenvia ao servidor. Sem isso, reinstalar o app na tela de início deixava os avisos mudos. */
-  var ultimaSinc = 0;
-  async function sincronizarAvisos(forcar) {
-    try {
-      if (!tokenAtual() || !suporte().ok || Notification.permission !== 'granted') return false;
-      if (!forcar && Date.now() - ultimaSinc < 6 * 3600000) return false;
-      ultimaSinc = Date.now();
-      var reg = await registro();
-      var s = await reg.pushManager.getSubscription();
-      if (!s) {
-        var k = await api(URL_PUSH, '/chave', 'GET');
-        if (!k.j.ok) return false;
-        s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveParaBytes(k.j.chave) });
+  var ultimaSinc=0, emCurso=null, ultimoToken='';
+  async function registrarAparelho(renovar) {
+    if(emCurso){
+      if(!renovar) return emCurso;
+      try{ await emCurso; }catch(e){}
+    }
+    var token=tokenAtual();
+    emCurso=(async function(){
+      var reg=await registro();
+      var s=await reg.pushManager.getSubscription();
+      var k=await api(URL_PUSH,'/chave','GET');
+      if(!k.j.ok) throw new Error('Confira sua conexão e tente de novo.');
+      var chave=chaveParaBytes(k.j.chave);
+      var antiga=s && s.options && s.options.applicationServerKey;
+      var diferente=antiga && (antiga.byteLength!==chave.length || new Uint8Array(antiga).some(function(v,i){return v!==chave[i];}));
+      if(token!==tokenAtual() || localStorage.getItem('nf_push_desligado')) return false;
+      if(s && (renovar || diferente || (s.expirationTime && s.expirationTime<=Date.now()))){
+        var anterior=s.endpoint;
+        await s.unsubscribe();
+        await api(URL_PUSH,'/cancelar','POST',{endpoint:anterior}).catch(function(){});
+        s=null;
       }
-      var js = s.toJSON();
-      var r = await api(URL_PUSH, '/inscrever', 'POST', { endpoint: js.endpoint, keys: js.keys, agente: navigator.userAgent.slice(0, 150), tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo') });
-      if (r.j && r.j.ok) { await NowFindEstado(); if (window.NFHomeAtualizar) window.NFHomeAtualizar(); }
-      return !!(r.j && r.j.ok);
-    } catch (e) { return false; }
+      if(!s) s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:chave});
+      if(token!==tokenAtual() || localStorage.getItem('nf_push_desligado')) return false;
+      var js=s.toJSON();
+      var r=await api(URL_PUSH,'/inscrever','POST',{endpoint:js.endpoint,keys:js.keys,agente:navigator.userAgent.slice(0,150),tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Sao_Paulo'});
+      if(!r.j.ok) throw new Error(r.j.erro||'Registro não confirmado pelo servidor.');
+      ultimaSinc=Date.now(); ultimoToken=token;
+      await NowFindEstado();
+      if(window.NFHomeAtualizar) window.NFHomeAtualizar();
+      return true;
+    })();
+    try{return await emCurso;}finally{emCurso=null;}
   }
+  async function sincronizarAvisos(forcar){
+    try{
+      if(!tokenAtual() || !suporte().ok || Notification.permission!=='granted' || localStorage.getItem('nf_push_desligado'))return false;
+      if(!forcar && ultimoToken===tokenAtual() && Date.now()-ultimaSinc<60000)return true;
+      return await registrarAparelho(false);
+    }catch(e){ultimaSinc=0;return false;}
+  }
+  window.NowFindCelular.conferirEvento=async function(){
+    try{
+      if(!tokenAtual() || localStorage.getItem('nf_push_desligado')) return;
+      if(suporte().ok && Notification.permission==='granted' && await sincronizarAvisos(true) && estado.ativo && estado.eventos)return;
+      if(!MOVEL || document.querySelector('.nf-cel-folha'))return;
+      if(document.getElementById('nfConviteAvisos') || document.getElementById('nfAtivarAgenda'))return;
+      var nota=h('div'); nota.id='nfAtivarAgenda';
+      nota.style.cssText='position:fixed;z-index:9501;bottom:calc(82px + env(safe-area-inset-bottom));left:12px;right:12px;margin:auto;max-width:460px;background:#14213c;color:white;padding:14px;border-radius:14px;display:flex;align-items:center;gap:10px;font-size:14px';
+      nota.appendChild(h('span',null,'Confira os avisos para receber lembretes com o app fechado.'));
+      var btn=h('button','nf-cel-botao nf-prim','Configurar'); btn.type='button';
+      btn.onclick=function(){nota.remove();abrir();};nota.appendChild(btn);
+      var x=h('button',null,'×');x.type='button';x.setAttribute('aria-label','Fechar');x.style.cssText='background:transparent;border:0;color:white;font-size:24px';
+      x.onclick=function(){nota.remove();};nota.appendChild(x);document.body.appendChild(nota);
+      setTimeout(function(){nota.remove();},15000);
+    }catch(e){}
+  };
+  window.addEventListener('online',function(){sincronizarAvisos(true);});
   window.NowFindCelular.sincronizar = sincronizarAvisos;
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) {
     if (e.data && e.data.tipo === 'nf-inscricao-mudou') sincronizarAvisos(true);
@@ -20036,7 +20119,7 @@ function escreverTexto(alvo, texto){
     try {
       if (!tokenAtual() || !instalado() || !suporte().ok || Notification.permission !== 'default') return;
       if (localStorage.getItem('nowfind_convite_avisos') === 'fechado') return;
-      if (document.getElementById('nfConviteAvisos')) return;
+      if (document.getElementById('nfConviteAvisos') || document.getElementById('nfAtivarAgenda')) return;
       var bar = h('div'); bar.id = 'nfConviteAvisos'; bar.setAttribute('role', 'status');
       bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9500;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--n-card,#141D30);color:var(--n-tx,#fff);border:1px solid rgba(59,130,246,.5);box-shadow:0 12px 40px rgba(0,0,0,.45);font-size:13.5px;max-width:560px;margin:0 auto';
       var t = h('span', null, 'Ative os avisos para receber os lembretes com o app fechado.'); t.style.flex = '1';
@@ -20048,7 +20131,7 @@ function escreverTexto(alvo, texto){
         bar.remove();
         try {
           var perm = await Notification.requestPermission();
-          if (perm === 'granted') { await sincronizarAvisos(true); abrir(); }
+          if (perm === 'granted') { localStorage.removeItem('nf_push_desligado'); await sincronizarAvisos(true); abrir(); }
         } catch (e) { abrir(); }
       });
       x.addEventListener('click', function () { bar.remove(); try { localStorage.setItem('nowfind_convite_avisos', 'fechado'); } catch (e) {} });

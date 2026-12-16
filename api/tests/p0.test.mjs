@@ -338,11 +338,11 @@ test('intenções em português separam rotina de análise de riscos',()=>{
     assert.equal(modeloConversa(pedido),GPT);
 });
 
-test('cron de agenda entrega com app fechado e repete apenas a falha transitória',async t=>{
-  const {sql,env}=fixture();
+test('cron entrega mesmo com falha da agenda de espaços e repete apenas a falha transitória',async t=>{
+  const {sql,env,call}=fixture();
   sql.exec(`CREATE TABLE push_chaves(id INTEGER PRIMARY KEY,publica,privada,criado_em);
     CREATE TABLE push_prefs(usuario_id,espaco_min);
-    INSERT INTO push_prefs VALUES('u',0);
+    INSERT INTO push_prefs VALUES('u',15);
     CREATE TABLE push_enviados(chave TEXT PRIMARY KEY,enviado_em);
     CREATE TABLE push_inscricoes(id,usuario_id,endpoint,p256dh,auth,ultimo_ok_em,falhas);
     CREATE TABLE eventos(id,usuario_id,titulo,inicio,fim,dia_inteiro,local,lembrete_minutos,repeticao,repeticao_config);`);
@@ -364,6 +364,9 @@ test('cron de agenda entrega com app fechado e repete apenas a falha transitóri
     await Promise.all(tarefas);
   }
   assert.deepEqual(enviados,[['a','high'],['b','high'],['b','high']]);
+  const teste=await call('/api/conta/push/testar',{endpoint:'https://example.invalid/a'});
+  assert.equal((await teste.json()).enviados,1);
+  assert.deepEqual(enviados.slice(3),[['a','high']]);
   sql.close();
 });
 

@@ -149,9 +149,12 @@
       c2.repeticao = b.repeticao || 'nenhuma';
       c2.repeticao_config = b.repeticao_config || null;
     }
+    if (d.lembrete !== undefined) c2.lembrete_minutos = d.lembrete;
+    else if (!existente && !d.inteiro) c2.lembrete_minutos = 30;
     var r2 = await apiEventosHome('/salvar', 'POST', c2);
     if (!r2.dados || !r2.dados.ok) throw new Error((r2.dados && r2.dados.erro) || 'Não foi possível salvar o evento.');
     var salvo = r2.dados.evento;
+    if (window.NowFindCelular && c2.lembrete_minutos != null && !d.inteiro) window.NowFindCelular.conferirEvento();
     var mudouLigacao = !existente || (existente.projetoId || '') !== (destino.projetoId || '');
     if (salvo && salvo.id && mudouLigacao && (destino.projetoId || existente)) {
       try { await apiEventosHome('/projeto', 'POST', { evento_id: salvo.id, projeto_id: destino.projetoId || '', projeto_nome: destino.projetoNome || '', ambiente: destino.ambiente || 'pessoal' }); } catch (e) {}
@@ -1093,6 +1096,29 @@
     var par2 = h('div', 'nf-ev-par');
     par2.appendChild(campo('Término', inDataF)); par2.appendChild(campo('Hora', inHoraF));
     folha.appendChild(par1); folha.appendChild(par2);
+    var lembrete = document.createElement('select');
+    lembrete.setAttribute('aria-label','Lembrete do evento');
+    var minutos = ev ? (ev.bruto && ev.bruto.lembrete_minutos) : 30;
+    var tempos = [0,5,10,15,30,60,1440];
+    if (minutos != null && !tempos.includes(Number(minutos))) tempos.push(Number(minutos));
+    lembrete.add(new Option('Usar padrão da agenda',''));
+    tempos.forEach(function(m){
+      lembrete.add(new Option(m===0?'Na hora do evento':m===1440?'1 dia antes':m+' minutos antes',String(m)));
+    });
+    lembrete.value = minutos == null ? '' : String(minutos);
+    var campoLembrete=campo('Lembrete',lembrete);
+    folha.appendChild(campoLembrete);
+    var configurar=h('button','nf-ev-mais','Avisos com a tela bloqueada');
+    configurar.type='button';
+    configurar.onclick=function(){ if(window.NowFindCelular) window.NowFindCelular.abrir(); };
+    folha.appendChild(configurar);
+    function mostrarLembrete(){
+      var dest=destinoAtual();
+      campoLembrete.style.display = !dest || dest.kind==='espaco' || ckInteiro.checked || somenteLeitura ? 'none' : '';
+      configurar.hidden=ckInteiro.checked || !window.NowFindCelular || somenteLeitura;
+    }
+    selDest.addEventListener('change',mostrarLembrete);
+    ckInteiro.addEventListener('change',mostrarLembrete);
     folha.appendChild(aviso);
     var inLocal = input('text', ev ? ev.local : '', 300);
     inLocal.setAttribute('aria-label', 'Local');
@@ -1201,6 +1227,7 @@
     selDest.addEventListener('change', function () { escolhidos = null; atualizarPessoas(); });
     if (somenteLeitura) { [inTitulo, selDest, ckInteiro, inLocal, inDesc].forEach(function (i) { i.disabled = true; }); [inDataI, inDataF].forEach(function (i) { i.disabled = true; }); }
     atualizarHoras();
+    mostrarLembrete();
     await atualizarPessoas();
 
     bSalvar.addEventListener('click', async function () {
@@ -1214,7 +1241,7 @@
       bSalvar.textContent = 'Salvando...';
       try {
         var dest = destinoAtual();
-        var salvo = await NFV.ev.salvar(dest, { titulo: titulo, ini: d.ini, fim: d.fim, inteiro: d.inteiro, local: inLocal.value.trim(), descricao: inDesc.value.trim(), participantes: dest.kind === 'espaco' ? (escolhidos || []) : [], tipo: dest.tipo }, ev);
+        var salvo = await NFV.ev.salvar(dest, { lembrete: d.inteiro || lembrete.value === '' ? null : Number(lembrete.value), titulo: titulo, ini: d.ini, fim: d.fim, inteiro: d.inteiro, local: inLocal.value.trim(), descricao: inDesc.value.trim(), participantes: dest.kind === 'espaco' ? (escolhidos || []) : [], tipo: dest.tipo }, ev);
         if (ev && ev.origem !== (dest.kind === 'espaco' ? 'espaco' : 'pessoal')) { try { await NFV.ev.excluir(ev); } catch (e2) {} }
         fechar();
         if (typeof toast === 'function') toast(ev ? 'Evento atualizado.' : 'Evento criado.', false);

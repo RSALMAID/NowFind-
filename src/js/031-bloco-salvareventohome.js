@@ -51,6 +51,9 @@ async function salvarEventoHome(){
       resposta.dados.evento;
 
     fecharEventoHome();
+    if (window.NowFindCelular && evento.lembrete_minutos != null && !evento.dia_inteiro) {
+      window.NowFindCelular.conferirEvento();
+    }
 
     if (eventoSalvo){
 
