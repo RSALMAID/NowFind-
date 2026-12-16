@@ -23,21 +23,28 @@ export async function run({asaas,base,access,wait,requireOK,request,random}){
       payment.id===path.slice(10) && !!payment.subscription===recurring && /^cus_[a-zA-Z0-9_-]+$/.test(payment.customer),'Cobrança divergente');
     const customer=await asaas('/customers/'+payment.customer);
     requireOK(customer.email===email && customer.externalReference===String(reg.usuario.id),'Cliente divergente');
-    const billingType=recurring?'BOLETO':'PIX';
-    if(payment.billingType!==billingType){
-      const selected=await asaas(path,'PUT',{billingType,value:price,dueDate:payment.dueDate});
-      requireOK(selected.id===payment.id && selected.billingType===billingType && selected.value===price,'Seleção de meio');
-    }
-    await wait(4000);
-    let confirmed;
+    // Cartão de aprovação fictício documentado pelo Asaas. Exclusivo do Sandbox.
+    // https://docs.asaas.com/docs/testando-pagamento-com-cartão-de-crédito
+    const name='Teste NowFind Sandbox';
+    const payload={
+      creditCard:{holderName:name,number:'4539656048392220',expiryMonth:'12',expiryYear:String(new Date().getUTCFullYear()+3),ccv:'123'},
+      creditCardHolderInfo:{name,email,cpfCnpj:cpf,postalCode:'01001000',addressNumber:'1',phone:'1130000000'}
+    };
+    let failure;
     try{
-      confirmed=await asaas('/sandbox/payment/'+payment.id+'/confirm','POST',{});
+      await asaas(path+'/payWithCreditCard','POST',payload);
     }catch(error){
-      await wait(5000);
-      confirmed=await asaas(path);
-      if(!['CONFIRMED','RECEIVED'].includes(confirmed.status)) throw error;
+      failure=error;
+      console.log('Consulta após resposta inconclusiva do cartão simulado',price);
     }
-    if(['PIX','CREDIT_CARD','BOLETO','UNDEFINED'].includes(confirmed.billingType))console.log('Verificado meio simulado',confirmed.billingType);
+    // Nunca reapresentar uma transação ambígua.
+    await wait(4000);
+    const confirmed=await asaas(path);
+    const paid=['CONFIRMED','RECEIVED'].includes(confirmed.status);
+    if(failure && !paid) throw failure;
+    requireOK(paid && confirmed.id===payment.id && confirmed.customer===payment.customer &&
+      confirmed.subscription===payment.subscription && confirmed.billingType==='CREDIT_CARD' &&
+      confirmed.value===price,'Confirmação por cartão divergente');
     console.log('Confirmação simulada aceita',price);
     return path;
   }
@@ -66,7 +73,8 @@ export async function run({asaas,base,access,wait,requireOK,request,random}){
     const purchase=await call('library',{pacote:'ilimitado',cpf});
     const path=await validate(purchase.link,90,false);
     await until(async()=> (await call('library')).limite===null,'Library ilimitada via webhook');
-    await asaas(path+'/refund','POST',{value:90});
+    await asaas(path+'/refund','POST',{});
+    await until(async()=> (await asaas(path)).status==='REFUNDED','Estorno confirmado pelo Sandbox');
     await until(async()=> (await call('library')).limite===50,'Estorno Library com retorno ao limite gratuito');
     if(subscriptionFailure) throw subscriptionFailure;
   }finally{await call('sair',{}).catch(()=>{console.log('Verificado erro de saída da conta de teste');process.exitCode=1;});}

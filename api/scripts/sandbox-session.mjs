@@ -12,11 +12,11 @@ class SafeError extends Error {}
 function requireOK(ok,step){if(!ok)throw new SafeError(step);}
 async function request(url,headers,method,body,step,expected=200){
   const res=await fetch(url,{method,headers:{'Content-Type':'application/json',...headers},
-    redirect:'error',signal:AbortSignal.timeout(20000),body:body?JSON.stringify(body):undefined});
+    redirect:'error',signal:AbortSignal.timeout(url.endsWith('/payWithCreditCard')?65000:20000),body:body?JSON.stringify(body):undefined});
   if(res.status!==expected){
     const errors=(await res.json().catch(()=>null))?.errors;
     const desc=String(errors?.[0]?.description||'').toLowerCase();
-    for (const term of ['saldo','boleto','pix','cartão','cpf','e-mail','permissão','forma de pagamento','estorno','prazo']){
+    for (const term of ['saldo','cep','telefone','titular','endereço','autorização','boleto','pix','cartão','cpf','e-mail','permissão','forma de pagamento','estorno','prazo']){
       if(desc.includes(term)){console.log('Verificado tipo de erro',term);break;}
     }
     throw new SafeError(step+' HTTP '+res.status);
