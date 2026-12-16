@@ -19,7 +19,7 @@ async function nfPlanoDe(env, usuarioId) {
 /* Pagamentos ficam desabilitados até configurar um ambiente isolado ou autorizar produção. */
 function nfPagamentoHabilitado(env) {
   const base = String(env.ASAAS_URL || "").replace(/\/+$/, "");
-  return !!env.ASAAS_API_KEY && !!env.ASAAS_WEBHOOK_TOKEN && ((env.NF_AMBIENTE !== "staging" && env.ASAAS_AMBIENTE === "producao" && base === "https://api.asaas.com/v3") ||
+  return !!env.ASAAS_API_KEY && !!env.ASAAS_WEBHOOK_TOKEN && ((env.NF_AMBIENTE === "producao" && env.ASAAS_API_KEY.startsWith("$aact_prod_") && env.ASAAS_AMBIENTE === "producao" && base === "https://api.asaas.com/v3") ||
     (env.ASAAS_AMBIENTE === "sandbox-isolado" && base === "https://api-sandbox.asaas.com/v3" && env.NF_AMBIENTE === "staging"));
 }
 const NF_PRECOS = { equipe: { mensal: 15 }, pro: { mensal: 40, anual: 350 } };
@@ -2138,7 +2138,7 @@ if (url.pathname.startsWith("/api/conta/")) {
       const plano = String(corpo.plano || "");
       const ciclo = String(corpo.ciclo || "mensal");
       const preco = NF_PRECOS[plano] && NF_PRECOS[plano][ciclo];
-      if (!preco) return json({ ok: false, erro: "Plano ou periodicidade inválidos." }, 400);
+      if (!Number.isFinite(preco) || preco <= 0) return json({ ok: false, erro: "Plano ou periodicidade inválidos." }, 400);
       const cpf = String(corpo.cpf || "").replace(/\D/g, "");
       if (!nfCpfValido(cpf)) return json({ ok: false, erro: "Informe um CPF válido." }, 400);
 

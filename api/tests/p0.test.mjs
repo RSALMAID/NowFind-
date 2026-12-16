@@ -443,6 +443,9 @@ test('Library em produção oferece só a opção confirmada e bloqueia os pacot
   env.NF_AMBIENTE='producao';
   env.ASAAS_AMBIENTE='producao';
   env.ASAAS_URL='https://api.asaas.com/v3';
+  env.ASAAS_API_KEY='$aact_hmlg_synthetic';
+  assert.equal((await plano()).ligado,false);
+  env.ASAAS_API_KEY='$aact_prod_synthetic';
   const {ofertas}=await plano();
   assert.deepEqual(ofertas,{ilimitado:{valor:9000,vagas:-1}});
   assert.equal((await comprar('dez')).status,400);
