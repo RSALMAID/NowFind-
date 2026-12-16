@@ -4,7 +4,7 @@ const set=(id,s)=>el(id).textContent=s;
 const real=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const usd=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'USD',minimumFractionDigits:4,maximumFractionDigits:6});
 const mesAtual=new Date(Date.now()-10800000).toISOString().slice(0,7);
-el('mes').value=el('mes').max=mesAtual;
+let mes=mesAtual;
 function row(id,k,v){
   const div=document.createElement('div'), b=document.createElement('b');
   div.className='line';
@@ -50,33 +50,63 @@ function render({contas:c,acervos:a,estudos:e,caixa:f,ia,uso,mes}){
   despesas.oninput=()=>{localStorage.setItem('nf_despesas_'+mes,despesas.value);calc()};
   calc();
 }
-function clear(){
-  el('dados').hidden=true;
-  el('login').hidden=true;
+const aviso=el('aviso');
+let tarefa;
+function limpar(){
+  tarefa?.abort();
+  tarefa=null;
+  document.title='NowFind';
+  document.body.replaceChildren(aviso);
+  aviso.querySelector('h1').textContent='Página não encontrada';
+  aviso.hidden=false;
 }
 async function load(){
-  clear();
   const token=localStorage.getItem('nowfind_token');
-  if(!token){set('status','Entre no NowFind com a conta de proprietário e volte a Gestão.');el('login').hidden=false;return}
-  if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(el('mes').value)||el('mes').value>mesAtual){set('status','Selecione um mês até o atual.');return}
-  el('mes').disabled=el('reload').disabled=true;
-  set('status','Atualizando indicadores…');
+  if(!token){limpar();return}
+  tarefa?.abort();
+  tarefa=null;
+  const controller=tarefa=new AbortController();
+  const timer=setTimeout(()=>controller.abort('timeout'),30000);
+  if(el('mes')){
+    el('mes').disabled=el('reload').disabled=true;
+    set('status','Atualizando indicadores…');
+  }else aviso.hidden=true;
   try{
-    const res=await fetch('https://nowfind-ia.raul-almeida-siqueira.workers.dev/api/conta/gestao?mes='+el('mes').value,{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(30000)});
-    if(res.status===401||res.status===403){
-      set('status',res.status===401?'Sessão expirada. Entre novamente.':'Gestão disponível apenas para o proprietário.');
-      el('login').hidden=false;return;
-    }
+    const res=await fetch('https://nowfind-ia.raul-almeida-siqueira.workers.dev/api/conta/gestao?mes='+encodeURIComponent(mes),{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error',signal:controller.signal});
+    if(controller.signal.aborted)return;
+    if([401,403,404].includes(res.status)){limpar();return}
     const data=await res.json();
-    if(!res.ok||!data.ok)throw Error();
-    if(token!==localStorage.getItem('nowfind_token'))return;
+    if(controller.signal.aborted||token!==localStorage.getItem('nowfind_token'))return;
+    if(!res.ok||!data.ok||!data.painel)throw Error();
+    if(!el('mes')){
+      // Só o modelo fixo autorizado. Valores dinâmicos usam textContent.
+      const template=document.createElement('template');
+      template.innerHTML=data.painel;
+      document.body.replaceChildren(template.content);
+      document.title='Gestão · NowFind';
+      el('mes').max=mesAtual;
+      el('mes').value=mes;
+      el('mes').onchange=()=>{
+        if(!el('mes').value||el('mes').value>mesAtual||!el('mes').validity.valid){el('mes').value=mes;return}
+        mes=el('mes').value;
+        load();
+      };
+      el('reload').onclick=load;
+    }
     render(data);
     set('status','Atualizado em '+new Date().toLocaleString('pt-BR')+' · Valores mensais em horário de Brasília');
     el('dados').hidden=false;
-  }catch{set('status','Não foi possível atualizar os indicadores. Tente novamente.')}
-  finally{el('mes').disabled=el('reload').disabled=false}
+    el('mes').disabled=el('reload').disabled=false;
+  }catch{
+    if(controller!==tarefa)return;
+    limpar();
+    aviso.querySelector('h1').textContent='Conexão indisponível. Recarregue a página.';
+  }finally{clearTimeout(timer)}
 }
-el('mes').onchange=el('reload').onclick=load;
-addEventListener('storage',e=>{if(!e.key||e.key==='nowfind_token')location.reload()});
-addEventListener('pagehide',clear);
-addEventListener('pageshow',()=>load());
+addEventListener('storage',e=>{if(!e.key||e.key==='nowfind_token'){limpar();location.reload()}});
+addEventListener('pagehide',limpar);
+addEventListener('pageshow',()=>{if(!document.hidden&&!el('mes')&&!tarefa)load()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)limpar();
+  else load();
+});

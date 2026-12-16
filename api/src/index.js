@@ -1,3 +1,4 @@
+import {painel} from './_painel.js';
 import {gestao} from './gestao.js';
 import {proprietario} from './proprietario.js';
 import {prepararBanco,conferirBanco} from './schema.js';
@@ -2121,11 +2122,12 @@ if (url.pathname.startsWith("/api/conta/")) {
     if (request.method === "GET" && url.pathname === "/api/conta/gestao") {
       const resposta=(obj,status)=>Response.json(obj,{status,headers:{...cors,"Cache-Control":"private, no-store"}});
       const u=await usuarioDaSessao();
-      if (!u || !await proprietario(env,u)) return resposta({ok:false},u?403:401);
+      if (!u || !await proprietario(env,u)) return resposta({ok:false},404);
       const mes=url.searchParams.get("mes")||"";
       if (!/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(mes)) return resposta({ok:false},400);
       try {
-        return resposta(await gestao(env,u.id,mes,nfPagamentoHabilitado(env)?nfAsaas:null),200);
+        const dados=await gestao(env,u.id,mes,nfPagamentoHabilitado(env)?nfAsaas:null);
+        return resposta({...dados,painel},200);
       } catch { return resposta({ok:false},503); }
     }
 
