@@ -9176,7 +9176,16 @@ $('btnSair').addEventListener('click', sairDaConta);
           'Notification' in window &&
           Notification.permission === 'granted'
         ){
-          new Notification(ev.titulo || 'Lembrete', { body: quando });
+          /* no celular (app na tela de início) "new Notification" não existe: o aviso sai pelo service worker */
+          var opcoes = { body: quando, icon: '/icon-192.png', badge: '/icon-192.png', tag: 'lembrete-' + chave, vibrate: [200, 100, 200] };
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+            navigator.serviceWorker.getRegistration().then(function (reg) {
+              if (reg && reg.showNotification) return reg.showNotification(ev.titulo || 'Lembrete', opcoes);
+              try { new Notification(ev.titulo || 'Lembrete', opcoes); } catch (e2) {}
+            }).catch(function () {});
+          } else {
+            new Notification(ev.titulo || 'Lembrete', opcoes);
+          }
         }
       } catch(e){}
     }
@@ -19977,6 +19986,61 @@ function escreverTexto(alvo, texto){
     var ac = h('div', 'nf-v-acoes'); var bf = h('button', 'nf-v-btn nf-v-prim', 'Fechar'); bf.type = 'button'; bf.addEventListener('click', fechar); ac.appendChild(bf); folha.appendChild(ac);
   }
   window.NowFindCelular = { movel: MOVEL, abrir: abrir, tocar: tocar, estado: function () { return estado; }, atualizarEstado: NowFindEstado, suporte: suporte };
+
+  /* Mantém a inscrição dos avisos viva sozinha: ao abrir o app (inclusive pelo ícone da
+     tela de início), se a permissão já foi dada, recria a inscrição que o aparelho perdeu
+     e reenvia ao servidor. Sem isso, reinstalar o app na tela de início deixava os avisos mudos. */
+  var ultimaSinc = 0;
+  async function sincronizarAvisos(forcar) {
+    try {
+      if (!tokenAtual() || !suporte().ok || Notification.permission !== 'granted') return false;
+      if (!forcar && Date.now() - ultimaSinc < 6 * 3600000) return false;
+      ultimaSinc = Date.now();
+      var reg = await registro();
+      var s = await reg.pushManager.getSubscription();
+      if (!s) {
+        var k = await api(URL_PUSH, '/chave', 'GET');
+        if (!k.j.ok) return false;
+        s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveParaBytes(k.j.chave) });
+      }
+      var js = s.toJSON();
+      var r = await api(URL_PUSH, '/inscrever', 'POST', { endpoint: js.endpoint, keys: js.keys, agente: navigator.userAgent.slice(0, 150), tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo') });
+      if (r.j && r.j.ok) { await NowFindEstado(); if (window.NFHomeAtualizar) window.NFHomeAtualizar(); }
+      return !!(r.j && r.j.ok);
+    } catch (e) { return false; }
+  }
+  window.NowFindCelular.sincronizar = sincronizarAvisos;
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) {
+    if (e.data && e.data.tipo === 'nf-inscricao-mudou') sincronizarAvisos(true);
+  });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') sincronizarAvisos(false); });
+  setTimeout(function () { sincronizarAvisos(true); }, 2500);
+
+  /* App aberto pela tela de início e avisos nunca ativados ali: convida a ativar.
+     (No iPhone a permissão só pode ser pedida com um toque, por isso o botão.) */
+  setTimeout(function () {
+    try {
+      if (!tokenAtual() || !instalado() || !suporte().ok || Notification.permission !== 'default') return;
+      if (localStorage.getItem('nowfind_convite_avisos') === 'fechado') return;
+      if (document.getElementById('nfConviteAvisos')) return;
+      var bar = h('div'); bar.id = 'nfConviteAvisos'; bar.setAttribute('role', 'status');
+      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9500;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--n-card,#141D30);color:var(--n-tx,#fff);border:1px solid rgba(59,130,246,.5);box-shadow:0 12px 40px rgba(0,0,0,.45);font-size:13.5px;max-width:560px;margin:0 auto';
+      var t = h('span', null, 'Ative os avisos para receber os lembretes com o app fechado.'); t.style.flex = '1';
+      var ok = h('button', null, 'Ativar'); ok.type = 'button';
+      ok.style.cssText = 'border:0;border-radius:10px;padding:8px 14px;background:#3B82F6;color:#fff;font:inherit;font-weight:800;cursor:pointer';
+      var x = h('button', null, '×'); x.type = 'button'; x.setAttribute('aria-label', 'Fechar');
+      x.style.cssText = 'border:0;background:transparent;color:inherit;font-size:20px;cursor:pointer;opacity:.7';
+      ok.addEventListener('click', async function () {
+        bar.remove();
+        try {
+          var perm = await Notification.requestPermission();
+          if (perm === 'granted') { await sincronizarAvisos(true); abrir(); }
+        } catch (e) { abrir(); }
+      });
+      x.addEventListener('click', function () { bar.remove(); try { localStorage.setItem('nowfind_convite_avisos', 'fechado'); } catch (e) {} });
+      bar.appendChild(t); bar.appendChild(ok); bar.appendChild(x); document.body.appendChild(bar);
+    } catch (e) {}
+  }, 4000);
 
   /* seção "Celular" dentro das Configurações */
   (function () {

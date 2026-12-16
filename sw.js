@@ -1,6 +1,6 @@
 /* NowFind - service worker
    Abre o app mesmo sem internet (guarda a "casca" do app) e mantém os lembretes. */
-var CACHE = 'nowfind-shell-v23';
+var CACHE = 'nowfind-shell-v24';
 var CASCA = [
   '/contato.js',
   '/manifest.webmanifest',
@@ -116,23 +116,44 @@ self.addEventListener('fetch', function(event){
   }
 });
  
-/* Um push produz um só aviso, inclusive quando não há payload. */
+/* Um push produz um só aviso, inclusive quando não há payload ou ele vem quebrado.
+   (No iPhone, um push sem aviso visível faz o sistema cancelar a inscrição.) */
 self.addEventListener('push', function(event){
   var aviso = {};
   try {
     aviso = (event.data && event.data.json()) || {};
   } catch (e) {
-    aviso = { corpo: event.data.text() };
+    try { aviso = { corpo: event.data ? event.data.text() : '' }; } catch (e2) { aviso = {}; }
   }
-  event.waitUntil(self.registration.showNotification(aviso.titulo || 'NowFind', {
+  var opcoes = {
     body: aviso.corpo || 'Você tem um lembrete.',
     icon: '/icon-192.png',
+    badge: '/icon-192.png',
     tag: aviso.tag || 'nowfind-lembrete',
     renotify: true,
     silent: false,
     vibrate: [350, 160, 350, 160, 500],
-    requireInteraction: true
-  }));
+    requireInteraction: true,
+    timestamp: aviso.quando ? Date.parse(aviso.quando) || Date.now() : Date.now(),
+    data: { url: aviso.url || '/' }
+  };
+  event.waitUntil(
+    self.registration.showNotification(aviso.titulo || 'NowFind', opcoes)
+      .catch(function(){ return self.registration.showNotification(aviso.titulo || 'NowFind', { body: opcoes.body, icon: opcoes.icon, tag: opcoes.tag }); })
+  );
+});
+
+/* O navegador trocou a inscrição dos avisos: cria a nova e pede ao app aberto
+   que a registre no servidor (o service worker não tem a sessão do usuário). */
+self.addEventListener('pushsubscriptionchange', function(event){
+  event.waitUntil((async function(){
+    try {
+      var chave = event.oldSubscription && event.oldSubscription.options && event.oldSubscription.options.applicationServerKey;
+      if (!event.newSubscription && chave) await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
+    } catch (e) {}
+    var lista = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    lista.forEach(function(c){ c.postMessage({ tipo: 'nf-inscricao-mudou' }); });
+  })());
 });
 
 self.addEventListener('notificationclick', function(event){

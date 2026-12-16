@@ -251,7 +251,11 @@ function nfOcorrencias(ev, de, ate) {
 /* ---------- lembretes: roda a cada minuto ---------- */
 async function nfPrefsDe(env, usuarioId) {
   const p = await env.DB.prepare("SELECT * FROM push_prefs WHERE usuario_id = ?").bind(usuarioId).first();
-  return Object.assign({ eventos: 1, padrao_min: null, espaco_min: 15, resumo_hora: null, prazos: 1, tz: "America/Sao_Paulo" }, p || {});
+  const base = { eventos: 1, padrao_min: null, espaco_min: 15, resumo_hora: null, prazos: 1, tz: "America/Sao_Paulo" };
+  const r = Object.assign({}, base, p || {});
+  /* a linha criada só com o fuso (ao ativar os avisos) não pode desligar os avisos de eventos */
+  for (const k of ["eventos", "espaco_min", "prazos", "tz"]) if (r[k] === null || r[k] === undefined || r[k] === "") r[k] = base[k];
+  return r;
 }
 async function nfExecutarLembretes(env, agora) {
   agora = agora || new Date();
@@ -2556,7 +2560,10 @@ if (url.pathname.startsWith("/api/conta/")) {
         try { bytes = nfB64uParaBytes(keys.p256dh).length; } catch (e) { bytes = 0; }
         if (bytes !== 65) return json({ ok: false, erro: "Chaves da inscrição inválidas." }, 400);
         const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_inscricoes WHERE usuario_id = ? AND endpoint <> ?").bind(u.id, ep).first();
-        if (total && total.n >= 8) return json({ ok: false, erro: "Você já tem 8 aparelhos com avisos ativos. Desative algum para adicionar outro." }, 400);
+        if (total && total.n >= 8) {
+          /* reinstalar o app na tela de início gera uma inscrição nova; a mais antiga sai para dar lugar */
+          await env.DB.prepare("DELETE FROM push_inscricoes WHERE id IN (SELECT id FROM push_inscricoes WHERE usuario_id = ? AND endpoint <> ? ORDER BY criado_em ASC LIMIT ?)").bind(u.id, ep, total.n - 7).run();
+        }
         await env.DB.prepare(
           "INSERT INTO push_inscricoes (id, usuario_id, endpoint, p256dh, auth, agente, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?) " +
           "ON CONFLICT(endpoint) DO UPDATE SET usuario_id = excluded.usuario_id, p256dh = excluded.p256dh, auth = excluded.auth, agente = excluded.agente, falhas = 0"
