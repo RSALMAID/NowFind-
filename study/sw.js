@@ -1,5 +1,5 @@
 /* NowFind Study - service worker: abre o app mesmo sem internet. */
-var CACHE = 'nowfind-study-v3';
+var CACHE = 'nowfind-study-v4';
 var CASCA = [
   '/study/',
   '/study/manifest.webmanifest',

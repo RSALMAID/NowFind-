@@ -47,3 +47,7 @@ p:last-child{margin-bottom:0}
 .links a{padding:13px 15px;border:1px solid #dde3ef;border-radius:12px;background:#f7f9ff}
 .links a:hover,.links a:focus-visible{border-color:#4552d8;text-decoration:none}
 .links span{display:block;font-weight:400;margin-top:3px}
+
+.actions{flex-wrap:wrap;gap:8px}
+#exportar{background:white;color:#404bc1;border:1px solid #d4dcec}
+@media(max-width:580px){.actions{width:100%}.actions input{width:100%}.actions button{flex:1}}

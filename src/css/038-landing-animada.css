@@ -331,3 +331,14 @@ html.lx-dia #landing .lx-rodape p,html.lx-dia .lx-rodape .lp-nav-leg a{color:#4A
 /* ===== SITE COM A CONTA ABERTA (/?site): só a página de vendas ===== */
 html.nf-site body>*:not(#landing):not(script):not(style){display:none!important}
 html.nf-site #landing{display:block!important}
+
+/* Planos dos três aplicativos */
+#lpPlanos .lx-plano dl{display:grid;gap:15px;margin:0 0 10px;flex:1}
+#lpPlanos .lx-plano dl div{padding-top:14px;border-top:1px solid #ffffff24}
+#lpPlanos dt{font-weight:750;font-size:17px;line-height:1.35;letter-spacing:-.25px}
+#lpPlanos dd{margin:5px 0 0;color:#ccd5ea;line-height:1.5;font-size:15px}
+#landing #lpPlanos .lx-btn-cor{color:#091226}
+html.lx-dia #lpPlanos dd{color:#42516b}
+html.lx-dia #lpPlanos .lx-plano dl div{border-color:#dee4f0}
+@media(min-width:961px){#lpPlanos .lx-planos{grid-template-rows:auto auto auto auto auto auto}#lpPlanos .lx-plano{display:grid;grid-row:span 6;grid-template-rows:subgrid}#lpPlanos .lx-plano dl{display:contents}}
+@media(max-width:960px){#lpPlanos .lx-planos{grid-template-columns:1fr}#lpPlanos .lx-plano{padding:22px}}
