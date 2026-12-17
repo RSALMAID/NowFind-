@@ -42,7 +42,7 @@
     lab.appendChild(inp); f.appendChild(lab);
     var periodo = ciclo === 'anual' ? 'todo ano' : 'todo mês';
     var info = el('p', 'dica nf-plano-condicoes');
-    info.appendChild(document.createTextNode('A assinatura renova sozinha ' + periodo + ', no mesmo valor, até você cancelar em Meu plano. Cancelando, o plano segue até o fim do período pago. Você pode desistir em até 7 dias da contratação com devolução integral, pelo e-mail contato@nowfind.dev. Ao continuar, você concorda com os '));
+    info.appendChild(document.createTextNode('A assinatura renova sozinha ' + periodo + ', no mesmo valor, até você cancelar em Meu plano. Cancelando, o plano segue até o fim do período pago. Nos primeiros 7 dias, você pode desistir com devolução integral direto em Meu plano. Ao continuar, você concorda com os '));
     var lt = el('a', null, 'Termos de Uso'); lt.href = '/termos.html'; lt.target = '_blank'; lt.rel = 'noopener';
     var lp = el('a', null, 'Política de Privacidade'); lp.href = '/privacidade.html'; lp.target = '_blank'; lp.rel = 'noopener';
     info.appendChild(lt); info.appendChild(document.createTextNode(' e a ')); info.appendChild(lp); info.appendChild(document.createTextNode('.'));
@@ -114,6 +114,21 @@
     }
     if (opcoes.children.length) caixa.appendChild(opcoes);
 
+    if (estado.desistir_ate){
+      var ds = el('div', 'nf-plano-desistir');
+      ds.appendChild(el('p', 'dica', 'Você está no prazo de 7 dias para desistir (até ' + dataBR(estado.desistir_ate) + '). Desistindo, devolvemos todo o valor pago e o plano é encerrado na hora.'));
+      var bd = el('button', 'nf-plano-link', 'Desistir e receber o reembolso'); bd.type = 'button';
+      bd.addEventListener('click', function(){
+        if (!window.confirm('Desistir da assinatura? O valor pago será devolvido pelo mesmo meio de pagamento e o plano volta para o Grátis agora.')) return;
+        bd.disabled = true; bd.textContent = 'Processando...';
+        api('/desistir', 'POST', { alvo: 'plano' }).then(function(r){
+          if (r.ok){ carregar(); msg('Pronto. O reembolso foi solicitado ao Asaas. No cartão, o estorno aparece na fatura conforme o banco; no Pix, volta para a conta de origem.'); }
+          else { bd.disabled = false; bd.textContent = 'Desistir e receber o reembolso'; msg(r.erro || 'Não foi possível desistir agora.', true); }
+        }).catch(function(){ bd.disabled = false; bd.textContent = 'Desistir e receber o reembolso'; msg('Sem conexão. Tente de novo.', true); });
+      });
+      ds.appendChild(bd);
+      caixa.appendChild(ds);
+    }
     if (st === 'ativa' || st === 'atrasada'){
       var c = el('button', 'nf-plano-link', 'Cancelar renovação'); c.type = 'button';
       c.addEventListener('click', function(){

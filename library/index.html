@@ -476,7 +476,7 @@ h2{font-size:20px;margin:0 0 14px}
         <div class="planoUso"><b id="ajUso">0</b><span>livros cadastrados</span></div>
         <div class="medidor"><b id="ajMedidor" style="width:0%"></b></div>
         <div class="precos" id="pacotes"></div>
-        <p id="condLib" style="font-size:12.5px;opacity:.75;margin:8px 0 0" hidden>Pagamento único, sem renovação automática, por cartão, Pix ou boleto no Asaas. Você pode desistir em até 7 dias com devolução integral pelo e-mail contato@nowfind.dev. Ao comprar, você concorda com os <a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade.html#library" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
+        <p id="condLib" style="font-size:12.5px;opacity:.75;margin:8px 0 0" hidden>Pagamento único, sem renovação automática, por cartão, Pix ou boleto no Asaas. Nos primeiros 7 dias, você pode desistir com devolução integral aqui mesmo, em Ajustes. Ao comprar, você concorda com os <a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade.html#library" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
         <div id="pedidoLib" aria-live="polite"></div>
         <p id="ajPlanoTxt" style="margin:0">Você pode guardar até 50 livros de graça.</p>
       </div>
@@ -973,6 +973,21 @@ function renderUso() {
   $('#pacotes').style.display = ativos ? '' : 'none';
   $('#condLib').hidden = !ativos;
   $('#pedidoLib').replaceChildren();
+  if (planoLib?.desistir_ate) {
+    const d=document.createElement('p'); d.style.cssText='font-size:13px;margin:8px 0';
+    d.textContent='Prazo de desistência até '+new Date(planoLib.desistir_ate).toLocaleDateString('pt-BR')+'. ';
+    const b=document.createElement('button'); b.type='button'; b.className='bt bt-bor'; b.textContent='Desistir e receber o reembolso';
+    b.onclick=async()=>{
+      if(!confirm('Desistir da compra? O valor será devolvido e a capacidade extra é retirada. Seus livros continuam salvos.')) return;
+      b.disabled=true; b.textContent='Processando...';
+      try{
+        const {j}=await chamar('/desistir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({alvo:'library'})});
+        if(j.ok){ d.textContent='Reembolso solicitado. A capacidade extra foi retirada; seus livros continuam salvos.'; consultarPlano(); }
+        else { b.disabled=false; b.textContent='Desistir e receber o reembolso'; d.firstChild.textContent=(j.erro||'Não foi possível agora.')+' '; }
+      }catch{ b.disabled=false; b.textContent='Desistir e receber o reembolso'; }
+    };
+    d.appendChild(b); $('#pedidoLib').appendChild(d);
+  }
   if (!planoLib?.ligado || livre) {
     $('#pacotes').replaceChildren();
     return;
@@ -982,7 +997,6 @@ function renderUso() {
     Object.entries(ofertas).map(([chave,p])=>'<div class="'+(livre && p.vagas===-1?'on':'')+'"><span>'+esc(nomeLib(p.vagas))+'</span><strong>'+precoLib(p.valor)+'</strong><small>Pagamento único</small>'+
       (ativos?'<button type="button" class="bt bt-nav" data-pacote="'+esc(chave)+'">Comprar</button>':'')+'</div>').join('');
   const pedido = $('#pedidoLib');
-  pedido.replaceChildren();
   if (planoLib?.pendente) {
     pedido.textContent = 'Pedido em verificação · '+precoLib(planoLib.pendente.valor)+' ';
     if (planoLib.pendente.link) {
