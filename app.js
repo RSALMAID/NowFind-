@@ -23308,6 +23308,48 @@ $('swotProjeto').onclick = function(){
   fab.addEventListener('click', function (e) {
     if (arrastou) { e.stopImmediatePropagation(); e.preventDefault(); arrastou = false; }
   }, true);
+  /* No celular o robô não pode ficar em cima de botões: depois de alguns segundos parado
+     ele se recolhe na borda mais próxima e mostra só a metade. Um toque traz de volta. */
+  var celular = window.matchMedia('(max-width: 899px)');
+  var timerEspia = null;
+  function lado() { var r = fab.getBoundingClientRect(); return (r.left + r.width / 2) < innerWidth / 2 ? 'esq' : 'dir'; }
+  function espiar() {
+    if (!celular.matches || ini) return;
+    fab.classList.remove('nf-espia-esq', 'nf-espia-dir');
+    fab.classList.add('nf-espia-' + lado());
+  }
+  function acordar(depois) {
+    fab.classList.remove('nf-espia-esq', 'nf-espia-dir');
+    clearTimeout(timerEspia);
+    timerEspia = setTimeout(espiar, depois || 3500);
+  }
+  function encostar() {
+    /* ao soltar no celular, gruda na borda mais próxima */
+    if (!celular.matches) return;
+    var r = fab.getBoundingClientRect();
+    var x = lado() === 'esq' ? MARGEM : innerWidth - r.width - MARGEM;
+    var p = colocar(x, r.top);
+    try { localStorage.setItem(CHAVE, JSON.stringify({ fx: p.x / innerWidth, fy: p.y / innerHeight })); } catch (x2) {}
+  }
+  var estavaEspiando = false;
+  fab.addEventListener('click', function (e) {
+    if (estavaEspiando) {
+      estavaEspiando = false;
+      e.stopImmediatePropagation(); e.preventDefault(); acordar(5000);
+    }
+  }, true);
+  var tocouRobo = false;
+  fab.addEventListener('pointerdown', function () {
+    tocouRobo = true; clearTimeout(timerEspia);
+    estavaEspiando = fab.classList.contains('nf-espia-esq') || fab.classList.contains('nf-espia-dir');
+  }, true);
+  window.addEventListener('pointerup', function () {
+    if (!tocouRobo) return;
+    tocouRobo = false;
+    if (celular.matches) { setTimeout(encostar, 0); if (!estavaEspiando) acordar(5000); }
+  });
+  window.addEventListener('scroll', function () { if (celular.matches && !ini) espiar(); }, { passive: true, capture: true });
+  acordar(3500);
   window.addEventListener('resize', aplicar);
   new MutationObserver(aplicar).observe(fab, { attributes: true, attributeFilter: ['class'] });
   aplicar();
