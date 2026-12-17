@@ -21,7 +21,13 @@
   }
   function aplicar() {
     var p = ler(); if (!p) return;
-    colocar(p.fx * innerWidth, p.fy * innerHeight);
+    var x = p.fx * innerWidth;
+    /* no celular o robô fica sempre encostado na borda mais próxima */
+    if (window.matchMedia('(max-width: 899px)').matches) {
+      var w = fab.offsetWidth || 68;
+      x = (x + w / 2) < innerWidth / 2 ? MARGEM : innerWidth - w - MARGEM;
+    }
+    colocar(x, p.fy * innerHeight);
   }
   var ini = null, arrastou = false;
   fab.addEventListener('pointerdown', function (e) {
