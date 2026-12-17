@@ -34,7 +34,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://nowfind.dev/#site","name":"NowFind","url":"https://nowfind.dev/","inLanguage":"pt-BR"},{"@type":"Organization","@id":"https://nowfind.dev/#org","name":"NowFind","url":"https://nowfind.dev/","logo":"https://nowfind.dev/icon-512.png"},{"@type":"SoftwareApplication","name":"NowFind","url":"https://nowfind.dev/","applicationCategory":"BusinessApplication","operatingSystem":"Web, Android, iOS, Windows, macOS","description":"Tarefas, projetos e agenda em um só lugar.","offers":[{"@type":"Offer","name":"Grátis","price":"0","priceCurrency":"BRL"},{"@type":"Offer","name":"Time mensal","price":"15","priceCurrency":"BRL"},{"@type":"Offer","name":"Pro mensal","price":"40","priceCurrency":"BRL"},{"@type":"Offer","name":"Pro anual","price":"350","priceCurrency":"BRL"}],"publisher":{"@id":"https://nowfind.dev/#org"}},{"@type":"SoftwareApplication","name":"NowFind Library","url":"https://nowfind.dev/library/","applicationCategory":"LifestyleApplication","operatingSystem":"Web, Android, iOS","description":"Sua biblioteca pessoal: escaneie o código de barras do livro e organize sua leitura.","offers":[{"@type":"Offer","name":"Até 50 livros","price":"0","priceCurrency":"BRL"},{"@type":"Offer","name":"Ilimitado em pagamento único","price":"90","priceCurrency":"BRL"}],"publisher":{"@id":"https://nowfind.dev/#org"}},{"@type":"SoftwareApplication","name":"NowFind Study","url":"https://nowfind.dev/study/","applicationCategory":"EducationalApplication","operatingSystem":"Web, Android, iOS","description":"Matérias com conhecimento anexado, pesquisa, agenda de provas e estudo em grupo.","offers":[{"@type":"Offer","name":"Área pessoal e 1 grupo","price":"0","priceCurrency":"BRL"}],"publisher":{"@id":"https://nowfind.dev/#org"}}]}</script>
 <link rel="preload" href="/assets/fonts/inter-regular.woff" as="font" type="font/woff" crossorigin>
 <style>html{background:#EFEFEF}html.nf-logado[data-nf-tema="noite"]{background:#0f172a}html.nf-logado:not(.nf-pronto) body>*{visibility:hidden}html.nf-logado:not(.nf-pronto)::after{content:"";position:fixed;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;background:url(/assets/brand/nowfind-logo.svg) center/contain no-repeat;animation:nfpulso 1.1s ease-in-out infinite}@keyframes nfpulso{0%,100%{opacity:.35}50%{opacity:1}}@media(prefers-reduced-motion:reduce){html.nf-logado:not(.nf-pronto)::after{animation:none}}</style>
-<link rel="stylesheet" href="/app.css?v=c01dfe4a">
+<link rel="stylesheet" href="/app.css?v=1c3f36c5">
 </head>
 <body>
 <script>try{var nfSite=/[?&]site(=|&|$)/.test(location.search);if(nfSite)document.documentElement.classList.add("nf-land","nf-site");if(!localStorage.getItem("nowfind_token")&&!/[?&](redefinir|entrar)=/.test(location.search)&&location.hash!=="#entrar")document.documentElement.classList.add("nf-land");if(localStorage.getItem("nowfind_token")&&!nfSite){document.documentElement.classList.add("nf-logado");document.documentElement.dataset.nfTema=localStorage.getItem("nowfind_tema_visivel")||"noite";}setTimeout(function(){document.documentElement.classList.add("nf-pronto")},6000)}catch(e){document.documentElement.classList.add("nf-pronto")}</script>
@@ -59,6 +59,15 @@
     <section class="vx-hero">
       <div class="vx-luz" aria-hidden="true"></div>
       <div class="lx-largo">
+        <div class="vx-abertura">
+        <div class="vx-mascote" id="vxMascote">
+          <div class="vx-balao" id="vxBalao" role="status" aria-live="polite">Oi! Eu sou o robô do NowFind. Me toca!</div>
+          <button type="button" class="vx-robo" id="vxRobo" aria-label="Robô do NowFind: toque para ele falar">
+            <img class="vx-robo-img" src="/assets/brand/robo-parado.svg?v=3d" alt="" width="320" height="320">
+            <i class="vx-peito" aria-hidden="true"></i>
+            <i class="vx-sombra" aria-hidden="true"></i>
+          </button>
+        </div>
         <div class="vx-hero-txt vx-centro">
           <span class="vx-selo"><i></i>Família NowFind · uma conta para os três apps</span>
           <h1>O que você faz, lê e estuda.<br><span>Cada coisa no seu app.</span></h1>
@@ -67,6 +76,7 @@
             <button type="button" class="lp-btn vx-btn-cheio lp-grande" data-lp="cadastro">Criar conta grátis</button>
             <a class="lp-btn vx-btn-linha lp-grande" href="#vxDemo">Ver mais funções</a>
           </div>
+        </div>
         </div>
         <div class="vx-trio">
           <article class="vx-app" style="--cor:#5B6BFF">
@@ -242,6 +252,12 @@
         <button type="button" class="lp-btn lx-btn-luz lp-grande" data-lp="cadastro">Criar conta grátis</button>
       </div>
     </section>
+  </div>
+
+  <div class="vx-amigo" id="vxAmigo" hidden>
+    <div class="vx-amigo-balao" id="vxAmigoBalao" role="status" aria-live="polite"></div>
+    <button type="button" class="vx-amigo-robo" id="vxAmigoRobo" aria-label="Robô do NowFind: ir para a próxima parte"><img src="/assets/brand/robo-parado.svg?v=3d" alt="" width="110" height="110"><i class="vx-peito" aria-hidden="true"></i></button>
+    <button type="button" class="vx-amigo-fechar" id="vxAmigoFechar" aria-label="Esconder o robô">×</button>
   </div>
 
   <div class="lp-rodape lx-rodape" role="contentinfo">
@@ -1606,6 +1622,6 @@
     </section>
 </dialog>
 <script src="/contato.js"></script>
-<script src="/app.js?v=c01dfe4a"></script>
+<script src="/app.js?v=1c3f36c5"></script>
 </body>
 </html>
