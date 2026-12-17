@@ -152,12 +152,119 @@
     itens.forEach(function (it) { var c = mk('span', 'g-chip ' + it[0]); c.append(mk('i'), document.createTextNode(it[1])); box.append(c); });
   }
 
+
+  /* ---------- mudanças de plano, evolução e motivos de saída ---------- */
+  var SERIES = [
+    ['assinou', 'Novas assinaturas', '#22C55E'],
+    ['renovou', 'Renovações', '#3B82F6'],
+    ['cancelou', 'Cancelamentos', '#F59E0B'],
+    ['desistiu', 'Desistências (7 dias)', '#EF4444'],
+    ['excluiu_conta', 'Contas excluídas', '#94A3B8']
+  ];
+  function svg(tag, attrs) { var e = document.createElementNS(SVGNS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function legenda(itens) {
+    var l = mk('div', 'g-legenda');
+    itens.forEach(function (it) { var s = mk('span'); var b = mk('i'); b.style.background = it[1]; s.append(b, document.createTextNode(it[0])); l.append(s); });
+    return l;
+  }
+  function rotMes(m) { return MESES[Number(m.slice(5, 7)) - 1]; }
+  function graficoLinhas(meses, linhas) {
+    var W = 640, H = 220, esq = 34, dir = 10, topo = 12, base = 190;
+    var max = 1; linhas.forEach(function (l) { l.v.forEach(function (x) { if (x != null && x > max) max = x; }); });
+    max = Math.ceil(max * 1.15);
+    var g = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img' });
+    for (var i = 0; i <= 4; i++) {
+      var y = base - (base - topo) * i / 4;
+      g.append(svg('line', { x1: esq, x2: W - dir, y1: y, y2: y, class: 'g-eixo' }));
+      var t = svg('text', { x: esq - 6, y: y + 4, 'text-anchor': 'end', class: 'g-rot' }); t.textContent = Math.round(max * i / 4); g.append(t);
+    }
+    var passo = (W - esq - dir) / (meses.length - 1);
+    meses.forEach(function (m, i) { var t = svg('text', { x: esq + passo * i, y: H - 8, 'text-anchor': 'middle', class: 'g-rot' }); t.textContent = rotMes(m); g.append(t); });
+    var desc = [];
+    linhas.forEach(function (l) {
+      var pts = [];
+      l.v.forEach(function (x, i) { if (x != null) pts.push([esq + passo * i, base - (base - topo) * x / max, x, i]); });
+      if (!pts.length) return;
+      g.append(svg('polyline', { points: pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' '), fill: 'none', stroke: l.cor, 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': l.tracejada ? '6 5' : '' }));
+      pts.forEach(function (p) { var c = svg('circle', { cx: p[0], cy: p[1], r: 3.5, fill: l.cor }); var tt = svg('title', {}); tt.textContent = l.nome + ' em ' + rotMes(meses[p[3]]) + ': ' + p[2]; c.append(tt); g.append(c); });
+      desc.push(l.nome + ' termina em ' + pts[pts.length - 1][2]);
+    });
+    g.setAttribute('aria-label', 'Evolução em 12 meses. ' + desc.join('. '));
+    return g;
+  }
+  function graficoBarras(meses, mud) {
+    var W = 640, H = 220, esq = 34, dir = 10, topo = 12, base = 190;
+    var ser = SERIES.filter(function (s) { return mud[s[0]]; });
+    var max = 1; ser.forEach(function (s) { meses.forEach(function (m) { if (mud[s[0]][m] > max) max = mud[s[0]][m]; }); });
+    max = Math.ceil(max * 1.15);
+    var g = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Mudanças por mês nos últimos 12 meses' });
+    for (var i = 0; i <= 4; i++) {
+      var y = base - (base - topo) * i / 4;
+      g.append(svg('line', { x1: esq, x2: W - dir, y1: y, y2: y, class: 'g-eixo' }));
+      var t = svg('text', { x: esq - 6, y: y + 4, 'text-anchor': 'end', class: 'g-rot' }); t.textContent = Math.round(max * i / 4); g.append(t);
+    }
+    var larg = (W - esq - dir) / meses.length, bw = Math.max(2, (larg * .8) / ser.length);
+    meses.forEach(function (m, i) {
+      var x0 = esq + larg * i + larg * .1;
+      ser.forEach(function (s, k) {
+        var v = mud[s[0]][m] || 0, h = v ? Math.max(2, (base - topo) * v / max) : 0;
+        if (!h) return;
+        var r = svg('rect', { x: x0 + bw * k, y: base - h, width: bw - 1, height: h, rx: 2, fill: s[2] });
+        var tt = svg('title', {}); tt.textContent = s[1] + ' em ' + rotMes(m) + ': ' + v; r.append(tt); g.append(r);
+      });
+      var t = svg('text', { x: esq + larg * i + larg / 2, y: H - 8, 'text-anchor': 'middle', class: 'g-rot' }); t.textContent = rotMes(m); g.append(t);
+    });
+    return g;
+  }
+  function movimentos(d) {
+    var mv = d && d.movimentos;
+    var ancora = $('gTendencia') || document.querySelector('.kpis');
+    var card = $('gMovimentos');
+    if (!mv || !ancora) { if (card) card.remove(); return; }
+    if (!card) { card = mk('article', 'g-mov'); card.id = 'gMovimentos'; ancora.after(card); }
+    var mes = mv.meses[mv.meses.length - 1];
+    var total = function (t) { return (mv.mudancas[t] || {})[mes] || 0; };
+    var chips = mk('div', 'g-num-mov');
+    SERIES.forEach(function (s) { var c = mk('div'); var b = mk('b', null, String(total(s[0]))); b.style.color = s[2]; c.append(b, mk('span', null, s[1])); chips.append(c); });
+    var ev = mk('div', 'g-graf g-graf-largo');
+    ev.append(mk('div', 'g-graf-cab'));
+    ev.firstChild.append(mk('b', null, 'Evolução em 12 meses'));
+    ev.append(graficoLinhas(mv.meses, [
+      { nome: 'Contas', v: mv.evolucao.contas, cor: '#8C97FF' },
+      { nome: 'Assinantes (estimado)', v: mv.evolucao.assinantes, cor: '#22C55E', tracejada: true }
+    ]));
+    ev.append(legenda([['Contas existentes', '#8C97FF'], ['Assinantes Time e Pro (estimado)', '#22C55E']]));
+    var mu = mk('div', 'g-graf g-graf-largo');
+    mu.append(mk('div', 'g-graf-cab')); mu.firstChild.append(mk('b', null, 'Mudanças por mês'));
+    mu.append(graficoBarras(mv.meses, mv.mudancas));
+    mu.append(legenda(SERIES.map(function (s) { return [s[1], s[2]]; })));
+    var mot = mk('div', 'g-motivos');
+    mot.append(mk('h3', null, 'Por que saíram em ' + rotMes(mes)));
+    var soma = mv.motivos.reduce(function (a, m) { return a + m.n; }, 0);
+    if (!soma) mot.append(mk('p', 'g-nota', 'Nenhum cancelamento, desistência ou exclusão neste mês.'));
+    mv.motivos.forEach(function (m) {
+      var l = mk('div', 'g-mot-linha');
+      var barra = mk('i'); var em = mk('em'); em.style.width = Math.round(m.n / soma * 100) + '%'; barra.append(em);
+      l.append(mk('span', null, m.rotulo), barra, mk('b', null, m.n + ' · ' + Math.round(m.n / soma * 100) + '%'));
+      mot.append(l);
+    });
+    if (mv.comentarios.length) {
+      mot.append(mk('h3', null, 'Comentários'));
+      var ul = mk('ul', 'g-coment');
+      mv.comentarios.forEach(function (c) { var li = mk('li'); li.append(mk('q', null, c.comentario), mk('small', null, c.rotulo + ' · ' + new Date(c.criado_em).toLocaleDateString('pt-BR'))); ul.append(li); });
+      mot.append(ul);
+    }
+    var grade = mk('div', 'g-mov-grade'); grade.append(ev, mu);
+    card.replaceChildren(mk('h2', null, 'Assinaturas e saídas'), chips, grade, mot,
+      mk('p', 'g-nota', 'Contagens anônimas, registradas a partir de 17/12/2026. Assinantes estimados a partir do total atual e das mudanças do mês; cancelamentos só saem do total quando o período pago acaba.'));
+  }
+
   /* ---------- liga no painel ---------- */
   if (typeof render === 'function') {
     var base = render;
     render = function (dados) {
       base(dados);
-      try { botaoTema(); saude(dados); tendencia(dados.mes || mes); } catch (e) {}
+      try { botaoTema(); saude(dados); tendencia(dados.mes || mes); movimentos(dados); } catch (e) {}
     };
   }
   addEventListener('pagehide', function () { if (tarefa) tarefa.abort(); });
