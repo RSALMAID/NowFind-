@@ -32,9 +32,10 @@ function semMarca(reg){
 }
 /* guarda um retrato dos dados para comparar na próxima gravação */
 function fotografarDados(){
+  var base = nfDadosParaSalvar();
   LISTAS_SYNC.forEach(function(nome){
     var mapa = {};
-    (dados[nome] || []).forEach(function(reg){
+    (base[nome] || []).forEach(function(reg){
       if (reg && reg.id) mapa[reg.id] = semMarca(reg);
     });
     fotoSync[nome] = mapa;
@@ -44,10 +45,12 @@ function fotografarDados(){
 function marcarMudancas(){
   var quando = agora();
   dados.excluidos = dados.excluidos || {};
+  /* compara sempre a lista completa: durante o desenho, dados.itens mostra só um ambiente */
+  var base = nfDadosParaSalvar();
   LISTAS_SYNC.forEach(function(nome){
     var antes = fotoSync[nome] || {};
     var vivos = {};
-    (dados[nome] || []).forEach(function(reg){
+    (base[nome] || []).forEach(function(reg){
       if (!reg || !reg.id) return;
       vivos[reg.id] = true;
       if (antes[reg.id] !== semMarca(reg)) reg._m = quando;
@@ -165,7 +168,7 @@ async function enviarParaNuvem(){
           'Authorization': 'Bearer ' + token
         },
         body: JSON.stringify({
-          conteudo: JSON.stringify(dados),
+          conteudo: JSON.stringify(nfDadosParaSalvar()),
           base: localStorage.getItem(chaveBase()) || null
         })
       });

@@ -43,14 +43,35 @@ function icone(nome, mime){
 function lerUsuarios(){ try { return JSON.parse(localStorage.getItem('nowfind_usuarios')) || {}; } catch(e){ return {}; } }
 function salvarUsuarios(u){ localStorage.setItem('nowfind_usuarios', JSON.stringify(u)); }
 function chaveDados(){ return 'nowfind_dados_' + usuario.email; }
+var nfDadosCarregados = false;
 function carregarDados(){
+  nfDadosCarregados = true;
   try { dados = JSON.parse(localStorage.getItem(chaveDados())) || {}; } catch(e){ dados = {}; }
   dados.itens = dados.itens || [];
   dados.projetos = dados.projetos || [];
   dados.ultimaRevisao = dados.ultimaRevisao || null;
   dados.itens.forEach(function(i){ if (!i.tipo) i.tipo = 'pessoal'; });
 }
-function salvarDados(){ localStorage.setItem(chaveDados(), JSON.stringify(dados)); }
+/* Durante o desenho de um ambiente, dados.itens/projetos ficam filtrados de propósito.
+   Qualquer gravação nesse intervalo precisa levar a lista completa, senão os outros ambientes somem. */
+var nfDadosCompletos = null;
+function nfUnirLista(completa, filtrada){
+  if (!Array.isArray(completa)) return filtrada;
+  var porId = {};
+  (filtrada || []).forEach(function(x){ if (x && x.id) porId[x.id] = x; });
+  var vistos = {};
+  var saida = completa.map(function(x){ if (x && x.id && porId[x.id]) { vistos[x.id] = 1; return porId[x.id]; } return x; });
+  (filtrada || []).forEach(function(x){ if (x && x.id && !vistos[x.id] && completa.indexOf(x) < 0) saida.push(x); });
+  return saida;
+}
+function nfDadosParaSalvar(){
+  if (!nfDadosCompletos) return dados;
+  return Object.assign({}, dados, {
+    itens: nfUnirLista(nfDadosCompletos.itens, dados.itens),
+    projetos: nfUnirLista(nfDadosCompletos.projetos, dados.projetos)
+  });
+}
+function salvarDados(){ if (!nfDadosCarregados || !usuario) return; localStorage.setItem(chaveDados(), JSON.stringify(nfDadosParaSalvar())); }
 
 /* ARQUIVOS (INDEXEDDB) */
 function abrirDB(){
@@ -1462,11 +1483,14 @@ function renderizar(){
   var todosProjetos = dados.projetos;
   dados.itens = todosItens.filter(function(i){ return (i.tipo || 'pessoal') === ambiente; });
   dados.projetos = todosProjetos.filter(function(p){ return (p.tipo || 'pessoal') === ambiente; });
+  var completosAntes = nfDadosCompletos;
+  nfDadosCompletos = { itens: todosItens, projetos: todosProjetos };
   try {
     renderizarTudo();
   } finally {
-    dados.itens = todosItens;
-    dados.projetos = todosProjetos;
+    dados.itens = nfUnirLista(todosItens, dados.itens);
+    dados.projetos = nfUnirLista(todosProjetos, dados.projetos);
+    nfDadosCompletos = completosAntes;
   }
   atualizarSeletorAmbiente();
 }
@@ -8604,9 +8628,10 @@ function semMarca(reg){
 }
 /* guarda um retrato dos dados para comparar na próxima gravação */
 function fotografarDados(){
+  var base = nfDadosParaSalvar();
   LISTAS_SYNC.forEach(function(nome){
     var mapa = {};
-    (dados[nome] || []).forEach(function(reg){
+    (base[nome] || []).forEach(function(reg){
       if (reg && reg.id) mapa[reg.id] = semMarca(reg);
     });
     fotoSync[nome] = mapa;
@@ -8616,10 +8641,12 @@ function fotografarDados(){
 function marcarMudancas(){
   var quando = agora();
   dados.excluidos = dados.excluidos || {};
+  /* compara sempre a lista completa: durante o desenho, dados.itens mostra só um ambiente */
+  var base = nfDadosParaSalvar();
   LISTAS_SYNC.forEach(function(nome){
     var antes = fotoSync[nome] || {};
     var vivos = {};
-    (dados[nome] || []).forEach(function(reg){
+    (base[nome] || []).forEach(function(reg){
       if (!reg || !reg.id) return;
       vivos[reg.id] = true;
       if (antes[reg.id] !== semMarca(reg)) reg._m = quando;
@@ -8737,7 +8764,7 @@ async function enviarParaNuvem(){
           'Authorization': 'Bearer ' + token
         },
         body: JSON.stringify({
-          conteudo: JSON.stringify(dados),
+          conteudo: JSON.stringify(nfDadosParaSalvar()),
           base: localStorage.getItem(chaveBase()) || null
         })
       });

@@ -64,11 +64,14 @@ function renderizar(){
   var todosProjetos = dados.projetos;
   dados.itens = todosItens.filter(function(i){ return (i.tipo || 'pessoal') === ambiente; });
   dados.projetos = todosProjetos.filter(function(p){ return (p.tipo || 'pessoal') === ambiente; });
+  var completosAntes = nfDadosCompletos;
+  nfDadosCompletos = { itens: todosItens, projetos: todosProjetos };
   try {
     renderizarTudo();
   } finally {
-    dados.itens = todosItens;
-    dados.projetos = todosProjetos;
+    dados.itens = nfUnirLista(todosItens, dados.itens);
+    dados.projetos = nfUnirLista(todosProjetos, dados.projetos);
+    nfDadosCompletos = completosAntes;
   }
   atualizarSeletorAmbiente();
 }
