@@ -119,12 +119,14 @@
       ds.appendChild(el('p', 'dica', 'Você está no prazo de 7 dias para desistir (até ' + dataBR(estado.desistir_ate) + '). Desistindo, devolvemos todo o valor pago e o plano é encerrado na hora.'));
       var bd = el('button', 'nf-plano-link', 'Desistir e receber o reembolso'); bd.type = 'button';
       bd.addEventListener('click', function(){
-        if (!window.confirm('Desistir da assinatura? O valor pago será devolvido pelo mesmo meio de pagamento e o plano volta para o Grátis agora.')) return;
+        nfConfirmarSaida('Desistir da assinatura?', 'O valor pago será devolvido pelo mesmo meio de pagamento e o plano volta para o Grátis agora.', 'Desistir e receber o reembolso').then(function(m){
+        if (!m) return;
         bd.disabled = true; bd.textContent = 'Processando...';
-        api('/desistir', 'POST', { alvo: 'plano' }).then(function(r){
+        api('/desistir', 'POST', { alvo: 'plano', motivo: m.motivo, comentario: m.comentario }).then(function(r){
           if (r.ok){ carregar(); msg('Pronto. O reembolso foi solicitado ao Asaas. No cartão, o estorno aparece na fatura conforme o banco; no Pix, volta para a conta de origem.'); }
           else { bd.disabled = false; bd.textContent = 'Desistir e receber o reembolso'; msg(r.erro || 'Não foi possível desistir agora.', true); }
         }).catch(function(){ bd.disabled = false; bd.textContent = 'Desistir e receber o reembolso'; msg('Sem conexão. Tente de novo.', true); });
+        });
       });
       ds.appendChild(bd);
       caixa.appendChild(ds);
@@ -132,9 +134,11 @@
     if (st === 'ativa' || st === 'atrasada'){
       var c = el('button', 'nf-plano-link', 'Cancelar renovação'); c.type = 'button';
       c.addEventListener('click', function(){
-        if (!window.confirm('Cancelar a renovação? Seu plano continua valendo até a data acima.')) return;
-        api('/cancelar-assinatura', 'POST', {}).then(function(r){
-          if (r.ok){ carregar(); } else msg(r.erro || 'Não foi possível cancelar agora.', true);
+        nfConfirmarSaida('Cancelar a renovação?', 'Seu plano continua valendo até a data acima e não será cobrado de novo.', 'Cancelar renovação').then(function(m){
+          if (!m) return;
+          api('/cancelar-assinatura', 'POST', { motivo: m.motivo, comentario: m.comentario }).then(function(r){
+            if (r.ok){ carregar(); } else msg(r.erro || 'Não foi possível cancelar agora.', true);
+          });
         });
       });
       caixa.appendChild(c);

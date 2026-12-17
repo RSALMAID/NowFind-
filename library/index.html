@@ -976,17 +976,19 @@ function renderUso() {
   if (planoLib?.desistir_ate) {
     const d=document.createElement('p'); d.style.cssText='font-size:13px;margin:8px 0';
     d.textContent='Prazo de desistência até '+new Date(planoLib.desistir_ate).toLocaleDateString('pt-BR')+'. ';
+    const sel=document.createElement('select'); sel.setAttribute('aria-label','Motivo da desistência (opcional)'); sel.style.cssText='margin:6px 8px 6px 0;max-width:100%';
+    [['','Motivo (opcional)'],['preco','Está caro para mim'],['nao_uso','Não estou usando'],['faltou','Faltou um recurso'],['dificil','Difícil de usar'],['problema','Tive erro ou problema'],['outro_app','Vou usar outro app'],['temporario','Só precisava por um tempo'],['outro','Outro motivo']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o);});
     const b=document.createElement('button'); b.type='button'; b.className='bt bt-bor'; b.textContent='Desistir e receber o reembolso';
     b.onclick=async()=>{
       if(!confirm('Desistir da compra? O valor será devolvido e a capacidade extra é retirada. Seus livros continuam salvos.')) return;
       b.disabled=true; b.textContent='Processando...';
       try{
-        const {j}=await chamar('/desistir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({alvo:'library'})});
+        const {j}=await chamar('/desistir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({alvo:'library',motivo:sel.value||null})});
         if(j.ok){ d.textContent='Reembolso solicitado. A capacidade extra foi retirada; seus livros continuam salvos.'; consultarPlano(); }
         else { b.disabled=false; b.textContent='Desistir e receber o reembolso'; d.firstChild.textContent=(j.erro||'Não foi possível agora.')+' '; }
       }catch{ b.disabled=false; b.textContent='Desistir e receber o reembolso'; }
     };
-    d.appendChild(b); $('#pedidoLib').appendChild(d);
+    d.appendChild(sel); d.appendChild(b); $('#pedidoLib').appendChild(d);
   }
   if (!planoLib?.ligado || livre) {
     $('#pacotes').replaceChildren();

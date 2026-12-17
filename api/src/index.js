@@ -2,6 +2,7 @@ import {painel} from './_painel.js';
 import {gestao} from './gestao.js';
 import {proprietario} from './proprietario.js';
 import {prepararBanco,conferirBanco} from './schema.js';
+import {registrarMovimento,lerMotivo,estatisticasMovimentos} from './movimentos.js';
 import {checkoutValido} from './checkout.js';
 import {acervo} from "./acervo.js";
 import {library, capacidade, confirmarLibrary} from "./library.js";
@@ -2087,6 +2088,9 @@ if (url.pathname.startsWith("/api/conta/")) {
         if (resultado[0].meta.changes !== 1) {
           const duplicado = await env.DB.prepare("SELECT 1 FROM pagamentos_asaas WHERE id = ?").bind(idPagamento).first();
           if (!duplicado) return json({ ok: false }, 409);
+        } else {
+          const qtd = await env.DB.prepare("SELECT COUNT(*) n FROM pagamentos_asaas WHERE assinatura_asaas = ?").bind(idAssin).first().catch(() => null);
+          await registrarMovimento(env.DB, qtd && qtd.n > 1 ? "renovou" : "assinou", ass.plano + ":" + ass.ciclo);
         }
       } else if (["PAYMENT_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED", "PAYMENT_OVERDUE"].includes(tipo)) {
         if (!pg.id) return json({ ok: false }, 400);
@@ -2101,6 +2105,7 @@ if (url.pathname.startsWith("/api/conta/")) {
         // Nunca revogar um período mais recente por um evento de uma cobrança anterior.
         // Registros legados sem data exigem conciliação manual antes de efeitos destrutivos.
         const guarda = " AND NOT EXISTS (SELECT 1 FROM pagamentos_asaas WHERE usuario_id = ? AND (assinatura_asaas IS NULL OR (assinatura_asaas = ? AND (vencimento IS NULL OR vencimento > ?))))";
+        if (tipo === "PAYMENT_CHARGEBACK_REQUESTED") await registrarMovimento(env.DB, "estorno", ass.plano + ":" + ass.ciclo);
         if (tipo === "PAYMENT_OVERDUE") {
           await env.DB.prepare("UPDATE assinaturas SET status = 'atrasada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ? AND status NOT IN ('cancelada','estornada')" + guarda).bind(agoraISO, ass.usuario_id, idAssin, ass.usuario_id, idAssin, vencimento).run();
         } else {
@@ -2127,7 +2132,8 @@ if (url.pathname.startsWith("/api/conta/")) {
       if (!/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(mes)) return resposta({ok:false},400);
       try {
         const dados=await gestao(env,u.id,mes,nfPagamentoHabilitado(env)?nfAsaas:null);
-        return resposta({...dados,painel},200);
+        const movimentos=await estatisticasMovimentos(env.DB,mes,u.id).catch(()=>null);
+        return resposta({...dados,movimentos,painel},200);
       } catch { return resposta({ok:false},503); }
     }
 
@@ -2243,13 +2249,15 @@ if (url.pathname.startsWith("/api/conta/")) {
       if (!nfPagamentoHabilitado(env)) return json({ ok:false, erro:"Pagamentos desativados." },503);
       const lock = await env.DB.prepare("INSERT OR IGNORE INTO operacoes_financeiras(usuario_id, iniciado_em) SELECT id, ? FROM usuarios WHERE id = ?").bind(new Date().toISOString(), u.id).run();
       if (lock.meta.changes !== 1) return json({ ok: false, erro: "Operação financeira em andamento ou aguardando conciliação." }, 409);
-      const reg = await env.DB.prepare("SELECT assinatura_asaas FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
+      const corpoCancel = await request.json().catch(() => ({}));
+      const reg = await env.DB.prepare("SELECT assinatura_asaas, plano, ciclo FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
       if (!reg || !reg.assinatura_asaas) { await env.DB.prepare("DELETE FROM operacoes_financeiras WHERE usuario_id = ?").bind(u.id).run(); return json({ ok: false, erro: "Você não tem assinatura ativa." }, 404); }
       try { if (!(await nfCancelarAssinatura(env, reg.assinatura_asaas))) throw new Error("cancelamento recusado"); } catch (e) {
         return json({ ok: false, erro: "Não foi possível confirmar o cancelamento. Aguarde a conciliação." }, 502);
       }
       await env.DB.prepare("UPDATE assinaturas SET status = 'cancelada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ?").bind(new Date().toISOString(), u.id, reg.assinatura_asaas).run();
       await env.DB.prepare("DELETE FROM operacoes_financeiras WHERE usuario_id = ?").bind(u.id).run();
+      await registrarMovimento(env.DB, "cancelou", reg.plano + ":" + reg.ciclo, lerMotivo(corpoCancel));
       return json({ ok: true });
     }
 
@@ -2280,9 +2288,10 @@ if (url.pathname.startsWith("/api/conta/")) {
           if ((await estornar(pedido.pagamento, pedido.cliente)) !== "ok") { await soltar(); return json({ ok: false, erro: "O meio de pagamento não confirmou o estorno. Escreva para contato@nowfind.dev." }, 502); }
           await env.DB.prepare("UPDATE library_pedidos SET estado = 'revogado', link = NULL WHERE id = ?").bind(pedido.id).run();
           await soltar();
+          await registrarMovimento(env.DB, "library_desistiu", "library", lerMotivo(corpo));
           return json({ ok: true });
         }
-        const ass = await env.DB.prepare("SELECT assinatura_asaas, cliente_asaas FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
+        const ass = await env.DB.prepare("SELECT assinatura_asaas, cliente_asaas, plano, ciclo FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
         if (!ass || !ass.assinatura_asaas) { await soltar(); return json({ ok: false, erro: "Você não tem assinatura." }, 404); }
         const primeiro = await env.DB.prepare("SELECT MIN(recebido_em) AS em FROM pagamentos_asaas WHERE usuario_id = ? AND assinatura_asaas = ?").bind(u.id, ass.assinatura_asaas).first();
         if (!primeiro || !primeiro.em || Date.parse(primeiro.em) + 7 * 86400000 < Date.now()) { await soltar(); return json({ ok: false, erro: "O prazo de 7 dias para desistir já passou. Você ainda pode cancelar a renovação." }, 409); }
@@ -2297,6 +2306,7 @@ if (url.pathname.startsWith("/api/conta/")) {
           env.DB.prepare("UPDATE assinaturas SET status = 'estornada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ?").bind(agoraISO, u.id, ass.assinatura_asaas)
         ]);
         await soltar();
+        await registrarMovimento(env.DB, "desistiu", ass.plano + ":" + ass.ciclo, lerMotivo(corpo));
         return json({ ok: true });
       } catch (e) {
         await soltar();
@@ -2395,6 +2405,7 @@ if (url.pathname.startsWith("/api/conta/")) {
           return json({ ok: false, erro: "Não foi possível confirmar o cancelamento da assinatura. Sua conta foi preservada; aguarde a conciliação." }, 502);
         }
       }
+      const planoSaida = await nfPlanoDe(env, u.id).catch(() => null);
       const passos = [];
       /* espaços e projetos avulsos criados pela pessoa:
          com outros participantes, passam para o mais antigo; sozinha, são apagados */
@@ -2459,6 +2470,7 @@ if (url.pathname.startsWith("/api/conta/")) {
       passos.push(env.DB.prepare("DELETE FROM usuarios WHERE id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM operacoes_financeiras WHERE usuario_id = ?").bind(u.id));
       await env.DB.batch(passos);
+      await registrarMovimento(env.DB, "excluiu_conta", planoSaida, lerMotivo(b));
       return json({ ok: true });
     }
        /* ===== BIBLIOTECA DE REFERÊNCIAS ===== */

@@ -576,3 +576,22 @@ test('estorno recusado não encerra o plano',async(t)=>{
   assert.equal((await call('/api/conta/desistir',{})).status,502);
   assert.equal(sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate,'2099-01-01');
 });
+test('cancelamento guarda motivo anônimo e limpa contato do comentário',async(t)=>{
+  const {sql,call}=fixture();
+  t.mock.method(globalThis,'fetch',async()=>Response.json({id:'sub',deleted:true}));
+  assert.equal((await call('/api/conta/cancelar-assinatura',{motivo:'preco',comentario:'caro demais, me liga 21 99999-8888 ou a@b.com'})).status,200);
+  const m=sql.prepare('SELECT * FROM movimentos').get();
+  assert.equal(m.tipo,'cancelou'); assert.equal(m.motivo,'preco'); assert.equal(m.plano,'equipe:mensal');
+  assert.ok(!/9999|a@b/.test(m.comentario)); assert.equal(Object.hasOwn(m,'usuario_id'),false);
+});
+test('motivo inválido vira sem resposta e estatística agrupa por mês',async()=>{
+  const {sql,env}=fixture();
+  const {registrarMovimento,lerMotivo,estatisticasMovimentos}=await import('../src/movimentos.js');
+  await registrarMovimento(env.DB,'desistiu','pro:mensal',lerMotivo({motivo:'<script>'}));
+  await registrarMovimento(env.DB,'assinou','pro:mensal');
+  const mes=new Date(Date.now()-10800000).toISOString().slice(0,7);
+  const e=await estatisticasMovimentos(env.DB,mes,'titular');
+  assert.equal(e.mudancas.desistiu[mes],1); assert.equal(e.mudancas.assinou[mes],1);
+  assert.deepEqual(e.motivos.map(x=>x.motivo),['sem_resposta']);
+  assert.equal(e.meses.length,12);
+});

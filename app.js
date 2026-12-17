@@ -11457,7 +11457,8 @@ function escreverTexto(alvo, texto){
     confirmar.textContent = 'Excluir definitivamente';
     acoes.appendChild(cancelar);
     acoes.appendChild(confirmar);
-    [h, intro, lista, rot, campo, erro, acoes].forEach(function (n) { cx.appendChild(n); });
+    var motivoExcl = (typeof nfCamposMotivo === 'function') ? nfCamposMotivo() : null;
+    [h, intro, lista, motivoExcl, rot, campo, erro, acoes].forEach(function (n) { if (n) cx.appendChild(n); });
     overlay.appendChild(cx);
     document.body.appendChild(overlay);
     campo.focus();
@@ -11485,7 +11486,7 @@ function escreverTexto(alvo, texto){
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + tokenAtual()
           },
-          body: JSON.stringify({ senha: senha })
+          body: JSON.stringify(Object.assign({ senha: senha }, motivoExcl ? motivoExcl.valor() : {}))
         });
         var j = {};
         try { j = await r.json(); } catch (e) {}
@@ -22649,12 +22650,14 @@ restaurarSessao();
       ds.appendChild(el('p', 'dica', 'Você está no prazo de 7 dias para desistir (até ' + dataBR(estado.desistir_ate) + '). Desistindo, devolvemos todo o valor pago e o plano é encerrado na hora.'));
       var bd = el('button', 'nf-plano-link', 'Desistir e receber o reembolso'); bd.type = 'button';
       bd.addEventListener('click', function(){
-        if (!window.confirm('Desistir da assinatura? O valor pago será devolvido pelo mesmo meio de pagamento e o plano volta para o Grátis agora.')) return;
+        nfConfirmarSaida('Desistir da assinatura?', 'O valor pago será devolvido pelo mesmo meio de pagamento e o plano volta para o Grátis agora.', 'Desistir e receber o reembolso').then(function(m){
+        if (!m) return;
         bd.disabled = true; bd.textContent = 'Processando...';
-        api('/desistir', 'POST', { alvo: 'plano' }).then(function(r){
+        api('/desistir', 'POST', { alvo: 'plano', motivo: m.motivo, comentario: m.comentario }).then(function(r){
           if (r.ok){ carregar(); msg('Pronto. O reembolso foi solicitado ao Asaas. No cartão, o estorno aparece na fatura conforme o banco; no Pix, volta para a conta de origem.'); }
           else { bd.disabled = false; bd.textContent = 'Desistir e receber o reembolso'; msg(r.erro || 'Não foi possível desistir agora.', true); }
         }).catch(function(){ bd.disabled = false; bd.textContent = 'Desistir e receber o reembolso'; msg('Sem conexão. Tente de novo.', true); });
+        });
       });
       ds.appendChild(bd);
       caixa.appendChild(ds);
@@ -22662,9 +22665,11 @@ restaurarSessao();
     if (st === 'ativa' || st === 'atrasada'){
       var c = el('button', 'nf-plano-link', 'Cancelar renovação'); c.type = 'button';
       c.addEventListener('click', function(){
-        if (!window.confirm('Cancelar a renovação? Seu plano continua valendo até a data acima.')) return;
-        api('/cancelar-assinatura', 'POST', {}).then(function(r){
-          if (r.ok){ carregar(); } else msg(r.erro || 'Não foi possível cancelar agora.', true);
+        nfConfirmarSaida('Cancelar a renovação?', 'Seu plano continua valendo até a data acima e não será cobrado de novo.', 'Cancelar renovação').then(function(m){
+          if (!m) return;
+          api('/cancelar-assinatura', 'POST', { motivo: m.motivo, comentario: m.comentario }).then(function(r){
+            if (r.ok){ carregar(); } else msg(r.erro || 'Não foi possível cancelar agora.', true);
+          });
         });
       });
       caixa.appendChild(c);
@@ -23456,6 +23461,65 @@ $('swotProjeto').onclick = function(){
   escolher(0, false);
 })();
 /* ===== PÁGINA DE VENDAS COM VÍDEOS - FIM ===== */
+/* Motivo da saída: pergunta opcional ao cancelar, desistir ou excluir a conta.
+   A resposta vai junto com o pedido e fica guardada sem identificar a pessoa. */
+var NF_MOTIVOS = [
+  ['preco', 'Está caro para mim'],
+  ['nao_uso', 'Não estou usando'],
+  ['faltou', 'Faltou um recurso'],
+  ['dificil', 'Difícil de usar'],
+  ['problema', 'Tive erro ou problema'],
+  ['outro_app', 'Vou usar outro app'],
+  ['temporario', 'Só precisava por um tempo'],
+  ['outro', 'Outro motivo']
+];
+function nfCamposMotivo(){
+  var caixa = el('div', 'nf-motivo');
+  caixa.appendChild(el('b', 'nf-motivo-tit', 'Pode contar o motivo? (opcional)'));
+  var grade = el('div', 'nf-motivo-opcoes');
+  var nome = 'nfMotivo' + Math.random().toString(36).slice(2, 7);
+  NF_MOTIVOS.forEach(function(m){
+    var lab = el('label', 'nf-motivo-op');
+    var r = document.createElement('input'); r.type = 'radio'; r.name = nome; r.value = m[0];
+    lab.appendChild(r); lab.appendChild(el('span', null, m[1]));
+    grade.appendChild(lab);
+  });
+  caixa.appendChild(grade);
+  var txt = document.createElement('textarea');
+  txt.className = 'nf-motivo-txt'; txt.maxLength = 500; txt.rows = 2;
+  txt.placeholder = 'Quer dizer mais alguma coisa? Não coloque dados pessoais.';
+  caixa.appendChild(txt);
+  caixa.appendChild(el('small', 'nf-motivo-nota', 'A resposta é guardada sem o seu nome ou e-mail e serve só para melhorar o NowFind.'));
+  caixa.valor = function(){
+    var sel = grade.querySelector('input:checked');
+    return { motivo: sel ? sel.value : null, comentario: txt.value.trim() || null };
+  };
+  return caixa;
+}
+/* Janela de confirmação com o motivo. Resolve com {motivo, comentario} ou null se a pessoa voltar. */
+function nfConfirmarSaida(titulo, texto, botao){
+  return new Promise(function(resolver){
+    var fundo = el('div', 'nf-motivo-fundo');
+    var cx = el('div', 'nf-motivo-janela');
+    cx.setAttribute('role', 'dialog'); cx.setAttribute('aria-modal', 'true'); cx.setAttribute('aria-label', titulo);
+    cx.appendChild(el('h2', null, titulo));
+    cx.appendChild(el('p', null, texto));
+    var campos = nfCamposMotivo();
+    cx.appendChild(campos);
+    var acoes = el('div', 'nf-motivo-acoes');
+    var voltar = el('button', 'nf-motivo-voltar', 'Voltar'); voltar.type = 'button';
+    var ok = el('button', 'nf-motivo-ok', botao); ok.type = 'button';
+    acoes.appendChild(voltar); acoes.appendChild(ok); cx.appendChild(acoes);
+    fundo.appendChild(cx); document.body.appendChild(fundo);
+    ok.focus();
+    function fim(v){ document.removeEventListener('keydown', tecla); if (fundo.parentNode) fundo.parentNode.removeChild(fundo); resolver(v); }
+    function tecla(e){ if (e.key === 'Escape') fim(null); }
+    document.addEventListener('keydown', tecla);
+    voltar.addEventListener('click', function(){ fim(null); });
+    fundo.addEventListener('click', function(e){ if (e.target === fundo) fim(null); });
+    ok.addEventListener('click', function(){ fim(campos.valor()); });
+  });
+}
 /* AJUSTES 64 - o app terminou de montar a primeira tela: tira a tela de espera */
 (function(){
   function liberar(){ document.documentElement.classList.add('nf-pronto'); }

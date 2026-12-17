@@ -176,7 +176,8 @@
     confirmar.textContent = 'Excluir definitivamente';
     acoes.appendChild(cancelar);
     acoes.appendChild(confirmar);
-    [h, intro, lista, rot, campo, erro, acoes].forEach(function (n) { cx.appendChild(n); });
+    var motivoExcl = (typeof nfCamposMotivo === 'function') ? nfCamposMotivo() : null;
+    [h, intro, lista, motivoExcl, rot, campo, erro, acoes].forEach(function (n) { if (n) cx.appendChild(n); });
     overlay.appendChild(cx);
     document.body.appendChild(overlay);
     campo.focus();
@@ -204,7 +205,7 @@
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + tokenAtual()
           },
-          body: JSON.stringify({ senha: senha })
+          body: JSON.stringify(Object.assign({ senha: senha }, motivoExcl ? motivoExcl.valor() : {}))
         });
         var j = {};
         try { j = await r.json(); } catch (e) {}
