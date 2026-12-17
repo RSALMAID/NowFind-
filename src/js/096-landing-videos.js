@@ -22,6 +22,7 @@
   /* vídeos da abertura: só tocam quando aparecem; com movimento reduzido ficam parados no pôster */
   function tocar(v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
   var heroi = landing.querySelectorAll('.vx-hero video');
+  /* no celular, os três vídeos ficam um embaixo do outro: só toca o que está na tela */
   Array.prototype.forEach.call(heroi, function (v) {
     if (reduzido) { v.removeAttribute('autoplay'); v.pause(); }
   });

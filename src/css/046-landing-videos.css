@@ -111,3 +111,22 @@ html.nf-land,html.nf-land body,#landing{background:var(--vx-fundo)}
   #landing .vx-btn-cheio:hover{transform:none}
 }
 /* ===== PÁGINA DE VENDAS COM VÍDEOS - FIM ===== */
+
+/* abertura em formato de vitrine dos três apps */
+.vx-centro{text-align:center;max-width:860px;margin:0 auto clamp(32px,5vh,56px)}
+.vx-centro p{margin-inline:auto}
+.vx-centro .lx-btns{justify-content:center}
+.vx-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.6vw,26px)}
+.vx-app{position:relative;display:flex;flex-direction:column;gap:16px;padding:14px 14px 18px;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--vx-linha);transition:transform .3s,border-color .3s,box-shadow .3s}
+.vx-app::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(180deg,var(--cor),transparent 55%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.55;pointer-events:none}
+.vx-app:hover{transform:translateY(-4px);box-shadow:0 30px 70px rgba(0,0,0,.45),0 0 60px color-mix(in srgb,var(--cor) 22%,transparent)}
+.vx-app .vx-navegador{border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.vx-app .vx-barra{height:26px}.vx-app .vx-barra i{width:8px;height:8px}.vx-app .vx-barra span{font-size:11px}
+.vx-app-txt{display:flex;gap:14px;align-items:flex-start;padding:0 6px}
+.vx-app-txt img{flex:none}
+#landing .vx-app h2{font-size:clamp(19px,1.5vw,23px);margin:2px 0 4px;letter-spacing:-.02em}
+#landing .vx-app p{margin:0;color:var(--vx-tx2);font-size:15px;line-height:1.5}
+#landing .vx-btn-app{margin:auto 6px 0;background:var(--cor);color:#0B1222;border:0;text-decoration:none;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px color-mix(in srgb,var(--cor) 35%,transparent)}
+#landing .vx-app:first-child .vx-btn-app{color:#fff}
+@media (max-width:1100px){.vx-trio{grid-template-columns:minmax(0,1fr);max-width:640px;margin:0 auto}}
+@media (prefers-reduced-motion:reduce){.vx-app,.vx-app:hover{transition:none;transform:none}}
