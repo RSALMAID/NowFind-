@@ -21,7 +21,13 @@
   }
   function aplicar() {
     var p = ler(); if (!p) return;
-    colocar(p.fx * innerWidth, p.fy * innerHeight);
+    var x = p.fx * innerWidth;
+    /* no celular o robô fica sempre encostado na borda mais próxima */
+    if (window.matchMedia('(max-width: 899px)').matches) {
+      var w = fab.offsetWidth || 68;
+      x = (x + w / 2) < innerWidth / 2 ? MARGEM : innerWidth - w - MARGEM;
+    }
+    colocar(x, p.fy * innerHeight);
   }
   var ini = null, arrastou = false;
   fab.addEventListener('pointerdown', function (e) {
@@ -52,6 +58,37 @@
   fab.addEventListener('click', function (e) {
     if (arrastou) { e.stopImmediatePropagation(); e.preventDefault(); arrastou = false; }
   }, true);
+  /* No celular o robô não pode ficar em cima de botões: depois de alguns segundos parado
+     ele se recolhe na borda mais próxima e mostra só a metade. Um toque abre o assistente normalmente. */
+  var celular = window.matchMedia('(max-width: 899px)');
+  var timerEspia = null;
+  function lado() { var r = fab.getBoundingClientRect(); return (r.left + r.width / 2) < innerWidth / 2 ? 'esq' : 'dir'; }
+  function espiar() {
+    if (!celular.matches || ini) return;
+    fab.classList.remove('nf-espia-esq', 'nf-espia-dir');
+    fab.classList.add('nf-espia-' + lado());
+  }
+  function acordar(depois) {
+    fab.classList.remove('nf-espia-esq', 'nf-espia-dir');
+    clearTimeout(timerEspia);
+    timerEspia = setTimeout(espiar, depois || 3500);
+  }
+  function encostar() {
+    /* ao soltar no celular, gruda na borda mais próxima */
+    if (!celular.matches) return;
+    var r = fab.getBoundingClientRect();
+    var x = lado() === 'esq' ? MARGEM : innerWidth - r.width - MARGEM;
+    var p = colocar(x, r.top);
+    try { localStorage.setItem(CHAVE, JSON.stringify({ fx: p.x / innerWidth, fy: p.y / innerHeight })); } catch (x2) {}
+  }
+  var tocouRobo = false;
+  fab.addEventListener('pointerdown', function () { tocouRobo = true; clearTimeout(timerEspia); }, true);
+  window.addEventListener('pointerup', function () {
+    if (!tocouRobo) return;
+    tocouRobo = false;
+    if (celular.matches) { setTimeout(encostar, 0); acordar(5000); }
+  });
+  acordar(3500);
   window.addEventListener('resize', aplicar);
   new MutationObserver(aplicar).observe(fab, { attributes: true, attributeFilter: ['class'] });
   aplicar();
