@@ -1839,7 +1839,7 @@ if (url.pathname.startsWith("/api/conta/")) {
         return json({ok:true, pagamentos:nfPagamentoHabilitado(env), library:nfPagamentoHabilitado(env) && env.LIBRARY_PAGAMENTOS==='true'});
       } catch { return json({ok:false},503); }
     }
-    if (request.method === "POST" && ["/api/conta/assinar","/api/conta/cancelar-assinatura","/api/conta/webhook-asaas"].includes(url.pathname) && !nfPagamentoHabilitado(env)) {
+    if (request.method === "POST" && ["/api/conta/assinar","/api/conta/cancelar-assinatura","/api/conta/webhook-asaas","/api/conta/desistir"].includes(url.pathname) && !nfPagamentoHabilitado(env)) {
       return json({ok:false,codigo:"PAGAMENTOS_PAUSADOS",erro:"Pagamentos temporariamente indisponíveis."},503);
     }
     /* ESQUECI A SENHA: sempre responde igual (não revela se o e-mail existe) */
@@ -2143,7 +2143,16 @@ if (url.pathname.startsWith("/api/conta/")) {
         ate = r && r.plano_ate ? r.plano_ate : null;
         ass = await env.DB.prepare("SELECT plano, ciclo, status FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
       } catch (e) {}
-      return json({ ok: true, plano: plano, valido_ate: ate, assinatura: ass || null, precos: NF_PRECOS, pagamento_ligado: nfPagamentoHabilitado(env) });
+      let desistir_ate = null;
+      try {
+        const a2 = await env.DB.prepare("SELECT assinatura_asaas, status FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
+        if (a2 && a2.assinatura_asaas && a2.status !== "estornada") {
+          const p1 = await env.DB.prepare("SELECT MIN(recebido_em) AS em FROM pagamentos_asaas WHERE usuario_id = ? AND assinatura_asaas = ?").bind(u.id, a2.assinatura_asaas).first();
+          const limite = p1 && p1.em ? Date.parse(p1.em) + 7 * 86400000 : 0;
+          if (limite > Date.now()) desistir_ate = new Date(limite).toISOString();
+        }
+      } catch (e) {}
+      return json({ ok: true, plano: plano, valido_ate: ate, assinatura: ass || null, precos: NF_PRECOS, pagamento_ligado: nfPagamentoHabilitado(env), desistir_ate });
     }
 
     /* começa uma assinatura: cria o cliente e a cobrança recorrente e devolve o link para pagar */
@@ -2242,6 +2251,57 @@ if (url.pathname.startsWith("/api/conta/")) {
       await env.DB.prepare("UPDATE assinaturas SET status = 'cancelada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ?").bind(new Date().toISOString(), u.id, reg.assinatura_asaas).run();
       await env.DB.prepare("DELETE FROM operacoes_financeiras WHERE usuario_id = ?").bind(u.id).run();
       return json({ ok: true });
+    }
+
+    /* DESISTÊNCIA EM 7 DIAS (CDC art. 49): estorna, cancela a renovação e encerra o acesso pago */
+    if (request.method === "POST" && url.pathname === "/api/conta/desistir") {
+      const u = await usuarioDaSessao();
+      if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
+      if (await proprietario(env,u)) return json({ok:false,erro:"O acesso de proprietário dispensa assinatura."},409);
+      let corpo = {};
+      try { corpo = await request.json(); } catch (e) {}
+      const alvo = corpo.alvo === "library" ? "library" : "plano";
+      const lock = await env.DB.prepare("INSERT OR IGNORE INTO operacoes_financeiras(usuario_id, iniciado_em) SELECT id, ? FROM usuarios WHERE id = ?").bind(new Date().toISOString(), u.id).run();
+      if (lock.meta.changes !== 1) return json({ ok: false, erro: "Operação financeira em andamento ou aguardando conciliação." }, 409);
+      const soltar = () => env.DB.prepare("DELETE FROM operacoes_financeiras WHERE usuario_id = ?").bind(u.id).run();
+      const estornar = async (idPagamento, cliente) => {
+        const atual = await nfAsaas(env, "/payments/" + encodeURIComponent(idPagamento), "GET");
+        if (atual.status !== 200 || atual.j.id !== idPagamento || atual.j.customer !== cliente) return "erro";
+        if (["REFUNDED", "REFUND_REQUESTED", "REFUND_IN_PROGRESS"].includes(atual.j.status)) return "ok";
+        if (!["CONFIRMED", "RECEIVED"].includes(atual.j.status)) return "erro";
+        const r = await nfAsaas(env, "/payments/" + encodeURIComponent(idPagamento) + "/refund", "POST", {});
+        return (r.status >= 200 && r.status < 300 && r.j.id === idPagamento) ? "ok" : "erro";
+      };
+      const agoraISO = new Date().toISOString();
+      try {
+        if (alvo === "library") {
+          const pedido = await env.DB.prepare("SELECT id, pagamento, cliente FROM library_pedidos WHERE usuario_id = ? AND estado = 'pago' AND julianday(criado_em) >= julianday(?) - 10 ORDER BY criado_em DESC LIMIT 1").bind(u.id, agoraISO).first();
+          if (!pedido || !pedido.pagamento) { await soltar(); return json({ ok: false, erro: "Não há compra da Library dentro do prazo de desistência." }, 404); }
+          if ((await estornar(pedido.pagamento, pedido.cliente)) !== "ok") { await soltar(); return json({ ok: false, erro: "O meio de pagamento não confirmou o estorno. Escreva para contato@nowfind.dev." }, 502); }
+          await env.DB.prepare("UPDATE library_pedidos SET estado = 'revogado', link = NULL WHERE id = ?").bind(pedido.id).run();
+          await soltar();
+          return json({ ok: true });
+        }
+        const ass = await env.DB.prepare("SELECT assinatura_asaas, cliente_asaas FROM assinaturas WHERE usuario_id = ?").bind(u.id).first();
+        if (!ass || !ass.assinatura_asaas) { await soltar(); return json({ ok: false, erro: "Você não tem assinatura." }, 404); }
+        const primeiro = await env.DB.prepare("SELECT MIN(recebido_em) AS em FROM pagamentos_asaas WHERE usuario_id = ? AND assinatura_asaas = ?").bind(u.id, ass.assinatura_asaas).first();
+        if (!primeiro || !primeiro.em || Date.parse(primeiro.em) + 7 * 86400000 < Date.now()) { await soltar(); return json({ ok: false, erro: "O prazo de 7 dias para desistir já passou. Você ainda pode cancelar a renovação." }, 409); }
+        if (!(await nfCancelarAssinatura(env, ass.assinatura_asaas))) { await soltar(); return json({ ok: false, erro: "Não foi possível cancelar a assinatura agora. Tente de novo." }, 502); }
+        await env.DB.prepare("UPDATE assinaturas SET status = 'cancelada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ?").bind(agoraISO, u.id, ass.assinatura_asaas).run();
+        const pagos = ((await env.DB.prepare("SELECT id FROM pagamentos_asaas WHERE usuario_id = ? AND assinatura_asaas = ?").bind(u.id, ass.assinatura_asaas).all()).results) || [];
+        let falhou = false;
+        for (const pgto of pagos) if ((await estornar(pgto.id, ass.cliente_asaas)) !== "ok") falhou = true;
+        if (falhou) { await soltar(); return json({ ok: false, erro: "A renovação foi cancelada, mas o estorno não foi confirmado. Escreva para contato@nowfind.dev que devolvemos o valor." }, 502); }
+        await env.DB.batch([
+          env.DB.prepare("UPDATE usuarios SET plano_ate = ? WHERE id = ?").bind(agoraISO, u.id),
+          env.DB.prepare("UPDATE assinaturas SET status = 'estornada', atualizado_em = ? WHERE usuario_id = ? AND assinatura_asaas = ?").bind(agoraISO, u.id, ass.assinatura_asaas)
+        ]);
+        await soltar();
+        return json({ ok: true });
+      } catch (e) {
+        await soltar();
+        return json({ ok: false, erro: "Não foi possível concluir agora. Escreva para contato@nowfind.dev." }, 502);
+      }
     }
 
     /* QUEM SOU EU */

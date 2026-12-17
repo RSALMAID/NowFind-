@@ -22,7 +22,10 @@ export async function library(env, u, request, json, asaas, cpfValido, ativo) {
   const limite = await capacidade(db,u.id);
   const pendente = await db.prepare("SELECT pacote,valor,link FROM library_pedidos WHERE usuario_id=? AND estado IN ('criando','pendente')").bind(u.id).first();
   if (pendente && !checkoutValido(env,pendente.link)) pendente.link = null;
-  if (request.method === 'GET') return json({ok:true,limite,ofertas,ligado,pendente:ligado?pendente:null});
+  if (request.method === 'GET') {
+    const recente = await db.prepare("SELECT criado_em FROM library_pedidos WHERE usuario_id=? AND estado='pago' AND julianday(criado_em) >= julianday('now') - 10 ORDER BY criado_em DESC LIMIT 1").bind(u.id).first().catch(()=>null);
+    return json({ok:true,limite,ofertas,ligado,pendente:ligado?pendente:null,desistir_ate:recente?new Date(Date.parse(recente.criado_em)+10*86400000).toISOString():null});
+  }
   if (request.method !== 'POST') return json({ok:false},405);
   if (!ligado) return json({ok:false,erro:'Compras indisponíveis.'},503);
   if (limite === null || pendente) return json({ok:false,erro:'Confira o plano ou o pedido existente.'},409);

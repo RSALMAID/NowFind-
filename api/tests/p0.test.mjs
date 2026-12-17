@@ -538,3 +538,41 @@ test('gestão privada, créditos líquidos por mês e dados agregados',async t=>
   data.push(p);
   assert.equal((await (await get()).json()).caixa,null);
 });
+test('desistência em 7 dias cancela, estorna e encerra o plano',async(t)=>{
+  const {sql,call}=fixture();
+  const agora=new Date().toISOString();
+  sql.exec(`UPDATE assinaturas SET status='ativa'; UPDATE usuarios SET plano_ate='2099-01-01'`);
+  sql.prepare('INSERT INTO pagamentos_asaas VALUES(?,?,?,?,?,?)').run('pay','u','PAYMENT_RECEIVED',agora,'sub','2026-12-09');
+  const chamadas=[];
+  t.mock.method(globalThis,'fetch',async(url,op)=>{
+    const u=String(url); chamadas.push((op?.method||'GET')+' '+u.split('/v3')[1]);
+    if (u.endsWith('/subscriptions/sub')) return Response.json({id:'sub',deleted:true});
+    if (u.endsWith('/payments/pay/refund')) return Response.json({id:'pay',status:'REFUNDED'});
+    return Response.json({id:'pay',customer:'cus',subscription:'sub',status:'RECEIVED'});
+  });
+  assert.equal((await call('/api/conta/desistir',{})).status,200);
+  assert.ok(chamadas.includes('POST /payments/pay/refund'));
+  assert.equal(sql.prepare('SELECT status FROM assinaturas').get().status,'estornada');
+  assert.ok(Date.parse(sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate) <= Date.now());
+  assert.equal(sql.prepare('SELECT count(*) n FROM operacoes_financeiras').get().n,0);
+});
+test('desistência fora do prazo é recusada sem tocar no Asaas',async(t)=>{
+  const {sql,call}=fixture();
+  sql.prepare('INSERT INTO pagamentos_asaas VALUES(?,?,?,?,?,?)').run('pay','u','PAYMENT_RECEIVED','2020-01-01T00:00:00Z','sub','2020-01-01');
+  const f=t.mock.method(globalThis,'fetch',async()=>Response.json({}));
+  assert.equal((await call('/api/conta/desistir',{})).status,409);
+  assert.equal(f.mock.callCount(),0);
+});
+test('estorno recusado não encerra o plano',async(t)=>{
+  const {sql,call}=fixture();
+  sql.exec(`UPDATE assinaturas SET status='ativa'; UPDATE usuarios SET plano_ate='2099-01-01'`);
+  sql.prepare('INSERT INTO pagamentos_asaas VALUES(?,?,?,?,?,?)').run('pay','u','PAYMENT_RECEIVED',new Date().toISOString(),'sub','2026-12-09');
+  t.mock.method(globalThis,'fetch',async(url)=>{
+    const u=String(url);
+    if (u.endsWith('/subscriptions/sub')) return Response.json({id:'sub',deleted:true});
+    if (u.endsWith('/refund')) return Response.json({error:'x'},{status:400});
+    return Response.json({id:'pay',customer:'cus',status:'RECEIVED'});
+  });
+  assert.equal((await call('/api/conta/desistir',{})).status,502);
+  assert.equal(sql.prepare('SELECT plano_ate FROM usuarios').get().plano_ate,'2099-01-01');
+});
