@@ -40,7 +40,7 @@ function opcoesProjetos(valor, tipo){
   tipo = tipo || capturaTipoFixo || lerSegmento('capTipo');
   var s = $('capProjeto');
   s.innerHTML = '';
-  var o = el('option', null, 'Sem projeto'); o.value = ''; s.appendChild(o);
+  var o = el('option', null, 'Avulsa (sem projeto)'); o.value = ''; s.appendChild(o);
   dados.projetos.forEach(function(p){
     if ((p.tipo || 'pessoal') !== tipo && !(editandoId && p.id === valor)) return;
     var op = el('option', null, p.nome);

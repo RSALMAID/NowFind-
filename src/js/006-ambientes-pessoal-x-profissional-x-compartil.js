@@ -143,7 +143,7 @@ function preencherProjetosAudio(){
   var vazio = el(
     'option',
     null,
-    'Sem projeto'
+    'Avulsa (sem projeto)'
   );
 
   vazio.value = '';
