@@ -59,7 +59,7 @@
     if (arrastou) { e.stopImmediatePropagation(); e.preventDefault(); arrastou = false; }
   }, true);
   /* No celular o robô não pode ficar em cima de botões: depois de alguns segundos parado
-     ele se recolhe na borda mais próxima e mostra só a metade. Um toque traz de volta. */
+     ele se recolhe na borda mais próxima e mostra só a metade. Um toque abre o assistente normalmente. */
   var celular = window.matchMedia('(max-width: 899px)');
   var timerEspia = null;
   function lado() { var r = fab.getBoundingClientRect(); return (r.left + r.width / 2) < innerWidth / 2 ? 'esq' : 'dir'; }
@@ -81,24 +81,13 @@
     var p = colocar(x, r.top);
     try { localStorage.setItem(CHAVE, JSON.stringify({ fx: p.x / innerWidth, fy: p.y / innerHeight })); } catch (x2) {}
   }
-  var estavaEspiando = false;
-  fab.addEventListener('click', function (e) {
-    if (estavaEspiando) {
-      estavaEspiando = false;
-      e.stopImmediatePropagation(); e.preventDefault(); acordar(5000);
-    }
-  }, true);
   var tocouRobo = false;
-  fab.addEventListener('pointerdown', function () {
-    tocouRobo = true; clearTimeout(timerEspia);
-    estavaEspiando = fab.classList.contains('nf-espia-esq') || fab.classList.contains('nf-espia-dir');
-  }, true);
+  fab.addEventListener('pointerdown', function () { tocouRobo = true; clearTimeout(timerEspia); }, true);
   window.addEventListener('pointerup', function () {
     if (!tocouRobo) return;
     tocouRobo = false;
-    if (celular.matches) { setTimeout(encostar, 0); if (!estavaEspiando) acordar(5000); }
+    if (celular.matches) { setTimeout(encostar, 0); acordar(5000); }
   });
-  window.addEventListener('scroll', function () { if (celular.matches && !ini) espiar(); }, { passive: true, capture: true });
   acordar(3500);
   window.addEventListener('resize', aplicar);
   new MutationObserver(aplicar).observe(fab, { attributes: true, attributeFilter: ['class'] });
