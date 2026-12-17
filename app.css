@@ -5435,6 +5435,14 @@ body[class] #nfFab{width:104px!important;height:104px!important;padding:0!import
 body[class] #nfFab .nf-robo{width:100%!important;height:100%!important;filter:drop-shadow(0 12px 22px rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(34,211,238,.22))}
 @media (max-width:899px){body[class] #nfFab{width:88px!important;height:88px!important}}
 /* ===== ROBÔ 3D - FIM ===== */
+/* robô no celular: menor e recolhido na borda quando parado, para não cobrir botões */
+@media (max-width:899px){
+  body[class] #nfFab{width:68px!important;height:68px!important;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
+  body[class] #nfFab.nf-espia-dir{transform:translateX(58%);opacity:.9}
+  body[class] #nfFab.nf-espia-esq{transform:translateX(-58%);opacity:.9}
+  body[class] #nfFab.nf-arrastando{transition:none}
+}
+@media (max-width:899px) and (prefers-reduced-motion:reduce){body[class] #nfFab{transition:none}}
 /* Caixa de entrada retirada */
 #view-entrada,#blocoParaDecidir,[data-nav="entrada"]{display:none!important}
 /* Celular: 5 atalhos (3 em cima, 2 embaixo, ocupando a largura toda) */
