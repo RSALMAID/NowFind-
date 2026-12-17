@@ -71,7 +71,7 @@ export async function confirmarLibrary(env,pg,json,asaas) {
   const p = r.j;
   if (p.id!==pg.id || (pedido.pagamento && pedido.pagamento!==p.id) || p.subscription ||
       p.externalReference!==pedido.id || !pedido.cliente || p.customer!==pedido.cliente ||
-      Number(p.value)!==pedido.valor/100) return json({ok:false},409);
+      Number(p.originalValue ?? p.value)!==pedido.valor/100) return json({ok:false},409);
   const pago = ['CONFIRMED','RECEIVED'].includes(p.status);
   const revogado = p.deleted || ['REFUNDED','CHARGEBACK_REQUESTED','CHARGEBACK_DISPUTE','AWAITING_CHARGEBACK_REVERSAL'].includes(p.status);
   if (pago || revogado) {
