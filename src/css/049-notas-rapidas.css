@@ -1,0 +1,29 @@
+
+#nfAtalhosNotas,#nfAdesivos{position:fixed;z-index:710;pointer-events:none}
+#nfAtalhosNotas{right:122px;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:8px}
+#nfAtalhosNotas button,.nf-adesivo button{pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;border:0;font:inherit;color:inherit;background:transparent;padding:0}
+#nfAtalhosNotas button{height:46px;min-width:46px;border-radius:14px;background:var(--n-card,#fff);color:var(--n-tx,#18213b);box-shadow:0 4px 18px #08153924}
+#nfAtalhosNotas button:last-child{background:#ffd84d;color:#2a2412;padding:0 16px;gap:8px;font-size:15px;font-weight:700}
+#nfAtalhosNotas [aria-expanded=false]{opacity:.8}
+#nfAtalhosNotas [aria-expanded=false] svg{opacity:.55}
+#nfAtalhosNotas [hidden],#nfAdesivos [hidden],body:has(.modal:not(.oculto),.nf-v-modal,dialog[open]) :is(#nfAtalhosNotas,#nfAdesivos){display:none!important}
+#nfAdesivos{inset:0;z-index:709}
+.nf-adesivo{pointer-events:auto;position:absolute;width:min(262px,calc(100vw - 20px));border-radius:5px 5px 18px 5px;color:#2a2412;box-shadow:0 12px 28px #10183230,0 2px 4px #10183214;overflow:hidden}
+.nf-adesivo-cab,.nf-adesivo-rodape,.nf-adesivo-cores{display:flex;align-items:center;gap:6px;padding:0 6px 0 12px}
+.nf-adesivo-cab{background:#0000000b;cursor:grab;touch-action:none;user-select:none}
+.nf-adesivo-cab span{flex:1;font-size:13px;font-weight:700;opacity:.75}
+.nf-adesivo-cab button{width:36px;height:36px}
+.nf-adesivo-cores{padding:8px 12px;justify-content:space-between}
+.nf-adesivo-cores button{width:28px;height:28px;border-radius:50%;border:2px solid #0002}
+#nfAdesivos textarea{display:block;background:transparent;border:0;border-radius:0;outline:0;box-shadow:none;color:#292316;font-family:inherit;line-height:1.4;font-size:16px;width:100%;height:clamp(90px,16vh,146px);padding:12px;resize:none}
+#nfAdesivos textarea::placeholder{color:#574f42}
+.nf-adesivo-rodape{padding:6px 10px 10px;justify-content:space-between}
+#nfAdesivos select,.nf-adesivo-rodape button{font:600 12px system-ui;color:#292316;background:#ffffff50;min-height:36px;padding:4px 6px;border:0;border-radius:8px;width:auto}
+#nfAdesivos select{max-width:46%}
+.nf-adesivo-rodape button{background:#0001}
+@media(max-width:899px){
+  #nfAtalhosNotas{right:72px;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  body.home-aberta #nfAtalhosNotas{bottom:calc(20px + env(safe-area-inset-bottom,0px));right:16px}
+  #nfAtalhosNotas button:last-child{padding:0}
+  #nfAtalhosNotas button span{display:none}
+}
