@@ -4,8 +4,8 @@ var timerSync = null;
 var syncOcupado = false;
 var syncDeNovo = false;
 var versaoLocal = 0;
-var LISTAS_SYNC = ['itens', 'projetos'];
-var fotoSync = { itens: {}, projetos: {} };
+var LISTAS_SYNC = ['itens', 'projetos', 'adesivos'];
+var fotoSync = { itens: {}, projetos: {}, adesivos: {} };
  
 function tokenAtual(){
   return localStorage.getItem('nowfind_token');
@@ -253,7 +253,7 @@ async function sincronizarAoAbrir(){
     /* nuvem vazia: o primeiro aparelho com dados vira a base */
     if (!j.conteudo){
       localStorage.removeItem(chaveBase());
-      if ((dados.itens || []).length || (dados.projetos || []).length){
+      if (LISTAS_SYNC.some(nome => (dados[nome] || []).length)){
         enviarDepois = true;
       } else {
         statusSync('☁️ Nada para sincronizar ainda');
