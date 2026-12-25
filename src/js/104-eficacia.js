@@ -58,7 +58,7 @@ var NFEficacia = window.NFEficacia = (function(){
     inicio(); j.abrir();
   }
   function selo(pid, t){
-    var e = estado(t), b = el('button', 'ce-efi ce-efi-' + e, rotulo(t)); b.type = 'button';
+    var e = estado(t), b = comIcone('button', 'ce-efi ce-efi-' + e, e === 'sim' ? 'ok' : e === 'nao' ? 'atento' : e === 'marcada' ? 'dia' : 'lupa', rotulo(t)); b.type = 'button';
     b.title = e === 'sim' ? 'Eficácia confirmada' : 'Verificar se a tarefa resolveu o que precisava';
     b.addEventListener('click', function(ev){ ev.stopPropagation(); if (e === 'sim') abrirTarefaEsp(t.id, pid); else perguntar(pid, t.id); });
     return b;
@@ -68,10 +68,10 @@ var NFEficacia = window.NFEficacia = (function(){
   var base = cardTarefa;
   cardTarefa = function(pid, t, mostrarStatus){
     var c = base(pid, t, mostrarStatus); if (!C.feita(t)) return c;
-    var pri = c.querySelector('.ce-pri'), prazo = c.querySelector('.chip-prazo'), dia = concluidaEm(t), rod = c.querySelector('.ce-rodape');
+    var pri = c.querySelector('.ce-pri'), dia = concluidaEm(t), rod = c.querySelector('.ce-rodape');
     if (pri) pri.remove();
-    if (dia != null){ if (!prazo && rod){ prazo = el('span', 'chip-prazo'); rod.insertBefore(prazo, rod.firstChild); } if (prazo) prazo.textContent = 'Concluída em ' + C.br(dia); }
-    if (rod && !t.marco && pid !== 'avulsas') c.appendChild(selo(pid, t));
+    if (dia != null && rod) rod.prepend(comIcone('span', 'ce-feita', 'ok', 'Concluída em ' + C.br(dia)));
+    if (rod && !t.marco && pid !== 'avulsas') rod.insertBefore(selo(pid, t), rod.querySelector('.pc-gente'));
     var av = c.querySelector('.ce-avancar');
     if (av && t.status === 'realizado' && !t.marco && pid !== 'avulsas'){
       var novo = av.cloneNode(true); novo.title = 'Verificar eficácia'; novo.addEventListener('click', function(ev){ ev.stopPropagation(); perguntar(pid, t.id); }); av.replaceWith(novo);

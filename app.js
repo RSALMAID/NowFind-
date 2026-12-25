@@ -4410,23 +4410,6 @@ function avatar(id){
   return a;
 }
 
-function pilhaAvatares(ids, max){
-  var p = el('span', 'pilha');
-  if (!ids.length){
-    var v = el('span', 'av sem', '+');
-    v.title = 'Sem responsável';
-    p.appendChild(v);
-    return p;
-  }
-  ids.slice(0, max).forEach(function(id){ p.appendChild(avatar(id)); });
-  if (ids.length > max){
-    var mais = el('span', 'av mais', '+' + (ids.length - max));
-    mais.title = ids.slice(max).map(nomeCurto).join(', ');
-    p.appendChild(mais);
-  }
-  return p;
-}
-
 /* projetos de verdade; "Sem projeto" só aparece se ainda tiver tarefas antigas */
 function idsOrdenados(){
   var ids = Object.keys(projEsp).filter(function(i){ return i !== 'avulsas'; }).sort(function(a, b){
@@ -4461,6 +4444,7 @@ function abrirMenu(ancora, itens){
   m.className = 'pop';
   itens.forEach(function(it){
     if (it.sep){ m.appendChild(document.createElement('hr')); return; }
+    if (it.peca){ m.appendChild(it.peca); return; }
     var b = document.createElement('button');
     b.type = 'button';
     if (it.perigo) b.className = 'perigo';
@@ -4492,7 +4476,9 @@ function abrirMenu(ancora, itens){
   var r = ancora.getBoundingClientRect();
   var larg = m.offsetWidth || 240;
   var maxEsq = window.scrollX + document.documentElement.clientWidth - larg - 10;
-  m.style.top = (r.bottom + window.scrollY + 6) + 'px';
+  /* sem espaço embaixo, abre para cima */
+  var alt = m.offsetHeight, barra = document.documentElement.clientWidth < 900 ? 84 : 8, sobe = r.bottom + alt + 12 > window.innerHeight - barra && r.top > alt + 12;
+  m.style.top = (window.scrollY + (sobe ? r.top - alt - 6 : r.bottom + 6)) + 'px';
   m.style.left = Math.max(10, Math.min(r.left + window.scrollX, maxEsq)) + 'px';
   menuAberto = m;
 }
@@ -4687,19 +4673,25 @@ async function abrirEspaco(){
   if (mesmoEspacoDaSessao(esp.id, sessao)) await carregarProjetosEsp(true);
 }
 
+/* projeto avulso: o mesmo cartão dos outros projetos. Equipe: na cor do ambiente dela */
+function corDoAvulso(e){
+  var l = coresLembradas(); return distribuirCores(espacos.filter(function(x){ return x.tipo === 'projeto'; }).map(function(x){ return { id: x.id, cor: x.cartao && x.cartao.cor || l[x.id] }; }))[e.id];
+}
 function cardEspaco(e){
-  var c = el('button', 'proj-card');
-  c.type = 'button';
-  var topo = el('div', 'pc-topo');
-  var av = el('span', 'pc-av', inicial(e.nome));
-  pintarIconeEspaco(av, e);
-  topo.appendChild(av);
-  topo.appendChild(el('span', 'pc-nome', e.nome));
-  topo.appendChild(el('span', 'pc-selo', e.papel === 'dono' ? 'DONO' : 'CONVIDADO'));
-  c.appendChild(topo);
-  c.appendChild(el('div', 'dica', e.tipo === 'projeto'
-    ? 'Só os convidados para este projeto o veem'
-    : 'Todos os convidados veem todos os projetos'));
+  var c = el('button', 'proj-card'), topo = el('div', 'pc-topo'), tx = el('div', 'pc-tx'), dono = e.papel === 'dono', r = e.cartao;
+  c.type = 'button'; tx.appendChild(el('span', 'pc-nome', e.nome));
+  if (e.tipo === 'projeto'){
+    vestirCor(c, corDoAvulso(e)); topo.appendChild(tx); c.appendChild(topo);
+    if (r) desenharCartao(c, { total: r.total, feitas: r.feitas, proxima: r.proxima && { texto: r.proxima.texto, dia: NFCalculo.num(r.proxima.prazo) } });
+    if (r && r.estado !== 'ativo'){ c.classList.add('nf-fora'); c.querySelector('.pc-sub').textContent = r.estado === 'pausado' ? 'Pausado' : 'Encerrado'; c.querySelector('.pc-pe').remove(); }
+    if (!dono) topo.after(el('div', 'pc-pessoas', 'Você foi convidado'));
+  } else {
+    var av = el('span', 'pc-av'), pe = el('div', 'pc-pe'), cor = corDoEspaco(e.id), claro = luz(cor) > 0.179;
+    c.classList.add('pc-espaco'); if (claro) c.classList.add('pc-claro'); av.appendChild(iconeCartao('gente'));
+    c.style.setProperty('--pc', cor); c.style.setProperty('--pc2', 'color-mix(in srgb,' + cor + ' 74%,' + (claro ? '#fff' : '#000') + ')');
+    tx.appendChild(el('span', 'pc-sub', dono ? 'Criado por você' : 'Você foi convidado')); topo.append(av, tx);
+    pe.appendChild(el('span', 'pc-prox pc-so', 'Quem está aqui vê todos os projetos')); c.append(topo, pe);
+  }
   c.addEventListener('click', function(){ entrarEspaco(e.id); });
   return c;
 }
@@ -4776,13 +4768,13 @@ async function criarEspaco(nome){
 }
 
 /* projeto avulso: um espaço de um único projeto, escondido atrás de um cartão */
-async function criarAvulso(nome, objetivo){
+async function criarAvulso(nome, objetivo, cor){
   try {
     var r = await apiBruta('', 'POST', { nome: nome, tipo: 'projeto' });
     if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível criar o projeto.');
     var eid = r.j.espaco.id;
     var pid = novoId('pj');
-    var d = { id: pid, nome: nome, objetivo: objetivo || '', criadoPor: meuId(), atualizadoEm: agora(), tarefas: [], removidas: [] };
+    var d = { id: pid, nome: nome, objetivo: objetivo || '', cor: cor || sugerirCor(), criadoPor: meuId(), atualizadoEm: agora(), tarefas: [], removidas: [] };
     var r2 = await apiBruta('/projetos', 'POST', {
       espaco_id: eid, projeto_id: pid, conteudo: JSON.stringify(d), versao: 0
     });
@@ -5087,10 +5079,104 @@ function renderEsp(){
   else if (!avulso) renderHome();
 }
 
+/* ---------- cor de cada projeto ----------
+   A pessoa escolhe na criação, no menu do cartão ou em Detalhes. Sem escolha, cada projeto recebe uma cor fixa,
+   diferente das vizinhas. A escolha de um projeto nunca muda a cor de outro. */
+var CORES_PROJETO = [
+  ['azul', 'Azul', '#2468C9', '#174A92'], ['laranja', 'Laranja', '#B9510A', '#803703'], ['petroleo', 'Petróleo', '#0B7A75', '#075450'], ['violeta', 'Violeta', '#7C4DCE', '#563094'], ['verde', 'Verde', '#25804F', '#17583A'],
+  ['terracota', 'Terracota', '#A6553A', '#743520'], ['rosa', 'Rosa', '#C4365E', '#8C1D40'], ['indigo', 'Índigo', '#5B5BD6', '#3B3A9E'], ['ameixa', 'Ameixa', '#8E3B6E', '#64264C'], ['grafite', 'Grafite', '#3F5368', '#28384A']
+];
+function acharCorProjeto(id){ return CORES_PROJETO.findIndex(function(c){ return c[0] === id; }); }
+function distribuirCores(lista){
+  var r = {}, usada = {}, n = CORES_PROJETO.length;
+  lista.slice().sort(function(a, b){ return String(a.criadoEm || a.id).localeCompare(String(b.criadoEm || b.id)); }).forEach(function(p){
+    var h = 0, k = 0, i, id = String(p.id), minha = acharCorProjeto(p.cor);
+    for (var j = 0; j < id.length; j++) h = (h * 31 + id.charCodeAt(j)) >>> 0;
+    for (i = h % n; usada[i] && k < n; k++) i = (i + 1) % n;
+    usada[i] = 1; r[p.id] = minha >= 0 ? minha : i;
+  });
+  return r;
+}
+/* projetos que aparecem juntos na tela: os do ambiente ou os da equipe aberta */
+function projetosVizinhos(){
+  if (modoLocal()) return projetosDoTipo(ambiente);
+  if (espNaHub) return espacos.filter(function(e){ return e.tipo === 'projeto'; });
+  return Object.keys(projEsp).filter(function(id){ return id !== 'avulsas'; }).map(function(id){ var d = projEsp[id].dados; return { id: id, cor: d.cor, criadoEm: d.criadoEm }; });
+}
+function projetosDoTipo(tipo){
+  return (nfDadosCompletos ? nfDadosCompletos.projetos : dados.projetos || []).filter(function(p){ return (p.tipo || 'pessoal') === tipo; });
+}
+/* cor do projeto em qualquer tela, como a agenda; vazio quando ele não está carregado neste aparelho */
+function corDoProjeto(id){
+  var p = (nfDadosCompletos ? nfDadosCompletos.projetos : dados.projetos || []).find(function(x){ return x.id === id; }), l = p ? projetosDoTipo(p.tipo || 'pessoal') : !modoLocal() && projEsp[id] ? projetosVizinhos() : null, i = l ? distribuirCores(l)[id] : acharCorProjeto(coresLembradas()[id]);
+  return i >= 0 ? CORES_PROJETO[i][2] : '';
+}
+/* a equipe só é carregada quando aberta: a cor dela fica lembrada neste aparelho para a agenda usar a mesma */
+function coresLembradas(){ try { return JSON.parse(localStorage.getItem('nowfind_cores_cartoes') || '{}') || {}; } catch(e){ return {}; } }
+function lembrarCores(mapa){
+  var m = coresLembradas(), mudou = false; Object.keys(mapa).forEach(function(id){ var c = CORES_PROJETO[mapa[id]][0]; if (m[id] !== c){ m[id] = c; mudou = true; } });
+  if (mudou) try { localStorage.setItem('nowfind_cores_cartoes', JSON.stringify(m)); } catch(e){}
+}
+/* cor sugerida para um projeto novo: a que menos aparece na tela */
+function sugerirCor(tipo){
+  var m = distribuirCores(tipo ? projetosDoTipo(tipo) : projetosVizinhos()), uso = CORES_PROJETO.map(function(){ return 0; }); Object.keys(m).forEach(function(k){ uso[m[k]]++; });
+  return CORES_PROJETO[uso.indexOf(Math.min.apply(null, uso))][0];
+}
+function vestirCor(e, i){ var c = CORES_PROJETO[i] || CORES_PROJETO[0]; e.style.setProperty('--pc', c[2]); e.style.setProperty('--pc2', c[3]); return e; }
+/* fileira de cores para escolher; a escolhida fica em .valor */
+function escolhaDeCor(atual, aoMudar){
+  var g = el('div', 'pc-cores'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Cor do projeto'); g.valor = atual;
+  CORES_PROJETO.forEach(function(c, i){
+    var b = vestirCor(el('button', 'pc-cor'), i); b.type = 'button'; b.title = c[1]; b.setAttribute('aria-label', c[1]); b.setAttribute('aria-pressed', String(c[0] === atual)); b.appendChild(iconeCartao('ok'));
+    b.onclick = function(ev){ ev.stopPropagation(); g.valor = c[0]; [].forEach.call(g.children, function(x){ x.setAttribute('aria-pressed', String(x === b)); }); if (aoMudar) aoMudar(c[0]); }; g.appendChild(b);
+  });
+  return g;
+}
+
+/* ---------- peças dos cartões ---------- */
+var ICONE_CARTAO = {
+  dia: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>', prioridade: '<path d="M6 21V4.5M6 5h11l-2.2 3.8L17 13H6"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  repete: '<path d="M4 11a7 7 0 0 1 12-4.5L19 9M19 4v5h-5M20 13a7 7 0 0 1-12 4.5L5 15M5 20v-5h5"/>', nota: '<path d="M5 6.5h14M5 12h14M5 17.5h8"/>', seta: '<path d="M9 6l6 6-6 6"/>',
+  lupa: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>', atento: '<path d="M12 4.5l8.5 15h-17zM12 10v4M12 16.9v.1"/>', mais: '<path d="M12 5.5v.01M12 12v.01M12 18.5v.01"/>',
+  gente: '<circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5c.5-3.6 3-5.6 6.2-5.6s5.7 2 6.2 5.6M15.5 5.3a3.4 3.4 0 0 1 0 6.4M17.5 14.3c2.1.7 3.4 2.5 3.7 5.2"/>'
+};
+function iconeCartao(n){ var s = el('span', 'pc-ic'); s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONE_CARTAO[n] + '</svg>'; return s; }
+function comIcone(tag, classe, icone, texto){ var e = el(tag, classe); e.append(iconeCartao(icone), texto); return e; }
+/* a data como se fala: venceu ontem, hoje, amanhã ou o dia */
+function diaFalado(d){
+  var h = NFCalculo.hojeN(); return d === h ? 'Hoje' : d === h + 1 ? 'Amanhã' : d === h - 1 ? 'Venceu ontem' : d < h ? 'Venceu ' + NFCalculo.br(d) : NFCalculo.br(d);
+}
+function etiquetaDia(d){ var h = NFCalculo.hojeN(); return comIcone('time', 'pc-dia' + (d < h ? ' tarde' : d === h ? ' hoje' : ''), 'dia', diaFalado(d)); }
+function gente(ids, max){
+  var p = el('span', 'pc-gente'); ids.slice(0, max).forEach(function(id){ p.appendChild(avatar(id)); });
+  if (ids.length > max){ var m = el('span', 'av mais', '+' + (ids.length - max)); m.title = ids.slice(max).map(nomeCurto).join(', '); p.appendChild(m); }
+  return p;
+}
+function anel(pct){
+  var s = el('span', 'pc-anel'), c = 2 * Math.PI * 21;
+  s.innerHTML = '<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="21"/>' + (pct ? '<circle class="v" cx="26" cy="26" r="21" stroke-dasharray="' + (c * pct / 100) + ' ' + c + '"/>' : '') + '</svg>';
+  var b = el('b', null, String(pct)); b.appendChild(el('i', null, '%')); s.appendChild(b); return s;
+}
+/* cartão na cor do projeto: nome, quanto já está pronto e o que vem a seguir */
+function corpoDoCartao(c, ts){
+  var C = NFCalculo, ab = ts.filter(function(t){ return !C.feita(t); }), ef = NFEficacia.resumo(ts);
+  var px = ab.sort(function(a, b){ var x = C.fim(a), y = C.fim(b); return (x == null ? 1e9 : x) - (y == null ? 1e9 : y) || (b.status === 'andamento') - (a.status === 'andamento'); })[0];
+  desenharCartao(c, { total: ts.length, feitas: ts.length - ab.length, proxima: px && { texto: px.texto, dia: C.fim(px) }, nao: ef.nao, falta: ef.falta });
+}
+function desenharCartao(c, r){
+  var topo = c.querySelector('.pc-topo'), pe = el('div', 'pc-pe'), n = el('span', 'pc-prox'), px = r.proxima;
+  topo.querySelector('.pc-tx').appendChild(el('span', 'pc-sub', !r.total ? 'Sem tarefas ainda' : r.feitas === r.total ? 'Tudo pronto' : r.feitas + ' de ' + r.total + (r.total === 1 ? ' pronta' : ' prontas')));
+  topo.appendChild(anel(r.total ? Math.round(r.feitas / r.total * 100) : 0));
+  if (px){ n.append(el('small', null, 'Próxima'), el('b', null, px.texto)); pe.appendChild(n); if (px.dia != null) pe.appendChild(etiquetaDia(px.dia)); }
+  else { n.classList.add('pc-so'); n.textContent = !r.total ? 'Abra para criar a primeira tarefa' : r.nao ? (r.nao === 1 ? '1 tarefa não resolveu' : r.nao + ' tarefas não resolveram') : r.falta ? (r.falta === 1 ? 'Falta verificar a eficácia de 1' : 'Falta verificar a eficácia de ' + r.falta) : 'Nada pendente'; pe.appendChild(n); }
+  c.appendChild(pe);
+}
+
 function renderHome(){
   var g = $('gradeProj');
   g.innerHTML = '';
-  var mostrou = 0;
+  var mostrou = 0, cores = distribuirCores(projetosVizinhos());
+  if (!modoLocal()) lembrarCores(cores);
 
   idsOrdenados().forEach(function(id){
     var d = projEsp[id].dados;
@@ -5099,47 +5185,24 @@ function renderHome(){
     if (soMinhas && !minhas) return;
     mostrou++;
 
-    var concluidas = t.filter(NFCalculo.feita).length, conferir = NFEficacia.resumo(t);
-    var pct = t.length ? Math.round(concluidas / t.length * 100) : 0;
-
     var c = el('button', 'proj-card');
     c.type = 'button';
     c.dataset.pid = id;
     var topo = el('div', 'pc-topo');
-    topo.appendChild(el('i', 'col-pt'));
-    topo.appendChild(el('span', 'pc-nome', nomeProj(id, d)));
-    c.appendChild(topo);
-
-    var barra = el('div', 'pc-barra');
-    var prog = el('div');
-    prog.style.width = pct + '%';
-    barra.appendChild(prog);
-    c.appendChild(barra);
-
-    var leg = el('div', 'pc-leg');
-    leg.appendChild(el('span', null, t.length ? concluidas + ' de ' + t.length + (t.length === 1 ? ' concluída' : ' concluídas') : 'Sem tarefas ainda'));
-    if (t.length) leg.appendChild(el('span', null, pct + '%'));
-    c.appendChild(leg);
-
-    /* resumo por situação, com texto (a cor não é o único sinal) */
-    var nAf = t.filter(function(x){ return x.status === 'afazer'; }).length;
-    var nAnd = t.filter(function(x){ return x.status === 'andamento'; }).length;
-    var nAtr = t.filter(function(x){ return atrasadaEsp(x); }).length;
-    var chips = el('div', 'pc-chips');
-    if (nAf) chips.appendChild(el('span', 'pc-chip', nAf + ' a fazer'));
-    if (nAnd) chips.appendChild(el('span', 'pc-chip pc-chip-and', nAnd + ' em andamento'));
-    if (conferir.falta) chips.appendChild(el('span', 'pc-chip pc-chip-efi', conferir.falta + ' a verificar'));
-    if (conferir.nao) chips.appendChild(el('span', 'pc-chip pc-chip-nao', conferir.nao + (conferir.nao === 1 ? ' não resolveu' : ' não resolveram')));
-    if (conferir.concluidas && !conferir.falta && !conferir.nao) chips.appendChild(el('span', 'pc-chip pc-chip-ok', 'Eficácia verificada'));
-    if (nAtr) chips.appendChild(el('span', 'pc-chip pc-chip-atr', nAtr + (nAtr === 1 ? ' atrasada' : ' atrasadas')));
-    c.appendChild(chips);
-
-    var resp = [];
-    t.forEach(function(x){ x.responsaveis.forEach(function(r){ if (resp.indexOf(r) < 0) resp.push(r); }); });
-    var rod = el('div', 'pc-pessoas');
-    rod.appendChild(pilhaAvatares(resp, 4));
-    rod.appendChild(el('span', 'dica', minhas ? '👤 ' + minhas + (minhas === 1 ? ' minha' : ' minhas') : ''));
-    c.appendChild(rod);
+    var tx = el('div', 'pc-tx');
+    tx.appendChild(el('span', 'pc-nome', nomeProj(id, d)));
+    topo.appendChild(tx);
+    vestirCor(c, cores[id]); c.appendChild(topo);
+    corpoDoCartao(c, t);
+    if (!modoLocal()){
+      var resp = [];
+      t.forEach(function(x){ x.responsaveis.forEach(function(r){ if (resp.indexOf(r) < 0) resp.push(r); }); });
+      if (resp.length){
+        var rod = el('div', 'pc-pessoas'); rod.appendChild(gente(resp, 4));
+        if (minhas) rod.appendChild(el('span', null, minhas === 1 ? '1 tarefa sua' : minhas + ' tarefas suas'));
+        topo.after(rod);
+      }
+    }
 
     c.addEventListener('click', function(){ abrirProjEsp(id); });
     g.appendChild(c);
@@ -5205,54 +5268,25 @@ function proximoStatus(s){
 }
 
 function cardTarefa(pid, t, mostrarStatus){
-  var atras = atrasadaEsp(t);
-  var si = infoStatus(t.status);
+  var atras = atrasadaEsp(t), si = infoStatus(t.status), prox = proximoStatus(t.status), C = NFCalculo;
   var c = el('div', 'card-esp' + (atras ? ' atrasada' : ''));
-  c.style.setProperty('--st', si[2]);
   c.setAttribute('data-id', t.id);
   c.setAttribute('data-fase', t.status);
-
-  var topo = el('div', 'ce-topo');
-  var chip = el('span', 'chip-status');
-  if (mostrarStatus){
-    var ponto = el('i', 'pt');
-    ponto.style.background = si[2];
-    chip.appendChild(ponto);
-    chip.appendChild(el('span', null, si[1]));
-  }
-  topo.appendChild(chip);
-  if (t.prioridade === 'urgente'){
-    var u = el('span', 'ce-prio', '🔴');
-    u.title = 'Urgente';
-    topo.appendChild(u);
-  } else if (t.prioridade === 'importante'){
-    var im = el('span', 'ce-prio', '⭐');
-    im.title = 'Importante';
-    topo.appendChild(im);
-  }
-  var prox = proximoStatus(t.status);
   if (prox){
-    var av = el('button', 'ce-avancar', '▸');
+    var av = el('button', 'ce-avancar'); av.appendChild(iconeCartao('seta'));
     av.type = 'button';
-    av.title = 'Mover para: ' + prox[1];
+    av.title = 'Mover para: ' + prox[1]; av.setAttribute('aria-label', av.title);
     av.addEventListener('click', function(e){ e.stopPropagation(); moverTarefa(t.id, prox[0]); });
-    topo.appendChild(av);
+    c.appendChild(av);
   }
-  c.appendChild(topo);
-
   c.appendChild(el('div', 'ce-titulo', t.texto));
 
   var rodape = el('div', 'ce-rodape');
-  if (prazoEsp(t.prazo)){
-    rodape.appendChild(el('span', 'chip-prazo' + (atras ? ' atraso' : ''), '📅 ' + prazoEsp(t.prazo)));
-  }
-  if (textoDoHtml(t.descricao)){
-    var nota = el('span', 'chip-nota', '📝');
-    nota.title = 'Tem descrição';
-    rodape.appendChild(nota);
-  }
-  if (NFCalculo.nomeRepete(t.repete) && !t.repetiu) rodape.appendChild(el('span', 'ce-repete', '↻ ' + NFCalculo.nomeRepete(t.repete)));
-  rodape.appendChild(pilhaAvatares(t.responsaveis, 3));
+  if (mostrarStatus) rodape.appendChild(el('span', 'ce-status', si[1]));
+  if (prazoEsp(t.prazo) && !C.feita(t)) rodape.appendChild(etiquetaDia(C.num(t.prazo)));
+  if (C.nomeRepete(t.repete) && !t.repetiu) rodape.appendChild(comIcone('span', 'ce-repete', 'repete', C.nomeRepete(t.repete)));
+  if (textoDoHtml(t.descricao)){ var nota = iconeCartao('nota'); nota.classList.add('ce-nota'); nota.title = 'Tem anotação'; rodape.appendChild(nota); }
+  if (!modoLocal() && t.responsaveis.length) rodape.appendChild(gente(t.responsaveis, 3));
   c.appendChild(rodape);
 
   c.addEventListener('click', function(){ abrirTarefaEsp(t.id, pid); });
@@ -5336,6 +5370,7 @@ function devolverFoco(raiz){
 }
 
 /* quadro com uma coluna por status, como nos outros ambientes */
+var COR_ETAPA = { afazer: '#5B6B86', andamento: '#D97706', aguardando: '#C2410C', realizado: '#15803D', validado: '#2563EB' };
 function renderKanban(){
   var box = $('aba-quadro');
   var pid = projEspAberto;
@@ -5363,9 +5398,7 @@ function renderKanban(){
     var tarefas = ordenarPorData(porFase.get(s[0]) || []);
     var col = el('div', 'col-esp');
     var topo = el('div', 'col-topo');
-    var ponto = el('i', 'col-pt st');
-    ponto.style.background = s[2];
-    topo.appendChild(ponto);
+    var fase = COR_ETAPA[s[0]] || s[2]; col.style.setProperty('--fase', fase); col.style.setProperty('--fase-t', luz(fase) > 0.215 ? '#1B1200' : '#fff');
     topo.appendChild(el('span', 'col-nome', s[1]));
     topo.appendChild(el('span', 'col-n', String(tarefas.length)));
     col.appendChild(topo);
@@ -5451,11 +5484,11 @@ function criarTarefaRapida(pid, titulo){
   gravarProjEsp(pid);
 }
 
-async function criarProjEsp(nome, objetivo){
+async function criarProjEsp(nome, objetivo, cor){
   var esp = espacoSelecionado();
   if (!esp) return;
   var id = novoId('pj');
-  var d = { id: id, nome: nome, objetivo: objetivo || '', criadoPor: meuId(), atualizadoEm: agora(), tarefas: [], removidas: [] };
+  var d = { id: id, nome: nome, objetivo: objetivo || '', cor: cor || sugerirCor(), criadoPor: meuId(), atualizadoEm: agora(), tarefas: [], removidas: [] };
   try {
     var r = await apiBruta('/projetos', 'POST', {
       espaco_id: esp.id, projeto_id: id, conteudo: JSON.stringify(d), versao: 0
@@ -5772,6 +5805,7 @@ function pedirNome(rotulo, titulo, dica, botaoTxt, cb, comObjetivo){
   /* projeto novo já nasce dizendo o que precisa entregar */
   $('rotNomeEsp').hidden = $('boxObjetivoNovo').hidden = !comObjetivo;
   $('inObjetivoNovo').value = '';
+  $('corNovo').replaceChildren(); if (comObjetivo) $('corNovo').appendChild(escolhaDeCor(sugerirCor()));
   $('inNomeEsp').value = '';
   $('inNomeEsp').placeholder = dica;
   $('btnOkNome').textContent = botaoTxt;
@@ -5806,9 +5840,9 @@ $('btnOkNome').addEventListener('click', function(){
   var v = $('inNomeEsp').value.trim();
   if (!v) return;
   esconder('modalNome');
-  var f = cbNome, obj = $('boxObjetivoNovo').hidden ? '' : textoSimples($('inObjetivoNovo').value);
+  var f = cbNome, projeto = !$('boxObjetivoNovo').hidden, obj = projeto ? textoSimples($('inObjetivoNovo').value) : '', cor = projeto ? $('corNovo').firstChild.valor : '';
   cbNome = null;
-  if (f) f(v, obj);
+  if (f) f(v, obj, cor);
 });
 $('inNomeEsp').addEventListener('keydown', function(e){
   if (e.key !== 'Enter' || !$('inNomeEsp').value.trim()) return; e.preventDefault();
@@ -6051,24 +6085,6 @@ renderEsp = function(){
   if (ni) ni.classList.toggle('ativo', hub);
 };
 
-var cardTarefaNuvem = cardTarefa;
-cardTarefa = function(pid, t, mostrarStatus){
-  var c = cardTarefaNuvem(pid, t, mostrarStatus);
-  if (modoLocal()){
-    var p = c.querySelector('.ce-rodape .pilha');
-    if (p) p.remove();
-  }
-  return c;
-};
-
-var renderHomeNuvem = renderHome;
-renderHome = function(){
-  renderHomeNuvem();
-  if (modoLocal()){
-    document.querySelectorAll('#gradeProj .pc-pessoas .pilha').forEach(function(p){ p.remove(); });
-  }
-};
-
 var renderPainelNuvem = renderPainelProj;
 renderPainelProj = function(){
   renderPainelNuvem();
@@ -6151,10 +6167,10 @@ abrirTarefaEsp = function(tid, pid, escolherProjeto){
 };
 
 var criarProjNuvem = criarProjEsp;
-criarProjEsp = function(nome, objetivo){
-  if (!modoLocal()) return criarProjNuvem(nome, objetivo);
+criarProjEsp = function(nome, objetivo, cor){
+  if (!modoLocal()) return criarProjNuvem(nome, objetivo, cor);
   var id = 'p' + Date.now();
-  dados.projetos.unshift({ id: id, nome: nome, tipo: ambiente, objetivo: objetivo || '', criadoEm: agora() });
+  dados.projetos.unshift({ id: id, nome: nome, tipo: ambiente, objetivo: objetivo || '', cor: cor || sugerirCor(), criadoEm: agora() });
   salvarDados();
   reconstruirLocal();
   toast('Projeto criado.', false);
@@ -11967,52 +11983,8 @@ var NFTela = (function () {
   document.head.appendChild(s);
 })();
 /* ===== AJUSTES 35 - FIM ===== */
-    /* ===== AJUSTES 36 - EXCLUIR PROJETO PELO CARTÃO (LIXEIRA) ===== */
+    /* ===== AJUSTES 36 - RÓTULO DO EXCLUIR E BOTÃO DO CHAT ===== */
 (function () {
-  if (document.getElementById('nfEstiloLixeira')) return;
-  var s = document.createElement('style');
-  s.id = 'nfEstiloLixeira';
-  s.textContent =
-    '.nf-lixeira{margin-left:auto;flex:none;padding:3px 8px;border-radius:10px;font-size:15px;' +
-    'line-height:1.2;opacity:.65;cursor:pointer;border:1px solid transparent}' +
-    '.nf-lixeira:hover,.nf-lixeira:focus-visible{opacity:1;border-color:#E5202E;background:rgba(229,32,46,.12);outline:none}';
-  document.head.appendChild(s);
-
-  var renderHomeBase = renderHome;
-  renderHome = function () {
-    renderHomeBase();
-    var podeExcluir = modoLocal() || (souDono() && !ehAvulso());
-    if (!podeExcluir) return;
-    var ids = idsOrdenados().filter(function (id) {
-      var t = projEsp[id].dados.tarefas;
-      return !(soMinhas && !t.filter(minha).length);
-    });
-    var cartoes = $('gradeProj').querySelectorAll('.proj-card:not(.nova)');
-    if (cartoes.length !== ids.length) return;
-    ids.forEach(function (id, i) {
-      if (id === 'avulsas') return;
-      var topo = cartoes[i].querySelector('.pc-topo');
-      if (!topo) return;
-      var l = document.createElement('span');
-      l.className = 'nf-lixeira';
-      l.setAttribute('role', 'button');
-      l.setAttribute('tabindex', '0');
-      l.setAttribute('title', 'Excluir projeto');
-      l.setAttribute('aria-label', 'Excluir projeto');
-      l.textContent = '🗑';
-      function excluir(e) {
-        e.stopPropagation();
-        e.preventDefault();
-        excluirProjEsp(id);
-      }
-      l.addEventListener('click', excluir);
-      l.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') excluir(e);
-      });
-      topo.appendChild(l);
-    });
-  };
-
   var preencherDetalhesBase = preencherDetalhes;
   preencherDetalhes = function () {
     preencherDetalhesBase();
@@ -13868,7 +13840,7 @@ var NFTela = (function () {
     async projeto_criar(a, U) {
       var existente = resolverProjeto(a.nome);
       if (existente) return 'O projeto ' + aspas(existente.nome) + ' já existe. Não criei de novo.';
-      var p = { id: 'p' + Date.now() + pad(as.seq = (as.seq + 1) % 100), nome: a.nome, tipo: a.tipo || ambiente(), objetivo: a.objetivo || '', criadoEm: new Date().toISOString() };
+      var p = { id: 'p' + Date.now() + pad(as.seq = (as.seq + 1) % 100), nome: a.nome, tipo: a.tipo || ambiente(), objetivo: a.objetivo || '', cor: sugerirCor(a.tipo || ambiente()), criadoEm: new Date().toISOString() };
       dados.projetos.unshift(p);
       U.local = true;
       U.desfazer.push(function () { dados.projetos = dados.projetos.filter(function (x) { return x.id !== p.id; }); U.local = true; });
@@ -16397,7 +16369,7 @@ var NFCalculo = (function () {
   function svgIco(nome) { var s = document.createElement('span'); s.innerHTML = ICO[nome] || ''; return s.firstChild; }
 
   /* ---------- cores e etiquetas ---------- */
-  /* cada projeto tem a sua cor: começa por um cálculo fixo e, se já houver outro projeto com a mesma, pega a próxima livre; fica guardado neste aparelho */
+  /* a cor é a do cartão do projeto; para o que ainda não foi aberto neste aparelho, começa por um cálculo fixo e, se já houver outro projeto com a mesma, pega a próxima livre; fica guardado neste aparelho */
   var mapaCores = null;
   function lerCores() {
     if (mapaCores) return mapaCores;
@@ -16405,7 +16377,8 @@ var NFCalculo = (function () {
     return mapaCores;
   }
   function corProjeto(id) {
-    var chave = String(id || '');
+    var chave = String(id || ''), doCartao = corDoProjeto(chave);
+    if (doCartao) return doCartao;
     var m = lerCores();
     if (m[chave] !== undefined) return PALETA[m[chave] % PALETA.length];
     var x = 7;
@@ -23867,24 +23840,12 @@ $('swotProjeto').onclick = function(){
   var local = function () { return typeof modoLocal === 'function' && modoLocal(); };
   var base = cardTarefa;
   cardTarefa = function (pid, t, mostrarStatus) {
-    var c = base(pid, t, mostrarStatus);
-    c.querySelectorAll('.ce-prio').forEach(function (p) { p.remove(); });
-    var p = PR[t.prioridade] ? t.prioridade : 'geral';
+    var c = base(pid, t, mostrarStatus), p = PR[t.prioridade] ? t.prioridade : 'geral';
     c.setAttribute('data-prio', p);
-    var topo = c.querySelector('.ce-topo');
-    if (topo && p !== 'geral') {
-      var s = document.createElement('span');
-      s.className = 'ce-pri ce-pri-' + PR[p][1];
-      s.textContent = PR[p][0];
-      s.title = 'Prioridade: ' + PR[p][0];
-      topo.insertBefore(s, topo.querySelector('.ce-avancar'));
+    if (p !== 'geral') {
+      var s = comIcone('span', 'ce-pri ce-pri-' + PR[p][1], 'prioridade', PR[p][0]); s.title = 'Prioridade: ' + PR[p][0];
+      c.querySelector('.ce-rodape').prepend(s);
     }
-    var av = c.querySelector('.ce-avancar'); if (av) c.appendChild(av);
-    if (local()) c.querySelectorAll('.ce-rodape .pilha').forEach(function (a) { a.remove(); });
-    var prazo = c.querySelector('.chip-prazo');
-    if (prazo) prazo.textContent = prazo.textContent.replace(/^📅\s*/, '');
-    var nota = c.querySelector('.chip-nota');
-    if (nota) { nota.textContent = ''; nota.classList.add('ce-tem-nota'); }
     return c;
   };
   if (typeof abrirTarefaEsp === 'function') {
@@ -24555,12 +24516,9 @@ function nfConfirmarSaida(titulo, texto, botao){
     var c = el('button', 'proj-card nf-card-avulsas');
     c.type = 'button';
     var topo = el('div', 'pc-topo');
-    var av = el('span', 'pc-av nf-av-avulsas', '✓');
-    topo.appendChild(av);
-    topo.appendChild(el('span', 'pc-nome', ROTULO));
-    topo.appendChild(el('span', 'pc-selo', n === 1 ? '1 tarefa' : n + ' tarefas'));
-    c.appendChild(topo);
-    c.appendChild(el('div', 'dica', 'Tarefas soltas, que não pertencem a nenhum projeto'));
+    var tx = el('div', 'pc-tx'); tx.appendChild(el('span', 'pc-nome', ROTULO)); topo.appendChild(tx);
+    vestirCor(c, acharCorProjeto('grafite')); c.appendChild(topo);
+    corpoDoCartao(c, projEsp.avulsas ? projEsp.avulsas.dados.tarefas : []);
     c.addEventListener('click', abrirSemProjeto);
     g.insertBefore(c, g.firstChild);
   };
@@ -24901,10 +24859,10 @@ var NFQuadro = (function () {
     var tx = botao('nfq-texto', t.texto || 'Tarefa sem título', function () { abrirCaptura(t.id); });
     var p = Q.prioridade(t), corpo = mk('div', 'nfq-corpo'), selos = mk('span', 'nfq-selos'), hj = Q.iso(new Date());
     corpo.appendChild(tx);
-    if (ROTULO[p]) selos.appendChild(mk('em', 'nfq-' + p, ROTULO[p]));
-    if (!solto && t.prazo < hj) selos.appendChild(mk('em', 'nfq-atrasada', 'Atrasada desde ' + t.prazo.split('-').reverse().slice(0, 2).join('/')));
-    else if (!solto && t.prazo > Q.iso(Q.dia(1))) selos.appendChild(mk('em', null, nomeDia(Math.round((new Date(t.prazo + 'T12:00:00') - Q.dia(0)) / 864e5))));
-    if (NFCalculo.nomeRepete(t.repete)) selos.appendChild(mk('em', null, '↻ ' + NFCalculo.nomeRepete(t.repete)));
+    if (ROTULO[p]) selos.appendChild(comIcone('em', 'nfq-' + p, 'prioridade', ROTULO[p]));
+    if (!solto && t.prazo < hj) selos.appendChild(comIcone('em', 'nfq-atrasada', 'dia', diaFalado(NFCalculo.num(t.prazo))));
+    else if (!solto && t.prazo > Q.iso(Q.dia(1))) selos.appendChild(comIcone('em', '', 'dia', nomeDia(Math.round((new Date(t.prazo + 'T12:00:00') - Q.dia(0)) / 864e5))));
+    if (NFCalculo.nomeRepete(t.repete)) selos.appendChild(comIcone('em', '', 'repete', NFCalculo.nomeRepete(t.repete)));
     if (selos.children.length) corpo.appendChild(selos);
     li.append(ok, corpo, mudarDia(t));
     return li;
@@ -24922,7 +24880,7 @@ var NFQuadro = (function () {
   function conferir(t) {
     var li = mk('li', 'nfq-item nfq-conferir'), corpo = mk('div', 'nfq-corpo'), selos = mk('span', 'nfq-selos');
     corpo.appendChild(botao('nfq-texto', t.texto, function () { NFEficacia.abrirDaHome(t); }));
-    selos.appendChild(mk('em', 'nfq-efi', 'Verificar eficácia')); corpo.appendChild(selos); li.appendChild(corpo); return li;
+    selos.appendChild(comIcone('em', 'nfq-efi', 'lupa', 'Verificar eficácia')); corpo.appendChild(selos); li.appendChild(corpo); return li;
   }
   function coluna(nome, sub, itens, prazo, vazio) {
     var c = mk('div', 'nfq-col'), h = mk('h3', null, nome), ul = mk('ul'); if (sub) h.appendChild(mk('small', null, sub));
@@ -25179,7 +25137,7 @@ var NFEficacia = window.NFEficacia = (function(){
     inicio(); j.abrir();
   }
   function selo(pid, t){
-    var e = estado(t), b = el('button', 'ce-efi ce-efi-' + e, rotulo(t)); b.type = 'button';
+    var e = estado(t), b = comIcone('button', 'ce-efi ce-efi-' + e, e === 'sim' ? 'ok' : e === 'nao' ? 'atento' : e === 'marcada' ? 'dia' : 'lupa', rotulo(t)); b.type = 'button';
     b.title = e === 'sim' ? 'Eficácia confirmada' : 'Verificar se a tarefa resolveu o que precisava';
     b.addEventListener('click', function(ev){ ev.stopPropagation(); if (e === 'sim') abrirTarefaEsp(t.id, pid); else perguntar(pid, t.id); });
     return b;
@@ -25189,10 +25147,10 @@ var NFEficacia = window.NFEficacia = (function(){
   var base = cardTarefa;
   cardTarefa = function(pid, t, mostrarStatus){
     var c = base(pid, t, mostrarStatus); if (!C.feita(t)) return c;
-    var pri = c.querySelector('.ce-pri'), prazo = c.querySelector('.chip-prazo'), dia = concluidaEm(t), rod = c.querySelector('.ce-rodape');
+    var pri = c.querySelector('.ce-pri'), dia = concluidaEm(t), rod = c.querySelector('.ce-rodape');
     if (pri) pri.remove();
-    if (dia != null){ if (!prazo && rod){ prazo = el('span', 'chip-prazo'); rod.insertBefore(prazo, rod.firstChild); } if (prazo) prazo.textContent = 'Concluída em ' + C.br(dia); }
-    if (rod && !t.marco && pid !== 'avulsas') c.appendChild(selo(pid, t));
+    if (dia != null && rod) rod.prepend(comIcone('span', 'ce-feita', 'ok', 'Concluída em ' + C.br(dia)));
+    if (rod && !t.marco && pid !== 'avulsas') rod.insertBefore(selo(pid, t), rod.querySelector('.pc-gente'));
     var av = c.querySelector('.ce-avancar');
     if (av && t.status === 'realizado' && !t.marco && pid !== 'avulsas'){
       var novo = av.cloneNode(true); novo.title = 'Verificar eficácia'; novo.addEventListener('click', function(ev){ ev.stopPropagation(); perguntar(pid, t.id); }); av.replaceWith(novo);
@@ -25263,6 +25221,7 @@ mesclarProjEsp = (function(base){
     (a.reunioes || []).concat(b.reunioes || []).forEach(function(x){ if (!re[x.id] || (x.em || '') > (re[x.id].em || '')) re[x.id] = x; });
     if (Object.keys(re).length) r.reunioes = Object.keys(re).map(function(k){ return re[k]; }).sort(function(x, y){ return String(x.em).localeCompare(String(y.em)); }).slice(-60);
     if (a.origemDe || b.origemDe) r.origemDe = a.origemDe || b.origemDe;
+    var novo = String(a.atualizadoEm || '') >= String(b.atualizadoEm || '') ? a : b, cor = novo.cor || a.cor || b.cor; if (cor) r.cor = cor;
     return r;
   };
 })(mesclarProjEsp);
@@ -25557,9 +25516,9 @@ var NFCiclo = window.NFCiclo = (function(){
     var r = homeAntes.apply(this, arguments), g = $('gradeProj'), n = 0;
     g.querySelectorAll('.proj-card[data-pid]').forEach(function(c){
       var pid = c.dataset.pid, p = nfProjeto(pid); if (!p) return;
-      var e = estado(p), d = parado(p, NFV.tarefas(pid)), chips = c.querySelector('.pc-chips'), tx = e === 'encerrado' ? 'Encerrado em ' + C.br(dia(p)) : e === 'pausado' ? 'Pausado' : d ? 'Parado há ' + dias(d) : '';
-      if (e !== 'ativo'){ c.classList.add('nf-fora'); chips.replaceChildren(); }
-      if (tx) chips.appendChild(el('span', 'pc-chip pc-chip-ciclo', tx));
+      var e = estado(p), d = parado(p, NFV.tarefas(pid)), tx = e === 'encerrado' ? 'Encerrado em ' + C.br(dia(p)) + '.' : e === 'pausado' ? 'Pausado desde ' + C.br(dia(p)) + '.' : d ? 'Sem movimento há ' + dias(d) + '.' : '';
+      if (tx) c.querySelector('.pc-sub').textContent = tx.replace(/\.$/, '');
+      if (e !== 'ativo'){ c.classList.add('nf-fora'); c.querySelector('.pc-pe').remove(); }
       if (e === 'encerrado'){ n++; c.hidden = !verEncerrados; }
     });
     if (n) g.appendChild((function(){ var b = nfBotao((verEncerrados ? 'Esconder ' : 'Ver ') + C.plural(n, 'projeto encerrado', 'projetos encerrados'), 'nf-ver-enc nf-bt-leve', function(){ verEncerrados = !verEncerrados; renderHome(); }); b.setAttribute('aria-expanded', String(verEncerrados)); return b; })());
@@ -25608,12 +25567,12 @@ var NFCiclo = window.NFCiclo = (function(){
     var q = agora(), origem = { id: dePid, nome: de.nome, em: q }, id;
     if (modoLocal()){
       id = 'p' + Date.now();
-      dados.projetos.unshift({ id: id, nome: nome, tipo: ambiente, objetivo: de.objetivo || '', criadoEm: q, atualizadoEm: q, origemDe: origem });
+      dados.projetos.unshift({ id: id, nome: nome, tipo: ambiente, objetivo: de.objetivo || '', cor: sugerirCor(), criadoEm: q, atualizadoEm: q, origemDe: origem });
       plano.forEach(function(t){ dados.itens.push({ id: t.id, texto: t.texto, tipo: ambiente, projetoId: id, origem: 'projeto', status: 'afazer', urgente: t.prioridade === 'urgente', importante: t.prioridade === 'importante', prioridade: t.prioridade, prazo: t.prazo, inicio: t.inicio, deps: t.deps, marco: t.marco, repete: t.repete, repeteDia: t.repeteDia, criadoEm: q, atualizadoEm: q }); });
       salvarDados(); reconstruirLocal(); abrirProjEsp(id, 'quadro'); return;
     }
     var esp = espacoSelecionado(); id = novoId('pj');
-    var d = { id: id, nome: nome, objetivo: de.objetivo || '', criadoPor: meuId(), atualizadoEm: q, removidas: [], origemDe: origem, tarefas: plano.map(function(t){ return { id: t.id, texto: t.texto, descricao: t.descricao, status: 'afazer', prazo: t.prazo, inicio: t.inicio, deps: t.deps, marco: t.marco, repete: t.repete, repeteDia: t.repeteDia, prioridade: t.prioridade, responsaveis: [], criadoPor: meuId(), criadoEm: q, atualizadoEm: q }; }) };
+    var d = { id: id, nome: nome, objetivo: de.objetivo || '', cor: sugerirCor(), criadoPor: meuId(), atualizadoEm: q, removidas: [], origemDe: origem, tarefas: plano.map(function(t){ return { id: t.id, texto: t.texto, descricao: t.descricao, status: 'afazer', prazo: t.prazo, inicio: t.inicio, deps: t.deps, marco: t.marco, repete: t.repete, repeteDia: t.repeteDia, prioridade: t.prioridade, responsaveis: [], criadoPor: meuId(), criadoEm: q, atualizadoEm: q }; }) };
     var r = await apiBruta('/projetos', 'POST', { espaco_id: esp.id, projeto_id: id, conteudo: JSON.stringify(d), versao: 0 });
     if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível criar o projeto.');
     projEsp[id] = { versao: r.j.versao, dados: d }; abrirProjEsp(id, 'quadro');
@@ -25624,7 +25583,7 @@ var NFCiclo = window.NFCiclo = (function(){
   $('btnOkNome').after(bAntigo);
   var nomeAntes = pedirNome; pedirNome = function(rotulo){ var r = nomeAntes.apply(this, arguments); bAntigo.hidden = rotulo !== 'NOVO PROJETO' || !candidatos().length; return r; };
 
-  return { estado: estado, parado: parado, faixa: faixa, encerrar: encerrar, pausar: pausar, retomar: retomar, verBalanco: verBalanco };
+  return { estado: estado, parado: parado, faixa: faixa, encerrar: encerrar, pausar: pausar, retomar: retomar, reabrir: reabrir, verBalanco: verBalanco };
 })();
 /* ===== CICLO DO PROJETO - FIM ===== */
 /* ===== O QUE FALTA: RODADA EM EQUIPE E IDEIAS DA IA =====
@@ -25900,6 +25859,50 @@ var NFTodos = window.NFTodos = (function(){
   return { abrir: abrir };
 })();
 /* ===== TODOS OS PROJETOS - FIM ===== */
+/* ===== MENU DO CARTÃO E COR DO PROJETO =====
+   Três pontos no cartão: trocar a cor, pausar, encerrar e excluir. A cor também se escolhe em Detalhes. */
+(function(){
+  function podeExcluir(){ return modoLocal() || (souDono() && !ehAvulso()); }
+  function trocar(pid, cor){
+    nfGravarProjeto(pid, { cor: cor });
+    /* o projeto avulso mora sozinho num espaço: o cartão do espaço acompanha */
+    if (!modoLocal() && ehAvulso()){ var m = {}; m[espacoAtual] = acharCorProjeto(cor); lembrarCores(m); }
+  }
+  function corAtual(pid){ return CORES_PROJETO[distribuirCores(projetosVizinhos())[pid]][0]; }
+  function menu(ancora, pid){
+    var e = NFCiclo.estado(nfProjeto(pid)), cores = el('div', 'pop-cores'), itens;
+    cores.append(el('span', null, 'Cor do cartão'), escolhaDeCor(corAtual(pid), function(c){ trocar(pid, c); }));
+    itens = [{ peca: cores }, { sep: true }];
+    if (e === 'ativo') itens.push({ rot: 'Pausar projeto', aoClicar: function(){ NFCiclo.pausar(pid); } }, { rot: 'Encerrar projeto', aoClicar: function(){ NFCiclo.encerrar(pid); } });
+    else itens.push({ rot: e === 'pausado' ? 'Retomar projeto' : 'Reabrir projeto', aoClicar: function(){ (e === 'pausado' ? NFCiclo.retomar : NFCiclo.reabrir)(pid); } });
+    if (podeExcluir()) itens.push({ sep: true }, { rot: 'Excluir projeto', perigo: true, aoClicar: function(){ excluirProjEsp(pid); } });
+    abrirMenu(ancora, itens);
+  }
+
+  var antes = renderHome;
+  renderHome = function(){
+    var r = antes.apply(this, arguments);
+    $('gradeProj').querySelectorAll('.proj-card[data-pid]').forEach(function(c){
+      var pid = c.dataset.pid, b = iconeCartao('mais');
+      b.classList.add('pc-mais'); b.setAttribute('role', 'button'); b.tabIndex = 0; b.title = 'Opções do projeto'; b.setAttribute('aria-label', 'Opções do projeto ' + c.querySelector('.pc-nome').textContent); b.setAttribute('aria-haspopup', 'true');
+      function abrir(ev){ ev.stopPropagation(); ev.preventDefault(); menu(b, pid); if (ev.type === 'keydown'){ var p = document.querySelector('.pop button'); if (p) p.focus(); } }
+      b.addEventListener('click', abrir);
+      b.addEventListener('keydown', function(ev){ if (ev.key === 'Enter' || ev.key === ' ') abrir(ev); });
+      c.querySelector('.pc-topo').appendChild(b);
+    });
+    return r;
+  };
+
+  /* Detalhes: a cor muda na hora */
+  var rot = el('label', null, 'Cor do cartão'), caixa = el('div', 'pc-cores-det'); $('peInNome').after(rot, caixa);
+  var detAntes = preencherDetalhes;
+  preencherDetalhes = function(){
+    var r = detAntes.apply(this, arguments), pid = projEspAberto, tem = !!nfProjeto(pid); rot.hidden = caixa.hidden = !tem;
+    caixa.replaceChildren(); if (tem) caixa.appendChild(escolhaDeCor(corAtual(pid), function(c){ trocar(pid, c); }));
+    return r;
+  };
+})();
+/* ===== MENU DO CARTÃO - FIM ===== */
 /* AJUSTES 64 - o app terminou de montar a primeira tela: tira a tela de espera */
 (function(){
   function liberar(){ document.documentElement.classList.add('nf-pronto'); }

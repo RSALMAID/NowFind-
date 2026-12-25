@@ -27,7 +27,7 @@
   function svgIco(nome) { var s = document.createElement('span'); s.innerHTML = ICO[nome] || ''; return s.firstChild; }
 
   /* ---------- cores e etiquetas ---------- */
-  /* cada projeto tem a sua cor: começa por um cálculo fixo e, se já houver outro projeto com a mesma, pega a próxima livre; fica guardado neste aparelho */
+  /* a cor é a do cartão do projeto; para o que ainda não foi aberto neste aparelho, começa por um cálculo fixo e, se já houver outro projeto com a mesma, pega a próxima livre; fica guardado neste aparelho */
   var mapaCores = null;
   function lerCores() {
     if (mapaCores) return mapaCores;
@@ -35,7 +35,8 @@
     return mapaCores;
   }
   function corProjeto(id) {
-    var chave = String(id || '');
+    var chave = String(id || ''), doCartao = corDoProjeto(chave);
+    if (doCartao) return doCartao;
     var m = lerCores();
     if (m[chave] !== undefined) return PALETA[m[chave] % PALETA.length];
     var x = 7;

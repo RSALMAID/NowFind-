@@ -38,6 +38,24 @@ export function vitrine(p, o) {
   else s.marcos = o.datas ? ts.filter(t => t.marco && dataOk(t.prazo)).map(t => ({ texto: aparar(t.texto, 200), prazo: t.prazo, situacao: FEITAS.includes(t.status) ? 'feita' : 'afazer' })).slice(0, 30) : [];
   return s;
 }
+// Cartão do projeto avulso na tela inicial das equipes, só para quem participa dele: cor, quanto está pronto e a próxima tarefa.
+export function cartaoDoProjeto(texto) {
+  let d; try { d = JSON.parse(texto); } catch { return null; }
+  const ts = Array.isArray(d?.tarefas) ? d.tarefas.filter(Boolean) : [], ab = ts.filter(t => !FEITAS.includes(t.status)), fim = t => dataOk(t.prazo) ? t.prazo : dataOk(t.inicio) ? t.inicio : '9999';
+  const px = ab.slice().sort((a, b) => fim(a).localeCompare(fim(b)) || (b.status === 'andamento') - (a.status === 'andamento'))[0];
+  const r = { total: ts.length, feitas: ts.length - ab.length, estado: ['pausado', 'encerrado'].includes(d?.ciclo?.estado) ? d.ciclo.estado : 'ativo' };
+  if (/^[a-z]{3,12}$/.test(d?.cor || '')) r.cor = d.cor;
+  if (px) r.proxima = { texto: aparar(px.texto, 160), prazo: fim(px) === '9999' ? null : fim(px) };
+  return r;
+}
+export async function cartoesAvulsos(db, espacos) {
+  const l = espacos.filter(e => e.tipo === 'projeto').slice(0, 90); if (!l.length) return;
+  try {
+    const q = await db.prepare(`SELECT espaco_id, conteudo FROM projetos_espaco WHERE espaco_id IN (${l.map(() => '?').join(',')})`).bind(...l.map(e => e.id)).all(), por = {};
+    for (const x of q.results || []) por[x.espaco_id] ||= cartaoDoProjeto(x.conteudo);
+    for (const e of l) if (por[e.id]) e.cartao = por[e.id];
+  } catch { /* sem o resumo, o cartão mostra só o nome */ }
+}
 const LIMITE = { gratis: 0, equipe: 1, pro: 50 };
 const opcoesDe = b => ({ tarefas: !!b?.tarefas, datas: b?.datas !== false, atrasos: !!b?.atrasos, mensagem: aparar(b?.mensagem, 400) });
 
