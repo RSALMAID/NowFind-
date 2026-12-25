@@ -5669,3 +5669,45 @@ body[class] #app .nfq-texto{display:block;width:100%;min-height:30px;padding:3px
 #nfTelaFaixa{position:fixed;z-index:100001;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;border-radius:14px;background:#0A1033;color:#fff;font:600 15px/1.35 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 #nfTelaFaixa button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#E5202E;color:#fff;font:inherit;font-weight:750;cursor:pointer}
 body:has(.nf-chat-overlay) #nfTelaFaixa{display:none}
+/* Janela, aviso e botões das telas do plano */
+.nf-jan{width:min(560px,94vw);max-height:min(88dvh,760px);margin:auto;padding:18px;box-sizing:border-box;border:1px solid var(--n-borda);border-radius:20px;background:var(--n-card);color:var(--n-tx);overflow:auto;font-size:15px;line-height:1.45}
+.nf-jan *{box-sizing:border-box}
+.nf-jan .nf-dialog-head{margin:0 0 8px}.nf-jan .nf-dialog-head strong{font-size:19px;letter-spacing:-.01em}
+.nf-jan p{margin:0 0 12px}
+.nf-jan-pe{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+button.nf-bt{min-height:46px;margin:0;padding:0 18px;border:1.5px solid var(--n-borda);border-radius:12px;background:transparent;color:var(--n-tx);font:inherit;font-size:15px;font-weight:700;letter-spacing:0;cursor:pointer}
+button.nf-bt.prim{border-color:transparent;background:var(--azul,#4F5FFF);color:var(--on-acento,#fff)}
+button.nf-bt:disabled{opacity:.55;cursor:default}
+button.nf-bt:focus-visible,.nf-jan :is(button,input,select,textarea):focus-visible{outline:3px solid var(--azul,#4F5FFF);outline-offset:2px}
+.nf-aviso{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:100060;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;max-width:min(560px,94vw);padding:10px 12px 10px 18px;border-radius:14px;background:#14172B;color:#fff;font-size:15px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.nf-aviso[hidden],body:has(.modal:not(.oculto),.nf-v-modal,dialog[open]) .nf-aviso{display:none}
+.nf-jan strong:focus{outline:0}
+.nf-aviso button.nf-bt{min-height:40px;padding:0 12px;border-color:rgba(255,255,255,.35);color:#fff;font-size:14px}
+@media (max-width:760px){.nf-aviso{bottom:calc(88px + env(safe-area-inset-bottom,0px));width:94vw}.nf-jan-pe .nf-bt{flex:1 1 100%}}
+.nf-junto-lista{list-style:none;margin:0 0 12px;padding:0}
+.nf-junto-lista li{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--n-borda);overflow-wrap:anywhere}
+.nf-junto-datas{flex:none;color:var(--n-sub)}.nf-junto-datas b{color:var(--n-tx)}
+.nf-junto-fim{font-weight:700}
+.nf-junto-sempre{display:flex!important;align-items:center;gap:10px;margin:0;min-height:44px;font-size:14.5px;font-weight:500;cursor:pointer}
+.nf-junto-sempre input{width:20px;height:20px;margin:0;flex:none}
+/* Eficácia: indicador próprio, separado do prazo */
+body[class] .card-esp .ce-efi{display:inline-flex;align-items:center;gap:7px;min-height:30px;margin:9px 0 0;padding:0 11px;border:1px solid color-mix(in srgb,#2F6FED 45%,transparent);border-radius:99px;background:color-mix(in srgb,#2F6FED 9%,transparent);color:#1D55C4;font:inherit;font-size:12px;font-weight:700;line-height:1.2;letter-spacing:0;cursor:pointer}
+body[class] .card-esp .ce-efi::before{content:"";width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box}
+body[class] .card-esp .ce-efi-marcada{border-color:var(--borda,#D7DCE6);background:transparent;color:var(--texto,#5A6478)}
+body[class] .card-esp .ce-efi-nao{border-color:color-mix(in srgb,#B45309 45%,transparent);background:color-mix(in srgb,#F59E0B 14%,transparent);color:#8A4300}
+body[class] .card-esp .ce-efi-sim{border-color:transparent;background:color-mix(in srgb,#16A34A 13%,transparent);color:#0F6B34}
+body[class] .card-esp :is(.ce-efi-sim,.ce-efi-nao)::before{background:currentColor}
+body.tema-noite .card-esp .ce-efi{color:#A9C4FF}body.tema-noite .card-esp .ce-efi-marcada{color:#B8C2D6}body.tema-noite .card-esp .ce-efi-nao{color:#FFC56B}body.tema-noite .card-esp .ce-efi-sim{color:#7FE0A3}
+body[class] .card-esp .ce-repete{font-size:12px;font-weight:600;color:var(--texto,#6B7090)}
+body[class] .pc-chip-efi{background:color-mix(in srgb,#2F6FED 14%,transparent);color:#1D55C4}
+body[class] .pc-chip-nao{background:color-mix(in srgb,#F59E0B 20%,transparent);color:#8A4300}
+body.tema-noite[class] .pc-chip-efi{color:#A9C4FF}body.tema-noite[class] .pc-chip-nao{color:#FFC56B}
+.nf-jan-pe.nf-coluna{flex-direction:column}
+.nf-campo{display:block;margin:0 0 12px;font-size:14px;font-weight:650}
+.nf-campo span{display:block;margin:0 0 6px}
+.nf-jan .nf-campo :is(input,textarea,select){width:100%;min-height:46px;margin:0;padding:10px 12px;border:1.5px solid var(--n-borda);border-radius:12px;background:var(--n-in);color:var(--n-tx);font:inherit;font-size:16px;font-weight:500}
+.nf-efi-nota{padding:10px 12px;border-radius:12px;background:var(--n-card2)}
+.nf-efi-linha{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 0 14px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#16A34A 12%,transparent);font-size:14px;font-weight:600}
+.nf-efi-linha .nf-bt{min-height:40px;font-size:14px}
+.nfq-selos .nfq-efi{padding:1px 8px;border-radius:99px;background:color-mix(in srgb,#2F6FED 16%,transparent);color:var(--n-tx)}
+.nfq-conferir .nfq-corpo{padding-left:12px}

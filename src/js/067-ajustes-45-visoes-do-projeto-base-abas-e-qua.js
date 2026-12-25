@@ -74,15 +74,17 @@
   function aplicarLocal(item, m) {
     if (m.texto !== undefined) item.texto = m.texto;
     if (m.status !== undefined) item.status = m.status;
-    if (m.prazo !== undefined) item.prazo = m.prazo;
+    if (m.prazo !== undefined) { nfGuardarPrazo(item, m.prazo); item.prazo = m.prazo; }
     if (m.prioridade !== undefined) { item.urgente = m.prioridade === 'urgente'; item.importante = m.prioridade === 'importante'; item.prioridade = m.prioridade; }
     if (m.inicio !== undefined) item.inicio = m.inicio;
     if (m.deps !== undefined) item.deps = m.deps;
     if (m.marco !== undefined) item.marco = !!m.marco;
     if (m.ordem !== undefined) item.ordem = m.ordem;
+    ['eficacia', 'verificarEm', 'conferencias'].forEach(function (k) { if (m[k] !== undefined) item[k] = m[k]; });
     item.atualizadoEm = new Date().toISOString();
   }
   function aplicarNuvem(t, m) {
+    if (m.prazo !== undefined) nfGuardarPrazo(t, m.prazo);
     Object.keys(m).forEach(function (k) { t[k] = m[k]; });
     t.atualizadoEm = new Date().toISOString();
   }
@@ -183,6 +185,8 @@
     t.inicio = prazoValido(i.inicio) ? i.inicio : null;
     t.deps = Array.isArray(i.deps) ? i.deps.slice() : [];
     t.marco = !!i.marco;
+    t.prazo0 = i.prazo0; t.repete = i.repete; t.repetiu = i.repetiu;
+    t.eficacia = i.eficacia; t.verificarEm = i.verificarEm; t.conferencias = i.conferencias;
     t.ordem = typeof i.ordem === 'number' ? i.ordem : null;
     return t;
   };

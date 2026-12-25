@@ -397,6 +397,7 @@ if(item){
 
 }
 $('capPrazo').value = (item && prazoEhData(item.prazo)) ? item.prazo : '';
+  nfAbrirRepete('cap', item);
   ultimaAnaliseIA = null;
 
 if(item && item.analiseIA){
@@ -429,6 +430,8 @@ function salvarCaptura(){
   if (editandoId){
     var it = acharItem(editandoId);
     if (!it) return;
+    var antesDatas = NFJunto.item(it);
+    nfGuardarPrazo(it, pz);
     it.texto = texto;
     nfPrioCaptura();
     it.urgente = $('capUrgente').checked;
@@ -442,10 +445,11 @@ function salvarCaptura(){
     } else if (prazoEhData(it.prazo)){
       it.prazo = null;
     }
+    nfSalvarRepete('cap', it);
     if (analiseParaSalvar) it.analiseIA = analiseParaSalvar;
   } else {
     nfPrioCaptura();
-    dados.itens.unshift({
+    var nova = {
       id: novoId('t'),
       texto: texto,
       tipo: tipo,
@@ -458,7 +462,9 @@ function salvarCaptura(){
       prazo: pz,
       analiseIA: analiseParaSalvar,
       criadoEm: agora()
-    });
+    };
+    nfSalvarRepete('cap', nova);
+    dados.itens.unshift(nova);
   }
 
   ultimaAnaliseIA = null;
@@ -469,6 +475,7 @@ function salvarCaptura(){
   esconder('modalCaptura');
   renderizar();
   if (projetoAberto) abrirDetalhe(projetoAberto);
+  NFJunto.conferir(antesDatas);
 }
 function excluirItem(){
   if (!editandoId || !confirm('Excluir este item?')) return;
@@ -504,7 +511,7 @@ function validar(id){
 /* PROJETOS */
 function progresso(pid){
   var its = dados.itens.filter(function(i){ return i.projetoId === pid && KANBAN.indexOf(i.status) >= 0; });
-  var feitos = its.filter(function(i){ return i.status === 'validado'; }).length;
+  var feitos = its.filter(NFCalculo.feita).length;
   return { total: its.length, feitos: feitos, pct: its.length ? Math.round(feitos / its.length * 100) : 0 };
 }
 
@@ -4231,7 +4238,7 @@ function prazoEsp(p){
 }
 
 function atrasadaEsp(t){
-  if (!prazoValido(t.prazo) || t.status === 'validado') return false;
+  if (!prazoValido(t.prazo) || NFCalculo.feita(t)) return false;
   return new Date(t.prazo + 'T23:59:59') < new Date();
 }
 
@@ -4991,8 +4998,8 @@ function renderHome(){
     if (soMinhas && !minhas) return;
     mostrou++;
 
-    var validadas = t.filter(function(x){ return x.status === 'validado'; }).length;
-    var pct = t.length ? Math.round(validadas / t.length * 100) : 0;
+    var concluidas = t.filter(NFCalculo.feita).length, conferir = NFEficacia.resumo(t);
+    var pct = t.length ? Math.round(concluidas / t.length * 100) : 0;
 
     var c = el('button', 'proj-card');
     c.type = 'button';
@@ -5008,19 +5015,20 @@ function renderHome(){
     c.appendChild(barra);
 
     var leg = el('div', 'pc-leg');
-    leg.appendChild(el('span', null, validadas + ' de ' + t.length + ' validadas'));
-    leg.appendChild(el('span', null, pct + '%'));
+    leg.appendChild(el('span', null, t.length ? concluidas + ' de ' + t.length + (t.length === 1 ? ' concluída' : ' concluídas') : 'Sem tarefas ainda'));
+    if (t.length) leg.appendChild(el('span', null, pct + '%'));
     c.appendChild(leg);
 
     /* resumo por situação, com texto (a cor não é o único sinal) */
     var nAf = t.filter(function(x){ return x.status === 'afazer'; }).length;
     var nAnd = t.filter(function(x){ return x.status === 'andamento'; }).length;
-    var nFeitas = t.filter(function(x){ return x.status === 'realizado' || x.status === 'validado'; }).length;
     var nAtr = t.filter(function(x){ return atrasadaEsp(x); }).length;
     var chips = el('div', 'pc-chips');
-    chips.appendChild(el('span', 'pc-chip', nAf + ' a fazer'));
-    chips.appendChild(el('span', 'pc-chip pc-chip-and', nAnd + ' em andamento'));
-    chips.appendChild(el('span', 'pc-chip pc-chip-ok', nFeitas + ' feitas'));
+    if (nAf) chips.appendChild(el('span', 'pc-chip', nAf + ' a fazer'));
+    if (nAnd) chips.appendChild(el('span', 'pc-chip pc-chip-and', nAnd + ' em andamento'));
+    if (conferir.falta) chips.appendChild(el('span', 'pc-chip pc-chip-efi', conferir.falta + ' a verificar'));
+    if (conferir.nao) chips.appendChild(el('span', 'pc-chip pc-chip-nao', conferir.nao + (conferir.nao === 1 ? ' não resolveu' : ' não resolveram')));
+    if (conferir.concluidas && !conferir.falta && !conferir.nao) chips.appendChild(el('span', 'pc-chip pc-chip-ok', 'Eficácia verificada'));
     if (nAtr) chips.appendChild(el('span', 'pc-chip pc-chip-atr', nAtr + (nAtr === 1 ? ' atrasada' : ' atrasadas')));
     c.appendChild(chips);
 
@@ -5141,6 +5149,7 @@ function cardTarefa(pid, t, mostrarStatus){
     nota.title = 'Tem descrição';
     rodape.appendChild(nota);
   }
+  if (NFCalculo.nomeRepete(t.repete) && !t.repetiu) rodape.appendChild(el('span', 'ce-repete', '↻ ' + NFCalculo.nomeRepete(t.repete)));
   rodape.appendChild(pilhaAvatares(t.responsaveis, 3));
   c.appendChild(rodape);
 
@@ -5569,6 +5578,7 @@ function abrirTarefaEsp(tid, pid, escolherProjeto){
   $('teStatus').value = t ? t.status : 'afazer';
   $('tePrio').value = t ? (t.prioridade || 'geral') : 'geral';
   $('tePrazo').value = (t && prazoValido(t.prazo)) ? t.prazo : '';
+  nfAbrirRepete('te', t);
 
   var sel = $('teProjeto');
   sel.innerHTML = '';
@@ -5610,13 +5620,17 @@ function salvarTarefaEsp(){
 
   var existente = tarefaEspEditando ? achaTarefa(tarefaProj, tarefaEspEditando) : null;
 
+  var antesDatas = existente && destinoId === tarefaProj ? NFJunto.projeto(tarefaProj) : null;
+  if (existente) nfGuardarPrazo(existente, campos.prazo);
   if (existente && destinoId === tarefaProj){
     Object.keys(campos).forEach(function(k){ existente[k] = campos[k]; });
+    nfSalvarRepete('te', existente);
     gravarProjEsp(tarefaProj);
   } else if (existente){
     /* mudou de projeto: entra no novo e sai do antigo */
     var copia = Object.assign({}, existente, campos);
     copia.id = novoId('t');
+    nfSalvarRepete('te', copia);
     destino.dados.tarefas.push(copia);
     origem.dados.tarefas = origem.dados.tarefas.filter(function(x){ return x.id !== existente.id; });
     origem.dados.removidas.push(existente.id);
@@ -5626,12 +5640,14 @@ function salvarTarefaEsp(){
     campos.id = novoId('t');
     campos.criadoPor = meuId();
     campos.criadoEm = agora();
+    nfSalvarRepete('te', campos);
     destino.dados.tarefas.push(campos);
     gravarProjEsp(destinoId);
   }
 
   esconder('modalTarefaEsp');
   renderEsp();
+  NFJunto.conferir(antesDatas);
 }
 
 function excluirTarefaEsp(){
@@ -13706,7 +13722,7 @@ var NFTela = (function () {
       var antes = JSON.parse(JSON.stringify(item));
       if (a.texto) item.texto = a.texto;
       if (a.tipo) item.tipo = a.tipo;
-      if (a.prazo !== undefined) item.prazo = a.prazo;
+      if (a.prazo !== undefined) { U.datas = U.datas || NFJunto.item(antes); nfGuardarPrazo(item, a.prazo); item.prazo = a.prazo; }
       if (a.urgente !== undefined) item.urgente = !!a.urgente;
       if (a.importante !== undefined) item.importante = !!a.importante;
       if (a.projeto_id !== undefined) {
@@ -13913,6 +13929,7 @@ var NFTela = (function () {
     if (U.local) {
       salvarDados();
       renderizar();
+      NFJunto.conferir(U.datas);
     }
     if (U.eventos && typeof carregarEventosHome === 'function') carregarEventosHome();
     if (U.avulsos && typeof carregarEspacos === 'function') { try { carregarEspacos(); } catch (e) {} }
@@ -14144,6 +14161,235 @@ var NFTela = (function () {
   window.NowFindAssistente = { enviar: enviarPedido };
 })();
 /* ===== AJUSTES 44 - FIM ===== */
+/* ===== CONTAS DO PLANO =====
+   Datas, dependências, previsão, lacunas e repetição. Sem tela e sem rede: tudo aqui é testado à parte.
+   Uma tarefa é {id, texto, status, inicio, prazo, deps, marco, criadoEm, responsaveis}. */
+var NFCalculo = (function () {
+  var DIA = 86400000;
+  /* dia como número inteiro: somar e comparar sem fuso nem horário de verão */
+  function num(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); if (!m) return null;
+    var t = Date.UTC(+m[1], +m[2] - 1, +m[3]); return new Date(t).getUTCMonth() === +m[2] - 1 ? t / DIA : null;
+  }
+  function iso(n) { return new Date(n * DIA).toISOString().slice(0, 10); }
+  function hojeN(d) { d = d || new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DIA; }
+  function diaDe(instante) { var d = new Date(instante); return isNaN(d) ? null : hojeN(d); }
+  function feita(t) { return t.status === 'realizado' || t.status === 'validado'; }
+  function ini(t) { var i = num(t.inicio), p = num(t.prazo); return i == null ? p : p == null ? i : Math.min(i, p); }
+  function fim(t) { var i = num(t.inicio), p = num(t.prazo); return p == null ? i : p; }
+  function duracao(t) { return t.marco || ini(t) == null ? 1 : Math.max(1, fim(t) - ini(t) + 1); }
+  function espera(t) { return t.marco ? 0 : 1; } /* marco pode cair no mesmo dia em que a anterior termina */
+  function maior(l) { return l.reduce(function (a, b) { return b == null ? a : a == null || b > a ? b : a; }, null); }
+
+  /* tarefas abertas na ordem em que podem acontecer; quem está num ciclo fica de fora */
+  function emOrdem(tarefas) {
+    var mapa = Object.create(null), seg = Object.create(null), grau = Object.create(null), fila = [], ordem = [];
+    tarefas.forEach(function (t) { if (!feita(t)) { mapa[t.id] = t; seg[t.id] = []; } });
+    var deps = {};
+    Object.keys(mapa).forEach(function (id) {
+      deps[id] = (Array.isArray(mapa[id].deps) ? mapa[id].deps : []).filter(function (p, i, l) { return mapa[p] && p !== id && l.indexOf(p) === i; });
+      grau[id] = deps[id].length; deps[id].forEach(function (p) { seg[p].push(id); });
+    });
+    tarefas.forEach(function (t) { if (mapa[t.id] && !grau[t.id]) fila.push(t.id); });
+    while (fila.length) { var id = fila.shift(); ordem.push(id); seg[id].forEach(function (s) { if (--grau[s] === 0) fila.push(s); }); }
+    return { mapa: mapa, deps: deps, seg: seg, ordem: ordem };
+  }
+
+  /* ---------- mover junto ----------
+     antes: {id: {inicio, prazo}} de antes da mudança. Quem tinha folga só anda se a folga acabar;
+     quem vinha colado também pode adiantar. */
+  function mover(tarefas, antes, hoje) {
+    var r = emOrdem(tarefas), velho = {}, novo = {}, mexeu = {}, manual = {}, mudancas = [];
+    tarefas.forEach(function (t) {
+      var a = antes[t.id] || t, v = { inicio: a.inicio, prazo: a.prazo };
+      velho[t.id] = [ini(v), fim(v)]; novo[t.id] = [ini(t), fim(t)];
+      if (velho[t.id][0] !== novo[t.id][0] || velho[t.id][1] !== novo[t.id][1]) manual[t.id] = 1;
+      if (!feita(t) && velho[t.id][1] != null && novo[t.id][1] != null && velho[t.id][1] !== novo[t.id][1]) mexeu[t.id] = 1;
+    });
+    r.ordem.forEach(function (id) {
+      if (manual[id] || novo[id][0] == null) return;
+      var ps = r.deps[id].filter(function (p) { return novo[p][1] != null; });
+      if (!ps.some(function (p) { return mexeu[p]; })) return;
+      var l = espera(r.mapa[id]), i0 = novo[id][0], alvo = i0;
+      var req = maior(ps.map(function (p) { return novo[p][1]; })) + l;
+      var era = maior(ps.map(function (p) { return velho[p][1] == null ? novo[p][1] : velho[p][1]; })) + l;
+      if (req > era) alvo = i0 < era ? i0 + req - era : Math.max(i0, req);
+      else if (req < era && i0 === era) alvo = Math.min(i0, Math.max(req, hoje));
+      if (alvo === i0) return;
+      var n = alvo - i0, t = r.mapa[id];
+      novo[id] = [i0 + n, novo[id][1] + n]; mexeu[id] = 1;
+      var para = {}; if (num(t.inicio) != null) para.inicio = iso(num(t.inicio) + n); if (num(t.prazo) != null) para.prazo = iso(num(t.prazo) + n);
+      mudancas.push({ id: id, texto: t.texto, dias: n, de: { inicio: t.inicio || null, prazo: t.prazo || null }, para: para });
+    });
+    var abertas = Object.keys(r.mapa);
+    return {
+      mudancas: mudancas, empurra: mudancas.some(function (m) { return m.dias > 0; }), culpadas: Object.keys(manual).filter(function (id) { return mexeu[id]; }),
+      fimAntes: maior(abertas.map(function (id) { return velho[id][1]; })), fimDepois: maior(abertas.map(function (id) { return novo[id][1]; }))
+    };
+  }
+
+  /* ---------- quando termina, seguindo as ligações a partir de hoje ---------- */
+  function projetar(tarefas, hoje) {
+    var r = emOrdem(tarefas), ef = {};
+    r.ordem.forEach(function (id) {
+      var t = r.mapa[id], f = fim(t), i = ini(t), antes = maior(r.deps[id].map(function (p) { return ef[p]; }));
+      if (f == null && antes == null) return;
+      var s = i == null ? hoje : i; if (antes != null) s = Math.max(s, antes + espera(t));
+      ef[id] = Math.max(s + duracao(t) - 1, hoje);
+    });
+    return { fim: maior(Object.keys(ef).map(function (id) { return ef[id]; })), porTarefa: ef };
+  }
+  /* o que dá para fazer agora e libera mais coisas depois */
+  function destrava(tarefas) {
+    var r = emOrdem(tarefas), melhor = null;
+    r.ordem.forEach(function (id) {
+      if (r.deps[id].length) return;
+      var visto = {}, fila = [id], n = 0;
+      while (fila.length) r.seg[fila.pop()].forEach(function (s) { if (!visto[s]) { visto[s] = 1; n++; fila.push(s); } });
+      if (n && (!melhor || n > melhor.libera || (n === melhor.libera && (fim(r.mapa[id]) || 1e9) < (fim(melhor.tarefa) || 1e9)))) melhor = { tarefa: r.mapa[id], libera: n };
+    });
+    return melhor;
+  }
+  function ligacoes(tarefas) { var r = emOrdem(tarefas); return r.ordem.reduce(function (n, id) { return n + r.deps[id].length; }, 0); }
+
+  /* ---------- como está ----------
+     conclusoes: dias em que as tarefas foram concluídas (só o que foi registrado de verdade) */
+  function plural(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); }
+  function br(n) { return iso(n).split('-').reverse().slice(0, 2).join('/'); }
+  function comoEsta(tarefas, hoje, conclusoes) {
+    var ab = tarefas.filter(function (t) { return !feita(t); }), feitas = tarefas.length - ab.length;
+    var atr = ab.filter(function (t) { return fim(t) != null && fim(t) < hoje; }).sort(function (a, b) { return fim(a) - fim(b); });
+    var plano = maior(ab.map(fim)), cadeia = projetar(ab, hoje).fim, recentes = (conclusoes || []).filter(function (d) { return d > hoje - 28 && d <= hoje; });
+    var porSemana = recentes.length >= 3 ? recentes.length / 4 : null, ritmo = porSemana && ab.length ? hoje + Math.ceil(ab.length / porSemana * 7) : null;
+    var r = { total: tarefas.length, feitas: feitas, abertas: ab.length, atrasadas: atr, semPrazo: ab.filter(function (t) { return fim(t) == null; }).length,
+      fimPlano: plano, fimCadeia: cadeia, fimRitmo: ritmo, porSemana: porSemana, destrava: destrava(tarefas), nivel: 'ok', frase: '' };
+    var estouro = plano != null && cadeia != null ? cadeia - plano : 0;
+    if (!tarefas.length) { r.nivel = 'vazio'; r.frase = 'Ainda não há tarefas neste projeto.'; }
+    else if (!ab.length) { r.nivel = 'pronto'; r.frase = 'Tudo concluído. Dá para encerrar o projeto.'; }
+    else if (plano == null) { r.nivel = 'atencao'; r.frase = 'Nenhuma tarefa aberta tem prazo, então não dá para saber se está em dia.'; }
+    else if (atr.length && (estouro > 0 || atr.length / ab.length >= .3)) {
+      r.nivel = 'risco'; r.frase = 'Em risco: ' + plural(atr.length, 'tarefa atrasada', 'tarefas atrasadas') + (estouro > 0 ? ' e o fim já passa do último prazo.' : ' de ' + ab.length + ' abertas.');
+    } else if (atr.length) { r.nivel = 'atencao'; r.frase = 'Pede atenção: ' + plural(atr.length, 'tarefa atrasada', 'tarefas atrasadas') + ', a mais antiga há ' + plural(hoje - fim(atr[0]), 'dia', 'dias') + '.'; }
+    else if (estouro > 0) { r.nivel = 'atencao'; r.frase = 'Pede atenção: pelas ligações entre as tarefas, o projeto passa ' + plural(estouro, 'dia', 'dias') + ' do último prazo.'; }
+    else r.frase = 'Em dia: ' + feitas + ' de ' + plural(tarefas.length, 'tarefa pronta', 'tarefas prontas') + ' e nada atrasado.';
+    return r;
+  }
+  /* para ordenar vários projetos: maior = mais arriscado */
+  function risco(c) { return c.nivel === 'vazio' || c.nivel === 'pronto' ? -1 : ({ risco: 200, atencao: 100, ok: 0 })[c.nivel] + Math.min(60, c.atrasadas.length * 10) + (c.abertas ? c.semPrazo / c.abertas * 20 : 0); }
+
+  /* ---------- o que o próprio plano deixa faltar (sem IA) ---------- */
+  function lacunas(p, tarefas, hoje, equipe) {
+    var ab = tarefas.filter(function (t) { return !feita(t); }), out = [];
+    function add(id, texto, porque, alvos) { out.push({ id: id, texto: texto, porque: porque, alvos: (alvos || []).map(function (t) { return t.id; }) }); }
+    if (!String(p.objetivo || '').replace(/<[^>]+>/g, '').trim()) add('objetivo', 'O projeto não diz qual é o resultado esperado', 'Sem isso, cada pessoa imagina um fim diferente.');
+    var sp = ab.filter(function (t) { return fim(t) == null; });
+    if (sp.length) add('prazo', plural(sp.length, 'tarefa sem prazo', 'tarefas sem prazo'), 'O que não tem data não entra na previsão.', sp);
+    if (equipe) { var sr = ab.filter(function (t) { return !(t.responsaveis || []).length; }); if (sr.length) add('dono', plural(sr.length, 'tarefa sem responsável', 'tarefas sem responsável'), 'Quando é de todos, costuma ficar sem ninguém.', sr); }
+    var comData = ab.filter(function (t) { return fim(t) != null; });
+    if (comData.length >= 4 && !ligacoes(tarefas)) add('ordem', 'Nenhuma tarefa depende de outra', 'Sem ligar o que vem antes, o app não consegue mostrar o que um atraso empurra.');
+    var longas = ab.filter(function (t) { return duracao(t) > 21; });
+    if (longas.length) add('longa', plural(longas.length, 'tarefa dura mais de 3 semanas', 'tarefas duram mais de 3 semanas'), 'Tarefa grande esconde atraso. Quebre em partes menores.', longas);
+    if (ab.length >= 4 && !tarefas.some(function (t) { return /\b(revis|confer|test|valid|aprov|homolog|checa|inspe)/i.test(String(t.texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')); })) add('conferir', 'Nenhuma tarefa de conferir, testar ou aprovar', 'A conferência costuma aparecer no último dia, quando já não há tempo.');
+    if (comData.length >= 6) {
+      var a = Math.min.apply(null, comData.map(ini)), b = maior(comData.map(fim)), corte = b - Math.max(2, Math.round((b - a) * .15)), juntas = comData.filter(function (t) { return fim(t) >= corte; });
+      if (b - a >= 14 && juntas.length / comData.length >= .5) add('amontoado', juntas.length + ' de ' + comData.length + ' tarefas terminam no fim do projeto', 'Se uma escorregar, todas disputam os mesmos dias.', juntas);
+    }
+    var r = emOrdem(tarefas), travadas = r.ordem.filter(function (id) { return r.deps[id].some(function (d) { return fim(r.mapa[d]) != null && fim(r.mapa[d]) < hoje; }); }).map(function (id) { return r.mapa[id]; });
+    if (travadas.length) add('travada', plural(travadas.length, 'tarefa espera', 'tarefas esperam') + ' algo que já está atrasado', 'O atraso da anterior ainda não foi levado para as próximas.', travadas);
+    return out;
+  }
+
+  /* ---------- planejado e real ----------
+     medir(t) devolve {inicio, concl} em dias, ou null quando não foi registrado */
+  function comecoDoPlano(tarefas) {
+    var c = tarefas.map(function (t) { return diaDe(t.criadoEm); }).filter(function (d) { return d != null; }).sort(function (a, b) { return a - b; });
+    if (!c.length) return null;
+    /* o plano inicial é a primeira leva: termina quando passam 3 dias sem ninguém criar tarefa */
+    var limite = c[0]; for (var i = 1; i < c.length; i++) { if (c[i] - limite > 3) break; limite = c[i]; }
+    return { ini: c[0], ate: limite };
+  }
+  function surpresas(tarefas) { var p = comecoDoPlano(tarefas); return p ? tarefas.filter(function (t) { return diaDe(t.criadoEm) > p.ate; }) : []; }
+  function desvios(tarefas, medir) {
+    return tarefas.filter(function (t) { return feita(t) && !t.marco && num(t.inicio) != null && num(t.prazo) != null; }).map(function (t) {
+      var m = medir(t); if (!m || m.inicio == null || m.concl == null) return null;
+      var p0 = num(t.prazo0), i = ini(t), plano = p0 != null && p0 >= i ? p0 - i + 1 : duracao(t);
+      return Math.min(4, Math.max(.2, (m.concl - m.inicio + 1) / plano));
+    }).filter(function (x) { return x != null; });
+  }
+  function balanco(tarefas, medir) {
+    var com = tarefas.map(function (t) { return { t: t, m: medir(t) }; }), prontas = com.filter(function (x) { return feita(x.t); });
+    var noPrazo = 0, tarde = 0, soma = 0;
+    prontas.forEach(function (x) { var p = num(x.t.prazo0) == null ? num(x.t.prazo) : num(x.t.prazo0); if (p == null || !x.m || x.m.concl == null) return; if (x.m.concl <= p) noPrazo++; else { tarde++; soma += x.m.concl - p; } });
+    var fimReal = maior(prontas.map(function (x) { return x.m && x.m.concl; })), fimPlano = maior(tarefas.map(function (t) { return num(t.prazo0) == null ? num(t.prazo) : num(t.prazo0); })), c = comecoDoPlano(tarefas);
+    return { total: tarefas.length, feitas: prontas.length, noPrazo: noPrazo, tarde: tarde, atrasoMedio: tarde ? Math.round(soma / tarde) : 0, inicio: c && c.ini, fimPlano: fimPlano, fimReal: fimReal, surpresas: surpresas(tarefas), remarcadas: tarefas.filter(function (t) { return t.prazo0 && t.prazo0 !== t.prazo; }).length };
+  }
+  /* novo projeto a partir de um antigo: mesma ordem e ligações, com a duração que cada tarefa teve de verdade */
+  function deAntigo(tarefas, medir, comeco, novoId) {
+    var ids = {}, dados = tarefas.map(function (t) {
+      ids[t.id] = novoId(); var m = medir(t), real = m && m.inicio != null && m.concl != null ? m.concl - m.inicio + 1 : null;
+      var i = m && m.inicio != null && real != null ? m.inicio : ini(t);
+      return { t: t, i: i, d: t.marco ? 1 : real || duracao(t), real: real != null };
+    });
+    var zero = dados.reduce(function (a, x) { return x.i == null ? a : a == null || x.i < a ? x.i : a; }, null), antes = {}, saida = [];
+    var ordem = emOrdem(tarefas.map(function (t) { return Object.assign({}, t, { status: 'afazer' }); })).ordem, porId = {};
+    dados.forEach(function (x) { porId[x.t.id] = x; });
+    tarefas.forEach(function (t) { if (ordem.indexOf(t.id) < 0) ordem.push(t.id); });
+    ordem.forEach(function (id) {
+      var x = porId[id], t = x.t, deps = (Array.isArray(t.deps) ? t.deps : []).filter(function (p) { return ids[p]; });
+      var s = x.i == null ? null : comeco + x.i - zero, pe = maior(deps.map(function (p) { return antes[p]; }));
+      if (s != null && pe != null) s = Math.max(s, pe + espera(t));
+      if (s != null) antes[id] = s + x.d - 1;
+      saida.push({ id: ids[id], texto: t.texto, descricao: t.descricao || '', prioridade: t.prioridade || 'geral', marco: !!t.marco, deps: deps.map(function (p) { return ids[p]; }), inicio: s == null || t.marco ? null : iso(s), prazo: s == null ? null : iso(antes[id]), duracaoReal: x.real });
+    });
+    return saida;
+  }
+
+  /* ---------- eficácia: a tarefa concluída resolveu o que precisava? ----------
+     null: não concluída · 'falta' · 'marcada' (tem dia futuro para conferir) · 'nao' · 'sim' */
+  function eficacia(t, hoje) {
+    if (!feita(t)) return null;
+    if (t.status === 'validado') return 'sim';
+    if (t.eficacia && t.eficacia.r === 'nao') return 'nao';
+    return num(t.verificarEm) > hoje ? 'marcada' : 'falta';
+  }
+  function resumoEficacia(tarefas, hoje) {
+    var r = { concluidas: 0, sim: 0, nao: 0, falta: 0 };
+    tarefas.forEach(function (t) { var e = t.marco ? null : eficacia(t, hoje); if (!e) return; r.concluidas++; r[e === 'marcada' ? 'falta' : e]++; });
+    r.conferidas = r.sim + r.nao; return r;
+  }
+
+  /* ---------- tarefa que se repete ---------- */
+  var REPETE = [['', 'Não repetir'], ['dia', 'Todo dia'], ['uteis', 'Dias úteis'], ['semana', 'Toda semana'], ['quinzena', 'A cada 2 semanas'], ['mes', 'Todo mês'], ['ano', 'Todo ano']];
+  function nomeRepete(r) { for (var i = 1; i < REPETE.length; i++) if (REPETE[i][0] === r) return REPETE[i][1]; return ''; }
+  /* depois de "base", a primeira data que não ficou no passado */
+  function proxima(regra, base, hoje, diaMes) {
+    var n = base, passo = { dia: 1, uteis: 1, semana: 7, quinzena: 14 }[regra], k = 0, d = new Date(base * DIA), dm = diaMes || d.getUTCDate();
+    if (!nomeRepete(regra)) return null;
+    do {
+      k++;
+      if (passo) { n += passo; if (regra === 'uteis') while ([0, 6].indexOf(new Date(n * DIA).getUTCDay()) >= 0) n++; }
+      else {
+        var a = d.getUTCFullYear() + (regra === 'ano' ? k : 0), m = d.getUTCMonth() + (regra === 'mes' ? k : 0);
+        n = Date.UTC(a, m, Math.min(dm, new Date(Date.UTC(a, m + 1, 0)).getUTCDate())) / DIA;
+      }
+    } while (n < hoje && k < 5000);
+    return n;
+  }
+  var NAO_COPIAR = { hist: 1, _m: 1, id: 1, status: 1, criadoEm: 1, atualizadoEm: 1, concluidoEm: 1, analiseIA: 1, aprendizado: 1, repetiu: 1, prazo0: 1, deps: 1, ordem: 1, eficacia: 1, verificarEm: 1, conferencias: 1 };
+  /* a próxima vez de uma tarefa. O id sai da data, então dois aparelhos criam a mesma e ela não duplica. */
+  function repetir(t, hoje, agora) {
+    var base = num(t.prazo) == null ? hoje : num(t.prazo), n = proxima(t.repete, base, hoje, t.repeteDia); if (n == null) return null;
+    var nova = {}; Object.keys(t).forEach(function (k) { if (!NAO_COPIAR[k]) nova[k] = t[k]; });
+    nova.id = String(t.id).replace(/-r\d{8}$/, '') + '-r' + iso(n).replace(/-/g, '');
+    nova.status = 'afazer'; nova.prazo = iso(n); if (num(t.inicio) != null) nova.inicio = iso(num(t.inicio) + n - base);
+    nova.criadoEm = nova.atualizadoEm = agora;
+    if (t.responsaveis) nova.responsaveis = t.responsaveis.slice();
+    return nova;
+  }
+
+  return { num: num, iso: iso, hojeN: hojeN, diaDe: diaDe, br: br, feita: feita, ini: ini, fim: fim, duracao: duracao, emOrdem: emOrdem, mover: mover, projetar: projetar, destrava: destrava, ligacoes: ligacoes, comoEsta: comoEsta, risco: risco, lacunas: lacunas, surpresas: surpresas, desvios: desvios, balanco: balanco, deAntigo: deAntigo, eficacia: eficacia, resumoEficacia: resumoEficacia, REPETE: REPETE, nomeRepete: nomeRepete, proxima: proxima, repetir: repetir, plural: plural };
+})();
+/* ===== CONTAS DO PLANO - FIM ===== */
 /* ===== AJUSTES 45 - VISÕES DO PROJETO: BASE, ABAS E QUADRO COM COLUNAS E LIMITE (WIP) ===== */
 (function () {
   if (window.NFV || typeof STATUS_ESP === 'undefined' || typeof renderProjeto !== 'function' || !document.getElementById('abasProj')) return;
@@ -14220,15 +14466,17 @@ var NFTela = (function () {
   function aplicarLocal(item, m) {
     if (m.texto !== undefined) item.texto = m.texto;
     if (m.status !== undefined) item.status = m.status;
-    if (m.prazo !== undefined) item.prazo = m.prazo;
+    if (m.prazo !== undefined) { nfGuardarPrazo(item, m.prazo); item.prazo = m.prazo; }
     if (m.prioridade !== undefined) { item.urgente = m.prioridade === 'urgente'; item.importante = m.prioridade === 'importante'; item.prioridade = m.prioridade; }
     if (m.inicio !== undefined) item.inicio = m.inicio;
     if (m.deps !== undefined) item.deps = m.deps;
     if (m.marco !== undefined) item.marco = !!m.marco;
     if (m.ordem !== undefined) item.ordem = m.ordem;
+    ['eficacia', 'verificarEm', 'conferencias'].forEach(function (k) { if (m[k] !== undefined) item[k] = m[k]; });
     item.atualizadoEm = new Date().toISOString();
   }
   function aplicarNuvem(t, m) {
+    if (m.prazo !== undefined) nfGuardarPrazo(t, m.prazo);
     Object.keys(m).forEach(function (k) { t[k] = m[k]; });
     t.atualizadoEm = new Date().toISOString();
   }
@@ -14329,6 +14577,8 @@ var NFTela = (function () {
     t.inicio = prazoValido(i.inicio) ? i.inicio : null;
     t.deps = Array.isArray(i.deps) ? i.deps.slice() : [];
     t.marco = !!i.marco;
+    t.prazo0 = i.prazo0; t.repete = i.repete; t.repetiu = i.repetiu;
+    t.eficacia = i.eficacia; t.verificarEm = i.verificarEm; t.conferencias = i.conferencias;
     t.ordem = typeof i.ordem === 'number' ? i.ordem : null;
     return t;
   };
@@ -18134,7 +18384,7 @@ var NFTela = (function () {
       var d = {};
       try { d = JSON.parse(p.conteudo); } catch (e) { return; }
       var ts = (Array.isArray(d.tarefas) ? d.tarefas : []).map(function (t) {
-        return { id: t.id, texto: t.texto || '', status: t.status || 'afazer', prazo: /^\d{4}-\d{2}-\d{2}$/.test(t.prazo || '') ? t.prazo : '', inicio: /^\d{4}-\d{2}-\d{2}$/.test(t.inicio || '') ? t.inicio : '', deps: Array.isArray(t.deps) ? t.deps : [], responsaveis: Array.isArray(t.responsaveis) ? t.responsaveis : [], marco: !!t.marco, descricao: t.descricao || '' };
+        return { id: t.id, texto: t.texto || '', status: t.status || 'afazer', prazo: /^\d{4}-\d{2}-\d{2}$/.test(t.prazo || '') ? t.prazo : '', inicio: /^\d{4}-\d{2}-\d{2}$/.test(t.inicio || '') ? t.inicio : '', deps: Array.isArray(t.deps) ? t.deps : [], responsaveis: Array.isArray(t.responsaveis) ? t.responsaveis : [], marco: !!t.marco, descricao: t.descricao || '', hist: Array.isArray(t.hist) ? t.hist : null, criadoEm: t.criadoEm || '', atualizadoEm: t.atualizadoEm || '', prazo0: t.prazo0 || '' };
       });
       out.push({ id: p.id, nome: d.nome || 'Projeto', tarefas: ts });
     });
@@ -18766,7 +19016,7 @@ var NFTela = (function () {
 
   /* ---------- novo diagnóstico: escolha guiada ---------- */
   var SITUACOES = {
-    preditivo: [['riscos_ia', 'Quero um registro de riscos já montado, com plano de mitigação'], ['montecarlo', 'Preciso saber a chance de cumprir o prazo e onde proteger o cronograma']],
+    preditivo: [['riscos_ia', 'Quero um registro de riscos já montado, com plano de mitigação'], ['montecarlo', 'Quero saber quando o projeto deve terminar e onde proteger o cronograma']],
     evento: [['porques', 'Foi um fato só, com causa em cadeia'], ['ishikawa', 'Vários fatores contribuíram ao mesmo tempo'], ['arvore', 'A falha depende de combinações de problemas ou de dependências']]
   };
   function ferramentasDoTipo(tipo) {
@@ -19717,37 +19967,45 @@ var NFTela = (function () {
     var ab = proj.tarefas.filter(function (t) { return !NFD.feita(t); });
     var mapa = {}, hj = hoje(), semDatas = 0;
     ab.forEach(function (t) {
-      var d = 3, estimada = true;
-      if (t.inicio && t.prazo) { d = Math.max(1, U.dif(U.data(t.inicio), U.data(t.prazo)) + 1); estimada = false; }
-      else if (t.prazo) { d = 3; }
+      var d = 3, estimada = true, ini = t.inicio ? U.dif(hj, U.data(t.inicio)) : 0;
+      if (t.marco) { d = 0; estimada = false; ini = t.prazo && !(t.deps || []).length ? U.dif(hj, U.data(t.prazo)) + 1 : 0; }
+      else if (t.inicio && t.prazo) { d = Math.max(1, U.dif(U.data(t.inicio), U.data(t.prazo)) + 1); estimada = false; }
+      else if (t.prazo) ini = U.dif(hj, U.data(t.prazo)) - 2;
+      /* o que já está em andamento começou no passado; o resto começa, no mínimo, hoje */
+      if (t.marco || (t.status !== 'andamento' && t.status !== 'aguardando')) ini = Math.max(0, ini);
       if (estimada) semDatas++;
-      mapa[t.id] = { id: t.id, texto: t.texto, d: d, estimada: estimada, ini: t.inicio ? Math.max(0, U.dif(hj, U.data(t.inicio))) : 0, deps: (t.deps || []).filter(function (x) { return !!ab.filter(function (y) { return y.id === x; }).length; }), marco: t.marco, t: t };
+      mapa[t.id] = { id: t.id, texto: t.texto, d: d, estimada: estimada, ini: ini, deps: (t.deps || []).filter(function (x) { return !!ab.filter(function (y) { return y.id === x; }).length; }), marco: t.marco, t: t };
     });
     var ordem = [], estado = {}, ciclo = false;
     function visita(id) { if (estado[id] === 2) return; if (estado[id] === 1) { ciclo = true; return; } estado[id] = 1; mapa[id].deps.forEach(visita); estado[id] = 2; ordem.push(id); }
     Object.keys(mapa).forEach(visita);
     return { mapa: mapa, ordem: ordem, ciclo: ciclo, semDatas: semDatas, total: ab.length };
   }
+  /* nada aberto termina antes de hoje; marco não ocupa dia */
+  function termina(n, s, dur) { return n.marco ? s : Math.max(1, s + dur); }
   function cpm(rede) {
     var es = {}, ef = {}, fim = 0;
-    rede.ordem.forEach(function (id) { var n = rede.mapa[id]; var s = n.ini; n.deps.forEach(function (x) { s = Math.max(s, ef[x]); }); es[id] = s; ef[id] = s + n.d; fim = Math.max(fim, ef[id]); });
+    rede.ordem.forEach(function (id) { var n = rede.mapa[id]; var s = n.ini; n.deps.forEach(function (x) { s = Math.max(s, ef[x]); }); es[id] = s; ef[id] = termina(n, s, n.d); fim = Math.max(fim, ef[id]); });
     var suc = {}; rede.ordem.forEach(function (id) { rede.mapa[id].deps.forEach(function (x) { (suc[x] = suc[x] || []).push(id); }); });
     var lf = {}, ls = {};
-    rede.ordem.slice().reverse().forEach(function (id) { var f = fim; (suc[id] || []).forEach(function (y) { f = Math.min(f, ls[y]); }); lf[id] = f; ls[id] = f - rede.mapa[id].d; });
+    rede.ordem.slice().reverse().forEach(function (id) { var f = fim; (suc[id] || []).forEach(function (y) { f = Math.min(f, ls[y]); }); lf[id] = f; ls[id] = f - (ef[id] - es[id]); });
     var folga = {}; rede.ordem.forEach(function (id) { folga[id] = ls[id] - es[id]; });
     return { fim: fim, folga: folga, suc: suc };
   }
-  function simular(rede, par) {
+  /* Quanto cada tarefa concluída durou em relação ao planejado. Com poucas, não há base para falar em chance. */
+  var AMOSTRA = 8;
+  function historico() { var l = []; S.ctx.projetos.forEach(function (p) { l = l.concat(NFCalculo.desvios(p.tarefas, window.NFMedir)); }); return l; }
+  function simular(rede, par, reais) {
     var N = par.iteracoes, ordem = rede.ordem, resultados = new Array(N), crit = {};
     ordem.forEach(function (id) { crit[id] = 0; });
     function tri(a, c, b) { var u = Math.random(), f = (c - a) / (b - a || 1); return u < f ? a + Math.sqrt(u * (b - a) * (c - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - c)); }
     for (var it = 0; it < N; it++) {
       var ef = {}, via = {}, fim = 0, ultimo = null;
       for (var k = 0; k < ordem.length; k++) {
-        var n = rede.mapa[ordem[k]], dur = tri(n.d * (1 - par.otimista / 100), n.d, n.d * (1 + par.pessimista / 100));
+        var n = rede.mapa[ordem[k]], dur = reais ? Math.max(1, n.d * reais[Math.floor(Math.random() * reais.length)]) : tri(n.d * (1 - par.otimista / 100), n.d, n.d * (1 + par.pessimista / 100));
         var s = n.ini, v = null;
         for (var j = 0; j < n.deps.length; j++) if (ef[n.deps[j]] > s) { s = ef[n.deps[j]]; v = n.deps[j]; }
-        ef[n.id] = s + dur; via[n.id] = v;
+        ef[n.id] = termina(n, s, dur); via[n.id] = v;
         if (ef[n.id] > fim) { fim = ef[n.id]; ultimo = n.id; }
       }
       resultados[it] = fim;
@@ -19756,6 +20014,11 @@ var NFTela = (function () {
     resultados.sort(function (a, b) { return a - b; });
     return { resultados: resultados, crit: crit };
   }
+
+  /* só mostra a chance quando ela vem do histórico ou da incerteza escolhida pela pessoa */
+  function confiavel(s) { return s.prob != null && (s.base === 'historico' || s.base === 'minha'); }
+  NFD.simulacaoConfiavel = confiavel;
+  NFD.chance = function (p) { return p < 0.01 ? 'menos de 1%' : p > 0.99 ? 'mais de 99%' : Math.round(p * 100) + '%'; };
 
   DES.histograma = function (s, opc) {
     var W = 800, H = 330, X0 = 40, X1 = W - 30, Y0 = 30, Y1 = H - 50, mx = Math.max.apply(null, s.hist), bw = (X1 - X0) / s.hist.length, partes = [];
@@ -19770,12 +20033,12 @@ var NFTela = (function () {
   };
   NFD.registrar({
     id: 'montecarlo', tipo: 'preditivo', nome: 'Simulação do prazo', origem: 'Simulação de Monte Carlo e checagens do cronograma',
-    resumo: 'Simula o cronograma milhares de vezes com incerteza nas durações, mostra a chance de cumprir o prazo, as tarefas que mais ficam no caminho crítico e verifica a qualidade do cronograma.',
-    usar: ['Precisa de uma chance de cumprir o prazo, não só uma data', 'O projeto tem dependências entre tarefas', 'Quer saber onde colocar buffer'],
+    resumo: 'Simula o cronograma milhares de vezes, mostra as datas prováveis de término, as tarefas que mais ficam no caminho crítico e a qualidade do cronograma. Com 8 tarefas já concluídas, calcula também a chance de cumprir o prazo.',
+    usar: ['Quer as datas mais prováveis de término, não só o prazo do plano', 'O projeto tem dependências entre tarefas', 'Quer saber onde colocar buffer'],
     evitar: ['As tarefas quase não têm datas nem dependências', 'O projeto é muito curto (poucas tarefas)'],
     precisa: 'Tarefas com início, prazo e dependências. Tarefas sem datas entram com duração padrão de 3 dias e o resultado indica isso.',
     ia: 'Comenta o resultado: se a incerteza assumida é razoável, onde proteger o cronograma e o que pode estar subestimado.',
-    dica: 'Escolha o projeto e toque em Simular. O gráfico mostra quando o projeto termina em metade (P50), 80% (P80) e 95% (P95) das simulações. Em "Parâmetros" você ajusta a incerteza e o prazo-alvo. É um simulador próprio do NowFind, inspirado na técnica; não é o programa RiskyProject.',
+    dica: 'Escolha o projeto e toque em Simular. O gráfico mostra quando o projeto termina em metade (P50), 80% (P80) e 95% (P95) das simulações. As durações variam como as suas tarefas já concluídas variaram. Enquanto não houver tarefas suficientes, vale a incerteza de "Parâmetros". É um simulador próprio do NowFind, inspirado na técnica; não é o programa RiskyProject.',
     vazio: function () { return { simulacao: null, parametros: { otimista: 10, pessimista: 40, iteracoes: 2000 } }; },
     render: function (box, st) {
       var d = st.dados; d.parametros = Object.assign({ otimista: 10, pessimista: 40, iteracoes: 2000 }, d.parametros || {}); var ro = st.readonly;
@@ -19790,7 +20053,7 @@ var NFTela = (function () {
       function abrirParams() {
         var c = h('div'), i1 = NFD.inp('number', d.parametros.otimista), i2 = NFD.inp('number', d.parametros.pessimista), i3 = NFD.sel([['1000', '1.000'], ['2000', '2.000'], ['5000', '5.000']], String(d.parametros.iteracoes)), al = NFD.inp('date', d.parametros.alvo || '');
         i1.min = 0; i1.max = 60; i2.min = 0; i2.max = 300;
-        [[i1, 'otimista'], [i2, 'pessimista'], [i3, 'iteracoes'], [al, 'alvo']].forEach(function (x) { x[0].addEventListener('change', function () { d.parametros[x[1]] = x[1] === 'alvo' ? x[0].value : Number(x[0].value); st.mudou(); }); });
+        [[i1, 'otimista'], [i2, 'pessimista'], [i3, 'iteracoes'], [al, 'alvo']].forEach(function (x) { x[0].addEventListener('change', function () { d.parametros[x[1]] = x[1] === 'alvo' ? x[0].value : Number(x[0].value); if (x[1] === 'otimista' || x[1] === 'pessimista') d.parametros.minha = true; st.mudou(); }); });
         c.appendChild(NFD.campo('A duração pode ser menor em (%)', i1)); c.appendChild(NFD.campo('A duração pode ser maior em (%)', i2)); c.appendChild(NFD.campo('Número de simulações', i3)); c.appendChild(NFD.campo('Prazo-alvo (vazio = último prazo do projeto)', al));
         c.appendChild(h('div', 'nf-dg-sub', 'As durações usam uma distribuição triangular entre o mínimo, o previsto e o máximo.'));
         st.gaveta('Parâmetros da simulação', c); var g = document.getElementById('nfDgGaveta'); if (ro && g) g.querySelectorAll('input,select').forEach(function (x) { x.disabled = true; });
@@ -19799,7 +20062,8 @@ var NFTela = (function () {
         var proj = NFD.projeto(sp.value), rede = montarRede(proj);
         if (rede.total < 3) { st.msg('Este projeto tem poucas tarefas abertas para simular (mínimo 3).', true); return; }
         if (rede.ciclo) { st.msg('As dependências formam um ciclo: corrija antes de simular.', true); return; }
-        var c = cpm(rede), sim = simular(rede, d.parametros), r = sim.resultados, N = r.length, hj = hoje();
+        var reais = historico(), usa = reais.length >= AMOSTRA ? reais : null;
+        var c = cpm(rede), sim = simular(rede, d.parametros, usa), r = sim.resultados, N = r.length, hj = hoje();
         function pct(p) { return r[Math.min(N - 1, Math.floor(p * N))]; }
         var alvoData = d.parametros.alvo ? U.data(d.parametros.alvo) : null;
         if (!alvoData) proj.tarefas.forEach(function (t) { var x = U.data(t.prazo); if (x && !NFD.feita(t) && (!alvoData || x > alvoData)) alvoData = x; });
@@ -19816,7 +20080,7 @@ var NFTela = (function () {
         if (alvoDias != null && c.fim > 0) { var cpli = (c.fim + (alvoDias - c.fim)) / c.fim; checks.push({ id: 'cpli', nome: 'Índice do caminho crítico (CPLI)', valor: Math.round(cpli * 100) / 100, limite: 0.95, ok: cpli >= 0.95, nota: 'Caminho crítico de ' + c.fim + ' dias contra ' + alvoDias + ' dias até o alvo.' }); }
         var bins = 24, min = r[0], max = r[N - 1], hist = []; for (var b = 0; b < bins; b++) hist.push(0);
         r.forEach(function (x) { hist[Math.min(bins - 1, Math.floor((x - min) / ((max - min) || 1) * bins))]++; });
-        d.simulacao = { projeto_id: proj.id, projeto_nome: proj.nome, n: N, p50: pct(0.5), p80: pct(0.8), p95: pct(0.95), min: min, max: max, nominal: c.fim, alvo: alvoData ? U.ymd(alvoData) : '', prob: ok, criticas: crit, checks: checks, hist: hist, sem_datas: rede.semDatas, total: rede.total, executado_em: new Date().toISOString() };
+        d.simulacao = { projeto_id: proj.id, projeto_nome: proj.nome, n: N, p50: pct(0.5), p80: pct(0.8), p95: pct(0.95), min: min, max: max, nominal: c.fim, alvo: alvoData ? U.ymd(alvoData) : '', base: usa ? 'historico' : d.parametros.minha ? 'minha' : 'suposicao', amostra: reais.length, folga: alvoDias == null ? null : alvoDias - c.fim, prob: usa || d.parametros.minha ? ok : null, criticas: crit, checks: checks, hist: hist, sem_datas: rede.semDatas, total: rede.total, executado_em: new Date().toISOString() };
         st.reg.projeto_id = proj.id; st.reg.projeto_nome = proj.nome; st.mudou(); pintar(); st.etapa('simulação executada');
       }
       function pintar() {
@@ -19825,8 +20089,13 @@ var NFTela = (function () {
         function dt(dias) { return fmt(somaDias(hoje(), Math.ceil(dias) - 1)); }
         var g = h('div', 'nf-dg-kpis');
         [['P50 · metade das simulações termina até', dt(s.p50), '#2F5BFF'], ['P80 · 80% terminam até', dt(s.p80), '#9B5DE5'], ['P95 · 95% terminam até', dt(s.p95), '#E5742F']].forEach(function (c) { var k = h('div', 'nf-dg-kpi'); k.style.borderTop = '4px solid ' + c[2]; k.appendChild(h('small', null, c[0])); k.appendChild(h('b', null, c[1])); g.appendChild(k); });
-        if (s.prob != null) { var k2 = h('div', 'nf-dg-kpi'); k2.setAttribute('data-prob', '1'); k2.style.borderTop = '4px solid ' + (s.prob >= 0.8 ? '#22B573' : (s.prob >= 0.5 ? '#E0A800' : '#E5202E')); k2.appendChild(h('small', null, 'Chance de cumprir o prazo-alvo (' + fmt(U.data(s.alvo)) + ')')); k2.appendChild(h('b', null, Math.round(s.prob * 100) + '%')); g.appendChild(k2); }
+        if (s.folga != null) { var kf = h('div', 'nf-dg-kpi'); kf.setAttribute('data-folga', '1'); kf.style.borderTop = '4px solid ' + (s.folga < 0 ? '#E5202E' : s.folga ? '#22B573' : '#E0A800'); kf.appendChild(h('small', null, 'No plano, sem imprevistos, termina em ' + dt(s.nominal))); kf.appendChild(h('b', null, s.folga > 0 ? NFCalculo.plural(s.folga, 'dia', 'dias') + ' de folga' : s.folga < 0 ? NFCalculo.plural(-s.folga, 'dia', 'dias') + ' além do prazo' : 'Sem folga')); g.appendChild(kf); }
+        if (confiavel(s)) { var k2 = h('div', 'nf-dg-kpi'); k2.setAttribute('data-prob', '1'); k2.style.borderTop = '4px solid ' + (s.prob >= 0.8 ? '#22B573' : (s.prob >= 0.5 ? '#E0A800' : '#E5202E')); k2.appendChild(h('small', null, 'Chance de cumprir o prazo-alvo (' + fmt(U.data(s.alvo)) + ')')); k2.appendChild(h('b', null, NFD.chance(s.prob))); g.appendChild(k2); }
         res.appendChild(g);
+        var conta = h('div', 'nf-dg-info', s.base === 'historico' ? 'Conta feita com ' + s.amostra + ' tarefas que vocês já concluíram: cada duração varia como as anteriores variaram.'
+          : s.base === 'minha' ? 'Conta feita com a incerteza que você definiu em Parâmetros.'
+          : s.base ? 'Ainda não dá para falar em chance de cumprir o prazo. Faltam ' + (AMOSTRA - s.amostra) + ' tarefas concluídas que tenham início, prazo e tenham passado por "Em andamento". Até lá, as datas acima supõem que uma tarefa pode ir de ' + d.parametros.otimista + '% mais curta a ' + d.parametros.pessimista + '% mais longa.'
+          : 'Esta simulação é de uma versão antiga, que mostrava uma chance baixa demais mesmo com o projeto em dia. Simule de novo.'); conta.style.marginTop = '10px'; res.appendChild(conta);
         if (s.sem_datas) { var av = h('div', 'nf-dg-aviso', s.sem_datas + ' de ' + s.total + ' tarefas não têm início e prazo: entraram com duração padrão de 3 dias. O resultado é indicativo.'); av.style.marginTop = '10px'; res.appendChild(av); }
         var gr = h('div'); gr.style.marginTop = '12px'; gr.appendChild(papel(DES.histograma(s, {}).svg)); res.appendChild(gr);
         var cols = h('div'); cols.style.cssText = 'display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:12px'; res.appendChild(cols);
@@ -19844,10 +20113,10 @@ var NFTela = (function () {
       var s = d.simulacao; if (!s) return []; var out = [];
       s.criticas.filter(function (c) { return c.pct >= 60; }).slice(0, 5).forEach(function (c) { out.push({ titulo: 'Proteger a tarefa crítica: ' + c.texto.slice(0, 100), descricao: 'Aparece no caminho crítico em ' + c.pct + '% das simulações. Avalie buffer, antecipação ou reforço.', origem: 'Simulação do prazo (' + s.projeto_nome + ')' }); });
       s.checks.filter(function (c) { return !c.ok; }).slice(0, 5).forEach(function (c) { out.push({ titulo: 'Corrigir o cronograma: ' + c.nome, descricao: c.nota, origem: 'Checagem de qualidade do cronograma' }); });
-      if (s.prob != null && s.prob < 0.5) out.push({ titulo: 'Replanejar: chance de cumprir o prazo é de ' + Math.round(s.prob * 100) + '%', descricao: 'Decidir entre renegociar o prazo, reduzir escopo ou reforçar a equipe.', origem: 'Simulação do prazo' });
+      if (confiavel(s) && s.prob < 0.5) out.push({ titulo: 'Replanejar: a chance de cumprir o prazo é de ' + NFD.chance(s.prob), descricao: 'Decidir entre renegociar o prazo, reduzir escopo ou reforçar a equipe.', origem: 'Simulação do prazo' });
       return out;
     },
-    criticas: function (d) { var c = [], s = d.simulacao; if (!s) return c; if (s.sem_datas / s.total > 0.3) c.push('Mais de 30% das tarefas estão sem datas: a simulação está usando muitos valores padrão.'); if (s.prob != null && s.prob >= 0.95) c.push('A chance está muito alta. Confira se a incerteza assumida não está otimista demais.'); return c; }
+    criticas: function (d) { var c = [], s = d.simulacao; if (!s) return c; if (s.sem_datas / s.total > 0.3) c.push('Mais de 30% das tarefas estão sem datas: a simulação está usando muitos valores padrão.'); if (confiavel(s) && s.prob >= 0.95) c.push('A chance está muito alta. Confira se a incerteza assumida não está otimista demais.'); return c; }
   });
 })();
 /* ===== AJUSTES 51 - FIM ===== */
@@ -19901,7 +20170,7 @@ var NFTela = (function () {
       function dt(dias) { var x = new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() + Math.ceil(dias) - 1); return U.pad(x.getDate()) + '/' + U.pad(x.getMonth() + 1) + '/' + x.getFullYear(); }
       r.push('Projeto simulado: ' + s.projeto_nome + ' (' + s.n + ' simulações, ' + s.total + ' tarefas abertas).');
       r.push('Datas prováveis de término: P50 ' + dt(s.p50) + ', P80 ' + dt(s.p80) + ', P95 ' + dt(s.p95) + '.');
-      if (s.prob != null) r.push('Chance de cumprir o prazo-alvo (' + fmtP(s.alvo) + '): ' + Math.round(s.prob * 100) + '%.');
+      if (NFD.simulacaoConfiavel(s)) r.push('Chance de cumprir o prazo-alvo (' + fmtP(s.alvo) + '): ' + NFD.chance(s.prob) + '.');
     }
     return r;
   }
@@ -21254,6 +21523,11 @@ var NFTela = (function () {
     }
     return r;
   }
+  /* início e conclusão em dias, só quando a mudança de status foi registrada de verdade */
+  window.NFMedir = function (t) {
+    var m = metricas(t); if (!m || m.h.some(function (e) { return e.est && (EMCURSO[e.s] || FEITO[e.s]); })) return null;
+    return { inicio: m.inicio == null ? null : NFCalculo.diaDe(m.inicio), concl: m.concl == null ? null : NFCalculo.diaDe(m.concl) };
+  };
   function estadoEm(m, limite) {
     var s = null;
     for (var i = 0; i < m.h.length; i++) { if (m.h[i].m <= limite) s = m.h[i].s; else break; }
@@ -21583,7 +21857,8 @@ var NFTela = (function () {
     var box=el('section','nf-exec-resumo');
     box.appendChild(el('h3','',m.total?'Visão executiva · '+m.concluido+' de '+m.total+' tarefas concluídas':'Visão executiva · sem tarefas'));
     var cards=el('div','nf-exec-kpis');
-    cards.appendChild(kpiExec('Concluído',m.percentual==null?'—':m.percentual+'%',m.validado+' validadas · '+m.concluido+' realizadas ou validadas'));
+    cards.appendChild(kpiExec('Concluído',m.percentual==null?'—':m.percentual+'%',m.concluido+' de '+m.total+(m.total===1?' tarefa':' tarefas')));
+    if(m.eficacia)cards.appendChild(kpiExec('Eficácia verificada',m.eficacia.conferidas+' de '+m.eficacia.concluidas,NFEficacia.detalhe(m.eficacia),m.eficacia.nao>0));
     cards.appendChild(kpiExec('Atrasadas',String(m.atrasadas.length),'Prazo anterior a hoje e ainda abertas',m.atrasadas.length>0));
     cards.appendChild(kpiExec('Sem prazo',String(m.semPrazo),'Inclui datas ausentes ou inválidas'));
     if (typeof modoLocal === 'function' && modoLocal()) {
@@ -21708,6 +21983,7 @@ var NFTela = (function () {
     var tarefas = reg.dados.tarefas || [];
     var itens = preparar(tarefas);
     var m = window.NFMetricasPainel.visao(tarefas, hojeISO());
+    m.eficacia = NFEficacia.resumo(tarefas);
     raiz.insertBefore(resumoExec(m), topo);
     var grade = el('div', 'nf-pn-grade');
     grade.appendChild(historicoExec(reg));
@@ -22699,6 +22975,8 @@ restaurarSessao();
     kp.appendChild(kpi(feitas30.length, 'Feitas em 30 dias', '#153A4C'));
     kp.appendChild(kpi(atras.length, 'Atrasadas', '#E5484D'));
     kp.appendChild(kpi(pctFeitas + '%', 'Do total concluído', '#00065F'));
+    var efi = NFEficacia.resumo(d.tarefas.filter(function(x){ return x.t.projetoId || d.amb === 'compartilhado'; }).map(function(x){ return x.t; }));
+    if (efi.concluidas) kp.appendChild(kpi(efi.conferidas + ' de ' + efi.concluidas, 'Eficácia verificada', '#1F6FEB'));
     view.appendChild(kp);
 
     var linha = el('div', 'rel-grade');
@@ -24090,7 +24368,7 @@ function nfConfirmarSaida(titulo, texto, botao){
     }
   };
 
-  /* cartão neutro "Tarefas avulsas" sempre no começo da lista de projetos */
+  /* cartão neutro "Tarefas avulsas" no começo da lista de projetos, só quando há alguma: vazio, o menu já basta */
   var renderHomeAntes = renderHome;
   renderHome = function () {
     renderHomeAntes.apply(this, arguments);
@@ -24098,18 +24376,19 @@ function nfConfirmarSaida(titulo, texto, botao){
     if (!g || !noAmbienteLocal()) return;
     var vazio = g.querySelector('.vazio');
     var n = contarSemProjeto();
+    if (vazio) vazio.textContent = 'Nenhum projeto ainda. Use o botão ＋ Projeto quando quiser agrupar tarefas.';
+    if (!n) return;
     var c = el('button', 'proj-card nf-card-avulsas');
     c.type = 'button';
     var topo = el('div', 'pc-topo');
     var av = el('span', 'pc-av nf-av-avulsas', '✓');
     topo.appendChild(av);
     topo.appendChild(el('span', 'pc-nome', ROTULO));
-    topo.appendChild(el('span', 'pc-selo', n ? (n === 1 ? '1 tarefa' : n + ' tarefas') : 'vazio'));
+    topo.appendChild(el('span', 'pc-selo', n === 1 ? '1 tarefa' : n + ' tarefas'));
     c.appendChild(topo);
     c.appendChild(el('div', 'dica', 'Tarefas soltas, que não pertencem a nenhum projeto'));
     c.addEventListener('click', abrirSemProjeto);
     g.insertBefore(c, g.firstChild);
-    if (vazio) vazio.textContent = 'Nenhum projeto ainda. Use o botão ＋ Projeto quando quiser agrupar tarefas.';
   };
 
   itemMenu();
@@ -24374,7 +24653,7 @@ var NFQuadro = (function () {
     return proprios || homeEventos;
   }
   function doDia(lista, n) { var d = Q.dia(n); return lista.filter(function (e) { return eventoHomeNoDia(e, d); }).sort(function (a, b) { return new Date(a.inicio) - new Date(b.inicio); }); }
-  function gravar(id, prazo) { var t = acharItem(id); if (!t) return; t.prazo = prazo; if (prazo && t.inicio && t.inicio > prazo) t.inicio = prazo; t.atualizadoEm = agora(); }
+  function gravar(id, prazo) { var t = acharItem(id); if (!t) return; nfGuardarPrazo(t, prazo); t.prazo = prazo; if (prazo && t.inicio && t.inicio > prazo) t.inicio = prazo; t.atualizadoEm = agora(); }
 
   /* ---------- adicionar ---------- */
   form.onsubmit = async function (e) {
@@ -24439,7 +24718,7 @@ var NFQuadro = (function () {
     s.onchange = function () { mudar(t.id, s.value || null); };
     return s;
   }
-  function mudar(id, prazo) { var antes = medir(); gravar(id, prazo); desfazer = null; salvarDados(); renderizar(); animar(antes); }
+  function mudar(id, prazo) { var antes = medir(), datas = NFJunto.item(acharItem(id)); gravar(id, prazo); desfazer = null; salvarDados(); renderizar(); animar(antes); NFJunto.conferir(datas); }
   function cartao(t, solto) {
     var li = mk('li', 'nfq-item'); li.dataset.id = t.id; li.draggable = true;
     li.ondragstart = function (e) { e.dataTransfer.setData('text/plain', t.id); e.dataTransfer.effectAllowed = 'move'; caixa.classList.add('nfq-levando'); };
@@ -24451,6 +24730,7 @@ var NFQuadro = (function () {
     if (ROTULO[p]) selos.appendChild(mk('em', 'nfq-' + p, ROTULO[p]));
     if (!solto && t.prazo < hj) selos.appendChild(mk('em', 'nfq-atrasada', 'Atrasada desde ' + t.prazo.split('-').reverse().slice(0, 2).join('/')));
     else if (!solto && t.prazo > Q.iso(Q.dia(1))) selos.appendChild(mk('em', null, nomeDia(Math.round((new Date(t.prazo + 'T12:00:00') - Q.dia(0)) / 864e5))));
+    if (NFCalculo.nomeRepete(t.repete)) selos.appendChild(mk('em', null, '↻ ' + NFCalculo.nomeRepete(t.repete)));
     if (selos.children.length) corpo.appendChild(selos);
     li.append(ok, corpo, mudarDia(t));
     return li;
@@ -24463,6 +24743,12 @@ var NFQuadro = (function () {
     if (!Number(e.dia_inteiro) && fim < new Date()) li.classList.add('nfq-passou');
     li.append(mk('time', null, h), corpo);
     return li;
+  }
+  /* conferência de eficácia que a pessoa marcou para hoje (ou antes) */
+  function conferir(t) {
+    var li = mk('li', 'nfq-item nfq-conferir'), corpo = mk('div', 'nfq-corpo'), selos = mk('span', 'nfq-selos');
+    corpo.appendChild(botao('nfq-texto', t.texto, function () { NFEficacia.abrirDaHome(t); }));
+    selos.appendChild(mk('em', 'nfq-efi', 'Verificar eficácia')); corpo.appendChild(selos); li.appendChild(corpo); return li;
   }
   function coluna(nome, sub, itens, prazo, vazio) {
     var c = mk('div', 'nfq-col'), h = mk('h3', null, nome), ul = mk('ul'); if (sub) h.appendChild(mk('small', null, sub));
@@ -24486,7 +24772,7 @@ var NFQuadro = (function () {
     for (var n = 2; n < 7; n++) (function (n) { var d = Q.iso(Q.dia(n)); doDia(ev, n).forEach(function (e) { semana.push(compromisso(e, n)); }); ab.filter(function (t) { return t.prazo === d; }).forEach(function (t) { semana.push(cartao(t)); }); })(n);
     var porPrio = function (a, b) { return ordem[Q.prioridade(a)] - ordem[Q.prioridade(b)] || String(a.prazo).localeCompare(String(b.prazo)); };
     quadro.replaceChildren(
-      coluna('Hoje', null, doDia(ev, 0).map(function (e) { return compromisso(e, 0); }).concat(ab.filter(function (t) { return t.prazo && t.prazo <= hj; }).sort(porPrio).map(c)), hj, 'Nada marcado para hoje.'),
+      coluna('Hoje', null, doDia(ev, 0).map(function (e) { return compromisso(e, 0); }).concat(ab.filter(function (t) { return t.prazo && t.prazo <= hj; }).sort(porPrio).map(c), NFEficacia.vencidas().map(conferir)), hj, 'Nada marcado para hoje.'),
       coluna('Amanhã', null, doDia(ev, 1).map(function (e) { return compromisso(e, 1); }).concat(ab.filter(function (t) { return t.prazo === am; }).sort(porPrio).map(c)), am, 'Livre.'),
       coluna('Esta semana', 'até ' + nomeDia(6).toLowerCase(), semana, Q.iso(Q.dia(2)), 'Livre.'));
     pilha.replaceChildren(); pilha.hidden = !soltas.length && !desfazer;
@@ -24512,6 +24798,255 @@ var NFQuadro = (function () {
   desenhar();
 })();
 /* ===== QUADRO - FIM ===== */
+/* ===== JANELA E AVISO USADOS PELAS TELAS DO PLANO ===== */
+/* Janela nativa: prende o foco, fecha com Esc e devolve o foco a quem abriu. */
+function nfJanela(titulo, classe){
+  var d = document.createElement('dialog'), topo = el('div', 'nf-dialog-head'), corpo = el('div', 'nf-jan-corpo'), x = el('button', null, '×');
+  var id = 'nfJan' + Math.random().toString(36).slice(2, 8), volta = document.activeElement;
+  d.className = 'nf-jan ' + (classe || ''); d.setAttribute('aria-labelledby', id);
+  var t = el('strong', null, titulo); t.id = id; t.tabIndex = -1; x.type = 'button'; x.setAttribute('aria-label', 'Fechar');
+  topo.append(t, x); d.append(topo, corpo); document.body.appendChild(d);
+  x.onclick = function(){ d.close(); };
+  d.addEventListener('click', function(e){ if (e.target === d) d.close(); });
+  d.addEventListener('close', function(){ d.remove(); if (volta && volta.isConnected) volta.focus({ preventScroll: true }); if (r.aoFechar) r.aoFechar(); });
+  var r = { d: d, corpo: corpo, titulo: t, fechar: function(){ if (d.open) d.close(); }, abrir: function(){ d.showModal(); t.focus({ preventScroll: true }); return r; } };
+  return r;
+}
+function nfBotao(rotulo, classe, fn){ var b = el('button', 'nf-bt ' + (classe || ''), rotulo); b.type = 'button'; if (fn) b.onclick = fn; return b; }
+/* Aviso no rodapé com ações, como Desfazer. */
+var nfAvisoTempo = null;
+function nfAviso(texto, acoes){
+  var a = document.getElementById('nfAviso');
+  if (!a){ a = el('div', 'nf-aviso'); a.id = 'nfAviso'; a.setAttribute('role', 'status'); document.body.appendChild(a); }
+  a.replaceChildren(el('span', null, texto)); a.hidden = false;
+  (acoes || []).forEach(function(x){ a.appendChild(nfBotao(x[0], '', function(){ a.hidden = true; x[1](); })); });
+  clearTimeout(nfAvisoTempo); nfAvisoTempo = setTimeout(function(){ a.hidden = true; }, acoes && acoes.length ? 9000 : 4500);
+}
+
+/* ===== MOVER JUNTO: quem depende de uma tarefa anda com ela, depois de perguntar ===== */
+var NFJunto = window.NFJunto = (function(){
+  var PREF = 'nowfind_mover_junto', aplicando = false;
+  function sempre(v){ try { if (v === undefined) return localStorage.getItem(PREF) === 'sempre'; if (v) localStorage.setItem(PREF, 'sempre'); else localStorage.removeItem(PREF); } catch(e){} return !!v; }
+  function lista(c){
+    if (!c.local) return projEsp[c.pid] && espacoAtual === c.esp ? projEsp[c.pid].dados.tarefas : [];
+    return nfDadosParaSalvar().itens.filter(function(i){ return (i.tipo || 'pessoal') === c.tipo && (i.projetoId || null) === c.pid && STATUS_ESP.some(function(s){ return s[0] === i.status; }); });
+  }
+  function foto(c){ var f = {}; lista(c).forEach(function(t){ f[t.id] = { inicio: t.inicio, prazo: t.prazo }; }); return { c: c, f: f }; }
+  function gravar(c, porId){
+    var mexeu = false, quando = agora();
+    lista(c).forEach(function(t){
+      var m = porId[t.id]; if (!m) return;
+      Object.keys(m).forEach(function(k){ if (k === 'prazo') nfGuardarPrazo(t, m.prazo); t[k] = m[k]; }); t.atualizadoEm = quando; mexeu = true;
+    });
+    if (!mexeu) return;
+    aplicando = true;
+    try { if (c.local){ salvarDados(); renderizar(); } else { renderEsp(); gravarProjEsp(c.pid); } } finally { aplicando = false; }
+  }
+  function aplicar(c, r, automatico){
+    var ida = {}, volta = {}; r.mudancas.forEach(function(m){ ida[m.id] = m.para; volta[m.id] = m.de; });
+    gravar(c, ida);
+    var acoes = [['Desfazer', function(){
+      var atuais = {}; lista(c).forEach(function(t){ atuais[t.id] = t; });
+      Object.keys(volta).forEach(function(id){ if (!atuais[id] || (atuais[id].prazo || null) !== (ida[id].prazo || volta[id].prazo)) delete volta[id]; });
+      gravar(c, volta);
+    }]];
+    if (automatico) acoes.push(['Voltar a perguntar', function(){ sempre(false); }]);
+    nfAviso(NFCalculo.plural(r.mudancas.length, 'tarefa foi junto.', 'tarefas foram junto.'), acoes);
+  }
+  function perguntar(c, r){
+    var n = r.mudancas.length, vai = r.empurra, j = nfJanela(vai ? 'Mover junto?' : 'Adiantar junto?', 'nf-junto'), nomes = {};
+    lista(c).forEach(function(t){ nomes[t.id] = t; });
+    var q = r.culpadas.length === 1 && nomes[r.culpadas[0]];
+    j.corpo.appendChild(el('p', null, (q ? '“' + q.texto + '” agora termina em ' + NFCalculo.br(NFCalculo.fim(q)) + '. ' : 'As datas mudaram. ') + (vai ? (n === 1 ? 'Esta tarefa depende disso e começaria antes da hora:' : 'Estas ' + n + ' dependem disso e começariam antes da hora:') : (n === 1 ? 'Esta vinha logo depois e já pode começar antes:' : 'Estas ' + n + ' vinham logo depois e já podem começar antes:'))));
+    var ul = el('ul', 'nf-junto-lista');
+    r.mudancas.slice(0, 6).forEach(function(m){
+      var li = el('li'), k = m.para.prazo ? 'prazo' : 'inicio', s = el('span', 'nf-junto-datas');
+      s.append(el('s', null, NFCalculo.br(NFCalculo.num(m.de[k]))), document.createTextNode(' → '), el('b', null, NFCalculo.br(NFCalculo.num(m.para[k]))));
+      s.setAttribute('aria-label', 'de ' + NFCalculo.br(NFCalculo.num(m.de[k])) + ' para ' + NFCalculo.br(NFCalculo.num(m.para[k])));
+      li.append(el('span', null, m.texto || 'Tarefa sem título'), s); ul.appendChild(li);
+    });
+    if (n > 6) ul.appendChild(el('li', null, 'e mais ' + (n - 6)));
+    j.corpo.appendChild(ul);
+    if (c.pid && c.pid !== 'avulsas' && r.fimDepois != null) j.corpo.appendChild(el('p', 'nf-junto-fim', r.fimAntes === r.fimDepois ? 'O fim do projeto continua em ' + NFCalculo.br(r.fimDepois) + '.' : 'O fim do projeto passa de ' + NFCalculo.br(r.fimAntes) + ' para ' + NFCalculo.br(r.fimDepois) + '.'));
+    var ck = el('input'), lab = el('label', 'nf-junto-sempre'); ck.type = 'checkbox'; lab.append(ck, el('span', null, 'Da próxima vez, mover sem perguntar')); j.corpo.appendChild(lab);
+    var pe = el('div', 'nf-jan-pe');
+    pe.append(nfBotao(vai ? 'Mover junto' : 'Adiantar junto', 'prim', function(){ if (ck.checked) sempre(true); j.fechar(); aplicar(c, r); }), nfBotao('Deixar como está', '', j.fechar));
+    j.corpo.appendChild(pe); j.abrir();
+  }
+  /* compara com a foto tirada antes da edição */
+  function conferir(antes){
+    if (!antes || aplicando) return;
+    var r = NFCalculo.mover(lista(antes.c), antes.f, NFCalculo.hojeN());
+    if (!r.mudancas.length) return;
+    if (sempre()) aplicar(antes.c, r, true); else perguntar(antes.c, r);
+  }
+  function doProjeto(pid){ return NFV.ehLocal() ? { local: true, tipo: ambiente, pid: pid === 'avulsas' ? null : pid } : { local: false, esp: espacoAtual, pid: pid }; }
+  function doItem(i){ return { local: true, tipo: i.tipo || 'pessoal', pid: i.projetoId || null }; }
+  var base = NFV.editar;
+  NFV.editar = function(pid, ids, m, semRender){
+    var antes = aplicando ? null : foto(doProjeto(pid)), r = base.apply(this, arguments);
+    conferir(antes); return r;
+  };
+  return { projeto: function(pid){ return foto(doProjeto(pid)); }, item: function(i){ return i ? foto(doItem(i)) : null; }, conferir: conferir };
+})();
+/* Guarda o primeiro prazo combinado, para comparar o planejado com o real no fim do projeto. */
+function nfGuardarPrazo(t, novo){
+  if (t.prazo0 || !NFCalculo.num(t.prazo) || t.prazo === novo || NFCalculo.diaDe(t.criadoEm) >= NFCalculo.hojeN()) return;
+  t.prazo0 = t.prazo;
+}
+
+/* ===== TAREFA QUE SE REPETE: ao concluir, nasce a próxima ===== */
+function nfAbrirRepete(prefixo, t){
+  var s = $(prefixo + 'Repete'); if (!s) return;
+  if (!s.options.length) NFCalculo.REPETE.forEach(function(r){ s.add(new Option(r[1], r[0])); });
+  s.value = t && NFCalculo.nomeRepete(t.repete) ? t.repete : '';
+}
+/* devolve o prazo a usar: repetição sem data começa hoje */
+function nfSalvarRepete(prefixo, t){
+  var v = $(prefixo + 'Repete') ? $(prefixo + 'Repete').value : '';
+  if (!v){ delete t.repete; delete t.repeteDia; return; }
+  if (!prazoValido(t.prazo)) t.prazo = NFCalculo.iso(NFCalculo.hojeN());
+  if (v !== t.repete || !t.repeteDia) t.repeteDia = +t.prazo.slice(8, 10);
+  t.repete = v;
+}
+(function(){
+  function seguir(lista, novo, tirar, ocupado){
+    lista.slice().forEach(function(t){
+      if (!t || !t.repete) return;
+      var feita = NFCalculo.feita(t), prox = t.repetiu && lista.find(function(x){ return x.id === t.repetiu; });
+      if (feita && !t.repetiu){
+        var n = NFCalculo.repetir(t, NFCalculo.hojeN(), agora()); if (!n) return;
+        if (ocupado(n.id)) n.id = novoId('t');
+        t.repetiu = n.id;
+        if (lista.some(function(x){ return x.id === n.id; })) return;
+        novo(n);
+        setTimeout(function(){ toast('Feito. A próxima ficou para ' + NFCalculo.br(NFCalculo.num(n.prazo)) + '.'); }, 60);
+      } else if (!feita && t.repetiu){
+        /* reaberta: a próxima só sai se ninguém mexeu nela */
+        if (prox && prox.status === 'afazer' && prox.atualizadoEm === prox.criadoEm) tirar(prox);
+        delete t.repetiu;
+      }
+    });
+  }
+  var sd = salvarDados;
+  salvarDados = function(){
+    try { seguir(dados.itens || [], function(n){ dados.itens.unshift(n); }, function(p){ dados.itens = dados.itens.filter(function(x){ return x !== p; }); }, function(){ return false; }); } catch(e){ console.error('Repetição', e); }
+    return sd.apply(this, arguments);
+  };
+  var gp = gravarProjEsp;
+  gravarProjEsp = function(id){
+    var d = !modoLocal() && projEsp[id] && projEsp[id].dados;
+    if (d) try {
+      seguir(d.tarefas, function(n){ d.tarefas.push(n); }, function(p){ d.tarefas = d.tarefas.filter(function(x){ return x !== p; }); (d.removidas = d.removidas || []).push(p.id); }, function(i){ return (d.removidas || []).indexOf(i) >= 0; });
+      renderEsp();
+    } catch(e){ console.error('Repetição', e); }
+    return gp.apply(this, arguments);
+  };
+})();
+/* ===== MOVER JUNTO E REPETIR - FIM ===== */
+/* ===== EFICÁCIA =====
+   Concluir é uma coisa; conferir se resolveu é outra. "Realizado" já conta como concluído e nunca atrasa.
+   A tarefa guarda: verificarEm (dia marcado para conferir) e eficacia {r: 'sim' | 'nao', em, por, nota}. */
+var NFEficacia = window.NFEficacia = (function(){
+  var C = NFCalculo;
+  function estado(t){ return C.eficacia(t, C.hojeN()); }
+  function resumo(tarefas){ return C.resumoEficacia(tarefas, C.hojeN()); }
+  function detalhe(r){
+    if (!r.concluidas) return 'Aparece quando houver tarefa concluída';
+    var l = []; if (r.falta) l.push(r.falta + ' a verificar'); if (r.nao) l.push(r.nao === 1 ? '1 não resolveu' : r.nao + ' não resolveram');
+    return l.length ? l.join(' · ') : 'Todas resolveram';
+  }
+  function concluidaEm(t){ var m = window.NFMedir && NFMedir(t); return m && m.concl != null ? m.concl : null; }
+  function rotulo(t){
+    var e = estado(t);
+    return e === 'sim' ? 'Eficaz' : e === 'nao' ? 'Não resolveu' : e === 'marcada' ? 'Verificar em ' + C.br(C.num(t.verificarEm)) : 'Verificar eficácia';
+  }
+  function achar(pid, id){ return NFV.tarefas(pid).find(function(x){ return x.id === id; }); }
+  function marca(r, nota){ return { r: r, em: agora(), por: typeof meuId === 'function' ? meuId() : null, nota: nota || '' }; }
+
+  function campoData(rot, dias){
+    var l = el('label', 'nf-campo'), i = el('input'); i.type = 'date'; i.min = C.iso(C.hojeN()); i.value = C.iso(C.hojeN() + dias);
+    l.append(el('span', null, rot), i); l.valor = function(){ return prazoValido(i.value) && i.value >= i.min ? i.value : (i.reportValidity(), null); }; return l;
+  }
+  function perguntar(pid, id){
+    var t = achar(pid, id); if (!t || !C.feita(t)) return;
+    var j = nfJanela('Resolveu o que precisava?', 'nf-efi'), dia = concluidaEm(t);
+    function inicio(){
+      j.corpo.replaceChildren(el('p', null, '“' + t.texto + '” foi concluída' + (dia == null ? '.' : ' em ' + C.br(dia) + '.')));
+      if (t.eficacia && t.eficacia.nota) j.corpo.appendChild(el('p', 'nf-efi-nota', 'O que faltou: ' + t.eficacia.nota));
+      var pe = el('div', 'nf-jan-pe nf-coluna');
+      pe.append(
+        nfBotao('Sim, resolveu', 'prim', function(){ j.fechar(); NFV.editar(pid, id, { status: 'validado', eficacia: marca('sim'), verificarEm: null }); nfAviso('Eficácia confirmada. A tarefa foi para “Verificado”.'); }),
+        nfBotao('Não resolveu', '', naoResolveu),
+        nfBotao('Ainda é cedo para saber', '', depois));
+      j.corpo.appendChild(pe);
+    }
+    function voltar(){ return nfBotao('Voltar', '', inicio); }
+    function depois(){
+      var d = campoData('Verificar em', 30), pe = el('div', 'nf-jan-pe'), local = NFV.ehLocal();
+      pe.append(nfBotao('Marcar', 'prim', function(){ var v = d.valor(); if (!v) return; j.fechar(); NFV.editar(pid, id, { verificarEm: v, eficacia: null }); nfAviso('Marcado para ' + C.br(C.num(v)) + '.' + (local ? ' Nesse dia aparece na Visão geral.' : '')); }), voltar());
+      j.corpo.replaceChildren(el('p', null, 'A tarefa continua concluída. Escolha o dia para verificar se resolveu.'), d, pe);
+    }
+    function naoResolveu(){
+      var l = el('label', 'nf-campo'), n = el('textarea'), d = campoData('Novo prazo', 7), pe = el('div', 'nf-jan-pe'); n.rows = 3; n.maxLength = 400; l.append(el('span', null, 'O que faltou? (opcional)'), n);
+      pe.append(
+        nfBotao('Criar outra tarefa', 'prim', function(){
+          var v = d.valor(); if (!v) return; var nota = n.value.trim(); j.fechar();
+          var nova = NFV.criar(pid, { texto: ('Resolver de vez: ' + t.texto).slice(0, 200), prazo: v, prioridade: t.prioridade || 'geral' });
+          NFV.editar(pid, id, { eficacia: Object.assign(marca('nao', nota), { nova: nova }), verificarEm: null }); nfAviso('Nova tarefa criada para ' + C.br(C.num(v)) + '.');
+        }),
+        nfBotao('Reabrir esta', '', function(){
+          var v = d.valor(); if (!v) return; var nota = n.value.trim(); j.fechar();
+          NFV.editar(pid, id, function(x){ return { status: 'afazer', prazo: v, inicio: x.inicio && x.inicio > v ? v : x.inicio, eficacia: null, verificarEm: null, conferencias: (x.conferencias || []).concat([marca('nao', nota)]).slice(-10) }; }); nfAviso('Tarefa reaberta, com prazo em ' + C.br(C.num(v)) + '.');
+        }), voltar());
+      j.corpo.replaceChildren(el('p', null, 'Registre o que faltou e dê um novo prazo.'), l, d, pe);
+    }
+    inicio(); j.abrir();
+  }
+  function selo(pid, t){
+    var e = estado(t), b = el('button', 'ce-efi ce-efi-' + e, rotulo(t)); b.type = 'button';
+    b.title = e === 'sim' ? 'Eficácia confirmada' : 'Verificar se a tarefa resolveu o que precisava';
+    b.addEventListener('click', function(ev){ ev.stopPropagation(); if (e === 'sim') abrirTarefaEsp(t.id, pid); else perguntar(pid, t.id); });
+    return b;
+  }
+
+  /* cartão do quadro: data de conclusão no lugar do prazo, sem prioridade, e o selo da eficácia */
+  var base = cardTarefa;
+  cardTarefa = function(pid, t, mostrarStatus){
+    var c = base(pid, t, mostrarStatus); if (!C.feita(t)) return c;
+    var pri = c.querySelector('.ce-pri'), prazo = c.querySelector('.chip-prazo'), dia = concluidaEm(t), rod = c.querySelector('.ce-rodape');
+    if (pri) pri.remove();
+    if (dia != null){ if (!prazo && rod){ prazo = el('span', 'chip-prazo'); rod.insertBefore(prazo, rod.firstChild); } if (prazo) prazo.textContent = 'Concluída em ' + C.br(dia); }
+    if (rod && !t.marco && pid !== 'avulsas') c.appendChild(selo(pid, t));
+    var av = c.querySelector('.ce-avancar');
+    if (av && t.status === 'realizado' && !t.marco && pid !== 'avulsas'){
+      var novo = av.cloneNode(true); novo.title = 'Verificar eficácia'; novo.addEventListener('click', function(ev){ ev.stopPropagation(); perguntar(pid, t.id); }); av.replaceWith(novo);
+    }
+    return c;
+  };
+  /* tarefas pessoais e profissionais com conferência marcada para hoje ou antes */
+  function vencidas(){ var h = C.hojeN(); return (dados.itens || []).filter(function(t){ return t.status === 'realizado' && C.num(t.verificarEm) && C.num(t.verificarEm) <= h && estado(t) === 'falta'; }); }
+  function abrirDaHome(t){
+    abrirAmbientePelaHome(t.tipo || 'pessoal'); trocarTela('projetos'); renderizar(); abrirProjEsp(t.projetoId || 'avulsas', 'quadro');
+    perguntar(t.projetoId || 'avulsas', t.id);
+  }
+  /* linha no topo do formulário de uma tarefa já concluída */
+  function linhaForm(modal, pid, t){
+    var m = document.getElementById(modal), velha = m.querySelector('.nf-efi-linha'); if (velha) velha.remove();
+    if (!t || !C.feita(t) || t.marco || pid === 'avulsas') return;
+    var l = el('div', 'nf-efi-linha'), dia = concluidaEm(t), e = estado(t);
+    l.append(el('span', null, (dia == null ? 'Tarefa concluída' : 'Concluída em ' + C.br(dia)) + (e === 'sim' ? ' · eficácia confirmada' : e === 'nao' ? ' · não resolveu' : '')));
+    if (e !== 'sim') l.appendChild(nfBotao(e === 'marcada' ? rotulo(t) : 'Verificar eficácia', '', function(){
+      esconder(modal); if (document.body.classList.contains('home-aberta')) abrirDaHome(t); else perguntar(pid, t.id);
+    }));
+    m.querySelector('.folha-topo').after(l);
+  }
+  var ac = abrirCaptura, ate = abrirTarefaEsp;
+  abrirCaptura = function(id){ var r = ac.apply(this, arguments), t = id && acharItem(id); linhaForm('modalCaptura', t && t.projetoId || 'avulsas', t); return r; };
+  abrirTarefaEsp = function(id, pid){ var r = ate.apply(this, arguments); if (!modoLocal()) linhaForm('modalTarefaEsp', pid, id && achar(pid, id)); return r; };
+  return { estado: estado, resumo: resumo, detalhe: detalhe, rotulo: rotulo, perguntar: perguntar, vencidas: vencidas, abrirDaHome: abrirDaHome, concluidaEm: concluidaEm };
+})();
+/* ===== EFICÁCIA - FIM ===== */
 /* AJUSTES 64 - o app terminou de montar a primeira tela: tira a tela de espera */
 (function(){
   function liberar(){ document.documentElement.classList.add('nf-pronto'); }

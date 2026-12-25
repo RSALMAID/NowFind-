@@ -557,37 +557,45 @@
     var ab = proj.tarefas.filter(function (t) { return !NFD.feita(t); });
     var mapa = {}, hj = hoje(), semDatas = 0;
     ab.forEach(function (t) {
-      var d = 3, estimada = true;
-      if (t.inicio && t.prazo) { d = Math.max(1, U.dif(U.data(t.inicio), U.data(t.prazo)) + 1); estimada = false; }
-      else if (t.prazo) { d = 3; }
+      var d = 3, estimada = true, ini = t.inicio ? U.dif(hj, U.data(t.inicio)) : 0;
+      if (t.marco) { d = 0; estimada = false; ini = t.prazo && !(t.deps || []).length ? U.dif(hj, U.data(t.prazo)) + 1 : 0; }
+      else if (t.inicio && t.prazo) { d = Math.max(1, U.dif(U.data(t.inicio), U.data(t.prazo)) + 1); estimada = false; }
+      else if (t.prazo) ini = U.dif(hj, U.data(t.prazo)) - 2;
+      /* o que já está em andamento começou no passado; o resto começa, no mínimo, hoje */
+      if (t.marco || (t.status !== 'andamento' && t.status !== 'aguardando')) ini = Math.max(0, ini);
       if (estimada) semDatas++;
-      mapa[t.id] = { id: t.id, texto: t.texto, d: d, estimada: estimada, ini: t.inicio ? Math.max(0, U.dif(hj, U.data(t.inicio))) : 0, deps: (t.deps || []).filter(function (x) { return !!ab.filter(function (y) { return y.id === x; }).length; }), marco: t.marco, t: t };
+      mapa[t.id] = { id: t.id, texto: t.texto, d: d, estimada: estimada, ini: ini, deps: (t.deps || []).filter(function (x) { return !!ab.filter(function (y) { return y.id === x; }).length; }), marco: t.marco, t: t };
     });
     var ordem = [], estado = {}, ciclo = false;
     function visita(id) { if (estado[id] === 2) return; if (estado[id] === 1) { ciclo = true; return; } estado[id] = 1; mapa[id].deps.forEach(visita); estado[id] = 2; ordem.push(id); }
     Object.keys(mapa).forEach(visita);
     return { mapa: mapa, ordem: ordem, ciclo: ciclo, semDatas: semDatas, total: ab.length };
   }
+  /* nada aberto termina antes de hoje; marco não ocupa dia */
+  function termina(n, s, dur) { return n.marco ? s : Math.max(1, s + dur); }
   function cpm(rede) {
     var es = {}, ef = {}, fim = 0;
-    rede.ordem.forEach(function (id) { var n = rede.mapa[id]; var s = n.ini; n.deps.forEach(function (x) { s = Math.max(s, ef[x]); }); es[id] = s; ef[id] = s + n.d; fim = Math.max(fim, ef[id]); });
+    rede.ordem.forEach(function (id) { var n = rede.mapa[id]; var s = n.ini; n.deps.forEach(function (x) { s = Math.max(s, ef[x]); }); es[id] = s; ef[id] = termina(n, s, n.d); fim = Math.max(fim, ef[id]); });
     var suc = {}; rede.ordem.forEach(function (id) { rede.mapa[id].deps.forEach(function (x) { (suc[x] = suc[x] || []).push(id); }); });
     var lf = {}, ls = {};
-    rede.ordem.slice().reverse().forEach(function (id) { var f = fim; (suc[id] || []).forEach(function (y) { f = Math.min(f, ls[y]); }); lf[id] = f; ls[id] = f - rede.mapa[id].d; });
+    rede.ordem.slice().reverse().forEach(function (id) { var f = fim; (suc[id] || []).forEach(function (y) { f = Math.min(f, ls[y]); }); lf[id] = f; ls[id] = f - (ef[id] - es[id]); });
     var folga = {}; rede.ordem.forEach(function (id) { folga[id] = ls[id] - es[id]; });
     return { fim: fim, folga: folga, suc: suc };
   }
-  function simular(rede, par) {
+  /* Quanto cada tarefa concluída durou em relação ao planejado. Com poucas, não há base para falar em chance. */
+  var AMOSTRA = 8;
+  function historico() { var l = []; S.ctx.projetos.forEach(function (p) { l = l.concat(NFCalculo.desvios(p.tarefas, window.NFMedir)); }); return l; }
+  function simular(rede, par, reais) {
     var N = par.iteracoes, ordem = rede.ordem, resultados = new Array(N), crit = {};
     ordem.forEach(function (id) { crit[id] = 0; });
     function tri(a, c, b) { var u = Math.random(), f = (c - a) / (b - a || 1); return u < f ? a + Math.sqrt(u * (b - a) * (c - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - c)); }
     for (var it = 0; it < N; it++) {
       var ef = {}, via = {}, fim = 0, ultimo = null;
       for (var k = 0; k < ordem.length; k++) {
-        var n = rede.mapa[ordem[k]], dur = tri(n.d * (1 - par.otimista / 100), n.d, n.d * (1 + par.pessimista / 100));
+        var n = rede.mapa[ordem[k]], dur = reais ? Math.max(1, n.d * reais[Math.floor(Math.random() * reais.length)]) : tri(n.d * (1 - par.otimista / 100), n.d, n.d * (1 + par.pessimista / 100));
         var s = n.ini, v = null;
         for (var j = 0; j < n.deps.length; j++) if (ef[n.deps[j]] > s) { s = ef[n.deps[j]]; v = n.deps[j]; }
-        ef[n.id] = s + dur; via[n.id] = v;
+        ef[n.id] = termina(n, s, dur); via[n.id] = v;
         if (ef[n.id] > fim) { fim = ef[n.id]; ultimo = n.id; }
       }
       resultados[it] = fim;
@@ -596,6 +604,11 @@
     resultados.sort(function (a, b) { return a - b; });
     return { resultados: resultados, crit: crit };
   }
+
+  /* só mostra a chance quando ela vem do histórico ou da incerteza escolhida pela pessoa */
+  function confiavel(s) { return s.prob != null && (s.base === 'historico' || s.base === 'minha'); }
+  NFD.simulacaoConfiavel = confiavel;
+  NFD.chance = function (p) { return p < 0.01 ? 'menos de 1%' : p > 0.99 ? 'mais de 99%' : Math.round(p * 100) + '%'; };
 
   DES.histograma = function (s, opc) {
     var W = 800, H = 330, X0 = 40, X1 = W - 30, Y0 = 30, Y1 = H - 50, mx = Math.max.apply(null, s.hist), bw = (X1 - X0) / s.hist.length, partes = [];
@@ -610,12 +623,12 @@
   };
   NFD.registrar({
     id: 'montecarlo', tipo: 'preditivo', nome: 'Simulação do prazo', origem: 'Simulação de Monte Carlo e checagens do cronograma',
-    resumo: 'Simula o cronograma milhares de vezes com incerteza nas durações, mostra a chance de cumprir o prazo, as tarefas que mais ficam no caminho crítico e verifica a qualidade do cronograma.',
-    usar: ['Precisa de uma chance de cumprir o prazo, não só uma data', 'O projeto tem dependências entre tarefas', 'Quer saber onde colocar buffer'],
+    resumo: 'Simula o cronograma milhares de vezes, mostra as datas prováveis de término, as tarefas que mais ficam no caminho crítico e a qualidade do cronograma. Com 8 tarefas já concluídas, calcula também a chance de cumprir o prazo.',
+    usar: ['Quer as datas mais prováveis de término, não só o prazo do plano', 'O projeto tem dependências entre tarefas', 'Quer saber onde colocar buffer'],
     evitar: ['As tarefas quase não têm datas nem dependências', 'O projeto é muito curto (poucas tarefas)'],
     precisa: 'Tarefas com início, prazo e dependências. Tarefas sem datas entram com duração padrão de 3 dias e o resultado indica isso.',
     ia: 'Comenta o resultado: se a incerteza assumida é razoável, onde proteger o cronograma e o que pode estar subestimado.',
-    dica: 'Escolha o projeto e toque em Simular. O gráfico mostra quando o projeto termina em metade (P50), 80% (P80) e 95% (P95) das simulações. Em "Parâmetros" você ajusta a incerteza e o prazo-alvo. É um simulador próprio do NowFind, inspirado na técnica; não é o programa RiskyProject.',
+    dica: 'Escolha o projeto e toque em Simular. O gráfico mostra quando o projeto termina em metade (P50), 80% (P80) e 95% (P95) das simulações. As durações variam como as suas tarefas já concluídas variaram. Enquanto não houver tarefas suficientes, vale a incerteza de "Parâmetros". É um simulador próprio do NowFind, inspirado na técnica; não é o programa RiskyProject.',
     vazio: function () { return { simulacao: null, parametros: { otimista: 10, pessimista: 40, iteracoes: 2000 } }; },
     render: function (box, st) {
       var d = st.dados; d.parametros = Object.assign({ otimista: 10, pessimista: 40, iteracoes: 2000 }, d.parametros || {}); var ro = st.readonly;
@@ -630,7 +643,7 @@
       function abrirParams() {
         var c = h('div'), i1 = NFD.inp('number', d.parametros.otimista), i2 = NFD.inp('number', d.parametros.pessimista), i3 = NFD.sel([['1000', '1.000'], ['2000', '2.000'], ['5000', '5.000']], String(d.parametros.iteracoes)), al = NFD.inp('date', d.parametros.alvo || '');
         i1.min = 0; i1.max = 60; i2.min = 0; i2.max = 300;
-        [[i1, 'otimista'], [i2, 'pessimista'], [i3, 'iteracoes'], [al, 'alvo']].forEach(function (x) { x[0].addEventListener('change', function () { d.parametros[x[1]] = x[1] === 'alvo' ? x[0].value : Number(x[0].value); st.mudou(); }); });
+        [[i1, 'otimista'], [i2, 'pessimista'], [i3, 'iteracoes'], [al, 'alvo']].forEach(function (x) { x[0].addEventListener('change', function () { d.parametros[x[1]] = x[1] === 'alvo' ? x[0].value : Number(x[0].value); if (x[1] === 'otimista' || x[1] === 'pessimista') d.parametros.minha = true; st.mudou(); }); });
         c.appendChild(NFD.campo('A duração pode ser menor em (%)', i1)); c.appendChild(NFD.campo('A duração pode ser maior em (%)', i2)); c.appendChild(NFD.campo('Número de simulações', i3)); c.appendChild(NFD.campo('Prazo-alvo (vazio = último prazo do projeto)', al));
         c.appendChild(h('div', 'nf-dg-sub', 'As durações usam uma distribuição triangular entre o mínimo, o previsto e o máximo.'));
         st.gaveta('Parâmetros da simulação', c); var g = document.getElementById('nfDgGaveta'); if (ro && g) g.querySelectorAll('input,select').forEach(function (x) { x.disabled = true; });
@@ -639,7 +652,8 @@
         var proj = NFD.projeto(sp.value), rede = montarRede(proj);
         if (rede.total < 3) { st.msg('Este projeto tem poucas tarefas abertas para simular (mínimo 3).', true); return; }
         if (rede.ciclo) { st.msg('As dependências formam um ciclo: corrija antes de simular.', true); return; }
-        var c = cpm(rede), sim = simular(rede, d.parametros), r = sim.resultados, N = r.length, hj = hoje();
+        var reais = historico(), usa = reais.length >= AMOSTRA ? reais : null;
+        var c = cpm(rede), sim = simular(rede, d.parametros, usa), r = sim.resultados, N = r.length, hj = hoje();
         function pct(p) { return r[Math.min(N - 1, Math.floor(p * N))]; }
         var alvoData = d.parametros.alvo ? U.data(d.parametros.alvo) : null;
         if (!alvoData) proj.tarefas.forEach(function (t) { var x = U.data(t.prazo); if (x && !NFD.feita(t) && (!alvoData || x > alvoData)) alvoData = x; });
@@ -656,7 +670,7 @@
         if (alvoDias != null && c.fim > 0) { var cpli = (c.fim + (alvoDias - c.fim)) / c.fim; checks.push({ id: 'cpli', nome: 'Índice do caminho crítico (CPLI)', valor: Math.round(cpli * 100) / 100, limite: 0.95, ok: cpli >= 0.95, nota: 'Caminho crítico de ' + c.fim + ' dias contra ' + alvoDias + ' dias até o alvo.' }); }
         var bins = 24, min = r[0], max = r[N - 1], hist = []; for (var b = 0; b < bins; b++) hist.push(0);
         r.forEach(function (x) { hist[Math.min(bins - 1, Math.floor((x - min) / ((max - min) || 1) * bins))]++; });
-        d.simulacao = { projeto_id: proj.id, projeto_nome: proj.nome, n: N, p50: pct(0.5), p80: pct(0.8), p95: pct(0.95), min: min, max: max, nominal: c.fim, alvo: alvoData ? U.ymd(alvoData) : '', prob: ok, criticas: crit, checks: checks, hist: hist, sem_datas: rede.semDatas, total: rede.total, executado_em: new Date().toISOString() };
+        d.simulacao = { projeto_id: proj.id, projeto_nome: proj.nome, n: N, p50: pct(0.5), p80: pct(0.8), p95: pct(0.95), min: min, max: max, nominal: c.fim, alvo: alvoData ? U.ymd(alvoData) : '', base: usa ? 'historico' : d.parametros.minha ? 'minha' : 'suposicao', amostra: reais.length, folga: alvoDias == null ? null : alvoDias - c.fim, prob: usa || d.parametros.minha ? ok : null, criticas: crit, checks: checks, hist: hist, sem_datas: rede.semDatas, total: rede.total, executado_em: new Date().toISOString() };
         st.reg.projeto_id = proj.id; st.reg.projeto_nome = proj.nome; st.mudou(); pintar(); st.etapa('simulação executada');
       }
       function pintar() {
@@ -665,8 +679,13 @@
         function dt(dias) { return fmt(somaDias(hoje(), Math.ceil(dias) - 1)); }
         var g = h('div', 'nf-dg-kpis');
         [['P50 · metade das simulações termina até', dt(s.p50), '#2F5BFF'], ['P80 · 80% terminam até', dt(s.p80), '#9B5DE5'], ['P95 · 95% terminam até', dt(s.p95), '#E5742F']].forEach(function (c) { var k = h('div', 'nf-dg-kpi'); k.style.borderTop = '4px solid ' + c[2]; k.appendChild(h('small', null, c[0])); k.appendChild(h('b', null, c[1])); g.appendChild(k); });
-        if (s.prob != null) { var k2 = h('div', 'nf-dg-kpi'); k2.setAttribute('data-prob', '1'); k2.style.borderTop = '4px solid ' + (s.prob >= 0.8 ? '#22B573' : (s.prob >= 0.5 ? '#E0A800' : '#E5202E')); k2.appendChild(h('small', null, 'Chance de cumprir o prazo-alvo (' + fmt(U.data(s.alvo)) + ')')); k2.appendChild(h('b', null, Math.round(s.prob * 100) + '%')); g.appendChild(k2); }
+        if (s.folga != null) { var kf = h('div', 'nf-dg-kpi'); kf.setAttribute('data-folga', '1'); kf.style.borderTop = '4px solid ' + (s.folga < 0 ? '#E5202E' : s.folga ? '#22B573' : '#E0A800'); kf.appendChild(h('small', null, 'No plano, sem imprevistos, termina em ' + dt(s.nominal))); kf.appendChild(h('b', null, s.folga > 0 ? NFCalculo.plural(s.folga, 'dia', 'dias') + ' de folga' : s.folga < 0 ? NFCalculo.plural(-s.folga, 'dia', 'dias') + ' além do prazo' : 'Sem folga')); g.appendChild(kf); }
+        if (confiavel(s)) { var k2 = h('div', 'nf-dg-kpi'); k2.setAttribute('data-prob', '1'); k2.style.borderTop = '4px solid ' + (s.prob >= 0.8 ? '#22B573' : (s.prob >= 0.5 ? '#E0A800' : '#E5202E')); k2.appendChild(h('small', null, 'Chance de cumprir o prazo-alvo (' + fmt(U.data(s.alvo)) + ')')); k2.appendChild(h('b', null, NFD.chance(s.prob))); g.appendChild(k2); }
         res.appendChild(g);
+        var conta = h('div', 'nf-dg-info', s.base === 'historico' ? 'Conta feita com ' + s.amostra + ' tarefas que vocês já concluíram: cada duração varia como as anteriores variaram.'
+          : s.base === 'minha' ? 'Conta feita com a incerteza que você definiu em Parâmetros.'
+          : s.base ? 'Ainda não dá para falar em chance de cumprir o prazo. Faltam ' + (AMOSTRA - s.amostra) + ' tarefas concluídas que tenham início, prazo e tenham passado por "Em andamento". Até lá, as datas acima supõem que uma tarefa pode ir de ' + d.parametros.otimista + '% mais curta a ' + d.parametros.pessimista + '% mais longa.'
+          : 'Esta simulação é de uma versão antiga, que mostrava uma chance baixa demais mesmo com o projeto em dia. Simule de novo.'); conta.style.marginTop = '10px'; res.appendChild(conta);
         if (s.sem_datas) { var av = h('div', 'nf-dg-aviso', s.sem_datas + ' de ' + s.total + ' tarefas não têm início e prazo: entraram com duração padrão de 3 dias. O resultado é indicativo.'); av.style.marginTop = '10px'; res.appendChild(av); }
         var gr = h('div'); gr.style.marginTop = '12px'; gr.appendChild(papel(DES.histograma(s, {}).svg)); res.appendChild(gr);
         var cols = h('div'); cols.style.cssText = 'display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:12px'; res.appendChild(cols);
@@ -684,10 +703,10 @@
       var s = d.simulacao; if (!s) return []; var out = [];
       s.criticas.filter(function (c) { return c.pct >= 60; }).slice(0, 5).forEach(function (c) { out.push({ titulo: 'Proteger a tarefa crítica: ' + c.texto.slice(0, 100), descricao: 'Aparece no caminho crítico em ' + c.pct + '% das simulações. Avalie buffer, antecipação ou reforço.', origem: 'Simulação do prazo (' + s.projeto_nome + ')' }); });
       s.checks.filter(function (c) { return !c.ok; }).slice(0, 5).forEach(function (c) { out.push({ titulo: 'Corrigir o cronograma: ' + c.nome, descricao: c.nota, origem: 'Checagem de qualidade do cronograma' }); });
-      if (s.prob != null && s.prob < 0.5) out.push({ titulo: 'Replanejar: chance de cumprir o prazo é de ' + Math.round(s.prob * 100) + '%', descricao: 'Decidir entre renegociar o prazo, reduzir escopo ou reforçar a equipe.', origem: 'Simulação do prazo' });
+      if (confiavel(s) && s.prob < 0.5) out.push({ titulo: 'Replanejar: a chance de cumprir o prazo é de ' + NFD.chance(s.prob), descricao: 'Decidir entre renegociar o prazo, reduzir escopo ou reforçar a equipe.', origem: 'Simulação do prazo' });
       return out;
     },
-    criticas: function (d) { var c = [], s = d.simulacao; if (!s) return c; if (s.sem_datas / s.total > 0.3) c.push('Mais de 30% das tarefas estão sem datas: a simulação está usando muitos valores padrão.'); if (s.prob != null && s.prob >= 0.95) c.push('A chance está muito alta. Confira se a incerteza assumida não está otimista demais.'); return c; }
+    criticas: function (d) { var c = [], s = d.simulacao; if (!s) return c; if (s.sem_datas / s.total > 0.3) c.push('Mais de 30% das tarefas estão sem datas: a simulação está usando muitos valores padrão.'); if (confiavel(s) && s.prob >= 0.95) c.push('A chance está muito alta. Confira se a incerteza assumida não está otimista demais.'); return c; }
   });
 })();
 /* ===== AJUSTES 51 - FIM ===== */

@@ -48,7 +48,7 @@
       function dt(dias) { var x = new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() + Math.ceil(dias) - 1); return U.pad(x.getDate()) + '/' + U.pad(x.getMonth() + 1) + '/' + x.getFullYear(); }
       r.push('Projeto simulado: ' + s.projeto_nome + ' (' + s.n + ' simulações, ' + s.total + ' tarefas abertas).');
       r.push('Datas prováveis de término: P50 ' + dt(s.p50) + ', P80 ' + dt(s.p80) + ', P95 ' + dt(s.p95) + '.');
-      if (s.prob != null) r.push('Chance de cumprir o prazo-alvo (' + fmtP(s.alvo) + '): ' + Math.round(s.prob * 100) + '%.');
+      if (NFD.simulacaoConfiavel(s)) r.push('Chance de cumprir o prazo-alvo (' + fmtP(s.alvo) + '): ' + NFD.chance(s.prob) + '.');
     }
     return r;
   }

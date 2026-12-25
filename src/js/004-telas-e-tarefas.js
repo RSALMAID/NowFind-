@@ -103,6 +103,7 @@ if(item){
 
 }
 $('capPrazo').value = (item && prazoEhData(item.prazo)) ? item.prazo : '';
+  nfAbrirRepete('cap', item);
   ultimaAnaliseIA = null;
 
 if(item && item.analiseIA){
@@ -135,6 +136,8 @@ function salvarCaptura(){
   if (editandoId){
     var it = acharItem(editandoId);
     if (!it) return;
+    var antesDatas = NFJunto.item(it);
+    nfGuardarPrazo(it, pz);
     it.texto = texto;
     nfPrioCaptura();
     it.urgente = $('capUrgente').checked;
@@ -148,10 +151,11 @@ function salvarCaptura(){
     } else if (prazoEhData(it.prazo)){
       it.prazo = null;
     }
+    nfSalvarRepete('cap', it);
     if (analiseParaSalvar) it.analiseIA = analiseParaSalvar;
   } else {
     nfPrioCaptura();
-    dados.itens.unshift({
+    var nova = {
       id: novoId('t'),
       texto: texto,
       tipo: tipo,
@@ -164,7 +168,9 @@ function salvarCaptura(){
       prazo: pz,
       analiseIA: analiseParaSalvar,
       criadoEm: agora()
-    });
+    };
+    nfSalvarRepete('cap', nova);
+    dados.itens.unshift(nova);
   }
 
   ultimaAnaliseIA = null;
@@ -175,6 +181,7 @@ function salvarCaptura(){
   esconder('modalCaptura');
   renderizar();
   if (projetoAberto) abrirDetalhe(projetoAberto);
+  NFJunto.conferir(antesDatas);
 }
 function excluirItem(){
   if (!editandoId || !confirm('Excluir este item?')) return;
@@ -210,7 +217,7 @@ function validar(id){
 /* PROJETOS */
 function progresso(pid){
   var its = dados.itens.filter(function(i){ return i.projetoId === pid && KANBAN.indexOf(i.status) >= 0; });
-  var feitos = its.filter(function(i){ return i.status === 'validado'; }).length;
+  var feitos = its.filter(NFCalculo.feita).length;
   return { total: its.length, feitos: feitos, pct: its.length ? Math.round(feitos / its.length * 100) : 0 };
 }
 

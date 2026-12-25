@@ -281,12 +281,11 @@ async function checkWidth(page, width, theme) {
     assert.equal((await geometry(page,'.nf-topo')).background,'rgba(0, 0, 0, 0)');
     await page.locator('#btnFecharConfig').click();
     await page.waitForFunction(()=>document.querySelector('#espAvatar').isConnected && getComputedStyle(document.querySelector('#espAvatar')).backgroundColor==='rgb(15, 118, 110)');
-    const destaque = await page.locator('#espAvatar').evaluate(el => getComputedStyle(el).backgroundColor);
+    const destaque = await page.evaluate(() => getComputedStyle(document.querySelector('#espAvatar')).backgroundColor);
     assert.equal(destaque,'rgb(15, 118, 110)');
     await page.locator('#view-espaco #btnVoltarHub').click();
-    const inicial = page.locator('#hubEspacos .pc-av').first();
-    await inicial.waitFor();
-    assert.equal(await inicial.evaluate(el=>getComputedStyle(el).backgroundColor),destaque);
+    // A lista é redesenhada quando os dados chegam: lê a cor do elemento que está na tela agora.
+    await page.waitForFunction(cor=>{const e=document.querySelector('#hubEspacos .pc-av');return e&&getComputedStyle(e).backgroundColor===cor},destaque,{timeout:8000});
     await page.locator('#espHub').getByRole('button', {name:/Espaço fictício/}).click();
     await page.getByText('Projeto da equipe fictícia',{exact:true}).first().click();
     await verificarProjeto(page,true);

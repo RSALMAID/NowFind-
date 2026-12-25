@@ -119,6 +119,8 @@
     kp.appendChild(kpi(feitas30.length, 'Feitas em 30 dias', '#153A4C'));
     kp.appendChild(kpi(atras.length, 'Atrasadas', '#E5484D'));
     kp.appendChild(kpi(pctFeitas + '%', 'Do total concluído', '#00065F'));
+    var efi = NFEficacia.resumo(d.tarefas.filter(function(x){ return x.t.projetoId || d.amb === 'compartilhado'; }).map(function(x){ return x.t; }));
+    if (efi.concluidas) kp.appendChild(kpi(efi.conferidas + ' de ' + efi.concluidas, 'Eficácia verificada', '#1F6FEB'));
     view.appendChild(kp);
 
     var linha = el('div', 'rel-grade');
