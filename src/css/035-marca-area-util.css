@@ -44,7 +44,6 @@ body.fundo-personalizado[class] #app.app,body.fundo-personalizado[class] #app>ma
 #modalConfig .cfg-cores{grid-template-columns:repeat(auto-fit,minmax(83px,1fr));gap:8px}
 #modalConfig .cfg-cores button{min-height:52px;font-size:12px}
 #modalConfig #arquivoNotas{margin:12px 0}
-#view-home .nf-home-centro .nf-home-abertas{margin-top:14px}
 #espProjeto .pv-acoes button[hidden]{display:none!important}
 .swot-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px;margin:16px 0}
 .swot-grade section{background:var(--n-bg);border-radius:12px;padding:14px;border-top:3px solid #22966a}
@@ -55,7 +54,7 @@ body.fundo-personalizado[class] #app.app,body.fundo-personalizado[class] #app>ma
 .swot-grade button:disabled{opacity:.55}
 #matrizSwot [role=status]{color:var(--n-tx);margin-bottom:12px}
 @media(min-width:900px){
- #view-home #nfNovaTarefaHome,body.home-aberta #nnMenu button[data-nav=cfg]{display:none!important}
+ body.home-aberta #nnMenu button[data-nav=cfg]{display:none!important}
 }
 #cfgFundo button[data-v=neutro].sel{outline:2px solid currentColor;outline-offset:-2px}
 #caderno,#matrizSwot{margin:auto} .nf-dialog-head button{flex:none;cursor:pointer}
