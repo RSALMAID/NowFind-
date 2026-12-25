@@ -2710,30 +2710,11 @@ $('btnRestaurarConfig').addEventListener('click', function(){
   salvarDados();
   aplicarConfig();
 });
-function irParaColuna(status){
-
-  trocarTela('projetos');
-
-  setTimeout(function(){
-
-    var area = document.querySelector('#kanban .cards[data-status="' + status + '"]');
-    if (!area) return;
-
-    var coluna = area.parentNode;
-    coluna.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-
-    coluna.classList.add('destaque');
-    setTimeout(function(){ coluna.classList.remove('destaque'); }, 1800);
-
-  }, 120);
-
-}
-
-document.querySelectorAll('#painelHoje .stats div[data-alvo]').forEach(function(c){
-  c.addEventListener('click', function(){
-    irParaColuna(c.getAttribute('data-alvo'));
-  });
-});  
+document.querySelectorAll('#painelHoje .stats [data-alvo]').forEach(function(c){
+  function abrir(){ irParaColuna(c.dataset.alvo); }
+  c.tabIndex = 0; c.setAttribute('role', 'button'); c.addEventListener('click', abrir);
+  c.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); abrir(); } });
+});
 
 new MutationObserver(function(){
   if (usuario && chaveVisual() !== visualAplicado) aplicarConfig();

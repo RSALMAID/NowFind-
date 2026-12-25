@@ -85,21 +85,6 @@ cardTarefa = function(pid, t, mostrarStatus){
   return c;
 };
 
-if (typeof renderPainelHoje === 'function'){
-  var renderPainelHojeP4 = renderPainelHoje;
-  renderPainelHoje = function(){
-    renderPainelHojeP4();
-    var raiz = $('painelHoje');
-    if (!raiz) return;
-    raiz.querySelectorAll('.linha-hoje b, .linha-hoje small').forEach(function(n){
-      n.textContent = n.textContent.replace(/⭐\s*/g, '').replace(/📁\s*/g, '');
-    });
-    raiz.querySelectorAll('h3').forEach(function(h){
-      h.textContent = h.textContent.replace(/📁\s*/g, '');
-    });
-  };
-}
-
 /* aplica de novo, agora com a paleta e a fonte novas */
 aplicarConfig();
   /* EVENTOS */

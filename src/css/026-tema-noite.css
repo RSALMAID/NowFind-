@@ -101,7 +101,7 @@ body:is(.tema-noite,.tema-nowfind)[class] .nf-trilha,body:is(.tema-noite,.tema-n
 body:is(.tema-noite,.tema-nowfind)[class] .nf-busca input{background:var(--n-card);color:var(--n-tx);border:1px solid var(--n-borda)}
 body:is(.tema-noite,.tema-nowfind)[class] .nf-topo-nova{background:linear-gradient(135deg,var(--n-az),var(--n-az2));color:var(--on-acento,#fff)}
 body:is(.tema-noite,.tema-nowfind)[class] .nf-sino{color:var(--n-tx)}
-body:is(.tema-noite,.tema-nowfind)[class] .nf-card,body:is(.tema-noite,.tema-nowfind)[class] .rel-kpi,body:is(.tema-noite,.tema-nowfind)[class] #painelHoje .stats div{background:var(--n-card);border-color:var(--n-borda);color:var(--n-tx)}
+body:is(.tema-noite,.tema-nowfind)[class] .nf-card,body:is(.tema-noite,.tema-nowfind)[class] .rel-kpi{background:var(--n-card);border-color:var(--n-borda);color:var(--n-tx)}
 body:is(.tema-noite,.tema-nowfind).home-aberta[class] .home-coluna-lateral{display:flex;flex-direction:column;gap:14px;min-width:0}
 body:is(.tema-noite,.tema-nowfind).home-aberta[class] .home-coluna-lateral>*{width:100% !important;max-width:100% !important;box-sizing:border-box;margin:0 !important}
 
@@ -151,10 +151,6 @@ body:is(.tema-noite,.tema-nowfind)[class] .rev-card.alerta,
 body:is(.tema-noite,.tema-nowfind)[class] .linha-hoje{border-left-color:var(--n-az) !important}
 body:is(.tema-noite,.tema-nowfind)[class] #contEntrada,
 body:is(.tema-noite,.tema-nowfind)[class] .badge{background:var(--n-az) !important;color:var(--on-acento,#fff) !important}
-body:is(.tema-noite,.tema-nowfind)[class] #painelHoje .stats div[data-alvo="andamento"]{--c:#4F8CFF !important}
-body:is(.tema-noite,.tema-nowfind)[class] #painelHoje .stats div[data-alvo="aguardando"]{--c:var(--n-az2) !important}
-body:is(.tema-noite,.tema-nowfind)[class] #painelHoje .stats div[data-alvo="realizado"]{--c:#22B573 !important}
-body:is(.tema-noite,.tema-nowfind)[class] #painelHoje .stats div[data-alvo="validado"]{--c:var(--n-az) !important}
 body:is(.tema-noite,.tema-nowfind)[class] .cards[data-status="andamento"] .card{border-left-color:#4F8CFF !important}
 body:is(.tema-noite,.tema-nowfind)[class] .coluna:has(.cards[data-status="andamento"]){border-top-color:#4F8CFF !important}
 body:is(.tema-noite,.tema-nowfind)[class] .cards[data-status="aguardando"] .card{border-left-color:var(--n-az2) !important}

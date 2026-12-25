@@ -912,6 +912,7 @@ function escolhaDeCor(atual, aoMudar){
 
 /* ---------- peças dos cartões ---------- */
 var ICONE_CARTAO = {
+  pasta: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.3h7a2 2 0 0 1 2 2v7.7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>', relogio: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   dia: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>', prioridade: '<path d="M6 21V4.5M6 5h11l-2.2 3.8L17 13H6"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   repete: '<path d="M4 11a7 7 0 0 1 12-4.5L19 9M19 4v5h-5M20 13a7 7 0 0 1-12 4.5L5 15M5 20v-5h5"/>', nota: '<path d="M5 6.5h14M5 12h14M5 17.5h8"/>', seta: '<path d="M9 6l6 6-6 6"/>',
   lupa: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>', atento: '<path d="M12 4.5l8.5 15h-17zM12 10v4M12 16.9v.1"/>', mais: '<path d="M12 5.5v.01M12 12v.01M12 18.5v.01"/>',

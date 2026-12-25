@@ -1,0 +1,67 @@
+/* ===== MEU DIA E PLANEJAR: a mesma língua do quadro =====
+   Cada etapa tem um fundo só, usado nos números, nas listas e na revisão. */
+:is([data-alvo=afazer],#view-revisao .stats>div:nth-child(1)){--etapa:color-mix(in srgb,#5B6B86 16%,var(--n-card))}
+:is([data-alvo=andamento],#view-revisao .stats>div:nth-child(2)){--etapa:color-mix(in srgb,#FACC15 34%,var(--n-card))}
+:is([data-alvo=aguardando],#nfPainelAguardando,#view-revisao .stats>div:nth-child(3)){--etapa:color-mix(in srgb,#F97316 27%,var(--n-card))}
+:is([data-alvo=realizado],#view-revisao .stats>div:nth-child(4)){--etapa:color-mix(in srgb,#15803D 16%,var(--n-card))}
+:is([data-alvo=validado],#view-revisao .stats>div:nth-child(5)){--etapa:color-mix(in srgb,#2563EB 16%,var(--n-card))}
+body.tema-noite :is([data-alvo=andamento],#view-revisao .stats>div:nth-child(2)){--etapa:#514212}
+body.tema-noite :is([data-alvo=aguardando],#nfPainelAguardando,#view-revisao .stats>div:nth-child(3)){--etapa:#5C3011}
+
+/* números: dizem quantas e abrem a lista daquela etapa */
+body[class] #app :is(#painelHoje,#view-revisao) .stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 18px}
+body[class] #app :is(#painelHoje,#view-revisao) .stats>div{display:block;min-width:0;min-height:0;padding:14px 16px;border:0;border-radius:16px;background:var(--etapa);box-shadow:none;color:var(--n-tx);text-align:left}
+body[class] #app :is(#painelHoje,#view-revisao) .stats>div::before{content:none}
+body[class] #app :is(#painelHoje,#view-revisao) .stats strong{display:block;font-family:inherit;font-size:27px;font-weight:700;line-height:1.15;letter-spacing:-.02em;color:var(--n-tx)}
+body[class] #app :is(#painelHoje,#view-revisao) .stats span{display:block;margin-top:2px;font-size:14px;font-weight:600;line-height:1.3;color:var(--n-tx);opacity:.82;overflow-wrap:anywhere}
+#painelHoje .stats>div:focus-visible{outline:3px solid var(--azul,#4F5FFF);outline-offset:2px}
+@media (max-width:700px){
+  body[class] #app :is(#painelHoje,#view-revisao) .stats{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+  body[class] #app :is(#painelHoje,#view-revisao) .stats>div{grid-column:span 2;padding:12px 11px}
+  body[class] #app :is(#painelHoje,#view-revisao) .stats>div:nth-child(n+4){grid-column:span 3}
+  body[class] #app :is(#painelHoje,#view-revisao) .stats span{font-size:13px}
+}
+
+/* listas do dia */
+body[class] #app #view-hoje .saudacao h2{color:var(--n-tx)}
+#painelHoje .grade-hoje{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0 0 22px}
+#painelHoje .grade-hoje:has(#nfPainelAguardando:not([hidden])){grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+@media (max-width:700px){#painelHoje .grade-hoje:has(#nfPainelAguardando:not([hidden])){grid-template-columns:minmax(0,1fr)}}
+body[class] #app #painelHoje .bloco-hoje{min-width:0;align-self:start;padding:14px 12px 4px;border:0;border-radius:18px;background:var(--etapa,color-mix(in srgb,#5B6B86 16%,var(--n-card)));box-shadow:none}
+body[class] #app #painelHoje .bloco-hoje .secao{margin:0 4px 11px}
+body[class] #app :is(#painelHoje .bloco-hoje,#view-revisao) .secao h3{font-size:16px;font-weight:700;color:var(--n-tx)}
+body[class] #app #painelHoje .vazio{padding:4px 4px 16px;border:0;background:none;color:var(--n-tx);font-size:14.5px;text-align:left}
+.nf-solto:focus-visible{outline:3px solid var(--azul,#4F5FFF);outline-offset:2px}
+.ce-proj{min-width:0;font-weight:600;line-height:1.3}
+body[class] .nf-jan.nf-etapa{border:0;background:var(--etapa,var(--n-card))}
+.nf-jan.nf-etapa .nf-dialog-head{margin:0 2px 12px}.nf-jan.nf-etapa .card-esp:last-child{margin-bottom:0}
+
+/* planejar: aviso da última revisão e a matriz */
+body[class] #app #cardRevisao{padding:16px 18px;border:0;border-radius:18px;background:var(--n-card);box-shadow:none;color:var(--n-tx)}
+#cardRevisao b{font-size:17px;font-weight:700}#cardRevisao small{font-size:14px;color:var(--n-mut)}
+/* no computador o Planejar já está no menu ao lado */
+@media (min-width:900px){#btnVoltarRevisao,#btnPlanejar{display:none}}
+#btnPlanejar{width:100%;margin:0 0 20px}
+#view-revisao>.secao{margin:22px 0 4px}#view-revisao>.dica{margin:0 0 12px;font-size:14px;color:var(--n-mut)}
+.nf-revisao-matriz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 18px}
+@media (max-width:700px){.nf-revisao-matriz{grid-template-columns:minmax(0,1fr)}}
+#view-revisao .q1{--q:#DC2626}#view-revisao .q2{--q:#2563EB}#view-revisao .q3{--q:#7C3AED}#view-revisao .q4{--q:#5B6B86}
+body[class] #app #view-revisao .quad{align-self:start;min-width:0;margin:0;padding:14px 12px 4px;border:0;border-radius:18px;background:color-mix(in srgb,var(--q) 14%,var(--n-card))!important}
+body.tema-noite[class] #app #view-revisao .quad{background:color-mix(in srgb,var(--q) 24%,var(--n-card))!important}
+#view-revisao .quad-topo{align-items:flex-start;gap:10px;margin:0 4px 12px}
+#view-revisao .quad-topo b{font-size:16px;font-weight:700;color:var(--n-tx)}
+#view-revisao .quad-topo small{margin-top:2px;font-size:13.5px;font-weight:400;color:var(--n-tx);opacity:.82}
+body[class] #app #view-revisao .quad-topo .badge{flex:none;min-width:28px;height:auto;padding:4px 8px;border-radius:99px;background:var(--q)!important;color:#fff!important;font-size:13px;font-weight:700;line-height:1.2}
+body[class] #app #view-revisao .mini{margin:0 0 10px;padding:14px;border:0;border-radius:14px;background:var(--n-card);box-shadow:0 1px 2px rgba(16,24,40,.1)}
+body[class] #app #view-revisao button.mini-tx{display:block;width:100%;min-height:0;margin:0;padding:0;border:0;background:none;color:var(--n-tx);font:inherit;font-size:15.5px;font-weight:700;line-height:1.38;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+body[class] #app #view-revisao .mini-tx:hover{text-decoration:underline;text-underline-offset:3px}
+#view-revisao .mini .ce-rodape{margin-top:9px}
+#view-revisao .mini-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+body[class] #app #view-revisao .mini-acoes button{display:inline-flex;flex:none;align-items:center;gap:6px;width:auto;min-height:34px;margin:0;padding:0 12px;border:1.5px solid var(--n-borda);border-radius:10px;background:none;box-shadow:none;color:var(--n-mut);font:inherit;font-size:13.5px;font-weight:700;line-height:1;cursor:pointer}
+body[class] #app #view-revisao .mini-acoes button:hover{color:var(--n-tx);border-color:var(--n-mut)}
+body[class] #app #view-revisao .mini-urg[aria-pressed=true]{border-color:transparent;background:color-mix(in srgb,#DC2626 9%,transparent);color:var(--nf-tarde)}
+body[class] #app #view-revisao .mini-imp[aria-pressed=true]{border-color:transparent;background:color-mix(in srgb,#F59E0B 22%,transparent);color:var(--nf-atento)}
+body[class] #app #view-revisao .mini-acoes .arq-mini{margin-left:auto;border-color:transparent}
+@media (max-width:420px){body[class] #app #view-revisao .mini-acoes{gap:6px}body[class] #app #view-revisao .mini-acoes button{gap:5px;padding:0 9px;font-size:13px}}
+#view-revisao .vazio-mini{padding:4px 4px 14px;font-size:14.5px;text-align:left;color:var(--n-tx);opacity:.82}
+/* ===== MEU DIA E PLANEJAR - FIM ===== */

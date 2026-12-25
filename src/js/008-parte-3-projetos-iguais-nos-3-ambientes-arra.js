@@ -205,7 +205,16 @@ abrirDetalhe = function(id){
   if (projEsp[id]) abrirProjEsp(id, 'quadro');
 };
 
-irParaColuna = function(){ trocarTela('projetos'); };
+/* o número abre a lista daquela etapa */
+function irParaColuna(status){
+  var info = infoStatus(status), l = tarefasDaEtapa(status), j = nfJanela(info[1], 'nf-larga nf-etapa'), C = NFCalculo;
+  var chave = C.feita({ status: status }) ? function(i){ return -(NFEficacia.concluidaEm(i) || 0); } : function(i){ var d = C.num(i.prazo); return d == null ? 1e9 : d; };
+  j.d.setAttribute('data-alvo', status); /* a janela usa a cor da etapa */
+  l.sort(function(a, b){ return chave(a) - chave(b); });
+  if (!l.length) j.corpo.appendChild(el('p', null, 'Nenhuma tarefa nesta etapa.'));
+  l.slice(0, 60).forEach(function(i){ var c = cartaoSolto(i); c.addEventListener('click', j.fechar); j.corpo.appendChild(c); });
+  if (l.length > 60) j.corpo.appendChild(el('p', null, 'E mais ' + (l.length - 60) + '.')); j.abrir();
+}
 
 /* ---------- ações no Pessoal e no Profissional ---------- */
 

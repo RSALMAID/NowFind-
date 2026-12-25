@@ -15,7 +15,6 @@ body[class] .cards[data-status] > .card {
   border:1px solid var(--nf-status,var(--st,var(--borda))) !important;
   border-inline-start-width:3px !important;
 }
-body[class] #painelHoje .stats > div[data-alvo] {--c:var(--nf-status) !important}
 
 @media(max-width:899px){
 }

@@ -365,12 +365,15 @@ function excluirArquivoTarefa(
 /* REVISÃO SEMANAL */
 function alternar(item, campo){
   item[campo] = !item[campo];
+  item.prioridade = item.urgente ? 'urgente' : item.importante ? 'importante' : item.prioridade === 'baixa' ? 'baixa' : 'geral';
+  item.atualizadoEm = agora();
   salvarDados();
   renderizar();
 }
 
 function renderRevisao(){
-  var itens = dados.itens.filter(function(i){ return (i.tipo || 'pessoal') === ambiente; });
+  if (!NFCalculo) return;
+  var itens = nfSoAtivas(dados.itens).filter(function(i){ return (i.tipo || 'pessoal') === ambiente; });
   function contar(st){ return itens.filter(function(i){ return i.status === st; }).length; }
   $('rvEntrada').textContent = contar('afazer');
   $('rvRealizados').textContent = contar('realizado');
@@ -390,15 +393,12 @@ function renderRevisao(){
     $(k + 'n').textContent = q[k].length;
     if (!q[k].length) box.appendChild(el('div', 'vazio-mini', 'Nenhuma tarefa aqui.'));
     q[k].forEach(function(i){
-      var m = el('div', 'mini');
-      m.appendChild(el('p', null, i.texto));
-      var r = el('div', 'mini-acoes');
-      var u = el('button', i.urgente ? 'on' : '', 'Urgente');
-      u.addEventListener('click', function(){ alternar(i, 'urgente'); });
-      var im = el('button', i.importante ? 'on' : '', 'Importante');
-      im.addEventListener('click', function(){ alternar(i, 'importante'); });
-      r.appendChild(u);
-      r.appendChild(im);
+      var m = el('div', 'mini'), p = i.projetoId ? acharProjeto(i.projetoId) : null, tx = el('button', 'mini-tx', i.texto || 'Tarefa sem título'), r = el('div', 'mini-acoes');
+      tx.type = 'button'; tx.addEventListener('click', function(){ abrirCaptura(i.id); }); m.appendChild(tx);
+      if (p || NFCalculo.num(i.prazo) != null){ var pe = el('div', 'ce-rodape'); if (NFCalculo.num(i.prazo) != null) pe.appendChild(etiquetaDia(NFCalculo.num(i.prazo))); if (p) pe.appendChild(comIcone('span', 'ce-proj', 'pasta', p.nome)); m.appendChild(pe); }
+      [['urgente', 'Urgente', 'mini-urg'], ['importante', 'Importante', 'mini-imp']].forEach(function(x){
+        var b = comIcone('button', x[2], i[x[0]] ? 'ok' : 'prioridade', x[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(!!i[x[0]])); b.addEventListener('click', function(){ alternar(i, x[0]); }); r.appendChild(b);
+      });
       if (k === 'q4') r.appendChild(botao('Arquivar', 'arq-mini', function(){ mover(i.id, 'arquivado'); }));
       m.appendChild(r);
       box.appendChild(m);
@@ -409,16 +409,16 @@ function renderRevisao(){
 function renderCartaoRevisao(){
   var dias = dados.ultimaRevisao ? Math.floor((Date.now() - new Date(dados.ultimaRevisao).getTime()) / 86400000) : null;
   $('txtRevisao').textContent = dias === null ? 'Você ainda não fez nenhuma revisão.' :
-    (dias === 0 ? 'Última revisão: hoje.' : 'Última revisão: há ' + dias + ' dia(s).');
+    (dias === 0 ? 'Última revisão: hoje.' : 'Última revisão há ' + dias + (dias === 1 ? ' dia.' : ' dias.'));
   $('cardRevisao').classList.toggle('alerta', dias === null || dias >= 7);
 }
 
 function concluirRevisao(){
   dados.ultimaRevisao = agora();
   salvarDados();
-  alert('Revisão concluída. Até a próxima semana!');
   trocarTela('hoje');
   renderizar();
+  nfAviso('Revisão concluída. Até a próxima semana.');
 }
 
 /* MONTAGEM DOS CARTÕES */
@@ -684,72 +684,57 @@ function ativarArrastar(){
 
 /* PAINEL HOJE */
 
-function linhaHoje(titulo, detalhe, tipo, aoClicar){
-  var l = el('div', 'linha-hoje' + (tipo === 'profissional' ? ' pro' : ''));
-  l.appendChild(el('b', null, titulo));
-  if (detalhe) l.appendChild(el('small', null, detalhe));
-  l.addEventListener('click', aoClicar);
-  return l;
+/* tarefa fora do quadro, com o mesmo cartão: prioridade, prazo, o que mais importar ali e o projeto */
+function prioridadeDaTarefa(i){ return i.urgente || i.prioridade === 'urgente' ? 'urgente' : i.importante || i.prioridade === 'importante' ? 'importante' : ''; }
+function cartaoSolto(i, extra){
+  var C = NFCalculo, c = el('div', 'card-esp nf-solto'), r = el('div', 'ce-rodape'), p = i.projetoId ? acharProjeto(i.projetoId) : null, pr = prioridadeDaTarefa(i), dia = C.num(i.prazo), feita = C.feita(i), em = feita && NFEficacia.concluidaEm(i);
+  c.tabIndex = 0; c.setAttribute('role', 'button'); c.appendChild(el('div', 'ce-titulo', i.texto || 'Tarefa sem título'));
+  if (pr && !feita) r.appendChild(comIcone('span', pr === 'urgente' ? 'ce-pri-urg' : 'ce-pri-imp', 'prioridade', pr === 'urgente' ? 'Urgente' : 'Importante'));
+  if (feita && em != null) r.appendChild(comIcone('span', 'ce-feita', 'ok', 'Concluída em ' + C.br(em)));
+  else if (!feita && dia != null) r.appendChild(etiquetaDia(dia));
+  if (extra) r.appendChild(comIcone('span', '', extra[0], extra[1]));
+  if (p) r.appendChild(comIcone('span', 'ce-proj', 'pasta', p.nome));
+  c.appendChild(r);
+  function abrir(){ abrirCaptura(i.id); }
+  c.addEventListener('click', abrir); c.addEventListener('keydown', function(e){ if (e.target === c && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); abrir(); } });
+  return c;
 }
 
 function vazioHoje(box, msg){
   box.appendChild(el('div', 'vazio', msg));
 }
 
+/* dia em que a tarefa entrou na etapa em que está */
+function diaDaEtapa(i){ var h = Array.isArray(i.hist) && i.hist.length ? i.hist[i.hist.length - 1] : null; return NFCalculo.diaDe(h && h[0] === i.status && h[1] || i.atualizadoEm || i.criadoEm); }
+/* a mesma lista serve ao número e à janela que ele abre */
+function tarefasDaEtapa(st){
+  var semana = NFCalculo.hojeN() - 7;
+  return nfSoAtivas(dados.itens).filter(function(i){ return i.status === st && (i.tipo || 'pessoal') === ambiente && (st !== 'validado' || diaDaEtapa(i) > semana); });
+}
 function renderPainelHoje(){
+  if (!NFCalculo) return; /* a tela é montada de novo assim que o resto do app termina de carregar */
+  document.querySelectorAll('#painelHoje .stats [data-alvo]').forEach(function(c){ c.querySelector('strong').textContent = tarefasDaEtapa(c.dataset.alvo).length; });
+  var hoje = NFCalculo.hojeN(), prazo = function(i){ var d = NFCalculo.num(i.prazo); return d == null ? 1e9 : d; };
 
-  function contar(st){
-    return dados.itens.filter(function(i){ return i.status === st; }).length;
-  }
-
-  $('hjAfazer').textContent = contar('afazer');
-  $('hjAndamento').textContent = contar('andamento');
-  $('hjAguardando').textContent = contar('aguardando');
-
-  var limite = Date.now() - 7 * 86400000;
-  $('hjValidados').textContent = dados.itens.filter(function(i){
-    return i.status === 'validado' &&
-      new Date(i.atualizadoEm || i.criadoEm).getTime() >= limite;
-  }).length;
-
-  function nomeProjeto(i){
-    var p = i.projetoId ? acharProjeto(i.projetoId) : null;
-    return p ? ' · 📁 ' + p.nome : '';
-  }
-
-  /* FOCO AGORA */
+  /* FOCO AGORA: urgente e vencido primeiro, depois o que é para hoje, o importante e o que já começou */
   var peso = function(i){
-    return (i.urgente ? 4 : 0) + (i.importante ? 2 : 0) + (i.status === 'andamento' ? 1 : 0);
+    var d = prazo(i), pr = prioridadeDaTarefa(i);
+    return (pr === 'urgente' ? 4 : pr === 'importante' ? 2 : 0) + (d < hoje ? 4 : d === hoje ? 3 : d === hoje + 1 ? 1 : 0) + (i.status === 'andamento' ? 1 : 0);
   };
-
   var foco = dados.itens
     .filter(function(i){ return i.status === 'afazer' || i.status === 'andamento'; })
-    .sort(function(a, b){ return peso(b) - peso(a); })
+    .sort(function(a, b){ return peso(b) - peso(a) || prazo(a) - prazo(b); })
     .slice(0, 5);
 
   var boxFoco = $('listaFoco');
   boxFoco.innerHTML = '';
-  if (!foco.length) vazioHoje(boxFoco, 'Nenhuma tarefa ativa neste ambiente.');
-  foco.forEach(function(i){
-    var marca = (i.urgente ? '🔴 ' : '') + (i.importante ? '⭐ ' : '');
-    boxFoco.appendChild(
-      linhaHoje(marca + i.texto, (NOMES[i.status] || i.status) + nomeProjeto(i), i.tipo,
-        function(){ abrirCaptura(i.id); })
-    );
-  });
+  if (!foco.length) vazioHoje(boxFoco, 'Nenhuma tarefa aberta neste ambiente.');
+  foco.forEach(function(i){ boxFoco.appendChild(cartaoSolto(i, i.status === 'andamento' ? ['relogio', 'Em andamento'] : null)); });
 
-  /* AGUARDANDO */
-  var aguardando = dados.itens.filter(function(i){ return i.status === 'aguardando'; });
-  var boxAg = $('listaAguardandoHoje');
+  /* AGUARDANDO: quem espera há mais tempo primeiro */
+  var aguardando = tarefasDaEtapa('aguardando').sort(function(a, b){ return diaDaEtapa(a) - diaDaEtapa(b); }), boxAg = $('listaAguardandoHoje');
   boxAg.innerHTML = '';
-  if (!aguardando.length) vazioHoje(boxAg, 'Nada aguardando retorno.');
-  aguardando.slice(0, 5).forEach(function(i){
-    var dias = Math.floor((Date.now() - new Date(i.atualizadoEm || i.criadoEm).getTime()) / 86400000);
-    boxAg.appendChild(
-      linhaHoje(i.texto, 'Parado há ' + dias + ' dia(s)' + nomeProjeto(i), i.tipo,
-        function(){ abrirCaptura(i.id); })
-    );
-  });
+  aguardando.slice(0, 5).forEach(function(i){ var n = hoje - diaDaEtapa(i); boxAg.appendChild(cartaoSolto(i, ['relogio', n > 0 ? 'Esperando há ' + NFCalculo.plural(n, 'dia', 'dias') : 'Esperando desde hoje'])); });
 
   $('nfPainelAguardando').hidden = !aguardando.length;
 

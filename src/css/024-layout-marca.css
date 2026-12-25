@@ -4,15 +4,6 @@ body.tema-nowfind{--tx:#153A4C;--texto:#494949;--card:#FFFFFF;--borda:#D3D9DE;--
 body.tema-nowfind,body.tema-nowfind #app{background:#EFEFEF}
 
 /* indicadores do painel: cartão branco, número grande; a cor da marca só na barra de cima */
-body.tema-nowfind[class] #painelHoje .stats{gap:12px}
-body.tema-nowfind[class] #painelHoje .stats div{background:#fff;border:1px solid #D3D9DE;border-top:4px solid var(--c);border-radius:16px;box-shadow:0 1px 2px rgba(21,58,76,.06)}
-body.tema-nowfind[class] #painelHoje .stats div[data-alvo="afazer"]{--c:#494949}
-body.tema-nowfind[class] #painelHoje .stats div[data-alvo="andamento"]{--c:#4F5FFF}
-body.tema-nowfind[class] #painelHoje .stats div[data-alvo="aguardando"]{--c:#4F5FFF}
-body.tema-nowfind[class] #painelHoje .stats div[data-alvo="realizado"]{--c:#153A4C}
-body.tema-nowfind[class] #painelHoje .stats div[data-alvo="validado"]{--c:#00065F}
-body.tema-nowfind[class] #painelHoje .stats strong{color:#153A4C}
-body.tema-nowfind[class] #painelHoje .stats span{color:#494949;font-weight:600}
 body.tema-nowfind[class] #view-hoje .bloco-hoje,body.tema-nowfind[class] #view-hoje .rev-card{background:#fff;border:1px solid #D3D9DE;box-shadow:0 1px 2px rgba(21,58,76,.06)}
 body.tema-nowfind[class] #view-hoje .rev-card{border-left:4px solid #4F5FFF}
 body.tema-nowfind[class] #view-hoje .saudacao small{color:#4F5FFF;letter-spacing:.14em}
@@ -42,15 +33,7 @@ body.tema-nowfind[class] .nf-topo-nova{flex:none;height:40px;padding:0 16px;bord
 body.tema-nowfind[class] .nf-sino{position:relative;flex:none;width:40px;height:40px;border:0;border-radius:12px;background:transparent;color:#494949;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 body.tema-nowfind[class] .nf-sino:hover{background:#E1E6EA}
 body.tema-nowfind[class] .nf-sino-n{position:absolute;top:2px;right:0;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#E5484D;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
-/* números com anel */
-body.tema-nowfind[class] #painelHoje .stats div[data-alvo]{display:flex !important;flex-direction:row !important;align-items:center;justify-content:space-between;text-align:left;border-top:1px solid #D3D9DE !important;border-radius:16px;padding:14px 16px;gap:10px}
-body.tema-nowfind[class] #painelHoje .stats div[data-alvo]::before{display:none !important}
-body.tema-nowfind[class] #painelHoje .stats div[data-alvo] strong{display:block;font-family:Poppins,Inter,sans-serif;font-size:30px;line-height:1.1;color:#153A4C}
-body.tema-nowfind[class] #painelHoje .stats div[data-alvo] span{display:block;font-size:13px;font-weight:600;color:#494949}
-body.tema-nowfind[class] #painelHoje .stats div[data-alvo]>*:not(svg){text-align:left}
 body.tema-nowfind[class] .nf-anel{flex:none}
-body.tema-nowfind[class] #painelHoje .stats div.nf-txt{min-width:0;display:block !important;border:0 !important;background:transparent !important;box-shadow:none !important;padding:0 !important;margin:0 !important;min-height:0 !important;border-radius:0 !important;width:auto !important;height:auto !important;transform:none !important}
-body.tema-nowfind[class] #painelHoje .stats div.nf-txt::before{display:none !important}
 body.tema-nowfind[class] .nf-card svg[role=img]{max-height:112px}
 body.tema-nowfind[class] .nf-anel-fundo{stroke:#E1E6EA}
 body.tema-nowfind[class] .nf-anel-valor{stroke:var(--c,#4F5FFF)}
@@ -88,18 +71,10 @@ body.tema-nowfind[class] .nf-pill{font-size:12px;font-weight:700;padding:3px 10p
 }
 /* revisão semanal e matriz de Eisenhower nas cores da marca */
 body.tema-nowfind[class] #view-revisao .stats div,body.tema-nowfind[class] #view-revisao .rev-stats div{border-top:1px solid #D3D9DE !important;background:#fff}
-body.tema-nowfind[class] #view-revisao .quad{background:#fff !important;border:1px solid #D3D9DE;border-left:5px solid #4F5FFF}
-body.tema-nowfind[class] #view-revisao .quad:nth-of-type(1){border-left-color:#4F5FFF}
-body.tema-nowfind[class] #view-revisao .quad:nth-of-type(3){border-left-color:#9AA7B0}
-body.tema-nowfind[class] #view-revisao .quad:nth-of-type(4){border-left-color:#494949}
-body.tema-nowfind[class] #view-revisao .quad .quad-topo span,body.tema-nowfind[class] #view-revisao .quad .quad-topo .qn{background:#153A4C !important;color:#fff !important}
 /* abas e botões principais do projeto */
 body.tema-nowfind[class] .abas-proj button.ativo,body.tema-nowfind[class] [data-aba].ativo{color:#153A4C;border-bottom:3px solid #153A4C;font-weight:700}
 body.tema-nowfind[class] #view-projetos button.principal,body.tema-nowfind[class] #view-projetos .btn-salvar,body.tema-nowfind[class] button.primario{background:#153A4C !important;background-image:none !important;color:#fff;box-shadow:none}
 .paleta .sw-grupo{grid-column:1/-1;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;opacity:.7;margin:10px 0 0}
-/* nos outros temas o texto do cartão volta ao normal e o anel some */
-#painelHoje .stats div.nf-txt{display:block !important;border:0 !important;background:transparent !important;box-shadow:none !important;padding:0 !important;margin:0 !important;min-height:0 !important;border-radius:0 !important;width:auto !important;height:auto !important;transform:none !important;text-align:center}
-#painelHoje .stats div.nf-txt::before{display:none !important}
 .nf-anel{display:none}
 body.tema-nowfind[class] .nf-anel{display:block}
 /* início: sem menu lateral, sem reservar o espaço dele */
