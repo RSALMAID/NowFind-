@@ -23588,8 +23588,12 @@ restaurarSessao();
     var prioridades = foco.slice(0,4);
     prioridades.forEach(function(t){
       var linha = montarLinhaTarefa(t, 'div');
-      if (t.prazo && t.prazo <= dia) linha.appendChild(mk('small','nf-home-prazo',t.prazo === dia ? 'Hoje' : 'Atrasada'));
-      if (t.urgente || t.importante) linha.appendChild(mk('small','nf-home-alta','Alta'));
+      /* mesmas palavras e ícones do cartão de tarefa */
+      var editar = linha.querySelector('.nf-home-editar'), tx = mk('div','nf-home-tx'), selos = mk('span','ce-rodape nf-home-selos');
+      var urg = t.urgente || t.prioridade === 'urgente';
+      if (urg || t.importante || t.prioridade === 'importante') selos.appendChild(comIcone('span', urg ? 'ce-pri-urg' : 'ce-pri-imp', 'prioridade', urg ? 'Urgente' : 'Importante'));
+      if (t.prazo) selos.appendChild(etiquetaDia(NFCalculo.num(t.prazo)));
+      editar.replaceWith(tx); tx.append(editar, selos);
       lista.appendChild(linha);
     });
   }
