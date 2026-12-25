@@ -1,4 +1,5 @@
-// Painel exclusivo do titular. Nenhum identificador de cliente sai do Worker.
+// Painel exclusivo do titular. Os números não levam nenhum identificador de cliente;
+// nome e e-mail só saem em donos(), quando o titular abre essa lista.
 // Todos os números saem da mesma leitura e das mesmas regras, para que
 // "no início + entradas - saídas = no fim" valha em cada bloco e em cada mês.
 // A conta do titular fica fora de todas as contagens de pessoas e planos.
@@ -77,6 +78,16 @@ function lerPeriodos(vendas, assinaturas) {
     if (a && !a.existe && Date.parse(a.em)<ultimo.fim) { ultimo.fim = Math.max(ultimo.ini,Date.parse(a.em)); ultimo.porque = 'excluiu'; }
   }
   return periodos;
+}
+
+// Só o cadastro (nome, e-mail e plano). Nunca o conteúdo que a pessoa guarda.
+export async function donos(env, titular) {
+  const agora = new Date().toISOString();
+  const r = (await env.DB.prepare(`SELECT u.nome, u.email,
+    CASE WHEN u.plano IN ('equipe','pro') AND (u.plano_ate IS NULL OR julianday(u.plano_ate)>julianday(?)) THEN u.plano ELSE 'gratis' END plano,
+    CASE WHEN u.plano_ate IS NOT NULL AND EXISTS(SELECT 1 FROM pagamentos_asaas p WHERE p.usuario_id=u.id) THEN 1 ELSE 0 END pagou
+    FROM usuarios u WHERE u.id<>? ORDER BY u.criado_em DESC LIMIT 1000`).bind(agora,titular).all()).results || [];
+  return r.map(x=>({nome:x.nome,email:x.email,plano:x.plano,situacao:x.plano==='gratis'?'gratis':x.pagou?'pagando':'teste'}));
 }
 
 export async function gestao(env, titular, asaas, agora=Date.now()) {
