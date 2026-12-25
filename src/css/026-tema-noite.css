@@ -55,7 +55,7 @@ body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-amb-seta{
 
 /* cartões da home */
 body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-card,body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .nf-ls,body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home #nfProximo{background:var(--n-card) !important;border:1px solid var(--n-borda) !important;border-radius:20px !important;box-shadow:none !important;color:var(--n-tx) !important}
-body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-card small,body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home #nfProximo small{color:var(--n-sub) !important;letter-spacing:.08em}
+body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-card small{color:var(--n-sub) !important;letter-spacing:0}body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-card-topo small{letter-spacing:.08em}
 body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-card h2,body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-card h3,body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home #nfProximo h3{color:var(--n-tx) !important;font-family:Poppins,Inter,sans-serif}
 body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home #nfProximo{background:linear-gradient(135deg,#1B2A66,#2A2F8F) !important;border-color:#33408F !important}
 body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .home-vazio,body:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home .nf-ls-vazio{color:var(--n-mut) !important}

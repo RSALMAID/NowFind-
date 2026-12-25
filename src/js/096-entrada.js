@@ -366,28 +366,36 @@
     umaVez(um('#enFolhas'), function () { if (!mexeuBusca) pesquisar('segunda lei'); }, { threshold: 0.3 });
 
     /* ================= CORES: telas reais do NowFind ================= */
-    var CORES = [['azul', 'Azul', '#4F5FFF'], ['violeta', 'Violeta', '#7C3AED'], ['rosa', 'Rosa', '#DB2777'], ['vermelho', 'Vermelho', '#DC2626'], ['laranja', 'Laranja', '#EA580C'], ['verde', 'Verde', '#16A34A'], ['petroleo', 'Petróleo', '#0F766E'], ['ameixa', 'Ameixa', '#93336A'], ['terracota', 'Terracota', '#B45432'], ['ardosia', 'Ardósia', '#475569'], ['turquesa', 'Turquesa', '#0891B2']];
+    /* [arquivo, nome, destaque, fundo de dia, fundo de noite] */
+    var CORES = [['azul', 'Azul', '#4F5FFF', '#F4F5FA', '#0A0E1A'], ['indigo', 'Azul e índigo', '#4F5FFF', '#D5D9FB', '#2D2B55'], ['violeta', 'Violeta e lilás', '#7C3AED', '#E5DEEE', '#2B124C'], ['uva', 'Uva e rosé', '#7A4A85', '#DFB6B2', '#3A1C41'], ['rosa', 'Rosa e vinho', '#DB2777', '#EFCFE1', '#48141B'], ['vermelho', 'Vermelho e creme', '#DC2626', '#FBE4D8', '#190019'],
+      ['laranja', 'Laranja e cinza', '#EA580C', '#D3D7DE', '#20212B'], ['ambar', 'Âmbar e areia', '#F4A62A', '#F0D9B5', '#503B1C'], ['argila', 'Argila e cacau', '#9E6752', '#F0D9B5', '#534145'], ['verde', 'Verde', '#16A34A', '#CAE6D9', '#0D3A26'], ['petroleo', 'Petróleo', '#0F766E', '#C7E3EC', '#0B2C30'], ['oceano', 'Turquesa e oceano', '#0891B2', '#C7E3EC', '#2D4354']];
     var tintas = um('#enTintas'), amostra = um('#enAmostra'), modos = todos('.en-cores [data-modo]'), cor = 0, modo = 'dia';
     function tela() {
-      var im = new Image(); im.width = estreito.matches ? 624 : 1360; im.height = estreito.matches ? 1350 : 850; im.alt = 'Tela inicial do NowFind no tema ' + modo + ', cor ' + CORES[cor][1]; im.style.opacity = '0';
+      var im = new Image(); im.width = estreito.matches ? 624 : 1360; im.height = estreito.matches ? 1350 : 850; im.alt = 'Tela inicial do NowFind no tema ' + modo + ', combinação ' + CORES[cor][1]; im.style.opacity = '0';
       var pedido = im.dataset.p = cor + modo;
       im.onload = function () { if (pedido !== cor + modo) return; amostra.appendChild(im); void im.offsetWidth; im.style.opacity = '1'; setTimeout(function () { todos('img', amostra).forEach(function (o) { if (o !== im && o.dataset.p !== cor + modo) o.remove(); }); }, 420); };
       im.src = '/assets/temas/' + (estreito.matches ? 'cel' : 'pc') + '-' + CORES[cor][0] + '-' + modo + '.webp';
-      Array.from(tintas.children).forEach(function (b, k) { b.setAttribute('aria-pressed', String(k === cor)); });
+      Array.from(tintas.children).forEach(function (b, k) { b.setAttribute('aria-pressed', String(k === cor)); b.style.setProperty('--f', CORES[k][modo === 'dia' ? 3 : 4]); });
       modos.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.modo === modo)); });
     }
-    CORES.forEach(function (c, k) { var b = cria('button'); b.type = 'button'; b.style.setProperty('--c', c[2]); b.setAttribute('aria-label', c[1]); b.title = c[1]; b.setAttribute('aria-pressed', String(!k)); b.addEventListener('click', function () { cor = k; tela(); }); tintas.appendChild(b); });
+    CORES.forEach(function (c, k) { var b = cria('button'); b.type = 'button'; b.style.setProperty('--c', c[2]); b.style.setProperty('--f', c[3]); b.setAttribute('aria-label', c[1]); b.title = c[1]; b.setAttribute('aria-pressed', String(!k)); b.addEventListener('click', function () { cor = k; tela(); }); tintas.appendChild(b); });
     modos.forEach(function (b) { b.addEventListener('click', function () { modo = b.dataset.modo; tela(); }); });
     umaVez(amostra, tela, { rootMargin: '500px 0px', threshold: 0 });
 
     /* ================= NO CELULAR ================= */
     var ua = navigator.userAgent || '', android = /android/i.test(ua), nota = um('#enSoNota');
     var embutido = /Instagram|FBAN|FBAV|Line\/|TikTok|musical_ly/i.test(ua);
+    /* quando o próprio navegador oferece a instalação, o botão faz tudo; sem isso, ficam só os passos */
+    var instalar = um('#enInstalar'), convite = null, soAtual = '';
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); convite = e; sistema(soAtual); });
+    window.addEventListener('appinstalled', function () { convite = null; sistema(soAtual); nota.textContent = 'Instalado. Procure o ícone do NowFind na tela do celular.'; });
+    instalar.addEventListener('click', function () { if (!convite) return; convite.prompt(); convite = null; instalar.hidden = true; });
     function sistema(s) {
+      soAtual = s;
       todos('#enSo button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.so === s)); });
       todos('.en-passos').forEach(function (o) { o.hidden = o.dataset.so !== s; });
-      nota.textContent = embutido ? 'Você está no navegador de dentro de outro app. Abra o menu dele, escolha abrir no ' + (s === 'ios' ? 'Safari' : 'Chrome') + ' e siga os passos.' : 'No iPhone, os lembretes só chegam com o NowFind aberto pelo ícone da tela de início.';
-      nota.hidden = !embutido && s !== 'ios';
+      nota.textContent = embutido ? 'Você está no navegador de dentro de outro app. Abra o menu dele, escolha abrir no ' + (s === 'ios' ? 'Safari' : 'Chrome') + ' e siga os passos.' : s === 'ios' ? 'Os lembretes no iPhone funcionam depois disso, com os avisos ativados no NowFind aberto pelo ícone novo. É preciso ter o iOS 16.4 ou mais novo.' : 'Nas versões antigas do Chrome, a opção se chama Adicionar à tela inicial. No navegador da Samsung: menu, Adicionar página a, Tela inicial.';
+      instalar.hidden = !convite || s !== 'android' || !android;
     }
     todos('#enSo button').forEach(function (b) { b.addEventListener('click', function () { sistema(b.dataset.so); }); });
     sistema(android ? 'android' : 'ios');

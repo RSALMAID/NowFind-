@@ -154,8 +154,9 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .cal-evento.pro
 .nf-home-concluir {width:16px;height:16px;flex:none;border-radius:3px;border:1px solid var(--n-mut);background:transparent}
 .nf-home-concluir:hover {background:var(--nf-home-acento-suave);border-color:var(--nf-home-acento)}
 .nf-home-editar {flex:1;min-width:0;overflow-wrap:anywhere;padding:4px 0;background:none;border:0;color:inherit;text-align:left}
-.nf-home-prioridade small {padding:2px 5px;border-radius:4px;background:var(--nf-home-acento-suave);color:var(--nf-home-acento-texto)}
-#view-home .nf-home-prioridade .nf-home-alta {background:#fde9e9;color:#a12222}
+.nf-home-tx {flex:1;min-width:0}.nf-home-tx .nf-home-editar {display:block;width:100%;font-weight:600}
+.nf-home-tx .nf-home-selos {margin:0 0 3px;gap:4px 13px}
+#view-home .nf-home-selos svg {width:15px;height:15px;stroke:currentColor;stroke-width:2}
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home #nfProximo {
   order:2;
   color:var(--n-tx);
@@ -170,11 +171,11 @@ body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home #nfProximo {
   color:var(--n-tx);background:none;border:0;border-bottom:1px solid var(--n-linha);
   text-align:left;
 }
-.nf-prox .nf-prox-ico {flex:none;color:var(--nf-home-acento-texto)}
+body[class] #view-home .nf-prox .nf-prox-ico {flex:none;color:var(--nf-home-acento-texto)}
 .nf-prox-ico svg {display:block;width:22px;height:22px}
 .nf-prox-info {min-width:0;overflow-wrap:anywhere}
 body:is(.tema-nowfind,.tema-noite)[class] #view-home .nf-prox-info strong {display:block;font:600 14px/1.4 Inter,system-ui,sans-serif;color:var(--n-tx)}
-body:is(.tema-nowfind,.tema-noite)[class] #view-home .nf-prox-info small {display:block;font:400 12px/1.4 Inter,system-ui,sans-serif;color:var(--n-mut);letter-spacing:0}
+body:is(.tema-nowfind,.tema-noite)[class] #view-home .nf-prox-info small {display:block;margin-top:2px;font:400 13.5px/1.4 Inter,system-ui,sans-serif;color:var(--n-mut);letter-spacing:0;opacity:1}
 body:is(.tema-nowfind,.tema-noite).home-aberta[class] #view-home .nf-home-ia-convite {
   order:4;
   padding:16px;

@@ -1636,7 +1636,7 @@ window.addEventListener('hashchange', rota);
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; $('#ajInstalar').hidden = false; $('#ajInstalarDica').textContent = ''; });
 $('#ajInstalar').onclick = async () => { if (!instalar) return; instalar.prompt(); try { await instalar.userChoice; } catch (e) {} instalar = null; $('#ajInstalar').hidden = true; };
 const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), instalado = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-$('#ajInstalarDica').textContent = instalado ? 'O Library já está instalado neste aparelho.' : ios ? 'No iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".' : 'Se o botão não aparecer, use o menu do navegador e escolha "Instalar app".';
+$('#ajInstalarDica').textContent = instalado ? 'O Library já está instalado neste aparelho.' : ios ? 'No iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".' : 'Se o botão não aparecer, toque no menu do Chrome, em "Instalar e criar atalho" e depois em "Instalar".';
 if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('/library/sw.js', {scope: '/library/'}).catch(() => {}); });
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 

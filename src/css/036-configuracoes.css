@@ -40,7 +40,11 @@
 #modalConfig .cfg-folha section.nf-plano{margin:0;padding:0;border:none;background:none}
 #modalConfig .nf-plano-atual{background:var(--n-bg);border-radius:12px;padding:16px;gap:6px;margin:12px 0 18px}
 #modalConfig .nf-plano-op{padding:16px;gap:8px}
-#modalConfig .nf-plano-op small{color:inherit;opacity:.8}
+#modalConfig .nf-plano-op small{color:var(--n-mut);opacity:1;font-size:13px;font-weight:400;line-height:1.4;flex:none}
+#modalConfig .nf-plano-btn2{background:none;border:1.5px solid var(--n-borda);color:var(--n-tx)}
+@media(max-width:560px){#modalConfig .nf-plano-ops{grid-template-columns:minmax(0,1fr)}}
+#modalConfig .nf-plano-op>b{font-size:16px}#modalConfig .nf-plano-op>strong{font-size:22px}
+#modalConfig .nf-plano-op ul{flex:1;display:grid;gap:6px;align-content:start;margin:4px 0 6px;padding:0;list-style:none;font-size:14px;line-height:1.4}#modalConfig .nf-plano-op li{position:relative;padding-left:23px}#modalConfig .nf-plano-op li::before{content:"";position:absolute;left:0;top:.18em;width:16px;height:16px;background:var(--azul-tx,var(--azul));-webkit-mask:var(--nf-visto) center/contain no-repeat;mask:var(--nf-visto) center/contain no-repeat}
 #modalConfig .nf-plano-link{margin:18px 0 8px}
 #modalConfig .nf-plano .dica{line-height:1.5}
 body:has(#modalConfig:not(.oculto)) #nfFab{display:none!important}

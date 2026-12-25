@@ -315,8 +315,6 @@ body.fonte-padrao #modalConfig h3 {font-family:Inter,system-ui,sans-serif}
   color:var(--n-tx);
   text-align:left;
 }
-.nf-home-prioridade span {flex:1;min-width:0;overflow-wrap:anywhere}
-.nf-home-prioridade small {font-size:11px;color:var(--n-sub)}
 .nf-home-sem-prioridade {font-size:13px;color:var(--n-mut)}
 @media (max-width:760px) {
   #view-home .nf-home-foco {order:1}
