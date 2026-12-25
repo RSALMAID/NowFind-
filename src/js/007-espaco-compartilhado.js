@@ -24,7 +24,7 @@ var menuAberto = null;
 
 var STATUS_ESP = [
   ['afazer', 'A fazer', '#8794A8'],
-  ['andamento', 'Em andamento', '#E9B949'],
+  ['andamento', 'Em andamento', '#F2C511'],
   ['aguardando', 'Aguardando', '#F08739'],
   ['realizado', 'Realizado', '#229A64'],
   ['validado', 'Verificado', '#3B82F6']
@@ -1147,7 +1147,7 @@ function devolverFoco(raiz){
 }
 
 /* quadro com uma coluna por status, como nos outros ambientes */
-var COR_ETAPA = { afazer: '#5B6B86', andamento: '#D97706', aguardando: '#C2410C', realizado: '#15803D', validado: '#2563EB' };
+var COR_ETAPA = { afazer: '#5B6B86', andamento: '#FACC15', aguardando: '#F97316', realizado: '#15803D', validado: '#2563EB' };
 function renderKanban(){
   var box = $('aba-quadro');
   var pid = projEspAberto;

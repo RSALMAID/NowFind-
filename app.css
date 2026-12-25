@@ -4403,7 +4403,7 @@ body[class] #app:has(#view-espaco:not(.oculto) #espHub:not(.oculto)) > nav #navC
 }
 
 [data-fase="afazer"],[data-status="afazer"],[data-alvo="afazer"] {--nf-status:#8794a8}
-[data-fase="andamento"],[data-status="andamento"],[data-alvo="andamento"] {--nf-status:#e9b949}
+[data-fase="andamento"],[data-status="andamento"],[data-alvo="andamento"] {--nf-status:#f2c511}
 [data-fase="aguardando"],[data-status="aguardando"],[data-alvo="aguardando"] {--nf-status:#f08739}
 [data-fase="realizado"],[data-status="realizado"],[data-alvo="realizado"] {--nf-status:#229a64}
 [data-fase="validado"],[data-status="validado"],[data-alvo="validado"] {--nf-status:#3b82f6}
@@ -5821,7 +5821,12 @@ button.pc-cor:focus-visible{outline:3px solid var(--azul,#4F5FFF);outline-offset
 @media (max-width:560px){:is(#corNovo,.pc-cores-det) .pc-cores{display:grid;grid-template-columns:repeat(5,40px);gap:11px 14px}:is(#corNovo,.pc-cores-det) button.pc-cor{width:40px!important;height:40px}}
 
 /* ---------- quadro ---------- */
-body[class] #app #aba-quadro .col-esp{padding:12px;border:0;border-radius:18px;background:color-mix(in srgb,var(--fase) 16%,var(--n-card))}
+body[class] #app #aba-quadro .col-esp{padding:12px;border:0;border-radius:18px;background:color-mix(in srgb,var(--fase) var(--forca,16%),var(--n-card))}
+/* amarelo e laranja somem no branco: estas etapas usam mais tinta. No escuro, misturados ao azul do cartão eles
+   viram verde e marrom, então o tom é dado direto */
+.col-esp:has(>.cards-esp[data-status=andamento]){--forca:34%}.col-esp:has(>.cards-esp[data-status=aguardando]){--forca:27%}
+body.tema-noite[class] #app #aba-quadro .col-esp:has(>.cards-esp[data-status=andamento]){background:#514212}
+body.tema-noite[class] #app #aba-quadro .col-esp:has(>.cards-esp[data-status=aguardando]){background:#5C3011}
 body[class] #app .col-topo{padding:2px 6px 12px}
 body[class] #app .col-topo .col-nome{font-size:15.5px;font-weight:700;color:var(--n-tx)}
 body[class] #app .col-topo .col-n{box-sizing:border-box;min-width:28px;padding:4px 8px;border-radius:99px;background:var(--fase);color:var(--fase-t);font-size:13px;font-weight:700;line-height:1.2;text-align:center}

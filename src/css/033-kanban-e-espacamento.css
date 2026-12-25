@@ -7,7 +7,7 @@
 }
 
 [data-fase="afazer"],[data-status="afazer"],[data-alvo="afazer"] {--nf-status:#8794a8}
-[data-fase="andamento"],[data-status="andamento"],[data-alvo="andamento"] {--nf-status:#e9b949}
+[data-fase="andamento"],[data-status="andamento"],[data-alvo="andamento"] {--nf-status:#f2c511}
 [data-fase="aguardando"],[data-status="aguardando"],[data-alvo="aguardando"] {--nf-status:#f08739}
 [data-fase="realizado"],[data-status="realizado"],[data-alvo="realizado"] {--nf-status:#229a64}
 [data-fase="validado"],[data-status="validado"],[data-alvo="validado"] {--nf-status:#3b82f6}
