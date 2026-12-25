@@ -30,7 +30,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid 
 <table>
 <tr><th>Dado</th><th>Quando</th></tr>
 <tr><td>Nome, e-mail e senha (a senha é guardada de forma protegida, nunca em texto legível)</td><td>Ao criar a conta</td></tr>
-<tr><td>Tarefas, projetos, notas, eventos, referências e configurações que você cria; no Study, matérias, conhecimento anexado, provas e post-its</td><td>Ao usar o app</td></tr>
+<tr><td>Tarefas, projetos, notas, eventos, referências, registros de risco, atas de reunião e configurações que você cria; no Study, matérias, conhecimento anexado, provas e post-its</td><td>Ao usar o app</td></tr>
 <tr><td>Mensagens de chat e participação em espaços compartilhados</td><td>Ao usar o Compartilhado</td></tr>
 <tr><td>Textos, áudios e arquivos que você envia para a IA organizar ou responder</td><td>Ao usar os recursos de IA</td></tr>
 <tr><td>Dados de cobrança (nome, CPF ou CNPJ e e-mail), só se você assinar um plano pago; o cartão ou o Pix são informados direto ao Asaas, e não passam pelo NowFind</td><td>Ao assinar um plano</td></tr>
@@ -52,6 +52,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid 
 <h2>4. Com quem compartilhamos</h2>
 <ul>
 <li><b>Pessoas que você convida:</b> quem participa de um espaço ou projeto vê o conteúdo e as mensagens daquele espaço, além do seu nome e e-mail.</li>
+<li><b>Quem recebe um link de acompanhamento seu:</b> vê só o resumo do projeto que você escolheu mostrar (item 4-G).</li>
 <li><b>Cloudflare:</b> hospeda o servidor, o banco de dados e executa os modelos de IA que processam o que você envia.</li>
 <li><b>Resend:</b> envia os e-mails do serviço (hoje, só o de redefinição de senha); recebe o seu e-mail e o texto da mensagem.</li>
 <li><b>GitHub:</b> hospeda as páginas do aplicativo.</li>
@@ -98,6 +99,14 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid 
 
 <h2 id="motivo">4-F. Motivo de saída</h2>
 <p>Ao cancelar um plano, desistir de uma compra ou excluir a conta, você pode, se quiser, marcar um motivo e escrever um comentário. Essa resposta é guardada sem o seu nome, e-mail ou identificador da conta, junto apenas com o tipo de saída, o plano, a data e, quando a conta é excluída, o mês em que ela foi criada. E-mails e telefones digitados no comentário são apagados automaticamente antes de guardar. Usamos essas respostas só para entender o que melhorar.</p>
+
+<h2 id="acompanhar">4-G. Link de acompanhamento</h2>
+<p>Nos planos Time e Pro, você pode criar um endereço para outra pessoa ver o andamento de um projeto sem ter conta. O nome do projeto e quantas tarefas estão prontas sempre aparecem. A lista de tarefas, as datas, os atrasos e um recado seu só aparecem se você marcar. Nomes de pessoas, descrições, notas, arquivos e comentários nunca aparecem.</p>
+<p>Qualquer pessoa que tiver o endereço consegue abrir, até a data que você definir (no máximo 1 ano) ou até você desligar o link. O servidor guarda uma forma codificada do endereço, as opções que você marcou, quantas vezes o link foi aberto e quando foi a última vez. Não registramos quem abriu.</p>
+
+<h2 id="falta">4-H. O que falta no projeto</h2>
+<p>Numa rodada com a equipe, cada participante escreve sozinho o que pode dar errado. Os outros veem apenas quantas pessoas já responderam. Quando o mapa é montado, as respostas individuais são apagadas e ficam só os pontos, com o número de pessoas que viram cada um, sem dizer quem escreveu. Respostas que citam o nome de um participante não são aceitas. Para juntar respostas parecidas, os textos são enviados aos modelos de IA na Cloudflare sem o nome de quem escreveu.</p>
+<p>Quando você pede ideias à IA, enviamos o nome, o objetivo e as tarefas do projeto (título, situação e datas) e os pontos que já apareceram. Isso só acontece quando você toca no botão.</p>
 
 <h2>5. Por quanto tempo guardamos</h2>
 <p>Enquanto a sua conta existir. Se você excluir a conta, apagamos os seus dados pessoais. Mensagens enviadas em conversas de grupo continuam para os outros participantes, mas sem ligação com você. Cópias de segurança do banco de dados podem conter dados apagados por até 30 dias, até expirarem automaticamente. Links de redefinição de senha valem 1 hora e são guardados só em forma codificada. Guardamos também a data em que você aceitou estes termos, até a exclusão da conta.</p>

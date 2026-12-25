@@ -23288,7 +23288,7 @@ restaurarSessao();
     lab.appendChild(inp); f.appendChild(lab);
     var periodo = ciclo === 'anual' ? 'todo ano' : 'todo mês';
     var info = el('p', 'dica nf-plano-condicoes');
-    info.appendChild(document.createTextNode('A assinatura renova sozinha ' + periodo + ', no mesmo valor, até você cancelar em Meu plano. Cancelando, o plano segue até o fim do período pago. Nos primeiros 7 dias, você pode desistir com devolução integral direto em Meu plano. Ao continuar, você concorda com os '));
+    info.appendChild(document.createTextNode('A assinatura renova sozinha ' + periodo + ', no mesmo valor, até você cancelar nesta mesma tela. Cancelando, o plano segue até o fim do período pago. Nos primeiros 7 dias, você pode desistir com devolução integral, também por aqui. Ao continuar, você concorda com os '));
     var lt = el('a', null, 'Termos de Uso'); lt.href = '/termos.html'; lt.target = '_blank'; lt.rel = 'noopener';
     var lp = el('a', null, 'Política de Privacidade'); lp.href = '/privacidade.html'; lp.target = '_blank'; lp.rel = 'noopener';
     info.appendChild(lt); info.appendChild(document.createTextNode(' e a ')); info.appendChild(lp); info.appendChild(document.createTextNode('.'));
@@ -23311,19 +23311,21 @@ restaurarSessao();
     return f;
   }
 
-  function opcao(plano, ciclo, titulo, preco, extra){
-    var o = el('div', 'nf-plano-op');
-    o.appendChild(el('b', null, titulo));
-    o.appendChild(el('strong', null, dinheiro(preco) + (ciclo === 'anual' ? '/ano' : '/mês')));
-    if (extra) o.appendChild(el('small', null, extra));
-    var bt = el('button', 'nf-plano-btn', 'Assinar'); bt.type = 'button';
+  /* um cartão por plano; quando há mais de um jeito de pagar, cada um tem o seu botão */
+  function opcao(plano, titulo, inclui, formas){
+    var o = el('div', 'nf-plano-op'), u = el('ul');
+    o.append(el('b', null, titulo), el('strong', null, dinheiro(formas[0][1]) + '/mês'));
+    inclui.forEach(function(x){ u.appendChild(el('li', null, x)); }); o.appendChild(u);
     if (!estado.pagamento_ligado) return o;
-    bt.addEventListener('click', function(){
-      caixa.innerHTML = '';
-      caixa.appendChild(el('h3', null, 'Meu plano'));
-      caixa.appendChild(formulario(plano, ciclo, dinheiro(preco) + (ciclo === 'anual' ? ' por ano' : ' por mês')));
+    formas.forEach(function(f, i){
+      var bt = el('button', 'nf-plano-btn' + (i ? ' nf-plano-btn2' : ''), formas.length < 2 ? 'Assinar' : i ? 'Por ano: ' + dinheiro(f[1]) : 'Por mês: ' + dinheiro(f[1])); bt.type = 'button';
+      bt.addEventListener('click', function(){
+        caixa.innerHTML = '';
+        caixa.appendChild(el('h3', null, 'Meu plano'));
+        caixa.appendChild(formulario(plano, f[0], dinheiro(f[1]) + (f[0] === 'anual' ? ' por ano' : ' por mês')));
+      });
+      o.appendChild(bt); if (f[2]) o.appendChild(el('small', null, f[2]));
     });
-    o.appendChild(bt);
     return o;
   }
 
@@ -23335,7 +23337,7 @@ restaurarSessao();
     var topo = el('div', 'nf-plano-atual');
     topo.appendChild(el('strong', null, estado.proprietario ? 'Pro · Proprietário' : NOME[estado.plano] || estado.plano));
     var st = estado.assinatura && estado.assinatura.status;
-    var linha = estado.valido_ate ? ('válido até ' + dataBR(estado.valido_ate)) : (estado.plano === 'gratis' ? 'sem IA e sem Espaços' : 'sem data de vencimento');
+    var linha = estado.valido_ate ? ('válido até ' + dataBR(estado.valido_ate)) : (estado.plano === 'gratis' ? 'Tarefas, projetos, agenda e a análise de cada projeto. Sem IA e sem espaços próprios.' : 'sem data de vencimento');
     if (estado.proprietario) linha = 'Vitalício · Sem cobrança ou renovação';
     if (st === 'cancelada' && estado.valido_ate) linha += ' · renovação cancelada';
     if (st === 'aguardando') linha = 'aguardando a confirmação do pagamento';
@@ -23353,11 +23355,9 @@ restaurarSessao();
     }
     if (!estado.pagamento_ligado) return;
     var opcoes = el('div', 'nf-plano-ops');
-    if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'mensal', 'Time', estado.precos.equipe.mensal, 'Study, 1 espaço e 30 pedidos de IA por dia'));
-    if (estado.plano !== 'pro'){
-      opcoes.appendChild(opcao('pro', 'mensal', 'Pro', estado.precos.pro.mensal, 'Study, espaços ilimitados, 100 livros no Library e 100 pedidos de IA por dia'));
-      opcoes.appendChild(opcao('pro', 'anual', 'Pro anual', estado.precos.pro.anual, 'Mesmos recursos do Pro mensal. Economia de R$ 130 por ano.'));
-    }
+    var pm = estado.precos.pro.mensal, pa = estado.precos.pro.anual;
+    if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'Time', ['1 espaço compartilhado, com chat e agenda', 'Reunião do projeto: a decisão vira tarefa', 'O que falta no projeto, com a equipe e com IA', 'Diagnóstico de riscos nos seus projetos', '1 link para quem só acompanha', 'Study: grupos sem limite e tutor de IA', '30 pedidos de IA por dia'], [['mensal', estado.precos.equipe.mensal]]));
+    if (estado.plano !== 'pro') opcoes.appendChild(opcao('pro', 'Pro', ['Tudo do Time', 'Espaços compartilhados sem limite', 'Todos os projetos em uma tela', 'Projeto novo a partir de um antigo', 'Até 50 links de acompanhamento', '100 livros no Library', '100 pedidos de IA por dia'], [['mensal', pm], ['anual', pa, pm * 12 > pa ? 'No ano, sai R$ ' + (pm * 12 - pa) + ' mais barato que pagar por mês.' : '']]));
     if (opcoes.children.length) caixa.appendChild(opcoes);
 
     if (estado.desistir_ate){
@@ -24362,17 +24362,19 @@ $('swotProjeto').onclick = function(){
     umaVez(um('#enFolhas'), function () { if (!mexeuBusca) pesquisar('segunda lei'); }, { threshold: 0.3 });
 
     /* ================= CORES: telas reais do NowFind ================= */
-    var CORES = [['azul', 'Azul', '#4F5FFF'], ['violeta', 'Violeta', '#7C3AED'], ['rosa', 'Rosa', '#DB2777'], ['vermelho', 'Vermelho', '#DC2626'], ['laranja', 'Laranja', '#EA580C'], ['verde', 'Verde', '#16A34A'], ['petroleo', 'Petróleo', '#0F766E'], ['ameixa', 'Ameixa', '#93336A'], ['terracota', 'Terracota', '#B45432'], ['ardosia', 'Ardósia', '#475569'], ['turquesa', 'Turquesa', '#0891B2']];
+    /* [arquivo, nome, destaque, fundo de dia, fundo de noite] */
+    var CORES = [['azul', 'Azul', '#4F5FFF', '#F4F5FA', '#0A0E1A'], ['indigo', 'Azul e índigo', '#4F5FFF', '#D5D9FB', '#2D2B55'], ['violeta', 'Violeta e lilás', '#7C3AED', '#E5DEEE', '#2B124C'], ['uva', 'Uva e rosé', '#7A4A85', '#DFB6B2', '#3A1C41'], ['rosa', 'Rosa e vinho', '#DB2777', '#EFCFE1', '#48141B'], ['vermelho', 'Vermelho e creme', '#DC2626', '#FBE4D8', '#190019'],
+      ['laranja', 'Laranja e cinza', '#EA580C', '#D3D7DE', '#20212B'], ['ambar', 'Âmbar e areia', '#F4A62A', '#F0D9B5', '#503B1C'], ['argila', 'Argila e cacau', '#9E6752', '#F0D9B5', '#534145'], ['verde', 'Verde', '#16A34A', '#CAE6D9', '#0D3A26'], ['petroleo', 'Petróleo', '#0F766E', '#C7E3EC', '#0B2C30'], ['oceano', 'Turquesa e oceano', '#0891B2', '#C7E3EC', '#2D4354']];
     var tintas = um('#enTintas'), amostra = um('#enAmostra'), modos = todos('.en-cores [data-modo]'), cor = 0, modo = 'dia';
     function tela() {
-      var im = new Image(); im.width = estreito.matches ? 624 : 1360; im.height = estreito.matches ? 1350 : 850; im.alt = 'Tela inicial do NowFind no tema ' + modo + ', cor ' + CORES[cor][1]; im.style.opacity = '0';
+      var im = new Image(); im.width = estreito.matches ? 624 : 1360; im.height = estreito.matches ? 1350 : 850; im.alt = 'Tela inicial do NowFind no tema ' + modo + ', combinação ' + CORES[cor][1]; im.style.opacity = '0';
       var pedido = im.dataset.p = cor + modo;
       im.onload = function () { if (pedido !== cor + modo) return; amostra.appendChild(im); void im.offsetWidth; im.style.opacity = '1'; setTimeout(function () { todos('img', amostra).forEach(function (o) { if (o !== im && o.dataset.p !== cor + modo) o.remove(); }); }, 420); };
       im.src = '/assets/temas/' + (estreito.matches ? 'cel' : 'pc') + '-' + CORES[cor][0] + '-' + modo + '.webp';
-      Array.from(tintas.children).forEach(function (b, k) { b.setAttribute('aria-pressed', String(k === cor)); });
+      Array.from(tintas.children).forEach(function (b, k) { b.setAttribute('aria-pressed', String(k === cor)); b.style.setProperty('--f', CORES[k][modo === 'dia' ? 3 : 4]); });
       modos.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.modo === modo)); });
     }
-    CORES.forEach(function (c, k) { var b = cria('button'); b.type = 'button'; b.style.setProperty('--c', c[2]); b.setAttribute('aria-label', c[1]); b.title = c[1]; b.setAttribute('aria-pressed', String(!k)); b.addEventListener('click', function () { cor = k; tela(); }); tintas.appendChild(b); });
+    CORES.forEach(function (c, k) { var b = cria('button'); b.type = 'button'; b.style.setProperty('--c', c[2]); b.style.setProperty('--f', c[3]); b.setAttribute('aria-label', c[1]); b.title = c[1]; b.setAttribute('aria-pressed', String(!k)); b.addEventListener('click', function () { cor = k; tela(); }); tintas.appendChild(b); });
     modos.forEach(function (b) { b.addEventListener('click', function () { modo = b.dataset.modo; tela(); }); });
     umaVez(amostra, tela, { rootMargin: '500px 0px', threshold: 0 });
 
@@ -25913,6 +25915,23 @@ var NFTodos = window.NFTodos = (function(){
   };
 })();
 /* ===== MENU DO CARTÃO - FIM ===== */
+/* ===== AVISO DE MUDANÇA NOS TERMOS E NA PRIVACIDADE =====
+   A política promete avisar no app quando algo importante muda. Aparece uma vez neste aparelho. */
+(function(){
+  var VERSAO = '2026-12-25', K = 'nowfind_politica';
+  function lida(v){ try { if (v) localStorage.setItem(K, v); return localStorage.getItem(K) || ''; } catch(e){ return VERSAO; } }
+  if (lida() >= VERSAO) return;
+  /* quem está criando a conta aceita o texto que já está no ar */
+  $('btnAuth').addEventListener('click', function(){ var b = $('blocoAceite'), c = $('inAceite'); if (b && c && !b.classList.contains('oculto') && c.checked) lida(VERSAO); }, true);
+  var t = setInterval(function(){
+    if (lida() >= VERSAO){ clearInterval(t); return; }
+    if (!tokenAtual() || !document.body.classList.contains('home-aberta') || document.querySelector('dialog[open],.modal:not(.oculto)')) return;
+    clearInterval(t); lida(VERSAO);
+    nfAviso('Atualizamos os Termos e a Política de Privacidade: entraram o link de acompanhamento e as rodadas com a equipe.', [['Ler', function(){ window.open('/privacidade.html#acompanhar', '_blank', 'noopener'); }], ['Entendi', function(){}]]);
+    clearTimeout(nfAvisoTempo); nfAvisoTempo = setTimeout(function(){ $('nfAviso').hidden = true; }, 25000);
+  }, 6000);
+})();
+/* ===== AVISO DE MUDANÇA - FIM ===== */
 /* AJUSTES 64 - o app terminou de montar a primeira tela: tira a tela de espera */
 (function(){
   function liberar(){ document.documentElement.classList.add('nf-pronto'); }

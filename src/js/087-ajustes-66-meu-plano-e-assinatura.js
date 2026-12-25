@@ -42,7 +42,7 @@
     lab.appendChild(inp); f.appendChild(lab);
     var periodo = ciclo === 'anual' ? 'todo ano' : 'todo mês';
     var info = el('p', 'dica nf-plano-condicoes');
-    info.appendChild(document.createTextNode('A assinatura renova sozinha ' + periodo + ', no mesmo valor, até você cancelar em Meu plano. Cancelando, o plano segue até o fim do período pago. Nos primeiros 7 dias, você pode desistir com devolução integral direto em Meu plano. Ao continuar, você concorda com os '));
+    info.appendChild(document.createTextNode('A assinatura renova sozinha ' + periodo + ', no mesmo valor, até você cancelar nesta mesma tela. Cancelando, o plano segue até o fim do período pago. Nos primeiros 7 dias, você pode desistir com devolução integral, também por aqui. Ao continuar, você concorda com os '));
     var lt = el('a', null, 'Termos de Uso'); lt.href = '/termos.html'; lt.target = '_blank'; lt.rel = 'noopener';
     var lp = el('a', null, 'Política de Privacidade'); lp.href = '/privacidade.html'; lp.target = '_blank'; lp.rel = 'noopener';
     info.appendChild(lt); info.appendChild(document.createTextNode(' e a ')); info.appendChild(lp); info.appendChild(document.createTextNode('.'));
@@ -65,19 +65,21 @@
     return f;
   }
 
-  function opcao(plano, ciclo, titulo, preco, extra){
-    var o = el('div', 'nf-plano-op');
-    o.appendChild(el('b', null, titulo));
-    o.appendChild(el('strong', null, dinheiro(preco) + (ciclo === 'anual' ? '/ano' : '/mês')));
-    if (extra) o.appendChild(el('small', null, extra));
-    var bt = el('button', 'nf-plano-btn', 'Assinar'); bt.type = 'button';
+  /* um cartão por plano; quando há mais de um jeito de pagar, cada um tem o seu botão */
+  function opcao(plano, titulo, inclui, formas){
+    var o = el('div', 'nf-plano-op'), u = el('ul');
+    o.append(el('b', null, titulo), el('strong', null, dinheiro(formas[0][1]) + '/mês'));
+    inclui.forEach(function(x){ u.appendChild(el('li', null, x)); }); o.appendChild(u);
     if (!estado.pagamento_ligado) return o;
-    bt.addEventListener('click', function(){
-      caixa.innerHTML = '';
-      caixa.appendChild(el('h3', null, 'Meu plano'));
-      caixa.appendChild(formulario(plano, ciclo, dinheiro(preco) + (ciclo === 'anual' ? ' por ano' : ' por mês')));
+    formas.forEach(function(f, i){
+      var bt = el('button', 'nf-plano-btn' + (i ? ' nf-plano-btn2' : ''), formas.length < 2 ? 'Assinar' : i ? 'Por ano: ' + dinheiro(f[1]) : 'Por mês: ' + dinheiro(f[1])); bt.type = 'button';
+      bt.addEventListener('click', function(){
+        caixa.innerHTML = '';
+        caixa.appendChild(el('h3', null, 'Meu plano'));
+        caixa.appendChild(formulario(plano, f[0], dinheiro(f[1]) + (f[0] === 'anual' ? ' por ano' : ' por mês')));
+      });
+      o.appendChild(bt); if (f[2]) o.appendChild(el('small', null, f[2]));
     });
-    o.appendChild(bt);
     return o;
   }
 
@@ -89,7 +91,7 @@
     var topo = el('div', 'nf-plano-atual');
     topo.appendChild(el('strong', null, estado.proprietario ? 'Pro · Proprietário' : NOME[estado.plano] || estado.plano));
     var st = estado.assinatura && estado.assinatura.status;
-    var linha = estado.valido_ate ? ('válido até ' + dataBR(estado.valido_ate)) : (estado.plano === 'gratis' ? 'sem IA e sem Espaços' : 'sem data de vencimento');
+    var linha = estado.valido_ate ? ('válido até ' + dataBR(estado.valido_ate)) : (estado.plano === 'gratis' ? 'Tarefas, projetos, agenda e a análise de cada projeto. Sem IA e sem espaços próprios.' : 'sem data de vencimento');
     if (estado.proprietario) linha = 'Vitalício · Sem cobrança ou renovação';
     if (st === 'cancelada' && estado.valido_ate) linha += ' · renovação cancelada';
     if (st === 'aguardando') linha = 'aguardando a confirmação do pagamento';
@@ -107,11 +109,9 @@
     }
     if (!estado.pagamento_ligado) return;
     var opcoes = el('div', 'nf-plano-ops');
-    if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'mensal', 'Time', estado.precos.equipe.mensal, 'Study, 1 espaço e 30 pedidos de IA por dia'));
-    if (estado.plano !== 'pro'){
-      opcoes.appendChild(opcao('pro', 'mensal', 'Pro', estado.precos.pro.mensal, 'Study, espaços ilimitados, 100 livros no Library e 100 pedidos de IA por dia'));
-      opcoes.appendChild(opcao('pro', 'anual', 'Pro anual', estado.precos.pro.anual, 'Mesmos recursos do Pro mensal. Economia de R$ 130 por ano.'));
-    }
+    var pm = estado.precos.pro.mensal, pa = estado.precos.pro.anual;
+    if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'Time', ['1 espaço compartilhado, com chat e agenda', 'Reunião do projeto: a decisão vira tarefa', 'O que falta no projeto, com a equipe e com IA', 'Diagnóstico de riscos nos seus projetos', '1 link para quem só acompanha', 'Study: grupos sem limite e tutor de IA', '30 pedidos de IA por dia'], [['mensal', estado.precos.equipe.mensal]]));
+    if (estado.plano !== 'pro') opcoes.appendChild(opcao('pro', 'Pro', ['Tudo do Time', 'Espaços compartilhados sem limite', 'Todos os projetos em uma tela', 'Projeto novo a partir de um antigo', 'Até 50 links de acompanhamento', '100 livros no Library', '100 pedidos de IA por dia'], [['mensal', pm], ['anual', pa, pm * 12 > pa ? 'No ano, sai R$ ' + (pm * 12 - pa) + ' mais barato que pagar por mês.' : '']]));
     if (opcoes.children.length) caixa.appendChild(opcoes);
 
     if (estado.desistir_ate){
