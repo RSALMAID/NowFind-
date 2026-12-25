@@ -383,11 +383,17 @@
     /* ================= NO CELULAR ================= */
     var ua = navigator.userAgent || '', android = /android/i.test(ua), nota = um('#enSoNota');
     var embutido = /Instagram|FBAN|FBAV|Line\/|TikTok|musical_ly/i.test(ua);
+    /* quando o próprio navegador oferece a instalação, o botão faz tudo; sem isso, ficam só os passos */
+    var instalar = um('#enInstalar'), convite = null, soAtual = '';
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); convite = e; sistema(soAtual); });
+    window.addEventListener('appinstalled', function () { convite = null; sistema(soAtual); nota.textContent = 'Instalado. Procure o ícone do NowFind na tela do celular.'; });
+    instalar.addEventListener('click', function () { if (!convite) return; convite.prompt(); convite = null; instalar.hidden = true; });
     function sistema(s) {
+      soAtual = s;
       todos('#enSo button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.so === s)); });
       todos('.en-passos').forEach(function (o) { o.hidden = o.dataset.so !== s; });
-      nota.textContent = embutido ? 'Você está no navegador de dentro de outro app. Abra o menu dele, escolha abrir no ' + (s === 'ios' ? 'Safari' : 'Chrome') + ' e siga os passos.' : 'No iPhone, os lembretes só chegam com o NowFind aberto pelo ícone da tela de início.';
-      nota.hidden = !embutido && s !== 'ios';
+      nota.textContent = embutido ? 'Você está no navegador de dentro de outro app. Abra o menu dele, escolha abrir no ' + (s === 'ios' ? 'Safari' : 'Chrome') + ' e siga os passos.' : s === 'ios' ? 'Os lembretes no iPhone funcionam depois disso, com os avisos ativados no NowFind aberto pelo ícone novo. É preciso ter o iOS 16.4 ou mais novo.' : 'Nas versões antigas do Chrome, a opção se chama Adicionar à tela inicial. No navegador da Samsung: menu, Adicionar página a, Tela inicial.';
+      instalar.hidden = !convite || s !== 'android' || !android;
     }
     todos('#enSo button').forEach(function (b) { b.addEventListener('click', function () { sistema(b.dataset.so); }); });
     sistema(android ? 'android' : 'ios');
