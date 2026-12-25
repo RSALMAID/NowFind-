@@ -357,7 +357,7 @@
     '.nf-ev-pessoas input{display:none}',
     '.nf-ev-aviso{margin:0 0 12px;padding:9px 12px;border-radius:12px;border-left:4px solid #FFB300;background:rgba(255,179,0,.14);font-size:13px;line-height:1.4}',
     '.nf-ev-erro{margin:0 0 12px;padding:9px 12px;border-radius:12px;border-left:4px solid #E5202E;background:rgba(229,32,46,.12);font-size:13px}',
-    '.nf-ev-mais{border:none;background:transparent;color:var(--azul,#2F5BFF);font:inherit;font-size:13px;font-weight:700;text-decoration:underline;padding:0;margin:0 0 12px;cursor:pointer}',
+    '.nf-ev-mais{border:none;background:transparent;color:var(--azul-tx,var(--azul,#2F5BFF));font:inherit;font-size:13px;font-weight:700;text-decoration:underline;padding:0;margin:0 0 12px;cursor:pointer}',
     /* folha do dia, como uma folha de calendário */
     '.nf-ct-folha{position:relative;display:flex;align-items:center;gap:18px;padding:20px 24px;margin:0 0 14px;border-radius:22px;color:var(--on-acento,#fff);background:var(--grad-acento,var(--azul,#2F5BFF));box-shadow:0 14px 34px rgba(0,0,0,.2);overflow:visible}',
     '.nf-ct-folha::before,.nf-ct-folha::after{content:"";position:absolute;top:-10px;width:13px;height:28px;border-radius:8px;background:rgba(255,255,255,.85);box-shadow:0 2px 5px rgba(0,0,0,.3)}',

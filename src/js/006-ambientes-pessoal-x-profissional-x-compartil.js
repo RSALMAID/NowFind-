@@ -2265,19 +2265,66 @@ CORES_EXTRAS.forEach(function(c){ ORDEM_PALETA.push('c' + c[0].slice(1).toLowerC
 
 /* lista curada: poucas opções, bem diferentes entre si */
 var LISTA_FUNDOS = ['nowfind','noite'];
+/* [id, nome, cor, cor mais escura, saiu da lista]: as que saíram continuam valendo para quem já usava */
 var LISTA_CORES = [
   ['noite','Azul','#4F5FFF','#3340D8'],
   ['ac_violeta','Violeta','#7C3AED','#5B21B6'],
+  ['ac_lilas','Lilás','#A678B9','#83589A'],
+  ['ac_uva','Uva','#522B5B','#3B1C43'],
+  ['ac_malva','Malva','#854F6C','#663A52'],
   ['ac_rosa','Rosa','#DB2777','#9D174D'],
   ['ac_vermelho','Vermelho','#DC2626','#991B1B'],
   ['ac_laranja','Laranja','#EA580C','#9A3412'],
+  ['ac_ambar','Âmbar','#F4A62A','#CF8412'],
+  ['ac_argila','Argila','#9E6752','#7D4D3B'],
+  ['ac_cacau','Cacau','#534145','#3B2D30'],
+  ['ac_oliva','Oliva','#73766A','#585B50'],
   ['ac_verde','Verde','#16A34A','#166534'],
   ['ac_petroleo','Petróleo','#0F766E','#115E59'],
-  ['ac_ameixa','Ameixa','#93336A','#70224F'],
-  ['ac_terra','Terracota','#B45432','#81371D'],
-  ['ac_ardosia','Ardósia','#475569','#334155'],
-  ['ac_turquesa','Turquesa','#0891B2','#155E75']
+  ['ac_turquesa','Turquesa','#0891B2','#155E75'],
+  ['ac_oceano','Oceano','#2D4354','#1D2E3B'],
+  ['ac_indigo','Índigo','#2D2B55','#1D1B3D'],
+  ['ac_grafite','Grafite','#1A1A1F','#0C0C10'],
+  ['ac_ameixa','Ameixa','#93336A','#70224F',1],
+  ['ac_terra','Terracota','#B45432','#81371D',1],
+  ['ac_ardosia','Ardósia','#475569','#334155',1]
 ];
+/* fundos com tom próprio: [id, nome, tom, cor, par no outro tom]. O par entra quando a pessoa troca Dia e Noite. */
+var FUNDOS_FIXOS = [
+  ['c_azul','Azul claro','nowfind','#D5D9FB','e_indigo'],
+  ['c_lilas','Lilás claro','nowfind','#E5DEEE','e_roxo'],
+  ['c_rosa','Rosa claro','nowfind','#EFCFE1','e_vinho'],
+  ['c_rose','Rosé','nowfind','#DFB6B2','e_uva'],
+  ['c_creme','Creme','nowfind','#FBE4D8','e_berinjela'],
+  ['c_areia','Areia','nowfind','#F0D9B5','e_cacau'],
+  ['c_verde','Verde claro','nowfind','#CAE6D9','e_verde'],
+  ['c_turquesa','Turquesa claro','nowfind','#C7E3EC','e_oceano'],
+  ['c_cinza','Cinza claro','nowfind','#D3D7DE','e_grafite'],
+  ['e_grafite','Grafite','noite','#20212B','c_cinza'],
+  ['e_berinjela','Berinjela','noite','#190019','c_creme'],
+  ['e_roxo','Roxo profundo','noite','#2B124C','c_lilas'],
+  ['e_indigo','Índigo','noite','#2D2B55','c_azul'],
+  ['e_uva','Uva','noite','#522B5B','c_rose'],
+  ['e_vinho','Vinho','noite','#48141B','c_rosa'],
+  ['e_cacau','Cacau','noite','#534145','c_areia'],
+  ['e_bronze','Bronze','noite','#503B1C','c_areia'],
+  ['e_verde','Verde-escuro','noite','#0D3A26','c_verde'],
+  ['e_petroleo','Petróleo','noite','#0B2C30','c_turquesa'],
+  ['e_oceano','Oceano','noite','#2D4354','c_turquesa']
+];
+function fundoFixo(id){ return FUNDOS_FIXOS.find(function(f){ return f[0] === id; }) || null; }
+/* Dia e Noite valem para o app inteiro; um fundo com tom próprio dá lugar ao par dele, e volta quando a pessoa volta */
+function trocarTemaGeral(novo){
+  lerConfig();
+  dados.configs.home.tema = novo;
+  Object.keys(dados.configs).forEach(function(k){
+    var c = dados.configs[k], f = c && fundoFixo(c.fundo), outro;
+    if (!f || f[2] === novo) return;
+    outro = fundoFixo(c.fundoPar);
+    c.fundoPar = f[0];
+    c.fundo = outro && outro[2] === novo ? outro[0] : f[4];
+  });
+}
 LISTA_CORES.forEach(function(c){
   if(c[0] === 'noite') return;
   PALETA[c[0]] = Object.assign({}, PALETA.noite, { n:c[1], a:c[2], b:c[3] });
@@ -2439,7 +2486,8 @@ function lerConfig(){
   if(LISTA_FUNDOS.indexOf(c.tema) < 0) c.tema = 'noite';
   c.acento = acentoDoAmbiente(amb);
   if(!FONTES_MAP[c.fonte]) c.fonte = 'padrao';
-  return c;
+  var fixo = fundoFixo(c.fundo);
+  return fixo ? Object.assign({}, c, { tema: fixo[2] }) : c;
 }
 
 function luz(hex){
@@ -2470,41 +2518,27 @@ function aplicarFonte(id){
 }
 
 /* tela de escolha: quadradinhos coloridos, em vez de lista com bolinhas */
+function amostraCor(id, nome, fundo){
+  var b = document.createElement('button'), bola = document.createElement('span'), rot = document.createElement('span');
+  b.type = 'button'; b.className = 'cfg-cor'; b.setAttribute('data-v', id); b.title = nome;
+  bola.className = 'cfg-bola'; bola.style.background = fundo[0]; bola.style.setProperty('--marca', fundo[1]); bola.innerHTML = '<b>✓</b>';
+  rot.textContent = nome; b.append(bola, rot); return b;
+}
 function montarPaletas(){
-  var cor = $('cfgAcento');
-  if(cor){
-    cor.className = 'cfg-cores';
-    cor.innerHTML = '';
-    LISTA_CORES.forEach(function(c){
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'cfg-cor';
-      b.setAttribute('data-v', c[0]);
-      b.title = c[1];
-      var bola = document.createElement('span');
-      bola.className = 'cfg-bola';
-      bola.style.background = 'linear-gradient(135deg,' + c[2] + ',' + c[3] + ')';
-      bola.innerHTML = '<b>✓</b>';
-      var nome = document.createElement('span');
-      nome.textContent = c[1];
-      b.appendChild(bola); b.appendChild(nome);
-      cor.appendChild(b);
-    });
-  }
-  var fundos = $('cfgFundo');
-  fundos.className = 'cfg-cores';
-  fundos.replaceChildren();
-  var neutro = document.createElement('button');
-  neutro.type = 'button';
-  neutro.className = 'cfg-cor';
-  neutro.dataset.v = 'neutro';
-  neutro.title = 'Neutro';
-  neutro.innerHTML = '<span class="cfg-bola"><b>✓</b></span>';
-  fundos.appendChild(neutro);
-  Array.from(cor.children).forEach(function(b){
-    var amostra = b.cloneNode(true);
-    amostra.firstChild.style.background = 'color-mix(in srgb,' + PALETA[b.dataset.v].a + ' 19%,var(--n-bg))';
-    fundos.appendChild(amostra);
+  var cor = $('cfgAcento'), fundos = $('cfgFundo');
+  cor.className = 'cfg-cores'; cor.replaceChildren();
+  LISTA_CORES.forEach(function(c){
+    var b = amostraCor(c[0], c[1], ['linear-gradient(135deg,' + c[2] + ',' + c[3] + ')', NFCores.sobre(c[2])]);
+    if (c[4]) b.dataset.antiga = '1'; cor.appendChild(b);
+  });
+  fundos.className = 'cfg-grupos'; fundos.replaceChildren();
+  [['Claros', 'nowfind'], ['Escuros', 'noite']].forEach(function(g){
+    var s = document.createElement('div'), t = document.createElement('small'), l = document.createElement('div');
+    t.textContent = g[0]; l.className = 'cfg-cores'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', 'Fundos ' + g[0].toLowerCase()); s.append(t, l); fundos.appendChild(s);
+    if (g[1] === 'nowfind') l.appendChild(amostraCor('neutro', 'Neutro, acompanha Dia e Noite', ['linear-gradient(135deg,#F4F6FA 50%,#0F1626 50%)', '#2D7BFF']));
+    FUNDOS_FIXOS.filter(function(f){ return f[2] === g[1]; }).forEach(function(f){ l.appendChild(amostraCor(f[0], f[1], [f[3], f[2] === 'noite' ? '#FFFFFF' : '#14213D'])); });
+    /* tons antigos que acompanham o tema: só aparecem para quem ainda usa um deles */
+    if (g[1] === 'nowfind') LISTA_CORES.forEach(function(c){ var b = amostraCor(c[0], c[1] + ', acompanha Dia e Noite', ['color-mix(in srgb,' + c[2] + ' 19%,var(--n-bg))', 'var(--n-tx)']); b.dataset.antiga = '1'; l.appendChild(b); });
   });
   var fu = $('cfgTema');
   if(fu){
@@ -2557,10 +2591,13 @@ function aplicarConfig(){
   }
   var rotulos = {home:'Início', pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Equipes'};
   $('cfgAmbiente').textContent = 'Ambiente · ' + (rotulos[visualAplicado] || 'Equipe atual');
-  var tinta = LISTA_CORES.find(x => x[0] === c.fundo);
-  if (tinta) document.body.style.setProperty('--nf-fundo', 'color-mix(in srgb,'+tinta[2]+' 19%,var(--n-bg))');
+  var fixo = fundoFixo(c.fundo), sup = fixo && NFCores.superficies(fixo[3], fixo[2] === 'noite');
+  var tinta = !fixo && LISTA_CORES.find(x => x[0] === c.fundo);
+  if (fixo || tinta) document.body.style.setProperty('--nf-fundo', fixo ? fixo[3] : 'color-mix(in srgb,'+tinta[2]+' 19%,var(--n-bg))');
   else document.body.style.removeProperty('--nf-fundo');
-  document.body.classList.toggle('fundo-personalizado', !!tinta);
+  document.body.classList.toggle('fundo-personalizado', !!(fixo || tinta));
+  var VARS = { '--n-bg':'bg', '--n-side1':'side', '--n-side2':'side', '--n-card':'card', '--n-card2':'card2', '--n-borda':'borda', '--n-linha':'linha', '--n-tx':'tx', '--n-mut':'mut', '--n-sub':'sub', '--n-item':'item', '--n-in':'in', '--n-hover':'hover', '--n-sel-bg':'selBg', '--n-sel-tx':'selTx', '--n-ico':'ico' };
+  Object.keys(VARS).forEach(function(v){ if (sup) document.body.style.setProperty(v, sup[VARS[v]]); else document.body.style.removeProperty(v); });
   var temaRapido = $('nfTemaRapido');
   if (usuario && document.documentElement.dataset.nfTema !== c.tema){
     document.documentElement.dataset.nfTema = c.tema;
@@ -2583,15 +2620,18 @@ function aplicarConfig(){
     raiz.setProperty('--evento-' + tipo, destaque);
     raiz.setProperty('--texto-evento-' + tipo, luz(destaque) > 0.179 ? '#000' : '#fff');
   });
-  raiz.setProperty('--azul', cor.a);
-  raiz.setProperty('--azul2', cor.b);
-  raiz.setProperty('--sobre-destaque', luz(cor.a) > 0.179 ? '#000000' : '#ffffff');
-
-  var txNav = textoSobre(cor.a, cor.b);
-  raiz.setProperty('--on-acento', txNav);
-  raiz.setProperty('--nav-tx', txNav);
-  raiz.setProperty('--nav-pill', txNav);
-  raiz.setProperty('--nav-pill-tx', txNav === '#ffffff' ? cor.b : '#ffffff');
+  /* a mesma cor escolhida, ajustada só quando sumiria no cartão ou não daria para ler como texto */
+  var dq = NFCores.destaque(cor.a, cor.b, sup ? [sup.card, sup.bg, sup.card2] : fundo.esc ? ['#141D30', '#090D16', '#1E293B'] : ['#FFFFFF', '#F4F6FA', '#EEF2F7'], !!fundo.esc);
+  raiz.setProperty('--azul', dq.a);
+  raiz.setProperty('--azul2', dq.b);
+  raiz.setProperty('--azul-tx', dq.tx);
+  raiz.setProperty('--sobre-destaque', dq.sobre);
+  raiz.setProperty('--on-acento', dq.sobre);
+  raiz.setProperty('--nav-tx', dq.sobre);
+  raiz.setProperty('--nav-pill', dq.sobre);
+  raiz.setProperty('--nav-pill-tx', dq.sobre === '#FFFFFF' ? dq.b : '#FFFFFF');
+  document.body.style.setProperty('--on-acento', dq.sobre);
+  if (c.acento === 'noite') document.body.style.removeProperty('--n-az2'); else document.body.style.setProperty('--n-az2', dq.b);
 
   /* troca só as classes de aparência; as outras (home-aberta, na-home...) ficam, sem piscar */
   var novas = ['tema-' + (c.tema === 'azul' ? 'royal' : c.tema)];
@@ -2602,17 +2642,17 @@ function aplicarConfig(){
   if (document.body.className !== final) document.body.className = final;
 
   var st = document.body.style;
-  st.setProperty('--bg', fundo.bg);
-  st.setProperty('--coluna', fundo.col);
-  st.setProperty('--card', fundo.card);
-  st.setProperty('--borda', fundo.borda);
-  st.setProperty('--tx', fundo.esc ? '#EEF0F8' : '#14172B');
-  st.setProperty('--texto', fundo.texto);
+  st.setProperty('--bg', sup ? sup.bg : fundo.bg);
+  st.setProperty('--coluna', sup ? sup.card2 : fundo.col);
+  st.setProperty('--card', sup ? sup.card : fundo.card);
+  st.setProperty('--borda', sup ? sup.borda : fundo.borda);
+  st.setProperty('--tx', sup ? sup.tx : fundo.esc ? '#EEF0F8' : '#14172B');
+  st.setProperty('--texto', sup ? sup.mut : fundo.texto);
 
   aplicarFonte(c.fonte);
 
   var meta = document.querySelector('meta[name="theme-color"]');
-  if(meta) meta.setAttribute('content', cor.a);
+  if(meta) meta.setAttribute('content', dq.a);
 
   GRUPOS_CFG.forEach(function(par){
     var caixa = $(par[0]);
@@ -2621,9 +2661,10 @@ function aplicarConfig(){
       var selecionado = b.getAttribute('data-v') === c[par[1]];
       b.classList.toggle('sel', selecionado);
       b.setAttribute('aria-pressed', String(selecionado));
+      if (b.dataset.antiga) b.hidden = !selecionado;
       if (par[1] === 'acento' || par[1] === 'fundo'){
         b.setAttribute('aria-label', b.title);
-        if (selecionado) $(par[1] === 'acento' ? 'nomeAcento' : 'nomeFundo').textContent = b.title;
+        if (selecionado) $(par[1] === 'acento' ? 'nomeAcento' : 'nomeFundo').textContent = b.title.split(',')[0];
       }
     });
   });
@@ -2634,8 +2675,7 @@ montarPaletas();
 
 var temaRapidoHome = $('nfTemaRapido');
 if (temaRapidoHome) temaRapidoHome.addEventListener('click', function(){
-  var visual = lerConfig();
-  dados.configs.home.tema = visual.tema === 'noite' ? 'nowfind' : 'noite';
+  trocarTemaGeral(lerConfig().tema === 'noite' ? 'nowfind' : 'noite');
   salvarDados();
   aplicarConfig();
 });
@@ -2645,9 +2685,10 @@ GRUPOS_CFG.forEach(function(par){
   if(!caixa) return;
   caixa.querySelectorAll('button').forEach(function(b){
     b.addEventListener('click', function(){
-      var config = lerConfig();
-      if (par[1] === 'tema') config = dados.configs.home;
-      config[par[1]] = b.getAttribute('data-v');
+      var v = b.getAttribute('data-v');
+      lerConfig();
+      if (par[1] === 'tema') trocarTemaGeral(v);
+      else dados.configs[chaveVisual()][par[1]] = v;
       salvarDados();
       aplicarConfig();
     });

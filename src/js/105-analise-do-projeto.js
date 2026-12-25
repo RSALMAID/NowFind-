@@ -71,7 +71,12 @@ var NFAnalise = window.NFAnalise = (function(){
   bt.onclick = function(){ mostrarAba('analise'); };
   document.querySelector('#abasProj [data-aba="painel"]').after(bt);
   var maBase = mostrarAba, rpBase = renderProjeto;
-  mostrarAba = function(a){ cont.classList.toggle('oculto', a !== 'analise'); return maBase.apply(this, arguments); };
+  mostrarAba = function(a){
+    cont.classList.toggle('oculto', a !== 'analise'); var r = maBase.apply(this, arguments);
+    /* no celular as abas rolam de lado: a escolhida fica sempre à vista */
+    var fila = $('abasProj'), b = fila.querySelector('[data-aba="' + a + '"]'); if (b) fila.scrollLeft = b.offsetLeft - (fila.clientWidth - b.offsetWidth) / 2;
+    return r;
+  };
   renderProjeto = function(){
     var r = rpBase.apply(this, arguments), pid = projEspAberto; if (!projEsp[pid]) return r;
     bt.hidden = pid === 'avulsas';

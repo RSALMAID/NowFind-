@@ -189,10 +189,21 @@ async function checkWidth(page, width, theme) {
   for (const cor of Object.values(cores)) assert.equal(cor, cores.destaque);
   assert.equal((await geometry(page, '#app')).background, fundoAntes.background);
   await page.locator('#cfgAcento button[data-v="noite"]').click();
-  await page.locator('#cfgFundo button[data-v="ac_petroleo"]').click();
-  assert.notEqual((await geometry(page,'#app')).background, fundoAntes.background);
+  // Fundo com tom próprio: escurece só com a escolha, e Dia/Noite troca pelo par e volta ao mesmo.
+  const temNoite = () => page.locator('body').evaluate(b => b.classList.contains('tema-noite'));
+  await page.locator('#cfgFundo button[data-v="e_oceano"]').click();
+  assert.equal((await geometry(page,'#app')).background, 'rgb(45, 67, 84)');
+  assert.ok(await temNoite());
+  await page.locator('#cfgTema button[data-v="nowfind"]').click();
+  assert.equal((await geometry(page,'#app')).background, 'rgb(199, 227, 236)');
+  assert.ok(!(await temNoite()));
+  await page.locator('#cfgTema button[data-v="noite"]').click();
+  assert.equal((await geometry(page,'#app')).background, 'rgb(45, 67, 84)');
+  assert.equal(await page.locator('#cfgFundo button:visible').count(), 21);
+  assert.equal(await page.locator('#cfgAcento button:visible').count(), 18);
   if (directory && width === 1440) await page.screenshot({path:directory+'/cores.png'});
   await page.locator('#cfgFundo button[data-v="neutro"]').click();
+  await page.locator('#cfgTema button[data-v="'+theme+'"]').click();
   await page.route('**/api/conta/assinatura', route => route.fulfill({json:{
     ok:true, plano:'equipe', pagamento_ligado:true, precos:{pro:{mensal:40,anual:350}}
   }}));
@@ -277,7 +288,7 @@ async function checkWidth(page, width, theme) {
     });
     await page.locator('#btnConfigLateral').click();
     await page.locator('#cfgAcento [data-v=ac_petroleo]').click();
-    await page.locator('#cfgFundo [data-v=ac_turquesa]').click();
+    await page.locator('#cfgFundo [data-v=c_turquesa]').click();
     assert.equal((await geometry(page,'.nf-topo')).background,'rgba(0, 0, 0, 0)');
     await page.locator('#btnFecharConfig').click();
     await page.waitForFunction(()=>document.querySelector('#espAvatar').isConnected && getComputedStyle(document.querySelector('#espAvatar')).backgroundColor==='rgb(15, 118, 110)');
@@ -292,6 +303,7 @@ async function checkWidth(page, width, theme) {
     await page.locator('#btnNovaTarefaProj').click();
     await page.locator('#teNome').waitFor();
     await page.locator('#btnFecharTarefaEsp').click();
+    await page.locator('#abasProj [data-aba=analise]').click();
     await page.locator('#swotProjeto').click();
     await page.locator('#matrizSwot textarea').first().fill('Capacitar a equipe');
     if (directory) await page.screenshot({path:directory+'/swot-'+width+'.png'});
@@ -396,6 +408,7 @@ async function checkWidth(page, width, theme) {
     await abaQuadro.click();
     await abaQuadro.click();
     assert.ok(await cartao.evaluate(el => el.isConnected), 'Um quadro idêntico deve preservar a instância do cartão');
+    await page.locator('#abasProj [data-aba=analise]').click();
     await page.locator('#swotProjeto').click();
     await page.locator('#matrizSwot textarea').first().fill('Capacitar a equipe');
     if (directory) await page.screenshot({path:directory+'/swot-'+width+'.png'});

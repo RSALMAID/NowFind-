@@ -912,7 +912,7 @@ function renderHome(){
     t.forEach(function(x){ x.responsaveis.forEach(function(r){ if (resp.indexOf(r) < 0) resp.push(r); }); });
     var rod = el('div', 'pc-pessoas');
     rod.appendChild(pilhaAvatares(resp, 4));
-    rod.appendChild(el('span', 'dica', minhas ? '👤 ' + minhas + ' minha(s)' : ''));
+    rod.appendChild(el('span', 'dica', minhas ? '👤 ' + minhas + (minhas === 1 ? ' minha' : ' minhas') : ''));
     c.appendChild(rod);
 
     c.addEventListener('click', function(){ abrirProjEsp(id); });
