@@ -77,3 +77,7 @@ body[class] #nfFab .nf-robo{width:100%!important;height:100%!important;filter:dr
 }
 /* no celular o nome do projeto usa a largura toda, embaixo do botão de voltar */
 @media (max-width:640px){#espProjeto .pv-titulo{order:1;flex:1 1 100%;min-width:0}#espProjeto .pv-acoes{order:2}}
+/* menu de baixo do celular: a largura se divide pelos itens que existem naquele ambiente */
+@media (max-width:899px){body[class] #app>nav{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);justify-content:normal}}
+/* no início das equipes ainda não há item nenhum: some a barra vazia */
+@media (max-width:899px){body[class]:has(#view-espaco:not(.oculto)>#espHub:not(.oculto)) #app>nav{display:none}}

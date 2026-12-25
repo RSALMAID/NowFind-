@@ -74,9 +74,9 @@ var NFCiclo = window.NFCiclo = (function(){
     var r = homeAntes.apply(this, arguments), g = $('gradeProj'), n = 0;
     g.querySelectorAll('.proj-card[data-pid]').forEach(function(c){
       var pid = c.dataset.pid, p = nfProjeto(pid); if (!p) return;
-      var e = estado(p), d = parado(p, NFV.tarefas(pid)), chips = c.querySelector('.pc-chips'), tx = e === 'encerrado' ? 'Encerrado em ' + C.br(dia(p)) : e === 'pausado' ? 'Pausado' : d ? 'Parado há ' + dias(d) : '';
-      if (e !== 'ativo'){ c.classList.add('nf-fora'); chips.replaceChildren(); }
-      if (tx) chips.appendChild(el('span', 'pc-chip pc-chip-ciclo', tx));
+      var e = estado(p), d = parado(p, NFV.tarefas(pid)), tx = e === 'encerrado' ? 'Encerrado em ' + C.br(dia(p)) + '.' : e === 'pausado' ? 'Pausado desde ' + C.br(dia(p)) + '.' : d ? 'Sem movimento há ' + dias(d) + '.' : '';
+      if (tx) c.querySelector('.pc-sub').textContent = tx.replace(/\.$/, '');
+      if (e !== 'ativo'){ c.classList.add('nf-fora'); c.querySelector('.pc-pe').remove(); }
       if (e === 'encerrado'){ n++; c.hidden = !verEncerrados; }
     });
     if (n) g.appendChild((function(){ var b = nfBotao((verEncerrados ? 'Esconder ' : 'Ver ') + C.plural(n, 'projeto encerrado', 'projetos encerrados'), 'nf-ver-enc nf-bt-leve', function(){ verEncerrados = !verEncerrados; renderHome(); }); b.setAttribute('aria-expanded', String(verEncerrados)); return b; })());
@@ -125,12 +125,12 @@ var NFCiclo = window.NFCiclo = (function(){
     var q = agora(), origem = { id: dePid, nome: de.nome, em: q }, id;
     if (modoLocal()){
       id = 'p' + Date.now();
-      dados.projetos.unshift({ id: id, nome: nome, tipo: ambiente, objetivo: de.objetivo || '', criadoEm: q, atualizadoEm: q, origemDe: origem });
+      dados.projetos.unshift({ id: id, nome: nome, tipo: ambiente, objetivo: de.objetivo || '', cor: sugerirCor(), criadoEm: q, atualizadoEm: q, origemDe: origem });
       plano.forEach(function(t){ dados.itens.push({ id: t.id, texto: t.texto, tipo: ambiente, projetoId: id, origem: 'projeto', status: 'afazer', urgente: t.prioridade === 'urgente', importante: t.prioridade === 'importante', prioridade: t.prioridade, prazo: t.prazo, inicio: t.inicio, deps: t.deps, marco: t.marco, repete: t.repete, repeteDia: t.repeteDia, criadoEm: q, atualizadoEm: q }); });
       salvarDados(); reconstruirLocal(); abrirProjEsp(id, 'quadro'); return;
     }
     var esp = espacoSelecionado(); id = novoId('pj');
-    var d = { id: id, nome: nome, objetivo: de.objetivo || '', criadoPor: meuId(), atualizadoEm: q, removidas: [], origemDe: origem, tarefas: plano.map(function(t){ return { id: t.id, texto: t.texto, descricao: t.descricao, status: 'afazer', prazo: t.prazo, inicio: t.inicio, deps: t.deps, marco: t.marco, repete: t.repete, repeteDia: t.repeteDia, prioridade: t.prioridade, responsaveis: [], criadoPor: meuId(), criadoEm: q, atualizadoEm: q }; }) };
+    var d = { id: id, nome: nome, objetivo: de.objetivo || '', cor: sugerirCor(), criadoPor: meuId(), atualizadoEm: q, removidas: [], origemDe: origem, tarefas: plano.map(function(t){ return { id: t.id, texto: t.texto, descricao: t.descricao, status: 'afazer', prazo: t.prazo, inicio: t.inicio, deps: t.deps, marco: t.marco, repete: t.repete, repeteDia: t.repeteDia, prioridade: t.prioridade, responsaveis: [], criadoPor: meuId(), criadoEm: q, atualizadoEm: q }; }) };
     var r = await apiBruta('/projetos', 'POST', { espaco_id: esp.id, projeto_id: id, conteudo: JSON.stringify(d), versao: 0 });
     if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível criar o projeto.');
     projEsp[id] = { versao: r.j.versao, dados: d }; abrirProjEsp(id, 'quadro');
@@ -141,6 +141,6 @@ var NFCiclo = window.NFCiclo = (function(){
   $('btnOkNome').after(bAntigo);
   var nomeAntes = pedirNome; pedirNome = function(rotulo){ var r = nomeAntes.apply(this, arguments); bAntigo.hidden = rotulo !== 'NOVO PROJETO' || !candidatos().length; return r; };
 
-  return { estado: estado, parado: parado, faixa: faixa, encerrar: encerrar, pausar: pausar, retomar: retomar, verBalanco: verBalanco };
+  return { estado: estado, parado: parado, faixa: faixa, encerrar: encerrar, pausar: pausar, retomar: retomar, reabrir: reabrir, verBalanco: verBalanco };
 })();
 /* ===== CICLO DO PROJETO - FIM ===== */

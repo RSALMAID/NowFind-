@@ -579,7 +579,7 @@
     async projeto_criar(a, U) {
       var existente = resolverProjeto(a.nome);
       if (existente) return 'O projeto ' + aspas(existente.nome) + ' já existe. Não criei de novo.';
-      var p = { id: 'p' + Date.now() + pad(as.seq = (as.seq + 1) % 100), nome: a.nome, tipo: a.tipo || ambiente(), objetivo: a.objetivo || '', criadoEm: new Date().toISOString() };
+      var p = { id: 'p' + Date.now() + pad(as.seq = (as.seq + 1) % 100), nome: a.nome, tipo: a.tipo || ambiente(), objetivo: a.objetivo || '', cor: sugerirCor(a.tipo || ambiente()), criadoEm: new Date().toISOString() };
       dados.projetos.unshift(p);
       U.local = true;
       U.desfazer.push(function () { dados.projetos = dados.projetos.filter(function (x) { return x.id !== p.id; }); U.local = true; });

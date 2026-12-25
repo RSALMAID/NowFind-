@@ -7,7 +7,7 @@ import {checkoutValido} from './checkout.js';
 import {acervo} from "./acervo.js";
 import {garantirChat, canalValido, apagarConversas, apagarCanal, telaAtiva, rotasTela} from "./tela.js";
 import {garantirFalta, apagarFalta, rotasFalta} from "./falta.js";
-import {garantirLinks, apagarLinks, rotasLinks, verLink} from "./acompanhar.js";
+import {garantirLinks, apagarLinks, rotasLinks, verLink, cartoesAvulsos} from "./acompanhar.js";
 import {library, capacidade, confirmarLibrary} from "./library.js";
 import {GEMMA, GPT, LLAMA, WHISPER, modeloConversa, executarIA} from "./ia.js";
 // @ts-nocheck
@@ -5091,6 +5091,7 @@ return json({
         const soEstudo = url.searchParams.get("tipo") === "estudo";
         const ehEstudo = (t) => t === "estudo" || t === "estudo_pessoal";
         const lista = (r.results || []).filter((e) => soEstudo ? ehEstudo(e.tipo) : !ehEstudo(e.tipo));
+        await cartoesAvulsos(env.DB, lista);
         return json({ ok: true, espacos: lista });
       }
 
