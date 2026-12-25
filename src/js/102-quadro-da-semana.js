@@ -80,7 +80,7 @@ var NFQuadro = (function () {
     return proprios || homeEventos;
   }
   function doDia(lista, n) { var d = Q.dia(n); return lista.filter(function (e) { return eventoHomeNoDia(e, d); }).sort(function (a, b) { return new Date(a.inicio) - new Date(b.inicio); }); }
-  function gravar(id, prazo) { var t = acharItem(id); if (!t) return; t.prazo = prazo; if (prazo && t.inicio && t.inicio > prazo) t.inicio = prazo; t.atualizadoEm = agora(); }
+  function gravar(id, prazo) { var t = acharItem(id); if (!t) return; nfGuardarPrazo(t, prazo); t.prazo = prazo; if (prazo && t.inicio && t.inicio > prazo) t.inicio = prazo; t.atualizadoEm = agora(); }
 
   /* ---------- adicionar ---------- */
   form.onsubmit = async function (e) {
@@ -145,7 +145,7 @@ var NFQuadro = (function () {
     s.onchange = function () { mudar(t.id, s.value || null); };
     return s;
   }
-  function mudar(id, prazo) { var antes = medir(); gravar(id, prazo); desfazer = null; salvarDados(); renderizar(); animar(antes); }
+  function mudar(id, prazo) { var antes = medir(), datas = NFJunto.item(acharItem(id)); gravar(id, prazo); desfazer = null; salvarDados(); renderizar(); animar(antes); NFJunto.conferir(datas); }
   function cartao(t, solto) {
     var li = mk('li', 'nfq-item'); li.dataset.id = t.id; li.draggable = true;
     li.ondragstart = function (e) { e.dataTransfer.setData('text/plain', t.id); e.dataTransfer.effectAllowed = 'move'; caixa.classList.add('nfq-levando'); };
@@ -157,6 +157,7 @@ var NFQuadro = (function () {
     if (ROTULO[p]) selos.appendChild(mk('em', 'nfq-' + p, ROTULO[p]));
     if (!solto && t.prazo < hj) selos.appendChild(mk('em', 'nfq-atrasada', 'Atrasada desde ' + t.prazo.split('-').reverse().slice(0, 2).join('/')));
     else if (!solto && t.prazo > Q.iso(Q.dia(1))) selos.appendChild(mk('em', null, nomeDia(Math.round((new Date(t.prazo + 'T12:00:00') - Q.dia(0)) / 864e5))));
+    if (NFCalculo.nomeRepete(t.repete)) selos.appendChild(mk('em', null, '↻ ' + NFCalculo.nomeRepete(t.repete)));
     if (selos.children.length) corpo.appendChild(selos);
     li.append(ok, corpo, mudarDia(t));
     return li;
@@ -169,6 +170,12 @@ var NFQuadro = (function () {
     if (!Number(e.dia_inteiro) && fim < new Date()) li.classList.add('nfq-passou');
     li.append(mk('time', null, h), corpo);
     return li;
+  }
+  /* conferência de eficácia que a pessoa marcou para hoje (ou antes) */
+  function conferir(t) {
+    var li = mk('li', 'nfq-item nfq-conferir'), corpo = mk('div', 'nfq-corpo'), selos = mk('span', 'nfq-selos');
+    corpo.appendChild(botao('nfq-texto', t.texto, function () { NFEficacia.abrirDaHome(t); }));
+    selos.appendChild(mk('em', 'nfq-efi', 'Verificar eficácia')); corpo.appendChild(selos); li.appendChild(corpo); return li;
   }
   function coluna(nome, sub, itens, prazo, vazio) {
     var c = mk('div', 'nfq-col'), h = mk('h3', null, nome), ul = mk('ul'); if (sub) h.appendChild(mk('small', null, sub));
@@ -192,7 +199,7 @@ var NFQuadro = (function () {
     for (var n = 2; n < 7; n++) (function (n) { var d = Q.iso(Q.dia(n)); doDia(ev, n).forEach(function (e) { semana.push(compromisso(e, n)); }); ab.filter(function (t) { return t.prazo === d; }).forEach(function (t) { semana.push(cartao(t)); }); })(n);
     var porPrio = function (a, b) { return ordem[Q.prioridade(a)] - ordem[Q.prioridade(b)] || String(a.prazo).localeCompare(String(b.prazo)); };
     quadro.replaceChildren(
-      coluna('Hoje', null, doDia(ev, 0).map(function (e) { return compromisso(e, 0); }).concat(ab.filter(function (t) { return t.prazo && t.prazo <= hj; }).sort(porPrio).map(c)), hj, 'Nada marcado para hoje.'),
+      coluna('Hoje', null, doDia(ev, 0).map(function (e) { return compromisso(e, 0); }).concat(ab.filter(function (t) { return t.prazo && t.prazo <= hj; }).sort(porPrio).map(c), NFEficacia.vencidas().map(conferir)), hj, 'Nada marcado para hoje.'),
       coluna('Amanhã', null, doDia(ev, 1).map(function (e) { return compromisso(e, 1); }).concat(ab.filter(function (t) { return t.prazo === am; }).sort(porPrio).map(c)), am, 'Livre.'),
       coluna('Esta semana', 'até ' + nomeDia(6).toLowerCase(), semana, Q.iso(Q.dia(2)), 'Livre.'));
     pilha.replaceChildren(); pilha.hidden = !soltas.length && !desfazer;

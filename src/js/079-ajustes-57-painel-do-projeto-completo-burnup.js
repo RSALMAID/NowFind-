@@ -55,6 +55,11 @@
     }
     return r;
   }
+  /* início e conclusão em dias, só quando a mudança de status foi registrada de verdade */
+  window.NFMedir = function (t) {
+    var m = metricas(t); if (!m || m.h.some(function (e) { return e.est && (EMCURSO[e.s] || FEITO[e.s]); })) return null;
+    return { inicio: m.inicio == null ? null : NFCalculo.diaDe(m.inicio), concl: m.concl == null ? null : NFCalculo.diaDe(m.concl) };
+  };
   function estadoEm(m, limite) {
     var s = null;
     for (var i = 0; i < m.h.length; i++) { if (m.h[i].m <= limite) s = m.h[i].s; else break; }
@@ -384,7 +389,8 @@
     var box=el('section','nf-exec-resumo');
     box.appendChild(el('h3','',m.total?'Visão executiva · '+m.concluido+' de '+m.total+' tarefas concluídas':'Visão executiva · sem tarefas'));
     var cards=el('div','nf-exec-kpis');
-    cards.appendChild(kpiExec('Concluído',m.percentual==null?'—':m.percentual+'%',m.validado+' validadas · '+m.concluido+' realizadas ou validadas'));
+    cards.appendChild(kpiExec('Concluído',m.percentual==null?'—':m.percentual+'%',m.concluido+' de '+m.total+(m.total===1?' tarefa':' tarefas')));
+    if(m.eficacia)cards.appendChild(kpiExec('Eficácia verificada',m.eficacia.conferidas+' de '+m.eficacia.concluidas,NFEficacia.detalhe(m.eficacia),m.eficacia.nao>0));
     cards.appendChild(kpiExec('Atrasadas',String(m.atrasadas.length),'Prazo anterior a hoje e ainda abertas',m.atrasadas.length>0));
     cards.appendChild(kpiExec('Sem prazo',String(m.semPrazo),'Inclui datas ausentes ou inválidas'));
     if (typeof modoLocal === 'function' && modoLocal()) {
@@ -509,6 +515,7 @@
     var tarefas = reg.dados.tarefas || [];
     var itens = preparar(tarefas);
     var m = window.NFMetricasPainel.visao(tarefas, hojeISO());
+    m.eficacia = NFEficacia.resumo(tarefas);
     raiz.insertBefore(resumoExec(m), topo);
     var grade = el('div', 'nf-pn-grade');
     grade.appendChild(historicoExec(reg));

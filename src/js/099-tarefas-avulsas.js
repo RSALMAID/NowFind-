@@ -44,7 +44,7 @@
     }
   };
 
-  /* cartão neutro "Tarefas avulsas" sempre no começo da lista de projetos */
+  /* cartão neutro "Tarefas avulsas" no começo da lista de projetos, só quando há alguma: vazio, o menu já basta */
   var renderHomeAntes = renderHome;
   renderHome = function () {
     renderHomeAntes.apply(this, arguments);
@@ -52,18 +52,19 @@
     if (!g || !noAmbienteLocal()) return;
     var vazio = g.querySelector('.vazio');
     var n = contarSemProjeto();
+    if (vazio) vazio.textContent = 'Nenhum projeto ainda. Use o botão ＋ Projeto quando quiser agrupar tarefas.';
+    if (!n) return;
     var c = el('button', 'proj-card nf-card-avulsas');
     c.type = 'button';
     var topo = el('div', 'pc-topo');
     var av = el('span', 'pc-av nf-av-avulsas', '✓');
     topo.appendChild(av);
     topo.appendChild(el('span', 'pc-nome', ROTULO));
-    topo.appendChild(el('span', 'pc-selo', n ? (n === 1 ? '1 tarefa' : n + ' tarefas') : 'vazio'));
+    topo.appendChild(el('span', 'pc-selo', n === 1 ? '1 tarefa' : n + ' tarefas'));
     c.appendChild(topo);
     c.appendChild(el('div', 'dica', 'Tarefas soltas, que não pertencem a nenhum projeto'));
     c.addEventListener('click', abrirSemProjeto);
     g.insertBefore(c, g.firstChild);
-    if (vazio) vazio.textContent = 'Nenhum projeto ainda. Use o botão ＋ Projeto quando quiser agrupar tarefas.';
   };
 
   itemMenu();

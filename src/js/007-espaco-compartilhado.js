@@ -113,7 +113,7 @@ function prazoEsp(p){
 }
 
 function atrasadaEsp(t){
-  if (!prazoValido(t.prazo) || t.status === 'validado') return false;
+  if (!prazoValido(t.prazo) || NFCalculo.feita(t)) return false;
   return new Date(t.prazo + 'T23:59:59') < new Date();
 }
 
@@ -873,8 +873,8 @@ function renderHome(){
     if (soMinhas && !minhas) return;
     mostrou++;
 
-    var validadas = t.filter(function(x){ return x.status === 'validado'; }).length;
-    var pct = t.length ? Math.round(validadas / t.length * 100) : 0;
+    var concluidas = t.filter(NFCalculo.feita).length, conferir = NFEficacia.resumo(t);
+    var pct = t.length ? Math.round(concluidas / t.length * 100) : 0;
 
     var c = el('button', 'proj-card');
     c.type = 'button';
@@ -890,19 +890,20 @@ function renderHome(){
     c.appendChild(barra);
 
     var leg = el('div', 'pc-leg');
-    leg.appendChild(el('span', null, validadas + ' de ' + t.length + ' validadas'));
-    leg.appendChild(el('span', null, pct + '%'));
+    leg.appendChild(el('span', null, t.length ? concluidas + ' de ' + t.length + (t.length === 1 ? ' concluída' : ' concluídas') : 'Sem tarefas ainda'));
+    if (t.length) leg.appendChild(el('span', null, pct + '%'));
     c.appendChild(leg);
 
     /* resumo por situação, com texto (a cor não é o único sinal) */
     var nAf = t.filter(function(x){ return x.status === 'afazer'; }).length;
     var nAnd = t.filter(function(x){ return x.status === 'andamento'; }).length;
-    var nFeitas = t.filter(function(x){ return x.status === 'realizado' || x.status === 'validado'; }).length;
     var nAtr = t.filter(function(x){ return atrasadaEsp(x); }).length;
     var chips = el('div', 'pc-chips');
-    chips.appendChild(el('span', 'pc-chip', nAf + ' a fazer'));
-    chips.appendChild(el('span', 'pc-chip pc-chip-and', nAnd + ' em andamento'));
-    chips.appendChild(el('span', 'pc-chip pc-chip-ok', nFeitas + ' feitas'));
+    if (nAf) chips.appendChild(el('span', 'pc-chip', nAf + ' a fazer'));
+    if (nAnd) chips.appendChild(el('span', 'pc-chip pc-chip-and', nAnd + ' em andamento'));
+    if (conferir.falta) chips.appendChild(el('span', 'pc-chip pc-chip-efi', conferir.falta + ' a verificar'));
+    if (conferir.nao) chips.appendChild(el('span', 'pc-chip pc-chip-nao', conferir.nao + (conferir.nao === 1 ? ' não resolveu' : ' não resolveram')));
+    if (conferir.concluidas && !conferir.falta && !conferir.nao) chips.appendChild(el('span', 'pc-chip pc-chip-ok', 'Eficácia verificada'));
     if (nAtr) chips.appendChild(el('span', 'pc-chip pc-chip-atr', nAtr + (nAtr === 1 ? ' atrasada' : ' atrasadas')));
     c.appendChild(chips);
 
@@ -1023,6 +1024,7 @@ function cardTarefa(pid, t, mostrarStatus){
     nota.title = 'Tem descrição';
     rodape.appendChild(nota);
   }
+  if (NFCalculo.nomeRepete(t.repete) && !t.repetiu) rodape.appendChild(el('span', 'ce-repete', '↻ ' + NFCalculo.nomeRepete(t.repete)));
   rodape.appendChild(pilhaAvatares(t.responsaveis, 3));
   c.appendChild(rodape);
 
@@ -1451,6 +1453,7 @@ function abrirTarefaEsp(tid, pid, escolherProjeto){
   $('teStatus').value = t ? t.status : 'afazer';
   $('tePrio').value = t ? (t.prioridade || 'geral') : 'geral';
   $('tePrazo').value = (t && prazoValido(t.prazo)) ? t.prazo : '';
+  nfAbrirRepete('te', t);
 
   var sel = $('teProjeto');
   sel.innerHTML = '';
@@ -1492,13 +1495,17 @@ function salvarTarefaEsp(){
 
   var existente = tarefaEspEditando ? achaTarefa(tarefaProj, tarefaEspEditando) : null;
 
+  var antesDatas = existente && destinoId === tarefaProj ? NFJunto.projeto(tarefaProj) : null;
+  if (existente) nfGuardarPrazo(existente, campos.prazo);
   if (existente && destinoId === tarefaProj){
     Object.keys(campos).forEach(function(k){ existente[k] = campos[k]; });
+    nfSalvarRepete('te', existente);
     gravarProjEsp(tarefaProj);
   } else if (existente){
     /* mudou de projeto: entra no novo e sai do antigo */
     var copia = Object.assign({}, existente, campos);
     copia.id = novoId('t');
+    nfSalvarRepete('te', copia);
     destino.dados.tarefas.push(copia);
     origem.dados.tarefas = origem.dados.tarefas.filter(function(x){ return x.id !== existente.id; });
     origem.dados.removidas.push(existente.id);
@@ -1508,12 +1515,14 @@ function salvarTarefaEsp(){
     campos.id = novoId('t');
     campos.criadoPor = meuId();
     campos.criadoEm = agora();
+    nfSalvarRepete('te', campos);
     destino.dados.tarefas.push(campos);
     gravarProjEsp(destinoId);
   }
 
   esconder('modalTarefaEsp');
   renderEsp();
+  NFJunto.conferir(antesDatas);
 }
 
 function excluirTarefaEsp(){

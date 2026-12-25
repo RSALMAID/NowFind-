@@ -178,7 +178,7 @@
       var d = {};
       try { d = JSON.parse(p.conteudo); } catch (e) { return; }
       var ts = (Array.isArray(d.tarefas) ? d.tarefas : []).map(function (t) {
-        return { id: t.id, texto: t.texto || '', status: t.status || 'afazer', prazo: /^\d{4}-\d{2}-\d{2}$/.test(t.prazo || '') ? t.prazo : '', inicio: /^\d{4}-\d{2}-\d{2}$/.test(t.inicio || '') ? t.inicio : '', deps: Array.isArray(t.deps) ? t.deps : [], responsaveis: Array.isArray(t.responsaveis) ? t.responsaveis : [], marco: !!t.marco, descricao: t.descricao || '' };
+        return { id: t.id, texto: t.texto || '', status: t.status || 'afazer', prazo: /^\d{4}-\d{2}-\d{2}$/.test(t.prazo || '') ? t.prazo : '', inicio: /^\d{4}-\d{2}-\d{2}$/.test(t.inicio || '') ? t.inicio : '', deps: Array.isArray(t.deps) ? t.deps : [], responsaveis: Array.isArray(t.responsaveis) ? t.responsaveis : [], marco: !!t.marco, descricao: t.descricao || '', hist: Array.isArray(t.hist) ? t.hist : null, criadoEm: t.criadoEm || '', atualizadoEm: t.atualizadoEm || '', prazo0: t.prazo0 || '' };
       });
       out.push({ id: p.id, nome: d.nome || 'Projeto', tarefas: ts });
     });
@@ -810,7 +810,7 @@
 
   /* ---------- novo diagnóstico: escolha guiada ---------- */
   var SITUACOES = {
-    preditivo: [['riscos_ia', 'Quero um registro de riscos já montado, com plano de mitigação'], ['montecarlo', 'Preciso saber a chance de cumprir o prazo e onde proteger o cronograma']],
+    preditivo: [['riscos_ia', 'Quero um registro de riscos já montado, com plano de mitigação'], ['montecarlo', 'Quero saber quando o projeto deve terminar e onde proteger o cronograma']],
     evento: [['porques', 'Foi um fato só, com causa em cadeia'], ['ishikawa', 'Vários fatores contribuíram ao mesmo tempo'], ['arvore', 'A falha depende de combinações de problemas ou de dependências']]
   };
   function ferramentasDoTipo(tipo) {

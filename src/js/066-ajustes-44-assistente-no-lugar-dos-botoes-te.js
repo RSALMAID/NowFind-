@@ -541,7 +541,7 @@
       var antes = JSON.parse(JSON.stringify(item));
       if (a.texto) item.texto = a.texto;
       if (a.tipo) item.tipo = a.tipo;
-      if (a.prazo !== undefined) item.prazo = a.prazo;
+      if (a.prazo !== undefined) { U.datas = U.datas || NFJunto.item(antes); nfGuardarPrazo(item, a.prazo); item.prazo = a.prazo; }
       if (a.urgente !== undefined) item.urgente = !!a.urgente;
       if (a.importante !== undefined) item.importante = !!a.importante;
       if (a.projeto_id !== undefined) {
@@ -748,6 +748,7 @@
     if (U.local) {
       salvarDados();
       renderizar();
+      NFJunto.conferir(U.datas);
     }
     if (U.eventos && typeof carregarEventosHome === 'function') carregarEventosHome();
     if (U.avulsos && typeof carregarEspacos === 'function') { try { carregarEspacos(); } catch (e) {} }
