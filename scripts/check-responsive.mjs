@@ -308,7 +308,7 @@ async function checkWidth(page, width, theme) {
     assert.equal(destaque,'rgb(15, 118, 110)');
     await page.locator('#view-espaco #btnVoltarHub').click();
     // A lista é redesenhada quando os dados chegam: lê a cor do elemento que está na tela agora.
-    await page.waitForFunction(cor=>{const e=document.querySelector('#hubEspacos .pc-av');return e&&getComputedStyle(e).backgroundColor===cor},destaque,{timeout:8000});
+    await page.waitForFunction(cor=>{const e=document.querySelector('#hubEspacos .pc-espaco'),i=document.createElement('i');if(!e)return false;i.style.color=e.style.getPropertyValue('--pc');return i.style.color===cor},destaque,{timeout:8000});
     await page.locator('#espHub').getByRole('button', {name:/Espaço fictício/}).click();
     await page.getByText('Projeto da equipe fictícia',{exact:true}).first().click();
     await verificarProjeto(page,true);
@@ -407,13 +407,15 @@ async function checkWidth(page, width, theme) {
     assert.equal(await page.locator('#homeNotaTitulo').inputValue(),'Registro do projeto');
     await page.keyboard.press('Escape');
     const fases = {
-      afazer:'rgb(135, 148, 168)', andamento:'rgb(233, 185, 73)', aguardando:'rgb(240, 135, 57)',
-      realizado:'rgb(34, 154, 100)', validado:'rgb(59, 130, 246)'
+      afazer:'rgb(91, 107, 134)', andamento:'rgb(217, 119, 6)', aguardando:'rgb(194, 65, 12)',
+      realizado:'rgb(21, 128, 61)', validado:'rgb(37, 99, 235)'
     };
     for (const [fase, cor] of Object.entries(fases)) {
-      const card = page.locator('#aba-quadro .card-esp[data-fase="' + fase + '"]').first();
-      /* cartão limpo: a cor do status fica na barrinha da esquerda */
-      assert.equal(await card.evaluate(el => getComputedStyle(el, '::before').backgroundColor), cor);
+      /* a cor da etapa fica na coluna; o cartão não leva faixa nem contorno */
+      const coluna = page.locator('#aba-quadro .col-esp').filter({has:page.locator('.cards-esp[data-status="' + fase + '"]')});
+      assert.equal(await coluna.locator('.col-n').evaluate(el => getComputedStyle(el).backgroundColor), cor);
+      const card = coluna.locator('.card-esp').first();
+      assert.deepEqual(await card.evaluate(el => [getComputedStyle(el).borderLeftWidth, getComputedStyle(el, '::before').content]), ['0px','none']);
     }
     const cartao = await page.locator('#aba-quadro .card-esp').first().elementHandle();
     const abaQuadro = page.locator('#abasProj button[data-aba="quadro"]');
@@ -426,9 +428,22 @@ async function checkWidth(page, width, theme) {
     await page.locator('#modalNome').getByLabel('Nome',{exact:true}).fill('Projeto com objetivo');
     await page.locator('#modalNome').getByLabel('Objetivo',{exact:true}).fill('Loja aberta <até março>');
     assert.ok(await page.evaluate(()=>document.querySelector('#modalNome .folha').getBoundingClientRect().width<=640));
+    // A cor do cartão também se escolhe na criação e depois muda pelo menu do cartão.
+    await page.locator('#corNovo').getByRole('button',{name:'Violeta',exact:true}).click();
+    if (directory) await page.screenshot({path:`${directory}/novo-projeto-${width}-${theme}.png`});
     await page.locator('#btnOkNome').click();
     assert.equal(await page.locator('.pv-objetivo').innerText(),'Loja aberta <até março>');
     await page.locator('#btnVoltarProj').click();
+    const novo = page.locator('#gradeProj .proj-card').filter({hasText:'Projeto com objetivo'}).first(), corDoCartao = () => novo.evaluate(e => e.style.getPropertyValue('--pc'));
+    assert.equal(await corDoCartao(),'#7C4DCE');
+    await novo.getByRole('button',{name:/Opções do projeto/}).click();
+    const menuCartao = page.locator('.pop'), caixaMenu = await menuCartao.boundingBox();
+    assert.ok(caixaMenu.x >= 0 && caixaMenu.x + caixaMenu.width <= width + 1, 'O menu do cartão deve caber na tela');
+    await menuCartao.getByRole('button',{name:'Verde',exact:true}).click();
+    assert.equal(await corDoCartao(),'#25804F');
+    await menuCartao.getByRole('button',{name:'Pausar projeto',exact:true}).click();
+    assert.match(await novo.innerText(),/Pausado desde/);
+    if (directory) await page.screenshot({path:`${directory}/projetos-${width}-${theme}.png`});
     await page.locator('#gradeProj').getByText('Projeto pessoal fictício',{exact:true}).click();
     await page.locator('#abasProj [data-aba=analise]').click();
     const mudarObjetivo = page.getByRole('button',{name:'Mudar objetivo',exact:true});

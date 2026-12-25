@@ -165,24 +165,6 @@ renderEsp = function(){
   if (ni) ni.classList.toggle('ativo', hub);
 };
 
-var cardTarefaNuvem = cardTarefa;
-cardTarefa = function(pid, t, mostrarStatus){
-  var c = cardTarefaNuvem(pid, t, mostrarStatus);
-  if (modoLocal()){
-    var p = c.querySelector('.ce-rodape .pilha');
-    if (p) p.remove();
-  }
-  return c;
-};
-
-var renderHomeNuvem = renderHome;
-renderHome = function(){
-  renderHomeNuvem();
-  if (modoLocal()){
-    document.querySelectorAll('#gradeProj .pc-pessoas .pilha').forEach(function(p){ p.remove(); });
-  }
-};
-
 var renderPainelNuvem = renderPainelProj;
 renderPainelProj = function(){
   renderPainelNuvem();
@@ -265,10 +247,10 @@ abrirTarefaEsp = function(tid, pid, escolherProjeto){
 };
 
 var criarProjNuvem = criarProjEsp;
-criarProjEsp = function(nome, objetivo){
-  if (!modoLocal()) return criarProjNuvem(nome, objetivo);
+criarProjEsp = function(nome, objetivo, cor){
+  if (!modoLocal()) return criarProjNuvem(nome, objetivo, cor);
   var id = 'p' + Date.now();
-  dados.projetos.unshift({ id: id, nome: nome, tipo: ambiente, objetivo: objetivo || '', criadoEm: agora() });
+  dados.projetos.unshift({ id: id, nome: nome, tipo: ambiente, objetivo: objetivo || '', cor: cor || sugerirCor(), criadoEm: agora() });
   salvarDados();
   reconstruirLocal();
   toast('Projeto criado.', false);

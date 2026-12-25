@@ -154,10 +154,10 @@ var NFQuadro = (function () {
     var tx = botao('nfq-texto', t.texto || 'Tarefa sem título', function () { abrirCaptura(t.id); });
     var p = Q.prioridade(t), corpo = mk('div', 'nfq-corpo'), selos = mk('span', 'nfq-selos'), hj = Q.iso(new Date());
     corpo.appendChild(tx);
-    if (ROTULO[p]) selos.appendChild(mk('em', 'nfq-' + p, ROTULO[p]));
-    if (!solto && t.prazo < hj) selos.appendChild(mk('em', 'nfq-atrasada', 'Atrasada desde ' + t.prazo.split('-').reverse().slice(0, 2).join('/')));
-    else if (!solto && t.prazo > Q.iso(Q.dia(1))) selos.appendChild(mk('em', null, nomeDia(Math.round((new Date(t.prazo + 'T12:00:00') - Q.dia(0)) / 864e5))));
-    if (NFCalculo.nomeRepete(t.repete)) selos.appendChild(mk('em', null, '↻ ' + NFCalculo.nomeRepete(t.repete)));
+    if (ROTULO[p]) selos.appendChild(comIcone('em', 'nfq-' + p, 'prioridade', ROTULO[p]));
+    if (!solto && t.prazo < hj) selos.appendChild(comIcone('em', 'nfq-atrasada', 'dia', diaFalado(NFCalculo.num(t.prazo))));
+    else if (!solto && t.prazo > Q.iso(Q.dia(1))) selos.appendChild(comIcone('em', '', 'dia', nomeDia(Math.round((new Date(t.prazo + 'T12:00:00') - Q.dia(0)) / 864e5))));
+    if (NFCalculo.nomeRepete(t.repete)) selos.appendChild(comIcone('em', '', 'repete', NFCalculo.nomeRepete(t.repete)));
     if (selos.children.length) corpo.appendChild(selos);
     li.append(ok, corpo, mudarDia(t));
     return li;
@@ -175,7 +175,7 @@ var NFQuadro = (function () {
   function conferir(t) {
     var li = mk('li', 'nfq-item nfq-conferir'), corpo = mk('div', 'nfq-corpo'), selos = mk('span', 'nfq-selos');
     corpo.appendChild(botao('nfq-texto', t.texto, function () { NFEficacia.abrirDaHome(t); }));
-    selos.appendChild(mk('em', 'nfq-efi', 'Verificar eficácia')); corpo.appendChild(selos); li.appendChild(corpo); return li;
+    selos.appendChild(comIcone('em', 'nfq-efi', 'lupa', 'Verificar eficácia')); corpo.appendChild(selos); li.appendChild(corpo); return li;
   }
   function coluna(nome, sub, itens, prazo, vazio) {
     var c = mk('div', 'nfq-col'), h = mk('h3', null, nome), ul = mk('ul'); if (sub) h.appendChild(mk('small', null, sub));

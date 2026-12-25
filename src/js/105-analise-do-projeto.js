@@ -39,6 +39,7 @@ mesclarProjEsp = (function(base){
     (a.reunioes || []).concat(b.reunioes || []).forEach(function(x){ if (!re[x.id] || (x.em || '') > (re[x.id].em || '')) re[x.id] = x; });
     if (Object.keys(re).length) r.reunioes = Object.keys(re).map(function(k){ return re[k]; }).sort(function(x, y){ return String(x.em).localeCompare(String(y.em)); }).slice(-60);
     if (a.origemDe || b.origemDe) r.origemDe = a.origemDe || b.origemDe;
+    var novo = String(a.atualizadoEm || '') >= String(b.atualizadoEm || '') ? a : b, cor = novo.cor || a.cor || b.cor; if (cor) r.cor = cor;
     return r;
   };
 })(mesclarProjEsp);

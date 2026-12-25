@@ -1,6 +1,6 @@
 /* Letras em cima do destaque e avisos legíveis em qualquer fundo escolhido */
 body[class] .nf-ct-novo,body[class] .nf-ct-novo :is(span,svg){color:var(--on-acento,#fff)!important}
-body.tema-noite[class] .card-esp .chip-prazo.atraso,body.tema-noite[class] .nf-gt-resumo .nf-crit,body.tema-noite[class] .nf-tb-linha input[type=date].nf-atrasada{color:#FF8F8F!important}
+body.tema-noite[class] .nf-gt-resumo .nf-crit,body.tema-noite[class] .nf-tb-linha input[type=date].nf-atrasada{color:#FF8F8F!important}
 .nf-ls .nf-ls-vazio{opacity:1}.nf-ls .nf-ls-topo small{opacity:.9}
 /* com um fundo próprio, o cartão do próximo compromisso acompanha a cor do ambiente */
 body.fundo-personalizado:is(.tema-noite,.tema-nowfind).home-aberta[class] #view-home #nfProximo{background:var(--n-card)!important;border-color:var(--n-borda)!important}
