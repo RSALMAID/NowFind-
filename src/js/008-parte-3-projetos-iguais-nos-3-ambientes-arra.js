@@ -165,24 +165,6 @@ renderEsp = function(){
   if (ni) ni.classList.toggle('ativo', hub);
 };
 
-var cardTarefaNuvem = cardTarefa;
-cardTarefa = function(pid, t, mostrarStatus){
-  var c = cardTarefaNuvem(pid, t, mostrarStatus);
-  if (modoLocal()){
-    var p = c.querySelector('.ce-rodape .pilha');
-    if (p) p.remove();
-  }
-  return c;
-};
-
-var renderHomeNuvem = renderHome;
-renderHome = function(){
-  renderHomeNuvem();
-  if (modoLocal()){
-    document.querySelectorAll('#gradeProj .pc-pessoas .pilha').forEach(function(p){ p.remove(); });
-  }
-};
-
 var renderPainelNuvem = renderPainelProj;
 renderPainelProj = function(){
   renderPainelNuvem();

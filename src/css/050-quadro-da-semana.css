@@ -32,9 +32,10 @@ body[class] #app #view-home .nfq{padding:18px 18px 16px;margin:0 0 14px;color:va
 body[class] #app .nfq-texto{display:block;width:100%;min-height:30px;padding:3px 0;border:0;background:none;color:inherit;font-size:15px;font-weight:600;line-height:1.3;text-align:left;overflow-wrap:anywhere;cursor:pointer}
 .nfq-texto:hover{text-decoration:underline}
 .nfq-selos{display:flex;flex-wrap:wrap;gap:4px 6px}
-.nfq-selos em{font-style:normal;font-size:12.5px;font-weight:700;line-height:1.4;color:var(--n-mut)}
-.nfq-selos .nfq-urgente,.nfq-selos .nfq-atrasada{padding:1px 8px;border-radius:99px;background:#FEE2E2;color:#A01414}
-.nfq-selos .nfq-importante{padding:1px 8px;border-radius:99px;background:#FEF0C7;color:#7A4100}
+.nfq-selos{gap:1px 12px}.nfq-selos em{font-style:normal;font-size:13.5px;font-weight:400;line-height:1.45;color:var(--n-mut)}
+.nfq-selos .nfq-urgente,.nfq-selos .nfq-atrasada{font-weight:700;color:var(--nf-tarde)}
+.nfq-selos .nfq-importante{font-weight:700;color:var(--nf-atento)}
+.nfq-soltas .nfq-selos em{color:#4D431C}.nfq-soltas .nfq-selos :is(.nfq-urgente,.nfq-atrasada){color:#971212}.nfq-soltas .nfq-selos .nfq-importante{color:#6B3900} /* papel colorido é claro nos dois temas */
 /* o seletor de dia mostra só três pontos até ser aberto */
 .nfq .nfq-mudar{flex:none;width:36px;height:42px;min-height:0;margin:0;padding:0;border:0;border-radius:10px;appearance:none;-webkit-appearance:none;font-size:16px;color:transparent;cursor:pointer;background:transparent radial-gradient(circle,var(--n-mut) 1.9px,transparent 2.4px) center/36px 7px repeat-y;background-size:36px 7px;background-clip:content-box;padding:11px 0}
 .nfq-mudar option{color:var(--n-tx);background:var(--n-card)}

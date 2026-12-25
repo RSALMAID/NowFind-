@@ -57,12 +57,9 @@
     var c = el('button', 'proj-card nf-card-avulsas');
     c.type = 'button';
     var topo = el('div', 'pc-topo');
-    var av = el('span', 'pc-av nf-av-avulsas', '✓');
-    topo.appendChild(av);
     topo.appendChild(el('span', 'pc-nome', ROTULO));
-    topo.appendChild(el('span', 'pc-selo', n === 1 ? '1 tarefa' : n + ' tarefas'));
     c.appendChild(topo);
-    c.appendChild(el('div', 'dica', 'Tarefas soltas, que não pertencem a nenhum projeto'));
+    corpoDoCartao(c, projEsp.avulsas ? projEsp.avulsas.dados.tarefas : []);
     c.addEventListener('click', abrirSemProjeto);
     g.insertBefore(c, g.firstChild);
   };

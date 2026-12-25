@@ -74,9 +74,9 @@ var NFCiclo = window.NFCiclo = (function(){
     var r = homeAntes.apply(this, arguments), g = $('gradeProj'), n = 0;
     g.querySelectorAll('.proj-card[data-pid]').forEach(function(c){
       var pid = c.dataset.pid, p = nfProjeto(pid); if (!p) return;
-      var e = estado(p), d = parado(p, NFV.tarefas(pid)), chips = c.querySelector('.pc-chips'), tx = e === 'encerrado' ? 'Encerrado em ' + C.br(dia(p)) : e === 'pausado' ? 'Pausado' : d ? 'Parado há ' + dias(d) : '';
-      if (e !== 'ativo'){ c.classList.add('nf-fora'); chips.replaceChildren(); }
-      if (tx) chips.appendChild(el('span', 'pc-chip pc-chip-ciclo', tx));
+      var e = estado(p), d = parado(p, NFV.tarefas(pid)), tx = e === 'encerrado' ? 'Encerrado em ' + C.br(dia(p)) + '.' : e === 'pausado' ? 'Pausado desde ' + C.br(dia(p)) + '.' : d ? 'Sem movimento há ' + dias(d) + '.' : '';
+      if (e !== 'ativo'){ c.classList.add('nf-fora'); c.querySelectorAll('.pc-prox,.pc-estado').forEach(function(x){ x.remove(); }); }
+      if (tx){ var f = el('p', 'pc-estado' + (e === 'ativo' ? ' pc-parado' : ''), tx); c.querySelector('.pc-topo').after(f); }
       if (e === 'encerrado'){ n++; c.hidden = !verEncerrados; }
     });
     if (n) g.appendChild((function(){ var b = nfBotao((verEncerrados ? 'Esconder ' : 'Ver ') + C.plural(n, 'projeto encerrado', 'projetos encerrados'), 'nf-ver-enc nf-bt-leve', function(){ verEncerrados = !verEncerrados; renderHome(); }); b.setAttribute('aria-expanded', String(verEncerrados)); return b; })());

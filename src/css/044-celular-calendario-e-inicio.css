@@ -70,3 +70,10 @@ body[class] #nfFab .nf-robo{width:100%!important;height:100%!important;filter:dr
   body[class] #nfFab.nf-arrastando{transition:none}
 }
 @media (max-width:899px) and (prefers-reduced-motion:reduce){body[class] #nfFab{transition:none}}
+/* barra de baixo: Calendário na mesma altura dos outros */
+@media (max-width:899px){
+ body[class] #app>nav button#navCalendario{gap:3px;padding:2px 6px;justify-content:normal;font-weight:700}
+ body[class] #app>nav button#navCalendario .nav-ico{height:30px;margin-top:3px}
+}
+/* no celular o nome do projeto usa a largura toda, embaixo do botão de voltar */
+@media (max-width:640px){#espProjeto .pv-titulo{order:1;flex:1 1 100%;min-width:0}#espProjeto .pv-acoes{order:2}}
