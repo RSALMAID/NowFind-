@@ -878,6 +878,7 @@ function renderHome(){
 
     var c = el('button', 'proj-card');
     c.type = 'button';
+    c.dataset.pid = id;
     var topo = el('div', 'pc-topo');
     topo.appendChild(el('i', 'col-pt'));
     topo.appendChild(el('span', 'pc-nome', nomeProj(id, d)));

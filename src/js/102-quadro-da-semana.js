@@ -64,7 +64,7 @@ var NFQuadro = (function () {
   campo.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
 
   /* ---------- dados ---------- */
-  function abertas() { return (dados.itens || []).filter(function (t) { return t.status !== 'realizado' && t.status !== 'validado'; }); }
+  function abertas() { return nfSoAtivas(dados.itens || []).filter(function (t) { return t.status !== 'realizado' && t.status !== 'validado'; }); }
   var proprios = null, chaveBusca = '';
   function eventos() {
     /* a grade do mês já traz a semana quase sempre; na virada do mês busca só os 7 dias */

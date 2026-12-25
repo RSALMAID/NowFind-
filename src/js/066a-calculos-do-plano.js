@@ -114,6 +114,16 @@ var NFCalculo = (function () {
   /* para ordenar vários projetos: maior = mais arriscado */
   function risco(c) { return c.nivel === 'vazio' || c.nivel === 'pronto' ? -1 : ({ risco: 200, atencao: 100, ok: 0 })[c.nivel] + Math.min(60, c.atrasadas.length * 10) + (c.abertas ? c.semPrazo / c.abertas * 20 : 0); }
 
+  /* ---------- textos que falam da mesma coisa ----------
+     compara só palavras com peso, sem acento e sem plural; devolve de 0 a 1 em relação ao texto mais curto */
+  var VAZIAS = /^(para|como|esta|este|esse|essa|isso|mais|muito|sobre|entre|quando|porque|deve|foram|havia|pelo|pela|uma|umas|uns|que|com|sem|nao|ninguem|todos|toda|todo|cada|ainda|antes|depois|fazer|feito|falta|faltou|tarefa|projeto|errado)$/;
+  function palavras(s) {
+    var o = {}; String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).forEach(function (p) {
+      if (p.length < 4 || VAZIAS.test(p)) return; p = p.replace(/(coes|cao)$/, 'c').replace(/(res|s)$/, function (x) { return x === 'res' ? 'r' : ''; }).replace(/(ndo|ram|ada|ado|ida|ido|ou|eu|iu|ar|er|ir|am|em|a|o|e)$/, ''); if (p.length > 2) o[p] = 1;
+    }); return Object.keys(o);
+  }
+  function parecidas(a, b) { var x = palavras(a), y = palavras(b), n = x.filter(function (p) { return y.indexOf(p) >= 0; }).length; return n ? n / Math.min(x.length, y.length) : 0; }
+
   /* ---------- o que o próprio plano deixa faltar (sem IA) ---------- */
   function lacunas(p, tarefas, hoje, equipe) {
     var ab = tarefas.filter(function (t) { return !feita(t); }), out = [];
@@ -136,8 +146,28 @@ var NFCalculo = (function () {
     return out;
   }
 
+  /* ---------- parado ----------
+     dias sem nenhum movimento, ou 0. Projeto que só tem tarefas para o futuro não está parado. */
+  var PARADO = 14;
+  function parado(tarefas, hoje, mexido) {
+    var ab = tarefas.filter(function (t) { return !feita(t); });
+    if (!ab.length || ab.every(function (t) { return ini(t) != null && ini(t) > hoje; })) return 0;
+    var ult = maior(tarefas.map(function (t) { return maior([diaDe(t.atualizadoEm || t.criadoEm), diaDe(t.criadoEm)]); }).concat(mexido == null ? [] : [mexido]));
+    return ult != null && hoje - ult >= PARADO ? hoje - ult : 0;
+  }
+  /* leva as tarefas abertas para a frente, na mesma ordem e com os mesmos intervalos, começando hoje */
+  function reagendar(tarefas, hoje) {
+    var ab = tarefas.filter(function (t) { return !feita(t) && ini(t) != null; });
+    var n = ab.length ? hoje - Math.min.apply(null, ab.map(ini)) : 0; if (n <= 0) return { dias: 0, mudancas: [] };
+    return { dias: n, mudancas: ab.map(function (t) {
+      var para = {}; if (num(t.inicio) != null) para.inicio = iso(num(t.inicio) + n); if (num(t.prazo) != null) para.prazo = iso(num(t.prazo) + n);
+      return { id: t.id, texto: t.texto, dias: n, de: { inicio: t.inicio || null, prazo: t.prazo || null }, para: para };
+    }) };
+  }
+
   /* ---------- planejado e real ----------
      medir(t) devolve {inicio, concl} em dias, ou null quando não foi registrado */
+  var REPETIDA = /-r\d{8}$/; /* nasceu de uma tarefa que se repete */
   function comecoDoPlano(tarefas) {
     var c = tarefas.map(function (t) { return diaDe(t.criadoEm); }).filter(function (d) { return d != null; }).sort(function (a, b) { return a - b; });
     if (!c.length) return null;
@@ -145,7 +175,7 @@ var NFCalculo = (function () {
     var limite = c[0]; for (var i = 1; i < c.length; i++) { if (c[i] - limite > 3) break; limite = c[i]; }
     return { ini: c[0], ate: limite };
   }
-  function surpresas(tarefas) { var p = comecoDoPlano(tarefas); return p ? tarefas.filter(function (t) { return diaDe(t.criadoEm) > p.ate; }) : []; }
+  function surpresas(tarefas) { var p = comecoDoPlano(tarefas); return p ? tarefas.filter(function (t) { return diaDe(t.criadoEm) > p.ate && !REPETIDA.test(t.id); }) : []; }
   function desvios(tarefas, medir) {
     return tarefas.filter(function (t) { return feita(t) && !t.marco && num(t.inicio) != null && num(t.prazo) != null; }).map(function (t) {
       var m = medir(t); if (!m || m.inicio == null || m.concl == null) return null;
@@ -162,6 +192,7 @@ var NFCalculo = (function () {
   }
   /* novo projeto a partir de um antigo: mesma ordem e ligações, com a duração que cada tarefa teve de verdade */
   function deAntigo(tarefas, medir, comeco, novoId) {
+    tarefas = tarefas.filter(function (t) { return !REPETIDA.test(t.id); });
     var ids = {}, dados = tarefas.map(function (t) {
       ids[t.id] = novoId(); var m = medir(t), real = m && m.inicio != null && m.concl != null ? m.concl - m.inicio + 1 : null;
       var i = m && m.inicio != null && real != null ? m.inicio : ini(t);
@@ -176,7 +207,7 @@ var NFCalculo = (function () {
       var s = x.i == null ? null : comeco + x.i - zero, pe = maior(deps.map(function (p) { return antes[p]; }));
       if (s != null && pe != null) s = Math.max(s, pe + espera(t));
       if (s != null) antes[id] = s + x.d - 1;
-      saida.push({ id: ids[id], texto: t.texto, descricao: t.descricao || '', prioridade: t.prioridade || 'geral', marco: !!t.marco, deps: deps.map(function (p) { return ids[p]; }), inicio: s == null || t.marco ? null : iso(s), prazo: s == null ? null : iso(antes[id]), duracaoReal: x.real });
+      saida.push({ id: ids[id], texto: t.texto, descricao: t.descricao || '', prioridade: t.prioridade || 'geral', marco: !!t.marco, repete: t.repete, repeteDia: t.repeteDia, deps: deps.map(function (p) { return ids[p]; }), inicio: s == null || t.marco ? null : iso(s), prazo: s == null ? null : iso(antes[id]), duracaoReal: x.real });
     });
     return saida;
   }
@@ -224,6 +255,6 @@ var NFCalculo = (function () {
     return nova;
   }
 
-  return { num: num, iso: iso, hojeN: hojeN, diaDe: diaDe, br: br, feita: feita, ini: ini, fim: fim, duracao: duracao, emOrdem: emOrdem, mover: mover, projetar: projetar, destrava: destrava, ligacoes: ligacoes, comoEsta: comoEsta, risco: risco, lacunas: lacunas, surpresas: surpresas, desvios: desvios, balanco: balanco, deAntigo: deAntigo, eficacia: eficacia, resumoEficacia: resumoEficacia, REPETE: REPETE, nomeRepete: nomeRepete, proxima: proxima, repetir: repetir, plural: plural };
+  return { num: num, iso: iso, hojeN: hojeN, diaDe: diaDe, br: br, feita: feita, ini: ini, fim: fim, duracao: duracao, emOrdem: emOrdem, mover: mover, projetar: projetar, destrava: destrava, ligacoes: ligacoes, comoEsta: comoEsta, risco: risco, parecidas: parecidas, lacunas: lacunas, parado: parado, reagendar: reagendar, surpresas: surpresas, desvios: desvios, balanco: balanco, deAntigo: deAntigo, eficacia: eficacia, resumoEficacia: resumoEficacia, REPETE: REPETE, nomeRepete: nomeRepete, proxima: proxima, repetir: repetir, plural: plural };
 })();
 /* ===== CONTAS DO PLANO - FIM ===== */

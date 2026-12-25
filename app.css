@@ -5711,3 +5711,65 @@ body.tema-noite[class] .pc-chip-efi{color:#A9C4FF}body.tema-noite[class] .pc-chi
 .nf-efi-linha .nf-bt{min-height:40px;font-size:14px}
 .nfq-selos .nfq-efi{padding:1px 8px;border-radius:99px;background:color-mix(in srgb,#2F6FED 16%,transparent);color:var(--n-tx)}
 .nfq-conferir .nfq-corpo{padding-left:12px}
+/* Faixa no alto do projeto: uma frase e o próximo passo */
+.nf-faixa{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 14px;padding:10px 12px 10px 16px;border:1px solid var(--n-borda);border-radius:14px;background:var(--n-card);color:var(--n-tx)}
+.nf-faixa[hidden]{display:none}
+.nf-faixa p,.nf-an-frase{display:flex;align-items:baseline;gap:10px;flex:1 1 300px;min-width:0;margin:0;font-size:15.5px;font-weight:650;line-height:1.4}
+.nf-faixa p::before,.nf-an-frase::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;background:#16A34A;transform:translateY(1px)}
+.nf-faixa[data-nivel=atencao] p::before,.nf-an-frase[data-nivel=atencao]::before{background:#F59E0B}
+.nf-faixa[data-nivel=risco] p::before,.nf-an-frase[data-nivel=risco]::before{background:#DC2626}
+.nf-faixa[data-nivel=vazio] p::before,.nf-an-frase[data-nivel=vazio]::before{background:transparent;border:2px solid var(--n-mut);width:8px;height:8px}
+.nf-faixa-bts{display:flex;flex-wrap:wrap;gap:8px}
+.nf-faixa .nf-bt{min-height:40px;padding:0 14px;font-size:14px}
+/* Aba Análise */
+body[class] #app .nf-analise,.nf-analise-area{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);color:var(--n-tx)}
+body[class] #app .nf-analise.oculto{display:none}
+.nf-analise *{box-sizing:border-box}
+.nf-an-bloco{padding:20px;border:1px solid var(--n-borda);border-radius:18px;background:var(--n-card)}
+.nf-an-bloco>h3{margin:0 0 8px;font-size:20px;font-weight:800;letter-spacing:-.01em;color:var(--n-tx)}
+.nf-an-bloco>p{margin:0 0 12px;font-size:15px;line-height:1.45;color:var(--n-mut)}
+.nf-analise .nf-an-frase{margin:0 0 16px;font-size:18px;color:var(--n-tx)}
+.nf-an-fatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:0 0 4px}
+.nf-an-fato{padding:12px 14px;border-radius:14px;background:var(--n-card2)}
+.nf-an-fato span{display:block;font-size:13.5px;line-height:1.3;color:var(--n-mut)}
+.nf-an-fato strong{display:block;margin:3px 0 1px;font-size:22px;font-weight:800;line-height:1.2;letter-spacing:-.01em}
+.nf-an-fato small{display:block;font-size:13px;line-height:1.35;color:var(--n-mut)}
+.nf-an-listas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 24px;margin-top:14px}
+.nf-jan h4,.nf-an-listas h4{margin:12px 0 6px;font-size:15px;font-weight:750}
+button.nf-an-tarefa{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px;width:100%;min-height:46px;margin:0;padding:10px 0;border:0;border-top:1px solid var(--n-borda);border-radius:0;background:none;color:inherit;font:inherit;text-align:left;letter-spacing:0;cursor:pointer}
+button.nf-an-tarefa b{flex:1 1 180px;min-width:0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+button.nf-an-tarefa small{font-size:13.5px;color:var(--n-mut)}
+button.nf-an-tarefa:hover b{text-decoration:underline}
+.nf-an-topo{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.nf-an-topo:empty{display:none}
+.nf-an-ferr .nf-an-topo{margin:6px 0 0}
+button.nf-bt.nf-bt-leve{min-height:40px;padding:0 10px;border-color:transparent;color:var(--n-sub);font-size:14px;font-weight:600}
+button.nf-bt.nf-bt-leve:hover{color:var(--n-tx);text-decoration:underline}
+.nf-an-nota{padding:10px 12px;border-radius:12px;background:var(--n-card2);font-size:14px}
+/* Mapa do que falta: três grupos lado a lado; no celular, um embaixo do outro */
+.nf-mapa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.nf-mapa-col{min-width:0;padding:14px;border-radius:16px;background:var(--n-card2);border-top:4px solid #DC2626}
+.nf-mapa-visto{border-top-color:#F59E0B}.nf-mapa-tarefa{border-top-color:#16A34A}
+.nf-mapa h4{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0;font-size:16px;font-weight:750;line-height:1.3}
+.nf-mapa h4 em{font-style:normal;font-size:17px;font-weight:800}
+.nf-mapa-col>p{margin:2px 0 10px;font-size:13.5px;line-height:1.35;color:var(--n-mut)}
+.nf-mapa ul,.nf-mapa-fora{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.nf-mapa-fora{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:8px}
+.nf-ponto{padding:12px;border-radius:12px;background:var(--n-card);border:1px solid var(--n-borda)}
+.nf-ponto b{display:block;font-size:15px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.nf-ponto p{margin:4px 0 0;font-size:14px;line-height:1.4;color:var(--n-mut)}
+.nf-ponto small{display:block;margin-top:5px;font-size:13px;color:var(--n-mut);overflow-wrap:anywhere}
+.nf-ponto-acoes{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:9px}
+.nf-ponto-acoes .nf-bt{min-height:40px;padding:6px 12px;font-size:14px;line-height:1.25;text-align:left}
+@media (max-width:900px){.nf-mapa{grid-template-columns:minmax(0,1fr)}.nf-an-bloco{padding:16px 14px}}
+/* Ciclo do projeto */
+.nf-jan.nf-larga{width:min(720px,94vw)}
+.nf-lista-simples{margin:0 0 12px;padding-left:20px;line-height:1.55}
+.nf-balanco{margin-bottom:14px}
+.nf-previa{padding:2px 14px 6px;margin-bottom:4px;border-radius:14px;background:var(--n-card2)}.nf-previa p{margin:10px 0}
+body[class] .pc-chip-ciclo{background:color-mix(in srgb,#F59E0B 20%,transparent);color:#8A4300}
+body.tema-noite[class] .pc-chip-ciclo{color:#FFC56B}
+body[class] .proj-card.nf-fora{opacity:.78}body[class] .proj-card.nf-fora .pc-chip-ciclo{background:var(--n-card2);color:var(--n-sub)}
+body[class] #app .proj-card[hidden]{display:none!important}
+.nf-ver-enc{grid-column:1/-1;justify-self:start}
+.nf-ciclo-linha{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#modalNome .nf-de-antigo{width:100%;margin-top:10px}#modalNome .nf-de-antigo[hidden]{display:none}

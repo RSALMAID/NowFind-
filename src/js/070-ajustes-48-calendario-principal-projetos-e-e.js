@@ -188,7 +188,7 @@
     var projs = {};
     (dados.projetos || []).forEach(function (p) { projs[p.id] = p; });
     var out = [];
-    (dados.itens || []).forEach(function (i) {
+    nfSoAtivas(dados.itens || []).forEach(function (i) {
       if (typeof prazoEhData !== 'function' || !prazoEhData(i.prazo) || i.status === 'validado') return;
       var d = U.data(i.prazo);
       if (!d || d < iniDia(ini) || d >= fim) return;

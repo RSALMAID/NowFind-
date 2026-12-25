@@ -172,8 +172,8 @@
     topo.querySelector('.nf-topo-nova').hidden = !!noProjeto || (escopo === 'compartilhado' && !equipe);
     var hoje = homeDataLocalISO(new Date());
     var tarefas = escopo === 'compartilhado'
-      ? (equipe ? Object.values(projEsp).flatMap(function(p){ return p.dados.tarefas || []; }) : [])
-      : (dados.itens || []).filter(function(t){ return !escopo || nfItemDoAmbiente(t, escopo); });
+      ? (equipe ? Object.values(projEsp).flatMap(function(p){ return p.dados.ciclo && p.dados.ciclo.estado !== 'ativo' ? [] : p.dados.tarefas || []; }) : [])
+      : nfSoAtivas(dados.itens || []).filter(function(t){ return !escopo || nfItemDoAmbiente(t, escopo); });
     var atrasadas = tarefas.filter(function(i){
       return !ehFeita(i) && prazoEhData(i.prazo) && i.prazo < hoje;
     }).length;
