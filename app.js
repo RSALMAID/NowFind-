@@ -1296,7 +1296,7 @@ var c = el(
     barra.appendChild(prog);
     c.appendChild(barra);
     var leg = el('div', 'legenda');
-    leg.appendChild(el('span', null, pr.feitos + '/' + pr.total + ' validadas · ' + pr.pct + '%'));
+    leg.appendChild(el('span', null, pr.feitos + '/' + pr.total + ' concluídas · ' + pr.pct + '%'));
     var nArq = el('span', null, '📎 0');
     leg.appendChild(nArq);
     c.appendChild(leg);
@@ -1424,6 +1424,63 @@ function renderLateral(){
 $('btnConfigLateral').addEventListener('click', function(){ $('btnConfig').click(); });
 $('btnPerfilLateral').addEventListener('click', function(){ $('btnAvatar').click(); });
 $('btnNovoProjetoLateral').addEventListener('click', function(){ abrirFormProjeto(); });
+/* ===== CORES DO TEMA =====
+   Contas de cor, sem tela: superfícies a partir de um fundo escolhido e destaque legível em qualquer fundo. */
+var NFCores = (function () {
+  function rgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
+  function hex(c) { return '#' + c.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join('').toUpperCase(); }
+  function lin(v) { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }
+  function gama(v) { return 255 * (v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055); }
+  function lum(h) { var c = rgb(h).map(lin); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+  function contraste(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+  function mistura(a, b, t) { var x = rgb(a), y = rgb(b); return hex(x.map(function (v, i) { return v * (1 - t) + y[i] * t; })); }
+  /* claridade percebida (OKLab): muda o tom mais claro ou mais escuro sem trocar a cor */
+  function lab(h) {
+    var c = rgb(h).map(lin), l = Math.cbrt(.4122214708 * c[0] + .5363325363 * c[1] + .0514459929 * c[2]), m = Math.cbrt(.2119034982 * c[0] + .6806995451 * c[1] + .1073969566 * c[2]), s = Math.cbrt(.0883024619 * c[0] + .2817188376 * c[1] + .6299787005 * c[2]);
+    return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s];
+  }
+  function deLab(q) {
+    var l = Math.pow(q[0] + .3963377774 * q[1] + .2158037573 * q[2], 3), m = Math.pow(q[0] - .1055613458 * q[1] - .0638541728 * q[2], 3), s = Math.pow(q[0] - .0894841775 * q[1] - 1.291485548 * q[2], 3);
+    return [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s];
+  }
+  function tom(h, claridade) {
+    var q = lab(h), L = Math.max(0, Math.min(1, claridade)), k = 1, c;
+    /* baixa a saturação só o necessário para a cor existir na tela */
+    for (; k >= 0; k -= .05) { c = deLab([L, q[1] * k, q[2] * k]); if (c.every(function (v) { return v >= -.0005 && v <= 1.0005; })) break; }
+    return hex(c.map(function (v) { return gama(Math.max(0, Math.min(1, v))); }));
+  }
+  function claridade(h) { return lab(h)[0]; }
+  /* anda na claridade até ler bem sobre todos os fundos dados */
+  function ate(h, fundos, minimo, passo) {
+    var L = claridade(h), c = h, ok = function (x) { return fundos.every(function (f) { return contraste(x, f) >= minimo; }); };
+    while (!ok(c) && L > 0 && L < 1) { L += passo; c = tom(h, L); } return c;
+  }
+  function sobre(h) { return contraste('#FFFFFF', h) >= 3.55 || contraste('#FFFFFF', h) >= contraste('#14110A', h) ? '#FFFFFF' : '#14110A'; }
+
+  /* fundo escolhido -> cartões, bordas e textos daquele ambiente */
+  function superficies(cor, escuro) {
+    var L = claridade(cor), s;
+    if (escuro) {
+      /* fundo bem escuro: cartões mais claros. Fundo colorido: cartões mais escuros, para o texto ler bem. */
+      var d = L < .27 ? [.03, .058, .105, -.03, .15] : [-.13, -.11, -.045, -.165, -.01];
+      s = { bg: cor, side: tom(cor, L + d[0]), card: tom(cor, L + d[1]), card2: tom(cor, L + d[2]), in: tom(cor, Math.max(.1, L + d[3])), hover: tom(cor, L + d[4]), borda: 'rgba(255,255,255,.17)', linha: 'rgba(255,255,255,.1)', tx: '#FFFFFF' };
+      var f = [s.bg, s.card, s.card2]; s.mut = ate(tom(cor, .84), f, 5, .02); s.sub = ate(tom(cor, .8), f, 4.6, .02); s.item = s.mut; s.selBg = tom(cor, claridade(s.card2) + .07); s.selTx = '#FFFFFF';
+    } else {
+      s = { bg: cor, side: mistura(cor, '#FFFFFF', .8), card: mistura(cor, '#FFFFFF', .86), card2: mistura(cor, '#FFFFFF', .5), in: '#FFFFFF', hover: mistura(cor, '#FFFFFF', .4), borda: tom(cor, L - .1), linha: tom(cor, L - .05), tx: '#14213D' };
+      var g = [s.bg, s.card, s.card2]; s.mut = ate('#56657D', g, 4.8, -.02); s.sub = ate('#2859A4', g, 4.8, -.02); s.item = ate('#33445F', g, 5, -.02); s.selBg = '#162B51'; s.selTx = '#FFFFFF';
+    }
+    s.ico = s.card2; return s;
+  }
+  /* destaque: cor de botão visível sobre o cartão, cor de texto legível e cor da letra em cima do botão */
+  function destaque(a, b, fundos, escuro) {
+    var n = ate(a, fundos.slice(0, 1), 1.9, escuro ? .02 : -.02), p = escuro ? .02 : -.02;
+    /* letra escura em cima do botão: o degradê clareia em vez de escurecer, senão a letra some na ponta */
+    var letra = sobre(n);
+    return { a: n, b: letra !== '#FFFFFF' ? tom(n, claridade(n) + .06) : n === a ? b : tom(n, claridade(n) - .07), tx: ate(n, fundos, 4.5, p), sobre: letra };
+  }
+  return { lum: lum, contraste: contraste, mistura: mistura, tom: tom, claridade: claridade, ate: ate, sobre: sobre, superficies: superficies, destaque: destaque };
+})();
+/* ===== CORES DO TEMA - FIM ===== */
 /* ===== AMBIENTES: PESSOAL x PROFISSIONAL x COMPARTILHADO ===== */
 
 var AMBIENTES = ['pessoal','profissional','compartilhado'];
@@ -3691,19 +3748,66 @@ CORES_EXTRAS.forEach(function(c){ ORDEM_PALETA.push('c' + c[0].slice(1).toLowerC
 
 /* lista curada: poucas opções, bem diferentes entre si */
 var LISTA_FUNDOS = ['nowfind','noite'];
+/* [id, nome, cor, cor mais escura, saiu da lista]: as que saíram continuam valendo para quem já usava */
 var LISTA_CORES = [
   ['noite','Azul','#4F5FFF','#3340D8'],
   ['ac_violeta','Violeta','#7C3AED','#5B21B6'],
+  ['ac_lilas','Lilás','#A678B9','#83589A'],
+  ['ac_uva','Uva','#522B5B','#3B1C43'],
+  ['ac_malva','Malva','#854F6C','#663A52'],
   ['ac_rosa','Rosa','#DB2777','#9D174D'],
   ['ac_vermelho','Vermelho','#DC2626','#991B1B'],
   ['ac_laranja','Laranja','#EA580C','#9A3412'],
+  ['ac_ambar','Âmbar','#F4A62A','#CF8412'],
+  ['ac_argila','Argila','#9E6752','#7D4D3B'],
+  ['ac_cacau','Cacau','#534145','#3B2D30'],
+  ['ac_oliva','Oliva','#73766A','#585B50'],
   ['ac_verde','Verde','#16A34A','#166534'],
   ['ac_petroleo','Petróleo','#0F766E','#115E59'],
-  ['ac_ameixa','Ameixa','#93336A','#70224F'],
-  ['ac_terra','Terracota','#B45432','#81371D'],
-  ['ac_ardosia','Ardósia','#475569','#334155'],
-  ['ac_turquesa','Turquesa','#0891B2','#155E75']
+  ['ac_turquesa','Turquesa','#0891B2','#155E75'],
+  ['ac_oceano','Oceano','#2D4354','#1D2E3B'],
+  ['ac_indigo','Índigo','#2D2B55','#1D1B3D'],
+  ['ac_grafite','Grafite','#1A1A1F','#0C0C10'],
+  ['ac_ameixa','Ameixa','#93336A','#70224F',1],
+  ['ac_terra','Terracota','#B45432','#81371D',1],
+  ['ac_ardosia','Ardósia','#475569','#334155',1]
 ];
+/* fundos com tom próprio: [id, nome, tom, cor, par no outro tom]. O par entra quando a pessoa troca Dia e Noite. */
+var FUNDOS_FIXOS = [
+  ['c_azul','Azul claro','nowfind','#D5D9FB','e_indigo'],
+  ['c_lilas','Lilás claro','nowfind','#E5DEEE','e_roxo'],
+  ['c_rosa','Rosa claro','nowfind','#EFCFE1','e_vinho'],
+  ['c_rose','Rosé','nowfind','#DFB6B2','e_uva'],
+  ['c_creme','Creme','nowfind','#FBE4D8','e_berinjela'],
+  ['c_areia','Areia','nowfind','#F0D9B5','e_cacau'],
+  ['c_verde','Verde claro','nowfind','#CAE6D9','e_verde'],
+  ['c_turquesa','Turquesa claro','nowfind','#C7E3EC','e_oceano'],
+  ['c_cinza','Cinza claro','nowfind','#D3D7DE','e_grafite'],
+  ['e_grafite','Grafite','noite','#20212B','c_cinza'],
+  ['e_berinjela','Berinjela','noite','#190019','c_creme'],
+  ['e_roxo','Roxo profundo','noite','#2B124C','c_lilas'],
+  ['e_indigo','Índigo','noite','#2D2B55','c_azul'],
+  ['e_uva','Uva','noite','#522B5B','c_rose'],
+  ['e_vinho','Vinho','noite','#48141B','c_rosa'],
+  ['e_cacau','Cacau','noite','#534145','c_areia'],
+  ['e_bronze','Bronze','noite','#503B1C','c_areia'],
+  ['e_verde','Verde-escuro','noite','#0D3A26','c_verde'],
+  ['e_petroleo','Petróleo','noite','#0B2C30','c_turquesa'],
+  ['e_oceano','Oceano','noite','#2D4354','c_turquesa']
+];
+function fundoFixo(id){ return FUNDOS_FIXOS.find(function(f){ return f[0] === id; }) || null; }
+/* Dia e Noite valem para o app inteiro; um fundo com tom próprio dá lugar ao par dele, e volta quando a pessoa volta */
+function trocarTemaGeral(novo){
+  lerConfig();
+  dados.configs.home.tema = novo;
+  Object.keys(dados.configs).forEach(function(k){
+    var c = dados.configs[k], f = c && fundoFixo(c.fundo), outro;
+    if (!f || f[2] === novo) return;
+    outro = fundoFixo(c.fundoPar);
+    c.fundoPar = f[0];
+    c.fundo = outro && outro[2] === novo ? outro[0] : f[4];
+  });
+}
 LISTA_CORES.forEach(function(c){
   if(c[0] === 'noite') return;
   PALETA[c[0]] = Object.assign({}, PALETA.noite, { n:c[1], a:c[2], b:c[3] });
@@ -3865,7 +3969,8 @@ function lerConfig(){
   if(LISTA_FUNDOS.indexOf(c.tema) < 0) c.tema = 'noite';
   c.acento = acentoDoAmbiente(amb);
   if(!FONTES_MAP[c.fonte]) c.fonte = 'padrao';
-  return c;
+  var fixo = fundoFixo(c.fundo);
+  return fixo ? Object.assign({}, c, { tema: fixo[2] }) : c;
 }
 
 function luz(hex){
@@ -3896,41 +4001,27 @@ function aplicarFonte(id){
 }
 
 /* tela de escolha: quadradinhos coloridos, em vez de lista com bolinhas */
+function amostraCor(id, nome, fundo){
+  var b = document.createElement('button'), bola = document.createElement('span'), rot = document.createElement('span');
+  b.type = 'button'; b.className = 'cfg-cor'; b.setAttribute('data-v', id); b.title = nome;
+  bola.className = 'cfg-bola'; bola.style.background = fundo[0]; bola.style.setProperty('--marca', fundo[1]); bola.innerHTML = '<b>✓</b>';
+  rot.textContent = nome; b.append(bola, rot); return b;
+}
 function montarPaletas(){
-  var cor = $('cfgAcento');
-  if(cor){
-    cor.className = 'cfg-cores';
-    cor.innerHTML = '';
-    LISTA_CORES.forEach(function(c){
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'cfg-cor';
-      b.setAttribute('data-v', c[0]);
-      b.title = c[1];
-      var bola = document.createElement('span');
-      bola.className = 'cfg-bola';
-      bola.style.background = 'linear-gradient(135deg,' + c[2] + ',' + c[3] + ')';
-      bola.innerHTML = '<b>✓</b>';
-      var nome = document.createElement('span');
-      nome.textContent = c[1];
-      b.appendChild(bola); b.appendChild(nome);
-      cor.appendChild(b);
-    });
-  }
-  var fundos = $('cfgFundo');
-  fundos.className = 'cfg-cores';
-  fundos.replaceChildren();
-  var neutro = document.createElement('button');
-  neutro.type = 'button';
-  neutro.className = 'cfg-cor';
-  neutro.dataset.v = 'neutro';
-  neutro.title = 'Neutro';
-  neutro.innerHTML = '<span class="cfg-bola"><b>✓</b></span>';
-  fundos.appendChild(neutro);
-  Array.from(cor.children).forEach(function(b){
-    var amostra = b.cloneNode(true);
-    amostra.firstChild.style.background = 'color-mix(in srgb,' + PALETA[b.dataset.v].a + ' 19%,var(--n-bg))';
-    fundos.appendChild(amostra);
+  var cor = $('cfgAcento'), fundos = $('cfgFundo');
+  cor.className = 'cfg-cores'; cor.replaceChildren();
+  LISTA_CORES.forEach(function(c){
+    var b = amostraCor(c[0], c[1], ['linear-gradient(135deg,' + c[2] + ',' + c[3] + ')', NFCores.sobre(c[2])]);
+    if (c[4]) b.dataset.antiga = '1'; cor.appendChild(b);
+  });
+  fundos.className = 'cfg-grupos'; fundos.replaceChildren();
+  [['Claros', 'nowfind'], ['Escuros', 'noite']].forEach(function(g){
+    var s = document.createElement('div'), t = document.createElement('small'), l = document.createElement('div');
+    t.textContent = g[0]; l.className = 'cfg-cores'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', 'Fundos ' + g[0].toLowerCase()); s.append(t, l); fundos.appendChild(s);
+    if (g[1] === 'nowfind') l.appendChild(amostraCor('neutro', 'Neutro, acompanha Dia e Noite', ['linear-gradient(135deg,#F4F6FA 50%,#0F1626 50%)', '#2D7BFF']));
+    FUNDOS_FIXOS.filter(function(f){ return f[2] === g[1]; }).forEach(function(f){ l.appendChild(amostraCor(f[0], f[1], [f[3], f[2] === 'noite' ? '#FFFFFF' : '#14213D'])); });
+    /* tons antigos que acompanham o tema: só aparecem para quem ainda usa um deles */
+    if (g[1] === 'nowfind') LISTA_CORES.forEach(function(c){ var b = amostraCor(c[0], c[1] + ', acompanha Dia e Noite', ['color-mix(in srgb,' + c[2] + ' 19%,var(--n-bg))', 'var(--n-tx)']); b.dataset.antiga = '1'; l.appendChild(b); });
   });
   var fu = $('cfgTema');
   if(fu){
@@ -3983,10 +4074,13 @@ function aplicarConfig(){
   }
   var rotulos = {home:'Início', pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Equipes'};
   $('cfgAmbiente').textContent = 'Ambiente · ' + (rotulos[visualAplicado] || 'Equipe atual');
-  var tinta = LISTA_CORES.find(x => x[0] === c.fundo);
-  if (tinta) document.body.style.setProperty('--nf-fundo', 'color-mix(in srgb,'+tinta[2]+' 19%,var(--n-bg))');
+  var fixo = fundoFixo(c.fundo), sup = fixo && NFCores.superficies(fixo[3], fixo[2] === 'noite');
+  var tinta = !fixo && LISTA_CORES.find(x => x[0] === c.fundo);
+  if (fixo || tinta) document.body.style.setProperty('--nf-fundo', fixo ? fixo[3] : 'color-mix(in srgb,'+tinta[2]+' 19%,var(--n-bg))');
   else document.body.style.removeProperty('--nf-fundo');
-  document.body.classList.toggle('fundo-personalizado', !!tinta);
+  document.body.classList.toggle('fundo-personalizado', !!(fixo || tinta));
+  var VARS = { '--n-bg':'bg', '--n-side1':'side', '--n-side2':'side', '--n-card':'card', '--n-card2':'card2', '--n-borda':'borda', '--n-linha':'linha', '--n-tx':'tx', '--n-mut':'mut', '--n-sub':'sub', '--n-item':'item', '--n-in':'in', '--n-hover':'hover', '--n-sel-bg':'selBg', '--n-sel-tx':'selTx', '--n-ico':'ico' };
+  Object.keys(VARS).forEach(function(v){ if (sup) document.body.style.setProperty(v, sup[VARS[v]]); else document.body.style.removeProperty(v); });
   var temaRapido = $('nfTemaRapido');
   if (usuario && document.documentElement.dataset.nfTema !== c.tema){
     document.documentElement.dataset.nfTema = c.tema;
@@ -4009,15 +4103,18 @@ function aplicarConfig(){
     raiz.setProperty('--evento-' + tipo, destaque);
     raiz.setProperty('--texto-evento-' + tipo, luz(destaque) > 0.179 ? '#000' : '#fff');
   });
-  raiz.setProperty('--azul', cor.a);
-  raiz.setProperty('--azul2', cor.b);
-  raiz.setProperty('--sobre-destaque', luz(cor.a) > 0.179 ? '#000000' : '#ffffff');
-
-  var txNav = textoSobre(cor.a, cor.b);
-  raiz.setProperty('--on-acento', txNav);
-  raiz.setProperty('--nav-tx', txNav);
-  raiz.setProperty('--nav-pill', txNav);
-  raiz.setProperty('--nav-pill-tx', txNav === '#ffffff' ? cor.b : '#ffffff');
+  /* a mesma cor escolhida, ajustada só quando sumiria no cartão ou não daria para ler como texto */
+  var dq = NFCores.destaque(cor.a, cor.b, sup ? [sup.card, sup.bg, sup.card2] : fundo.esc ? ['#141D30', '#090D16', '#1E293B'] : ['#FFFFFF', '#F4F6FA', '#EEF2F7'], !!fundo.esc);
+  raiz.setProperty('--azul', dq.a);
+  raiz.setProperty('--azul2', dq.b);
+  raiz.setProperty('--azul-tx', dq.tx);
+  raiz.setProperty('--sobre-destaque', dq.sobre);
+  raiz.setProperty('--on-acento', dq.sobre);
+  raiz.setProperty('--nav-tx', dq.sobre);
+  raiz.setProperty('--nav-pill', dq.sobre);
+  raiz.setProperty('--nav-pill-tx', dq.sobre === '#FFFFFF' ? dq.b : '#FFFFFF');
+  document.body.style.setProperty('--on-acento', dq.sobre);
+  if (c.acento === 'noite') document.body.style.removeProperty('--n-az2'); else document.body.style.setProperty('--n-az2', dq.b);
 
   /* troca só as classes de aparência; as outras (home-aberta, na-home...) ficam, sem piscar */
   var novas = ['tema-' + (c.tema === 'azul' ? 'royal' : c.tema)];
@@ -4028,17 +4125,17 @@ function aplicarConfig(){
   if (document.body.className !== final) document.body.className = final;
 
   var st = document.body.style;
-  st.setProperty('--bg', fundo.bg);
-  st.setProperty('--coluna', fundo.col);
-  st.setProperty('--card', fundo.card);
-  st.setProperty('--borda', fundo.borda);
-  st.setProperty('--tx', fundo.esc ? '#EEF0F8' : '#14172B');
-  st.setProperty('--texto', fundo.texto);
+  st.setProperty('--bg', sup ? sup.bg : fundo.bg);
+  st.setProperty('--coluna', sup ? sup.card2 : fundo.col);
+  st.setProperty('--card', sup ? sup.card : fundo.card);
+  st.setProperty('--borda', sup ? sup.borda : fundo.borda);
+  st.setProperty('--tx', sup ? sup.tx : fundo.esc ? '#EEF0F8' : '#14172B');
+  st.setProperty('--texto', sup ? sup.mut : fundo.texto);
 
   aplicarFonte(c.fonte);
 
   var meta = document.querySelector('meta[name="theme-color"]');
-  if(meta) meta.setAttribute('content', cor.a);
+  if(meta) meta.setAttribute('content', dq.a);
 
   GRUPOS_CFG.forEach(function(par){
     var caixa = $(par[0]);
@@ -4047,9 +4144,10 @@ function aplicarConfig(){
       var selecionado = b.getAttribute('data-v') === c[par[1]];
       b.classList.toggle('sel', selecionado);
       b.setAttribute('aria-pressed', String(selecionado));
+      if (b.dataset.antiga) b.hidden = !selecionado;
       if (par[1] === 'acento' || par[1] === 'fundo'){
         b.setAttribute('aria-label', b.title);
-        if (selecionado) $(par[1] === 'acento' ? 'nomeAcento' : 'nomeFundo').textContent = b.title;
+        if (selecionado) $(par[1] === 'acento' ? 'nomeAcento' : 'nomeFundo').textContent = b.title.split(',')[0];
       }
     });
   });
@@ -4060,8 +4158,7 @@ montarPaletas();
 
 var temaRapidoHome = $('nfTemaRapido');
 if (temaRapidoHome) temaRapidoHome.addEventListener('click', function(){
-  var visual = lerConfig();
-  dados.configs.home.tema = visual.tema === 'noite' ? 'nowfind' : 'noite';
+  trocarTemaGeral(lerConfig().tema === 'noite' ? 'nowfind' : 'noite');
   salvarDados();
   aplicarConfig();
 });
@@ -4071,9 +4168,10 @@ GRUPOS_CFG.forEach(function(par){
   if(!caixa) return;
   caixa.querySelectorAll('button').forEach(function(b){
     b.addEventListener('click', function(){
-      var config = lerConfig();
-      if (par[1] === 'tema') config = dados.configs.home;
-      config[par[1]] = b.getAttribute('data-v');
+      var v = b.getAttribute('data-v');
+      lerConfig();
+      if (par[1] === 'tema') trocarTemaGeral(v);
+      else dados.configs[chaveVisual()][par[1]] = v;
       salvarDados();
       aplicarConfig();
     });
@@ -5003,6 +5101,7 @@ function renderHome(){
 
     var c = el('button', 'proj-card');
     c.type = 'button';
+    c.dataset.pid = id;
     var topo = el('div', 'pc-topo');
     topo.appendChild(el('i', 'col-pt'));
     topo.appendChild(el('span', 'pc-nome', nomeProj(id, d)));
@@ -5036,7 +5135,7 @@ function renderHome(){
     t.forEach(function(x){ x.responsaveis.forEach(function(r){ if (resp.indexOf(r) < 0) resp.push(r); }); });
     var rod = el('div', 'pc-pessoas');
     rod.appendChild(pilhaAvatares(resp, 4));
-    rod.appendChild(el('span', 'dica', minhas ? '👤 ' + minhas + ' minha(s)' : ''));
+    rod.appendChild(el('span', 'dica', minhas ? '👤 ' + minhas + (minhas === 1 ? ' minha' : ' minhas') : ''));
     c.appendChild(rod);
 
     c.addEventListener('click', function(){ abrirProjEsp(id); });
@@ -14277,6 +14376,16 @@ var NFCalculo = (function () {
   /* para ordenar vários projetos: maior = mais arriscado */
   function risco(c) { return c.nivel === 'vazio' || c.nivel === 'pronto' ? -1 : ({ risco: 200, atencao: 100, ok: 0 })[c.nivel] + Math.min(60, c.atrasadas.length * 10) + (c.abertas ? c.semPrazo / c.abertas * 20 : 0); }
 
+  /* ---------- textos que falam da mesma coisa ----------
+     compara só palavras com peso, sem acento e sem plural; devolve de 0 a 1 em relação ao texto mais curto */
+  var VAZIAS = /^(para|como|esta|este|esse|essa|isso|mais|muito|sobre|entre|quando|porque|deve|foram|havia|pelo|pela|uma|umas|uns|que|com|sem|nao|ninguem|todos|toda|todo|cada|ainda|antes|depois|fazer|feito|falta|faltou|tarefa|projeto|errado)$/;
+  function palavras(s) {
+    var o = {}; String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).forEach(function (p) {
+      if (p.length < 4 || VAZIAS.test(p)) return; p = p.replace(/(coes|cao)$/, 'c').replace(/(res|s)$/, function (x) { return x === 'res' ? 'r' : ''; }).replace(/(ndo|ram|ada|ado|ida|ido|ou|eu|iu|ar|er|ir|am|em|a|o|e)$/, ''); if (p.length > 2) o[p] = 1;
+    }); return Object.keys(o);
+  }
+  function parecidas(a, b) { var x = palavras(a), y = palavras(b), n = x.filter(function (p) { return y.indexOf(p) >= 0; }).length; return n ? n / Math.min(x.length, y.length) : 0; }
+
   /* ---------- o que o próprio plano deixa faltar (sem IA) ---------- */
   function lacunas(p, tarefas, hoje, equipe) {
     var ab = tarefas.filter(function (t) { return !feita(t); }), out = [];
@@ -14299,8 +14408,28 @@ var NFCalculo = (function () {
     return out;
   }
 
+  /* ---------- parado ----------
+     dias sem nenhum movimento, ou 0. Projeto que só tem tarefas para o futuro não está parado. */
+  var PARADO = 14;
+  function parado(tarefas, hoje, mexido) {
+    var ab = tarefas.filter(function (t) { return !feita(t); });
+    if (!ab.length || ab.every(function (t) { return ini(t) != null && ini(t) > hoje; })) return 0;
+    var ult = maior(tarefas.map(function (t) { return maior([diaDe(t.atualizadoEm || t.criadoEm), diaDe(t.criadoEm)]); }).concat(mexido == null ? [] : [mexido]));
+    return ult != null && hoje - ult >= PARADO ? hoje - ult : 0;
+  }
+  /* leva as tarefas abertas para a frente, na mesma ordem e com os mesmos intervalos, começando hoje */
+  function reagendar(tarefas, hoje) {
+    var ab = tarefas.filter(function (t) { return !feita(t) && ini(t) != null; });
+    var n = ab.length ? hoje - Math.min.apply(null, ab.map(ini)) : 0; if (n <= 0) return { dias: 0, mudancas: [] };
+    return { dias: n, mudancas: ab.map(function (t) {
+      var para = {}; if (num(t.inicio) != null) para.inicio = iso(num(t.inicio) + n); if (num(t.prazo) != null) para.prazo = iso(num(t.prazo) + n);
+      return { id: t.id, texto: t.texto, dias: n, de: { inicio: t.inicio || null, prazo: t.prazo || null }, para: para };
+    }) };
+  }
+
   /* ---------- planejado e real ----------
      medir(t) devolve {inicio, concl} em dias, ou null quando não foi registrado */
+  var REPETIDA = /-r\d{8}$/; /* nasceu de uma tarefa que se repete */
   function comecoDoPlano(tarefas) {
     var c = tarefas.map(function (t) { return diaDe(t.criadoEm); }).filter(function (d) { return d != null; }).sort(function (a, b) { return a - b; });
     if (!c.length) return null;
@@ -14308,7 +14437,7 @@ var NFCalculo = (function () {
     var limite = c[0]; for (var i = 1; i < c.length; i++) { if (c[i] - limite > 3) break; limite = c[i]; }
     return { ini: c[0], ate: limite };
   }
-  function surpresas(tarefas) { var p = comecoDoPlano(tarefas); return p ? tarefas.filter(function (t) { return diaDe(t.criadoEm) > p.ate; }) : []; }
+  function surpresas(tarefas) { var p = comecoDoPlano(tarefas); return p ? tarefas.filter(function (t) { return diaDe(t.criadoEm) > p.ate && !REPETIDA.test(t.id); }) : []; }
   function desvios(tarefas, medir) {
     return tarefas.filter(function (t) { return feita(t) && !t.marco && num(t.inicio) != null && num(t.prazo) != null; }).map(function (t) {
       var m = medir(t); if (!m || m.inicio == null || m.concl == null) return null;
@@ -14325,6 +14454,7 @@ var NFCalculo = (function () {
   }
   /* novo projeto a partir de um antigo: mesma ordem e ligações, com a duração que cada tarefa teve de verdade */
   function deAntigo(tarefas, medir, comeco, novoId) {
+    tarefas = tarefas.filter(function (t) { return !REPETIDA.test(t.id); });
     var ids = {}, dados = tarefas.map(function (t) {
       ids[t.id] = novoId(); var m = medir(t), real = m && m.inicio != null && m.concl != null ? m.concl - m.inicio + 1 : null;
       var i = m && m.inicio != null && real != null ? m.inicio : ini(t);
@@ -14339,7 +14469,7 @@ var NFCalculo = (function () {
       var s = x.i == null ? null : comeco + x.i - zero, pe = maior(deps.map(function (p) { return antes[p]; }));
       if (s != null && pe != null) s = Math.max(s, pe + espera(t));
       if (s != null) antes[id] = s + x.d - 1;
-      saida.push({ id: ids[id], texto: t.texto, descricao: t.descricao || '', prioridade: t.prioridade || 'geral', marco: !!t.marco, deps: deps.map(function (p) { return ids[p]; }), inicio: s == null || t.marco ? null : iso(s), prazo: s == null ? null : iso(antes[id]), duracaoReal: x.real });
+      saida.push({ id: ids[id], texto: t.texto, descricao: t.descricao || '', prioridade: t.prioridade || 'geral', marco: !!t.marco, repete: t.repete, repeteDia: t.repeteDia, deps: deps.map(function (p) { return ids[p]; }), inicio: s == null || t.marco ? null : iso(s), prazo: s == null ? null : iso(antes[id]), duracaoReal: x.real });
     });
     return saida;
   }
@@ -14387,7 +14517,7 @@ var NFCalculo = (function () {
     return nova;
   }
 
-  return { num: num, iso: iso, hojeN: hojeN, diaDe: diaDe, br: br, feita: feita, ini: ini, fim: fim, duracao: duracao, emOrdem: emOrdem, mover: mover, projetar: projetar, destrava: destrava, ligacoes: ligacoes, comoEsta: comoEsta, risco: risco, lacunas: lacunas, surpresas: surpresas, desvios: desvios, balanco: balanco, deAntigo: deAntigo, eficacia: eficacia, resumoEficacia: resumoEficacia, REPETE: REPETE, nomeRepete: nomeRepete, proxima: proxima, repetir: repetir, plural: plural };
+  return { num: num, iso: iso, hojeN: hojeN, diaDe: diaDe, br: br, feita: feita, ini: ini, fim: fim, duracao: duracao, emOrdem: emOrdem, mover: mover, projetar: projetar, destrava: destrava, ligacoes: ligacoes, comoEsta: comoEsta, risco: risco, parecidas: parecidas, lacunas: lacunas, parado: parado, reagendar: reagendar, surpresas: surpresas, desvios: desvios, balanco: balanco, deAntigo: deAntigo, eficacia: eficacia, resumoEficacia: resumoEficacia, REPETE: REPETE, nomeRepete: nomeRepete, proxima: proxima, repetir: repetir, plural: plural };
 })();
 /* ===== CONTAS DO PLANO - FIM ===== */
 /* ===== AJUSTES 45 - VISÕES DO PROJETO: BASE, ABAS E QUADRO COM COLUNAS E LIMITE (WIP) ===== */
@@ -16405,7 +16535,7 @@ var NFCalculo = (function () {
     var projs = {};
     (dados.projetos || []).forEach(function (p) { projs[p.id] = p; });
     var out = [];
-    (dados.itens || []).forEach(function (i) {
+    nfSoAtivas(dados.itens || []).forEach(function (i) {
       if (typeof prazoEhData !== 'function' || !prazoEhData(i.prazo) || i.status === 'validado') return;
       var d = U.data(i.prazo);
       if (!d || d < iniDia(ini) || d >= fim) return;
@@ -16574,7 +16704,7 @@ var NFCalculo = (function () {
     '.nf-ev-pessoas input{display:none}',
     '.nf-ev-aviso{margin:0 0 12px;padding:9px 12px;border-radius:12px;border-left:4px solid #FFB300;background:rgba(255,179,0,.14);font-size:13px;line-height:1.4}',
     '.nf-ev-erro{margin:0 0 12px;padding:9px 12px;border-radius:12px;border-left:4px solid #E5202E;background:rgba(229,32,46,.12);font-size:13px}',
-    '.nf-ev-mais{border:none;background:transparent;color:var(--azul,#2F5BFF);font:inherit;font-size:13px;font-weight:700;text-decoration:underline;padding:0;margin:0 0 12px;cursor:pointer}',
+    '.nf-ev-mais{border:none;background:transparent;color:var(--azul-tx,var(--azul,#2F5BFF));font:inherit;font-size:13px;font-weight:700;text-decoration:underline;padding:0;margin:0 0 12px;cursor:pointer}',
     /* folha do dia, como uma folha de calendário */
     '.nf-ct-folha{position:relative;display:flex;align-items:center;gap:18px;padding:20px 24px;margin:0 0 14px;border-radius:22px;color:var(--on-acento,#fff);background:var(--grad-acento,var(--azul,#2F5BFF));box-shadow:0 14px 34px rgba(0,0,0,.2);overflow:visible}',
     '.nf-ct-folha::before,.nf-ct-folha::after{content:"";position:absolute;top:-10px;width:13px;height:28px;border-radius:8px;background:rgba(255,255,255,.85);box-shadow:0 2px 5px rgba(0,0,0,.3)}',
@@ -20842,7 +20972,7 @@ var NFCalculo = (function () {
     });
     var ymd = hoje.getFullYear() + '-' + ('0' + (hoje.getMonth() + 1)).slice(-2) + '-' + ('0' + hoje.getDate()).slice(-2);
     try {
-      (dados.itens || []).forEach(function (i) {
+      nfSoAtivas(dados.itens || []).forEach(function (i) {
         var p = String(i.prazo || '').slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(p) || i.status === 'validado' || i.status === 'realizado') return;
         if (p === ymd) n.prazos++; else if (p < ymd) n.atrasadas++;
@@ -20918,12 +21048,12 @@ var NFCalculo = (function () {
     '.nf-ls-prog{font-size:12px;font-weight:800;opacity:.75;white-space:nowrap}',
     '.nf-ls-abas{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}',
     '.nf-ls-aba{padding:6px 12px;border-radius:999px;border:1px solid var(--borda,rgba(127,127,127,.3));background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}',
-    '.nf-ls-aba.on{background:var(--azul,#2F5BFF);border-color:transparent;color:#fff}',
+    '.nf-ls-aba.on{background:var(--azul,#2F5BFF);border-color:transparent;color:var(--on-acento,#fff)}',
     '.nf-ls-entrada{display:flex;gap:8px;align-items:center;margin-bottom:8px}',
     '.nf-ls-entrada input{flex:1;min-width:0;padding:11px 13px;border-radius:14px;border:1px solid var(--borda,rgba(127,127,127,.3));background:transparent;color:inherit;font:inherit;font-size:15px}',
     '.nf-ls-bt{flex:none;width:42px;height:42px;border-radius:14px;border:1px solid var(--borda,rgba(127,127,127,.3));background:transparent;color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}',
     '.nf-ls-bt svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}',
-    '.nf-ls-bt.prim{background:var(--azul,#2F5BFF);border-color:transparent;color:#fff}',
+    '.nf-ls-bt.prim{background:var(--azul,#2F5BFF);border-color:transparent;color:var(--on-acento,#fff)}',
     '.nf-ls-bt.gravando{background:#E5202E;border-color:transparent;color:#fff;animation:nfLsPulso 1.1s infinite}',
     '@keyframes nfLsPulso{0%,100%{box-shadow:0 0 0 0 rgba(229,32,46,.5)}50%{box-shadow:0 0 0 8px rgba(229,32,46,0)}}',
     '.nf-ls-voz{display:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;margin-bottom:8px;border-radius:12px;background:color-mix(in srgb,var(--azul,#2F5BFF) 14%,transparent);font-size:13px;font-weight:700}',
@@ -20943,7 +21073,7 @@ var NFCalculo = (function () {
     '.nf-ls-x:hover{opacity:.9}',
     '.nf-ls-vazio{padding:12px 4px;font-size:14px;opacity:.7}',
     '.nf-ls-rodape{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}',
-    '.nf-ls-rodape button,.nf-ls-vazio button{background:none;border:0;padding:4px 0;color:var(--azul,#2F5BFF);font:inherit;font-size:13px;font-weight:700;cursor:pointer}',
+    '.nf-ls-rodape button,.nf-ls-vazio button{background:none;border:0;padding:4px 0;color:var(--azul-tx,var(--azul,#2F5BFF));font:inherit;font-size:13px;font-weight:700;cursor:pointer}',
     '.nf-ls-aviso{margin-top:10px;padding:9px 12px;border-radius:12px;background:rgba(34,181,115,.16);font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:10px}',
     '.nf-ls-aviso.erro{background:rgba(229,32,46,.16)}',
     '.nf-ls-aviso button{background:none;border:0;color:inherit;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}'
@@ -22803,8 +22933,8 @@ restaurarSessao();
     topo.querySelector('.nf-topo-nova').hidden = !!noProjeto || (escopo === 'compartilhado' && !equipe);
     var hoje = homeDataLocalISO(new Date());
     var tarefas = escopo === 'compartilhado'
-      ? (equipe ? Object.values(projEsp).flatMap(function(p){ return p.dados.tarefas || []; }) : [])
-      : (dados.itens || []).filter(function(t){ return !escopo || nfItemDoAmbiente(t, escopo); });
+      ? (equipe ? Object.values(projEsp).flatMap(function(p){ return p.dados.ciclo && p.dados.ciclo.estado !== 'ativo' ? [] : p.dados.tarefas || []; }) : [])
+      : nfSoAtivas(dados.itens || []).filter(function(t){ return !escopo || nfItemDoAmbiente(t, escopo); });
     var atrasadas = tarefas.filter(function(i){
       return !ehFeita(i) && prazoEhData(i.prazo) && i.prazo < hoje;
     }).length;
@@ -22874,13 +23004,14 @@ restaurarSessao();
       Object.keys(projEsp || {}).forEach(function(id){
         var reg = projEsp[id]; if (!reg || !reg.dados) return;
         var nome = nomeProj(id, reg.dados), lista = reg.dados.tarefas || [];
+        if (reg.dados.ciclo && reg.dados.ciclo.estado !== 'ativo') lista = lista.filter(feita);
         projetos.push({ nome: nome, tarefas: lista });
         lista.forEach(function(t){ tarefas.push({ t: t, projeto: nome, resp: t.responsaveis || [], texto: t.titulo || t.texto || t.nome || 'Tarefa' }); });
       });
     } else {
       var ps = (dados.projetos || []).filter(function(p){ return !p.tipo || p.tipo === amb; });
       var ids = {}; ps.forEach(function(p){ ids[p.id] = p; });
-      var its = (dados.itens || []).filter(function(i){ return i.status !== 'entrada' && i.status !== 'conhecimento' && (!i.tipo || i.tipo === amb); });
+      var its = nfSoAtivas(dados.itens || []).filter(function(i){ return i.status !== 'entrada' && i.status !== 'conhecimento' && (!i.tipo || i.tipo === amb); });
       ps.forEach(function(p){ projetos.push({ nome: p.nome, tarefas: its.filter(function(i){ return i.projetoId === p.id; }) }); });
       its.forEach(function(i){ tarefas.push({ t: i, projeto: ids[i.projetoId] ? ids[i.projetoId].nome : 'Sem projeto', resp: [], texto: i.texto }); });
     }
@@ -23416,7 +23547,7 @@ restaurarSessao();
     var bloco = document.getElementById('nfHomeIndicadores');
     var lista = document.getElementById('nfHomePrioridades');
     if (!bloco || !lista) return;
-    var itens = dados.itens || [];
+    var itens = nfSoAtivas(dados.itens || []);
     var hoje = new Date();
     var dia = hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0') + '-' + String(hoje.getDate()).padStart(2,'0');
     var abertas = itens.filter(function(t){ return t.status !== 'realizado' && t.status !== 'validado'; });
@@ -24637,7 +24768,7 @@ var NFQuadro = (function () {
   campo.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
 
   /* ---------- dados ---------- */
-  function abertas() { return (dados.itens || []).filter(function (t) { return t.status !== 'realizado' && t.status !== 'validado'; }); }
+  function abertas() { return nfSoAtivas(dados.itens || []).filter(function (t) { return t.status !== 'realizado' && t.status !== 'validado'; }); }
   var proprios = null, chaveBusca = '';
   function eventos() {
     /* a grade do mês já traz a semana quase sempre; na virada do mês busca só os 7 dias */
@@ -25047,6 +25178,365 @@ var NFEficacia = window.NFEficacia = (function(){
   return { estado: estado, resumo: resumo, detalhe: detalhe, rotulo: rotulo, perguntar: perguntar, vencidas: vencidas, abrirDaHome: abrirDaHome, concluidaEm: concluidaEm };
 })();
 /* ===== EFICÁCIA - FIM ===== */
+/* ===== PLANO DA PESSOA E CAMPOS DO PROJETO ===== */
+var NFPlano = window.NFPlano = (function(){
+  var ORDEM = { gratis: 0, equipe: 1, pro: 2 }, NOME = { equipe: 'Time', pro: 'Pro' }, valor = null, sessao = null, em = 0, pedido = null;
+  function ler(){
+    var t = tokenAtual(); if (!t) return Promise.resolve('gratis');
+    if (sessao !== t){ valor = null; pedido = null; sessao = t; }
+    if (valor && Date.now() - em < 6e5) return Promise.resolve(valor);
+    if (!pedido) pedido = fetch(URL_CONTA + '/assinatura', { headers: { 'Authorization': 'Bearer ' + t } }).then(function(r){ return r.json(); })
+      .then(function(j){ if (!j.ok) throw 0; valor = j.plano; em = Date.now(); return valor; })
+      .catch(function(){ return valor || (usuario && usuario.plano) || 'gratis'; }).finally(function(){ pedido = null; });
+    return pedido;
+  }
+  function tem(p){ return (ORDEM[valor] || 0) >= ORDEM[p]; }
+  function abrirPlanos(){ $('btnConfigHome').click(); document.querySelector('#cfgMenu [data-painel="plano"]').click(); }
+  /* com o plano certo, segue; sem ele, diz o que é e onde assinar */
+  function pedir(p, oque, fn){
+    ler().then(function(v){
+      if ((ORDEM[v] || 0) >= ORDEM[p]) return fn();
+      var j = nfJanela('Disponível no plano ' + NOME[p]), pe = el('div', 'nf-jan-pe');
+      j.corpo.appendChild(el('p', null, oque));
+      pe.append(nfBotao('Ver planos', 'prim', function(){ j.fechar(); abrirPlanos(); }), nfBotao('Agora não', '', j.fechar)); j.corpo.appendChild(pe); j.abrir();
+    });
+  }
+  return { ler: ler, tem: tem, pedir: pedir };
+})();
+/* registro onde ficam os campos do projeto, nos três ambientes */
+function nfProjeto(pid){ return pid === 'avulsas' ? null : NFV.ehLocal() ? acharProjeto(pid) : projEsp[pid] && projEsp[pid].dados; }
+function nfGravarProjeto(pid, m){
+  var p = nfProjeto(pid); if (!p) return;
+  Object.assign(p, m); p.atualizadoEm = agora(); NFV.salvar(pid);
+}
+/* dois aparelhos ou duas pessoas mudando o mesmo projeto: nada se perde */
+mesclarProjEsp = (function(base){
+  return function(a, b){
+    var r = base(a, b), c = [a.ciclo, b.ciclo].filter(Boolean).sort(function(x, y){ return String(y.em).localeCompare(String(x.em)); })[0], ig = {}, re = {};
+    if (c) r.ciclo = c;
+    [a.ignoradas, b.ignoradas].forEach(function(l){ Object.keys(l || {}).forEach(function(k){ if (!ig[k] || l[k].em > ig[k].em) ig[k] = l[k]; }); });
+    if (Object.keys(ig).length) r.ignoradas = ig;
+    (a.reunioes || []).concat(b.reunioes || []).forEach(function(x){ if (!re[x.id] || (x.em || '') > (re[x.id].em || '')) re[x.id] = x; });
+    if (Object.keys(re).length) r.reunioes = Object.keys(re).map(function(k){ return re[k]; }).sort(function(x, y){ return String(x.em).localeCompare(String(y.em)); }).slice(-60);
+    if (a.origemDe || b.origemDe) r.origemDe = a.origemDe || b.origemDe;
+    return r;
+  };
+})(mesclarProjEsp);
+
+/* ===== ANÁLISE DO PROJETO: como está e o que falta ===== */
+var NFAnalise = window.NFAnalise = (function(){
+  var C = NFCalculo, MINIMO = 5, extras = [];
+  function conclusoes(ts){ return ts.map(NFEficacia.concluidaEm).filter(function(d){ return d != null; }); }
+  function como(ts){ return C.comoEsta(ts, C.hojeN(), conclusoes(ts)); }
+  function tarefa(pid, id){ return NFV.tarefas(pid).find(function(t){ return t.id === id; }); }
+  function abrirT(pid, id){ abrirTarefaEsp(id, pid); }
+  function dias(n){ return C.plural(n, 'dia', 'dias'); }
+
+  /* ---------- faixa no alto do projeto ---------- */
+  var faixa = el('div', 'nf-faixa'); faixa.id = 'nfFaixa'; faixa.hidden = true;
+  $('abasProj').before(faixa);
+  function pintarFaixa(pid){
+    var p = nfProjeto(pid), ts = NFV.tarefas(pid), aviso = p && window.NFCiclo && NFCiclo.faixa(pid, p, ts);
+    faixa.replaceChildren(); faixa.hidden = !p || (!aviso && (ts.length < MINIMO || abaProj === 'analise')); if (faixa.hidden) return;
+    var c = aviso || como(ts), tx = el('p', null, c.frase), bts = el('div', 'nf-faixa-bts');
+    faixa.dataset.nivel = c.nivel; faixa.append(tx, bts);
+    (aviso ? aviso.acoes : [['Analisar', function(){ mostrarAba('analise'); }]]).forEach(function(a){ if (a[0]) bts.appendChild(nfBotao(a[0], a[2] || '', a[1])); });
+    if (!bts.children.length) bts.remove();
+  }
+
+  /* ---------- aba ---------- */
+  var cont = el('div', 'oculto nf-analise'), area = el('div', 'nf-analise-area'); cont.id = 'aba-analise'; cont.appendChild(area); $('aba-painel').after(cont);
+  var bt = el('button'); bt.type = 'button'; bt.dataset.aba = 'analise';
+  bt.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M8.5 11h5M11 8.5v5"/></svg>'; bt.appendChild(el('span', null, 'Análise'));
+  bt.onclick = function(){ mostrarAba('analise'); };
+  document.querySelector('#abasProj [data-aba="painel"]').after(bt);
+  var maBase = mostrarAba, rpBase = renderProjeto;
+  mostrarAba = function(a){
+    cont.classList.toggle('oculto', a !== 'analise'); var r = maBase.apply(this, arguments);
+    /* no celular as abas rolam de lado: a escolhida fica sempre à vista */
+    var fila = $('abasProj'), b = fila.querySelector('[data-aba="' + a + '"]'); if (b) fila.scrollLeft = b.offsetLeft - (fila.clientWidth - b.offsetWidth) / 2;
+    return r;
+  };
+  renderProjeto = function(){
+    var r = rpBase.apply(this, arguments), pid = projEspAberto; if (!projEsp[pid]) return r;
+    bt.hidden = pid === 'avulsas';
+    if (pid === 'avulsas' && abaProj === 'analise'){ mostrarAba('quadro'); return r; }
+    pintarFaixa(pid); if (abaProj === 'analise') desenhar(pid);
+    return r;
+  };
+
+  function bloco(titulo, classe){ var s = el('section', 'nf-an-bloco ' + (classe || '')); s.appendChild(el('h3', null, titulo)); area.appendChild(s); return s; }
+  function fato(rotulo, valor, nota){ var d = el('div', 'nf-an-fato'); d.append(el('span', null, rotulo), el('strong', null, valor)); if (nota) d.appendChild(el('small', null, nota)); return d; }
+  function linkTarefa(pid, t, nota){ var b = el('button', 'nf-an-tarefa'); b.type = 'button'; b.append(el('b', null, t.texto || 'Tarefa sem título'), el('small', null, nota)); b.onclick = function(){ abrirT(pid, t.id); }; return b; }
+
+  function desenharComo(pid, ts){
+    var s = bloco('Como está', 'nf-an-como');
+    if (ts.length < MINIMO){ s.appendChild(el('p', null, ts.length ? 'Com ' + MINIMO + ' tarefas o app já consegue dizer como o projeto está. Faltam ' + (MINIMO - ts.length) + '.' : 'Crie as tarefas do projeto para ver como ele está.')); return; }
+    var c = como(ts), h = C.hojeN(), g = el('div', 'nf-an-fatos'), frase = el('p', 'nf-an-frase', c.frase); frase.dataset.nivel = c.nivel; s.appendChild(frase);
+    if (c.fimPlano != null) g.appendChild(fato('Último prazo do plano', C.br(c.fimPlano), c.semPrazo ? 'sem contar ' + C.plural(c.semPrazo, 'tarefa sem prazo', 'tarefas sem prazo') : ''));
+    if (c.fimCadeia != null && c.fimPlano != null && c.fimCadeia !== c.fimPlano){ var d = c.fimCadeia - c.fimPlano; g.appendChild(fato('Seguindo a ordem das tarefas', C.br(c.fimCadeia), dias(Math.abs(d)) + (d > 0 ? ' depois' : ' antes') + ' do último prazo')); }
+    if (c.fimRitmo != null) g.appendChild(fato('No ritmo das últimas 4 semanas', C.br(c.fimRitmo), 'cerca de ' + String(Math.round(c.porSemana * 10) / 10).replace('.', ',') + ' por semana'));
+    if (g.children.length) s.appendChild(g);
+    var l = el('div', 'nf-an-listas');
+    var atr = c.atrasadas, d1 = c.destrava && c.destrava.tarefa, atrasoD = d1 && atr.indexOf(d1) >= 0;
+    if (d1){ var q = el('div'); q.append(el('h4', null, 'Comece por esta'), linkTarefa(pid, d1, (c.destrava.libera === 1 ? '1 tarefa espera por ela' : c.destrava.libera + ' tarefas esperam por ela') + (atrasoD ? ', atrasada há ' + dias(h - C.fim(d1)) : ''))); l.appendChild(q); if (atrasoD) atr = atr.filter(function(t){ return t !== d1; }); }
+    if (atr.length){
+      var a = el('div'); a.appendChild(el('h4', null, atrasoD ? 'Outras atrasadas' : 'Atrasadas'));
+      atr.slice(0, 3).forEach(function(t){ a.appendChild(linkTarefa(pid, t, 'há ' + dias(h - C.fim(t)))); });
+      if (atr.length > 3) a.appendChild(nfBotao('Ver todas as ' + c.atrasadas.length, 'nf-bt-leve', function(){ verTarefas(pid, 'Atrasadas', c.atrasadas); }));
+      l.appendChild(a);
+    }
+    if (l.children.length) s.appendChild(l);
+  }
+  function verTarefas(pid, titulo, ts){
+    var j = nfJanela(titulo); ts.forEach(function(t){ var b = linkTarefa(pid, t, C.fim(t) == null ? 'sem prazo' : 'prazo ' + C.br(C.fim(t))); b.addEventListener('click', j.fechar); j.corpo.appendChild(b); }); j.abrir();
+  }
+
+  /* ---------- o que falta ----------
+     cada ponto: {id, texto, porque, grupo: 'cego' | 'visto' | 'tarefa', nota, acoes: [[rótulo, fn]]} */
+  var FAZER = {
+    objetivo: ['Escrever o objetivo', function(){ mostrarAba('detalhes'); }],
+    ordem: ['Ligar as tarefas', function(){ mostrarAba('linha'); }],
+    conferir: ['Criar tarefa', function(pid, r){ criarTarefa(pid, 'Conferir e aprovar antes de entregar'); }]
+  };
+  function doPlano(pid, ts){
+    var p = nfProjeto(pid), ig = p.ignoradas || {};
+    return C.lacunas({ objetivo: p.objetivo }, ts, C.hojeN(), !NFV.ehLocal()).map(function(r){
+      var f = FAZER[r.id];
+      return { id: 'plano:' + r.id, texto: r.texto, porque: r.porque, grupo: 'cego', nota: '', fora: !!(ig[r.id] && ig[r.id].fora),
+        acoes: [f ? [f[0], function(){ f[1](pid, r); }] : ['Ver tarefas', function(){ verTarefas(pid, r.texto, r.alvos.map(function(i){ return tarefa(pid, i); }).filter(Boolean)); }],
+          ['Não se aplica', function(){ ignorar(pid, r.id, true); }]], volta: function(){ ignorar(pid, r.id, false); } };
+    });
+  }
+  function ignorar(pid, regra, fora){ var p = nfProjeto(pid), l = Object.assign({}, p.ignoradas); l[regra] = { fora: fora, em: agora() }; nfGravarProjeto(pid, { ignoradas: l }); }
+  function criarTarefa(pid, texto, depois){
+    var j = nfJanela('Criar tarefa'), a = el('label', 'nf-campo'), i = el('input'), b = el('label', 'nf-campo'), d = el('input'), pe = el('div', 'nf-jan-pe');
+    i.type = 'text'; i.maxLength = 200; i.value = texto; d.type = 'date'; a.append(el('span', null, 'O que precisa ser feito'), i); b.append(el('span', null, 'Prazo'), d);
+    pe.append(nfBotao('Criar tarefa', 'prim', function(){
+      var tx = i.value.trim(); if (!tx){ i.focus(); return; } j.fechar();
+      var id = NFV.criar(pid, { texto: tx, prazo: prazoValido(d.value) ? d.value : null }); if (depois) depois(id);
+      nfAviso('Tarefa criada.', [['Abrir', function(){ abrirT(pid, id); }]]);
+    }), nfBotao('Cancelar', '', j.fechar)); j.corpo.append(a, b, pe); j.abrir(); i.select();
+  }
+
+  /* Projetos pessoais e profissionais guardam os pontos no próprio projeto. */
+  function meus(pid){ var p = NFV.ehLocal() && nfProjeto(pid); return p && p.falta && p.falta.itens || []; }
+  function gravarMeus(pid, fn){ var l = meus(pid).map(function(x){ return Object.assign({}, x); }); l = fn(l) || l; nfGravarProjeto(pid, { falta: { itens: l.slice(-80) } }); }
+  function mudarMeu(pid, id, m){ gravarMeus(pid, function(l){ l.forEach(function(x){ if (x.id === id) Object.assign(x, m, { em: agora() }); }); }); }
+  function parecida(ts, texto){ var m = null; ts.forEach(function(t){ var s = C.parecidas(texto, t.texto); if (s >= .5 && (!m || s > m.s)) m = { s: s, t: t }; }); return m && m.t; }
+  /* ações comuns a qualquer ponto que não venha das regras do plano */
+  function acoesPonto(pid, x, ts, mudar){
+    var t = x.estado === 'tarefa' && ts.find(function(y){ return y.id === x.tarefaId; });
+    if (t) return { grupo: 'tarefa', nota: t.texto === x.texto || t.texto === x.tarefa ? (C.feita(t) ? 'Já feita' : C.fim(t) == null ? 'Sem prazo' : 'Prazo ' + C.br(C.fim(t))) : (C.feita(t) ? 'Já feita: ' : 'Cuida disso: ') + t.texto, acoes: [['Abrir', function(){ abrirT(pid, t.id); }], ['Não é essa', function(){ mudar({ estado: 'aberto', tarefaId: null, naoEh: t.id }); }]] };
+    var cego = x.estado === 'visto' ? false : x.cego, s = !cego && parecida(ts, x.texto), acoes = [];
+    if (s && x.naoEh !== s.id) acoes.push(['“' + (s.texto.length > 34 ? s.texto.slice(0, 32) + '…' : s.texto) + '” já cuida', function(){ mudar({ estado: 'tarefa', tarefaId: s.id }); }]);
+    acoes.push(['Criar tarefa', function(){ criarTarefa(pid, x.tarefa || x.texto, function(id){ mudar({ estado: 'tarefa', tarefaId: id }); }); }]);
+    if (cego) acoes.push(['Já sabíamos', function(){ mudar({ estado: 'visto' }); }]);
+    acoes.push(['Não se aplica', function(){ mudar({ estado: 'fora' }); }]);
+    return { grupo: cego ? 'cego' : 'visto', nota: x.nota || '', acoes: acoes };
+  }
+  function pontosMeus(pid, ts){
+    return meus(pid).map(function(x){
+      var y = Object.assign({}, x, { cego: x.origem === 'ia', nota: x.origem === 'ia' ? 'sugestão da IA' : '' }), mudar = function(m){ mudarMeu(pid, x.id, m); };
+      return Object.assign({ id: x.id, texto: x.texto, porque: x.porque, fora: x.estado === 'fora', volta: function(){ mudar({ estado: 'aberto' }); } }, acoesPonto(pid, y, ts, mudar));
+    });
+  }
+  function imaginar(pid, ts, salvar, opc){
+    opc = opc || {};
+    var fimP = C.projetar(ts, C.hojeN()).fim, j = nfJanela('E se der errado?'), l = el('label', 'nf-campo'), x = el('textarea'), pe = el('div', 'nf-jan-pe'); x.rows = 6; x.maxLength = 3000; x.value = opc.valor || ''; x.placeholder = 'O fornecedor atrasou\nNinguém pediu a autorização\nA pessoa que sabia fazer saiu de férias';
+    j.corpo.append(el('p', null, 'Imagine que ' + (fimP == null ? 'o prazo chegou' : 'é ' + C.br(fimP)) + ' e “' + NFV.nomeProjeto(pid) + '” deu errado. O que aconteceu?'));
+    if (opc.aviso) j.corpo.appendChild(el('p', 'nf-an-nota', opc.aviso));
+    l.append(el('span', null, 'Um motivo por linha'), x); j.corpo.appendChild(l);
+    var ok = nfBotao(opc.botao || 'Guardar', 'prim', function(){
+      var itens = x.value.split('\n').map(function(s){ return s.replace(/^[\s\-•*\d.)]+/, '').trim().slice(0, 200); }).filter(function(s, i, a){ return s.length > 2 && a.indexOf(s) === i; }).slice(0, 20);
+      if (!itens.length){ x.focus(); return; } salvar(itens, j, ok);
+    });
+    pe.append(ok, nfBotao('Cancelar', '', j.fechar)); j.corpo.appendChild(pe); j.abrir(); x.focus();
+  }
+
+  var GRUPOS = [['cego', 'Pontos cegos', ''], ['visto', 'Visto, sem ninguém cuidando', 'Já se sabe, mas não há tarefa'], ['tarefa', 'Já tem tarefa', 'Alguém está cuidando']];
+  var verFora = {};
+  function cartaoPonto(x){
+    var li = el('li', 'nf-ponto'); li.appendChild(el('b', null, x.texto)); if (x.porque) li.appendChild(el('p', null, x.porque)); if (x.nota) li.appendChild(el('small', null, x.nota));
+    var a = el('div', 'nf-ponto-acoes'); (x.fora ? [['Voltar para o mapa', x.volta]] : x.acoes).forEach(function(b, i){ a.appendChild(nfBotao(b[0], i ? 'nf-bt-leve' : '', b[1])); }); li.appendChild(a); return li;
+  }
+  function desenharFalta(pid, ts){
+    var s = bloco('O que falta', 'nf-an-falta'), pontos = doPlano(pid, ts).concat(pontosMeus(pid, ts)), topo = el('div', 'nf-an-topo'), fora;
+    s.appendChild(el('p', null, 'Possíveis lacunas do projeto, para resolver antes que virem problema.')); s.appendChild(topo);
+    if (NFV.ehLocal()) topo.appendChild(nfBotao('Imaginar o que pode dar errado', 'prim', function(){
+      imaginar(pid, ts, function(itens, j){ j.fechar(); gravarMeus(pid, function(l){ var ja = l.map(function(y){ return y.texto; }); return l.concat(itens.filter(function(i){ return ja.indexOf(i) < 0; }).map(function(i){ return { id: novoId('f'), texto: i, origem: 'voce', estado: 'aberto', em: agora() }; })); }); });
+    }));
+    extras.forEach(function(f){ pontos = f(pid, ts, s, topo, pontos) || pontos; });
+    fora = pontos.filter(function(x){ return x.fora; }); pontos = pontos.filter(function(x){ return !x.fora; });
+    var g = el('div', 'nf-mapa');
+    GRUPOS.forEach(function(d){
+      var l = pontos.filter(function(x){ return x.grupo === d[0]; }), c = el('div', 'nf-mapa-col nf-mapa-' + d[0]), h = el('h4'), ul = el('ul');
+      h.append(el('span', null, d[1]), el('em', null, String(l.length))); c.append(h, el('p', null, d[2] || (NFV.ehLocal() ? 'O que o plano não mostra' : 'O que o plano não mostra ou só uma pessoa viu'))); l.forEach(function(x){ ul.appendChild(cartaoPonto(x)); });
+      if (l.length) c.appendChild(ul); g.appendChild(c);
+    });
+    s.appendChild(g);
+    if (fora.length){
+      s.appendChild(nfBotao((verFora[pid] ? 'Esconder ' : 'Ver ') + C.plural(fora.length, 'ponto que não se aplica', 'pontos que não se aplicam'), 'nf-bt-leve', function(){ verFora[pid] = !verFora[pid]; desenhar(pid); }));
+      if (verFora[pid]){ var uf = el('ul', 'nf-mapa-fora'); fora.forEach(function(x){ uf.appendChild(cartaoPonto(x)); }); s.appendChild(uf); }
+    }
+  }
+  /* ---------- outras ferramentas: a SWOT saiu do topo do projeto e mora aqui ---------- */
+  var swot = $('swotProjeto'), ferr = el('section', 'nf-an-bloco nf-an-ferr'), lista = el('div', 'nf-an-topo'); ferr.append(el('h3', null, 'Outras análises'), lista); cont.appendChild(ferr);
+  swot.className = 'nf-bt'; swot.textContent = 'SWOT: forças e fraquezas'; lista.appendChild(swot);
+
+  function desenhar(pid){
+    var ts = NFV.tarefas(pid), alt = area.offsetHeight; area.style.minHeight = alt + 'px'; area.replaceChildren();
+    desenharComo(pid, ts); desenharFalta(pid, ts); area.style.minHeight = '';
+  }
+  return { como: como, conclusoes: conclusoes, extras: extras, ferramentas: lista, imaginar: imaginar, acoesPonto: acoesPonto, criarTarefa: criarTarefa, gravarMeus: gravarMeus, meus: meus, desenhar: function(){ if (abaProj === 'analise' && projEsp[projEspAberto]) desenhar(projEspAberto); }, pintarFaixa: function(){ if (projEsp[projEspAberto]) pintarFaixa(projEspAberto); }, verTarefas: verTarefas, MINIMO: MINIMO };
+})();
+/* ===== ANÁLISE DO PROJETO - FIM ===== */
+/* ===== CICLO DO PROJETO =====
+   p.ciclo = {estado: 'ativo' | 'pausado' | 'encerrado', em, por, nota}. Nada é apagado: pausar e encerrar só tiram
+   as tarefas abertas das listas do dia. */
+function nfSoAtivas(lista){
+  var fora = {}, tem = false;
+  (nfDadosCompletos ? nfDadosCompletos.projetos : dados.projetos || []).forEach(function(p){ if (p.ciclo && p.ciclo.estado !== 'ativo'){ fora[p.id] = 1; tem = true; } });
+  return tem ? lista.filter(function(t){ return !fora[t.projetoId] || NFCalculo.feita(t); }) : lista;
+}
+var NFCiclo = window.NFCiclo = (function(){
+  var C = NFCalculo;
+  function estado(p){ return p && p.ciclo && p.ciclo.estado || 'ativo'; }
+  function dia(p){ return p && p.ciclo ? C.diaDe(p.ciclo.em) : null; }
+  function dias(n){ return C.plural(n, 'dia', 'dias'); }
+  function parado(p, ts){ return estado(p) === 'ativo' ? C.parado(ts, C.hojeN(), dia(p)) : 0; }
+  function mudar(pid, e, nota){ nfGravarProjeto(pid, { ciclo: { estado: e, em: agora(), por: meuId(), nota: nota || '' } }); }
+  function pausar(pid){ var antes = nfProjeto(pid).ciclo || null; mudar(pid, 'pausado'); nfAviso('Projeto pausado. As tarefas dele saíram das listas do dia.', [['Desfazer', function(){ nfGravarProjeto(pid, { ciclo: antes || { estado: 'ativo', em: agora() } }); }]]); }
+
+  function retomar(pid){
+    var r = C.reagendar(NFV.tarefas(pid), C.hojeN()), n = r.mudancas.length;
+    if (!r.dias){ mudar(pid, 'ativo'); nfAviso('Projeto retomado.'); return; }
+    var j = nfJanela('Retomar o projeto'), pe = el('div', 'nf-jan-pe nf-coluna');
+    j.corpo.appendChild(el('p', null, 'Os prazos ficaram para trás. Recomeçando hoje, ' + (n === 1 ? 'a tarefa aberta anda ' : 'as ' + n + ' tarefas abertas andam ') + dias(r.dias) + ', na mesma ordem e com os mesmos intervalos.'));
+    pe.append(nfBotao('Recomeçar a partir de hoje', 'prim', function(){
+      var ida = {}, volta = {}; r.mudancas.forEach(function(m){ ida[m.id] = m.para; volta[m.id] = m.de; }); j.fechar();
+      NFV.editar(pid, Object.keys(ida), function(t){ return ida[t.id]; }, true); mudar(pid, 'ativo');
+      nfAviso('Projeto retomado com as datas novas.', [['Voltar às datas antigas', function(){ NFV.editar(pid, Object.keys(volta), function(t){ return volta[t.id]; }); }]]);
+    }), nfBotao('Manter as datas', '', function(){ j.fechar(); mudar(pid, 'ativo'); nfAviso('Projeto retomado.'); }));
+    j.corpo.appendChild(pe); j.abrir();
+  }
+
+  /* ---------- encerrar: o que foi planejado e o que aconteceu ---------- */
+  function balanco(pid){
+    var ts = NFV.tarefas(pid), b = C.balanco(ts, NFMedir), e = NFEficacia.resumo(ts), box = el('div', 'nf-balanco'), g = el('div', 'nf-an-fatos');
+    function fato(r, v, n){ var d = el('div', 'nf-an-fato'); d.append(el('span', null, r), el('strong', null, v)); if (n) d.appendChild(el('small', null, n)); g.appendChild(d); }
+    fato('Tarefas concluídas', b.feitas + ' de ' + b.total);
+    if (b.fimPlano != null && b.fimReal != null && b.feitas === b.total){ var d = b.fimReal - b.fimPlano; fato('Fim', C.br(b.fimReal), 'o plano era ' + C.br(b.fimPlano) + (d ? ', ' + dias(Math.abs(d)) + (d > 0 ? ' depois' : ' antes') : '')); }
+    if (b.noPrazo + b.tarde) fato('No prazo', b.noPrazo + ' de ' + (b.noPrazo + b.tarde), b.tarde ? 'as outras atrasaram ' + dias(b.atrasoMedio) + ' em média' : '');
+    if (e.concluidas) fato('Eficácia verificada', e.conferidas + ' de ' + e.concluidas, NFEficacia.detalhe(e));
+    box.appendChild(g);
+    if (b.surpresas.length){
+      box.appendChild(el('h4', null, b.surpresas.length === 1 ? '1 tarefa só apareceu no meio do caminho' : b.surpresas.length + ' tarefas só apareceram no meio do caminho'));
+      var ul = el('ul', 'nf-lista-simples'); b.surpresas.slice(0, 6).forEach(function(t){ ul.appendChild(el('li', null, t.texto)); }); if (b.surpresas.length > 6) ul.appendChild(el('li', null, 'e mais ' + (b.surpresas.length - 6))); box.appendChild(ul);
+    }
+    return box;
+  }
+  function encerrar(pid){
+    var ab = NFV.tarefas(pid).filter(function(t){ return !C.feita(t); }).length, j = nfJanela('Encerrar o projeto', 'nf-larga'), l = el('label', 'nf-campo'), n = el('textarea'), pe = el('div', 'nf-jan-pe');
+    n.rows = 3; n.maxLength = 1000; l.append(el('span', null, 'O que você faria diferente? (opcional)'), n);
+    j.corpo.appendChild(balanco(pid));
+    if (ab) j.corpo.appendChild(el('p', 'nf-an-nota', (ab === 1 ? 'Há 1 tarefa aberta. Ela continua' : 'Há ' + ab + ' tarefas abertas. Elas continuam') + ' no projeto, mas ' + (ab === 1 ? 'sai' : 'saem') + ' das listas do dia.'));
+    pe.append(nfBotao('Encerrar projeto', 'prim', function(){ var t = n.value.trim(); j.fechar(); mudar(pid, 'encerrado', t); nfAviso('Projeto encerrado. Ele fica no fim da lista de projetos.'); }), nfBotao('Cancelar', '', j.fechar));
+    j.corpo.append(l, pe); j.abrir();
+  }
+  function verBalanco(pid){
+    var p = nfProjeto(pid), j = nfJanela('Balanço de “' + NFV.nomeProjeto(pid) + '”', 'nf-larga'); j.corpo.appendChild(balanco(pid));
+    if (p.ciclo && p.ciclo.nota) j.corpo.append(el('h4', null, 'O que faria diferente'), el('p', null, p.ciclo.nota)); j.abrir();
+  }
+  function reabrir(pid){ mudar(pid, 'ativo'); nfAviso('Projeto reaberto.'); }
+
+  function faixa(pid, p, ts){
+    var e = estado(p), n;
+    if (e === 'encerrado') return { nivel: 'pronto', frase: 'Encerrado em ' + C.br(dia(p)) + '.', acoes: [['Ver balanço', function(){ verBalanco(pid); }], ['Reabrir', function(){ reabrir(pid); }]] };
+    if (e === 'pausado') return { nivel: 'vazio', frase: 'Pausado desde ' + C.br(dia(p)) + '. As tarefas daqui não entram nas listas do dia.', acoes: [['Retomar', function(){ retomar(pid); }, 'prim']] };
+    if (n = parado(p, ts)) return { nivel: 'atencao', frase: 'Sem movimento há ' + dias(n) + '. O que fazer com este projeto?', acoes: [['Retomar', function(){ retomar(pid); }, 'prim'], ['Pausar', function(){ pausar(pid); }], ['Encerrar', function(){ encerrar(pid); }]] };
+    var ult = ts.reduce(function(a, t){ return String(t.atualizadoEm || t.criadoEm || '') > a ? String(t.atualizadoEm || t.criadoEm) : a; }, '');
+    if (ts.length && ts.every(C.feita) && !(p.ciclo && p.ciclo.em > ult)) return { nivel: 'pronto', frase: 'Tudo concluído. Quer encerrar o projeto?', acoes: [['Encerrar', function(){ encerrar(pid); }, 'prim'], ['Ainda não', function(){ mudar(pid, 'ativo'); }]] };
+    return null;
+  }
+
+  /* ---------- lista de projetos: ativos primeiro, encerrados recolhidos ---------- */
+  var PESO = { ativo: 0, pausado: 1, encerrado: 2 }, verEncerrados = false, ordemAntes = idsOrdenados, homeAntes = renderHome;
+  idsOrdenados = function(){ var l = ordemAntes.apply(this, arguments); return l.map(function(id, i){ return [id, PESO[estado(projEsp[id].dados.ciclo ? projEsp[id].dados : nfProjeto(id))], i]; }).sort(function(a, b){ return a[1] - b[1] || a[2] - b[2]; }).map(function(x){ return x[0]; }); };
+  renderHome = function(){
+    var r = homeAntes.apply(this, arguments), g = $('gradeProj'), n = 0;
+    g.querySelectorAll('.proj-card[data-pid]').forEach(function(c){
+      var pid = c.dataset.pid, p = nfProjeto(pid); if (!p) return;
+      var e = estado(p), d = parado(p, NFV.tarefas(pid)), chips = c.querySelector('.pc-chips'), tx = e === 'encerrado' ? 'Encerrado em ' + C.br(dia(p)) : e === 'pausado' ? 'Pausado' : d ? 'Parado há ' + dias(d) : '';
+      if (e !== 'ativo'){ c.classList.add('nf-fora'); chips.replaceChildren(); }
+      if (tx) chips.appendChild(el('span', 'pc-chip pc-chip-ciclo', tx));
+      if (e === 'encerrado'){ n++; c.hidden = !verEncerrados; }
+    });
+    if (n) g.appendChild((function(){ var b = nfBotao((verEncerrados ? 'Esconder ' : 'Ver ') + C.plural(n, 'projeto encerrado', 'projetos encerrados'), 'nf-ver-enc nf-bt-leve', function(){ verEncerrados = !verEncerrados; renderHome(); }); b.setAttribute('aria-expanded', String(verEncerrados)); return b; })());
+    return r;
+  };
+  var hojeAntes = renderPainelHoje;
+  renderPainelHoje = function(){
+    var todos = dados.itens, antes = nfDadosCompletos, so = nfSoAtivas(todos); if (so === todos) return hojeAntes.apply(this, arguments);
+    nfDadosCompletos = nfDadosCompletos || { itens: todos, projetos: dados.projetos }; dados.itens = so;
+    try { return hojeAntes.apply(this, arguments); } finally { dados.itens = nfUnirLista(todos, dados.itens); nfDadosCompletos = antes; }
+  };
+
+  /* ---------- detalhes: pausar e encerrar a qualquer momento ---------- */
+  var linha = el('div', 'nf-ciclo-linha'); $('btnExcluirProjEsp').before(linha);
+  var detAntes = preencherDetalhes;
+  preencherDetalhes = function(){
+    var r = detAntes.apply(this, arguments), pid = projEspAberto, p = nfProjeto(pid); linha.replaceChildren(); if (!p) return r;
+    if (estado(p) === 'ativo') linha.append(nfBotao('Pausar projeto', '', function(){ pausar(pid); }), nfBotao('Encerrar projeto', '', function(){ encerrar(pid); }));
+    else linha.append(nfBotao(estado(p) === 'pausado' ? 'Retomar projeto' : 'Reabrir projeto', '', function(){ (estado(nfProjeto(pid)) === 'pausado' ? retomar : reabrir)(pid); }));
+    return r;
+  };
+
+  /* ---------- começar de um projeto antigo (Pro) ---------- */
+  function candidatos(){ return Object.keys(projEsp).filter(function(id){ return id !== 'avulsas' && projEsp[id].dados.tarefas.length >= 3; }); }
+  function deAntigo(){
+    var j = nfJanela('Começar de um projeto antigo', 'nf-larga'), s = el('select'), nome = el('input'), ini = el('input'), previa = el('div', 'nf-previa'), pe = el('div', 'nf-jan-pe'), plano = [], ok;
+    function campo(r, e){ var l = el('label', 'nf-campo'); l.append(el('span', null, r), e); return l; }
+    candidatos().sort(function(a, b){ return PESO[estado(nfProjeto(b))] - PESO[estado(nfProjeto(a))]; }).forEach(function(id){ s.add(new Option(NFV.nomeProjeto(id) + (estado(nfProjeto(id)) === 'encerrado' ? ' (encerrado)' : ''), id)); });
+    nome.type = 'text'; nome.maxLength = 120; ini.type = 'date'; ini.value = C.iso(C.hojeN());
+    function ver(trocou){
+      var pid = s.value, ts = NFV.tarefas(pid), p = nfProjeto(pid), d = C.num(ini.value); if (trocou) nome.value = NFV.nomeProjeto(pid); if (d == null) return;
+      plano = C.deAntigo(ts, NFMedir, d, function(){ return novoId('t'); });
+      var fim = plano.reduce(function(a, t){ return t.prazo > a ? t.prazo : a; }, ''), reais = plano.filter(function(t){ return t.duracaoReal; }).length, sur = C.surpresas(ts);
+      previa.replaceChildren(el('p', null, C.plural(plano.length, 'tarefa', 'tarefas') + (fim ? ', terminando em ' + C.br(C.num(fim)) : '') + '. ' + (reais ? (reais === 1 ? '1 entra' : reais + ' entram') + ' com a duração que tiveram de verdade.' : 'As durações são as do plano, porque não há registro de quando cada uma começou.')));
+      if (sur.length){ previa.appendChild(el('h4', null, sur.length === 1 ? 'Da última vez, esta só apareceu no meio do caminho' : 'Da última vez, estas ' + sur.length + ' só apareceram no meio do caminho')); var ul = el('ul', 'nf-lista-simples'); sur.slice(0, 6).forEach(function(t){ ul.appendChild(el('li', null, t.texto)); }); previa.append(ul, el('p', null, 'Agora elas já entram no plano desde o começo.')); }
+      if (p.ciclo && p.ciclo.nota) previa.append(el('h4', null, 'Você anotou ao encerrar'), el('p', null, p.ciclo.nota));
+    }
+    s.onchange = function(){ ver(true); }; ini.onchange = function(){ ver(); };
+    ok = nfBotao('Criar projeto', 'prim', async function(){
+      var n = nome.value.trim(), de = nfProjeto(s.value); if (!n){ nome.focus(); return; } if (!plano.length) return; ok.disabled = true;
+      try { await criar(n, de, s.value, plano); j.fechar(); nfAviso('Projeto criado com ' + C.plural(plano.length, 'tarefa', 'tarefas') + '.'); } catch(e){ ok.disabled = false; nfAviso(e.message || 'Não foi possível criar o projeto.'); }
+    });
+    pe.append(ok, nfBotao('Cancelar', '', j.fechar)); j.corpo.append(campo('Projeto antigo', s), campo('Nome do novo projeto', nome), campo('Começa em', ini), previa, pe); ver(true); j.abrir();
+  }
+  async function criar(nome, de, dePid, plano){
+    var q = agora(), origem = { id: dePid, nome: de.nome, em: q }, id;
+    if (modoLocal()){
+      id = 'p' + Date.now();
+      dados.projetos.unshift({ id: id, nome: nome, tipo: ambiente, objetivo: de.objetivo || '', criadoEm: q, atualizadoEm: q, origemDe: origem });
+      plano.forEach(function(t){ dados.itens.push({ id: t.id, texto: t.texto, tipo: ambiente, projetoId: id, origem: 'projeto', status: 'afazer', urgente: t.prioridade === 'urgente', importante: t.prioridade === 'importante', prioridade: t.prioridade, prazo: t.prazo, inicio: t.inicio, deps: t.deps, marco: t.marco, repete: t.repete, repeteDia: t.repeteDia, criadoEm: q, atualizadoEm: q }); });
+      salvarDados(); reconstruirLocal(); abrirProjEsp(id, 'quadro'); return;
+    }
+    var esp = espacoSelecionado(); id = novoId('pj');
+    var d = { id: id, nome: nome, objetivo: de.objetivo || '', criadoPor: meuId(), atualizadoEm: q, removidas: [], origemDe: origem, tarefas: plano.map(function(t){ return { id: t.id, texto: t.texto, descricao: t.descricao, status: 'afazer', prazo: t.prazo, inicio: t.inicio, deps: t.deps, marco: t.marco, repete: t.repete, repeteDia: t.repeteDia, prioridade: t.prioridade, responsaveis: [], criadoPor: meuId(), criadoEm: q, atualizadoEm: q }; }) };
+    var r = await apiBruta('/projetos', 'POST', { espaco_id: esp.id, projeto_id: id, conteudo: JSON.stringify(d), versao: 0 });
+    if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível criar o projeto.');
+    projEsp[id] = { versao: r.j.versao, dados: d }; abrirProjEsp(id, 'quadro');
+  }
+  var bAntigo = nfBotao('Começar de um projeto antigo', 'nf-de-antigo', function(){
+    esconder('modalNome'); NFPlano.pedir('pro', 'Cria um projeto a partir de outro que você já fez, com a duração que cada tarefa teve de verdade e com o que só apareceu no meio do caminho.', deAntigo);
+  });
+  $('btnOkNome').after(bAntigo);
+  var nomeAntes = pedirNome; pedirNome = function(rotulo){ var r = nomeAntes.apply(this, arguments); bAntigo.hidden = rotulo !== 'NOVO PROJETO' || !candidatos().length; return r; };
+
+  return { estado: estado, parado: parado, faixa: faixa, encerrar: encerrar, pausar: pausar, retomar: retomar, verBalanco: verBalanco };
+})();
+/* ===== CICLO DO PROJETO - FIM ===== */
 /* AJUSTES 64 - o app terminou de montar a primeira tela: tira a tela de espera */
 (function(){
   function liberar(){ document.documentElement.classList.add('nf-pronto'); }

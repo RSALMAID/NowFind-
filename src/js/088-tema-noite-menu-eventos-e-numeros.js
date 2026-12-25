@@ -120,7 +120,7 @@
     var bloco = document.getElementById('nfHomeIndicadores');
     var lista = document.getElementById('nfHomePrioridades');
     if (!bloco || !lista) return;
-    var itens = dados.itens || [];
+    var itens = nfSoAtivas(dados.itens || []);
     var hoje = new Date();
     var dia = hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0') + '-' + String(hoje.getDate()).padStart(2,'0');
     var abertas = itens.filter(function(t){ return t.status !== 'realizado' && t.status !== 'validado'; });

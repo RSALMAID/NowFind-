@@ -29,8 +29,11 @@
 #cfgVisual .cfg-cor span+span{display:none}
 #modalConfig #cfgVisual .cfg-bola{width:100%;height:30px;border-radius:8px;box-shadow:inset 0 0 0 1px #808ca344}
 #modalConfig #cfgVisual .sel .cfg-bola{outline:2px solid currentColor;outline-offset:2px}
-#modalConfig #cfgFundo .cfg-bola b{color:var(--n-tx);text-shadow:none}
-#modalConfig #cfgFundo [data-v=neutro] .cfg-bola{background:var(--n-bg)}
+#modalConfig #cfgVisual .cfg-bola b{color:var(--marca,#fff);text-shadow:none}
+#cfgFundo .cfg-cores+*,#cfgFundo>div+div{margin-top:12px}
+#cfgFundo small{display:block;margin:0 0 5px 4px;font-size:13px;font-weight:600;color:var(--n-mut)}
+#modalConfig #cfgVisual .cfg-cor[hidden]{display:none}
+
 #modalConfig .cfg-folha details.cfg-avancado{border-block:1px solid var(--n-borda);border-radius:0;padding:15px 0;margin-top:18px}
 #modalConfig .cfg-avancado summary{font:600 14px Inter,system-ui;cursor:pointer}
 #modalConfig #arquivoNotas{margin:14px 0 0;padding:8px 12px;font-size:13px;color:inherit;background:var(--n-bg)}

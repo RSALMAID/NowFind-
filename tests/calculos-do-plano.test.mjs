@@ -93,3 +93,15 @@ test('tarefa em Realizado nunca aparece como atrasada',()=>{
   const c=vm.createContext({NFCalculo:C,prazoValido:p=>/^\d{4}-\d{2}-\d{2}$/.test(p||''),Date}); vm.runInContext(f,c);
   const at=status=>c.atrasadaEsp({status,prazo:'2020-01-01'}); assert.deepEqual(['afazer','andamento','aguardando','realizado','validado'].map(at),[true,true,true,false,false]);
 });
+test('parado: 14 dias sem mexer, mas não quando tudo está no futuro; reagendar mantém os intervalos',()=>{
+  const m=d=>({criadoEm:'2026-11-01T12:00:00Z',atualizadoEm:C.iso(H-d)+'T12:00:00Z'});
+  assert.equal(C.parado([t('a',null,'2027-01-05',[],m(20)),t('b',null,null,[],m(30))],H),20); assert.equal(C.parado([t('a',null,'2027-01-05',[],m(13))],H),0);
+  assert.equal(C.parado([t('a','2027-02-05','2027-02-09',[],m(40))],H),0); assert.equal(C.parado([t('a',null,null,[],{...m(40),status:'realizado'})],H),0);
+  assert.equal(C.parado([t('a',null,null,[],m(40))],H,H-2),0);
+  const r=C.reagendar([t('a','2027-01-01','2027-01-03'),t('b',null,'2027-01-08',['a']),t('c',null,null),t('f',null,'2026-12-01',[],{status:'validado'})],H);
+  assert.equal(r.dias,10); assert.deepEqual(puro(r.mudancas.map(x=>[x.id,x.para])),[['a',{inicio:'2027-01-11',prazo:'2027-01-13'}],['b',{prazo:'2027-01-18'}]]); assert.equal(C.reagendar([t('a','2027-02-01','2027-02-03')],H).dias,0);
+});
+test('textos parecidos: acento, plural e tempo do verbo não atrapalham; palavra comum não conta',()=>{
+  assert.ok(C.parecidas('Ninguém confirmou os convites','Mandar os convites')>=.5); assert.ok(C.parecidas('A autorização da prefeitura não saiu','Pedir autorizações na prefeitura')>=.5);
+  assert.ok(C.parecidas('Fornecedor atrasou','Confirmar a data com o fornecedor')>=.5); assert.equal(C.parecidas('Faltou fazer o projeto','Projeto para fazer depois'),0); assert.equal(C.parecidas('Choveu no dia','Contratar o som'),0); assert.equal(C.parecidas('',''),0);
+});

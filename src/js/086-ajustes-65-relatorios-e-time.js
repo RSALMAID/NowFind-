@@ -18,13 +18,14 @@
       Object.keys(projEsp || {}).forEach(function(id){
         var reg = projEsp[id]; if (!reg || !reg.dados) return;
         var nome = nomeProj(id, reg.dados), lista = reg.dados.tarefas || [];
+        if (reg.dados.ciclo && reg.dados.ciclo.estado !== 'ativo') lista = lista.filter(feita);
         projetos.push({ nome: nome, tarefas: lista });
         lista.forEach(function(t){ tarefas.push({ t: t, projeto: nome, resp: t.responsaveis || [], texto: t.titulo || t.texto || t.nome || 'Tarefa' }); });
       });
     } else {
       var ps = (dados.projetos || []).filter(function(p){ return !p.tipo || p.tipo === amb; });
       var ids = {}; ps.forEach(function(p){ ids[p.id] = p; });
-      var its = (dados.itens || []).filter(function(i){ return i.status !== 'entrada' && i.status !== 'conhecimento' && (!i.tipo || i.tipo === amb); });
+      var its = nfSoAtivas(dados.itens || []).filter(function(i){ return i.status !== 'entrada' && i.status !== 'conhecimento' && (!i.tipo || i.tipo === amb); });
       ps.forEach(function(p){ projetos.push({ nome: p.nome, tarefas: its.filter(function(i){ return i.projetoId === p.id; }) }); });
       its.forEach(function(i){ tarefas.push({ t: i, projeto: ids[i.projetoId] ? ids[i.projetoId].nome : 'Sem projeto', resp: [], texto: i.texto }); });
     }

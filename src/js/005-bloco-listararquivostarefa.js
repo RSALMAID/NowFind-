@@ -653,7 +653,7 @@ var c = el(
     barra.appendChild(prog);
     c.appendChild(barra);
     var leg = el('div', 'legenda');
-    leg.appendChild(el('span', null, pr.feitos + '/' + pr.total + ' validadas · ' + pr.pct + '%'));
+    leg.appendChild(el('span', null, pr.feitos + '/' + pr.total + ' concluídas · ' + pr.pct + '%'));
     var nArq = el('span', null, '📎 0');
     leg.appendChild(nArq);
     c.appendChild(leg);

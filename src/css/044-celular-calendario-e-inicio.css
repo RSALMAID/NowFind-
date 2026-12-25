@@ -31,7 +31,7 @@ html:has(#modalEventoHome:not(.oculto)),body:has(#modalEventoHome:not(.oculto)){
   body[class] #app #view-home #nfHomeIndicadores .nf-home-kpi strong{font-size:30px!important;font-weight:800!important}
   body[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(1) strong{color:#F59E0B!important}
   body[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(2) strong{color:#3B82F6!important}
-  body[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(3) strong{color:#10B981!important}
+  body[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(3) strong{color:#08875A!important}
   body[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(4) strong{color:#94A3B8!important}
   body.tema-noite[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(1) strong{color:#FBBF24!important;text-shadow:0 0 18px rgba(251,191,36,.35)}
   body.tema-noite[class] #app #view-home #nfHomeIndicadores .nf-home-kpi:nth-child(2) strong{color:#60A5FA!important;text-shadow:0 0 18px rgba(96,165,250,.35)}

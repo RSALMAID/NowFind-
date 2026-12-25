@@ -83,7 +83,7 @@
     });
     var ymd = hoje.getFullYear() + '-' + ('0' + (hoje.getMonth() + 1)).slice(-2) + '-' + ('0' + hoje.getDate()).slice(-2);
     try {
-      (dados.itens || []).forEach(function (i) {
+      nfSoAtivas(dados.itens || []).forEach(function (i) {
         var p = String(i.prazo || '').slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(p) || i.status === 'validado' || i.status === 'realizado') return;
         if (p === ymd) n.prazos++; else if (p < ymd) n.atrasadas++;

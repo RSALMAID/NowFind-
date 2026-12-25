@@ -10,6 +10,6 @@ body.tema-noite{
   --n-in:#0B111E;--n-hover:#283548;--n-sel-bg:#24324D;--n-sel-tx:#FFFFFF;--n-ico:#1E293B;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 body.tema-noite ::placeholder{color:#94A3B8 !important;opacity:1}
-body.tema-noite input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),body.tema-noite select,body.tema-noite textarea{background-color:#0B111E;border-color:rgba(255,255,255,.15);color:#FFFFFF}
+body.tema-noite input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),body.tema-noite select,body.tema-noite textarea{background-color:var(--n-in);border-color:rgba(255,255,255,.15);color:#FFFFFF}
 body.tema-noite input:focus,body.tema-noite select:focus,body.tema-noite textarea:focus{border-color:rgba(255,255,255,.35)}
 body:is(.tema-noite).home-aberta[class] #view-home .home-card,body:is(.tema-noite).home-aberta[class] #view-home .nf-ls,body:is(.tema-noite).home-aberta[class] #view-home .home-ambiente{box-shadow:0 4px 20px rgba(0,0,0,.35) !important}
