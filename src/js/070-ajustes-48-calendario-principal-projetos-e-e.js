@@ -1272,26 +1272,52 @@
   /* ======================================================================
      CALENDÁRIO PRINCIPAL (tela cheia) com todos os projetos de que participo
      ====================================================================== */
-  /* "Reunião amanhã 14h", "Dentista sexta 9:30", "Pagar boleto hoje" */
+  /* "20/12", "20 de dezembro", "dia 20": devolve a data e o texto sem ela */
+  var MESES_TXT = ['janeiro','fevereiro','mar[çc]o','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  function dataEscrita(t) {
+    var base = hoje(), m, d = null;
+    function montar(dia, mes, ano) {
+      var x = new Date(ano == null ? base.getFullYear() : ano, mes, dia);
+      if (x.getDate() !== dia || x.getMonth() !== mes) return null;
+      if (ano == null && x < base) { x = new Date(base.getFullYear() + 1, mes, dia); if (x.getDate() !== dia) return null; }
+      return x;
+    }
+    if ((m = new RegExp('\\s(?:no |em )?(?:dia )?(\\d{1,2})[º°]? de (' + MESES_TXT.join('|') + ')(?: de (\\d{4}))?(?=\\s)', 'i').exec(t))) {
+      var mes = MESES_TXT.findIndex(function (n) { return new RegExp('^' + n + '$', 'i').test(m[2]); });
+      d = montar(+m[1], mes, m[3] ? +m[3] : null);
+    } else if ((m = /\s(?:no |em )?(?:dia )?(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?=\s)(?!\s(?:kg|g|l|ml|litros?|x[íi]caras?|d[úu]zias?|horas?|pacotes?)\s)/i.exec(t))) {
+      d = +m[2] >= 1 && +m[2] <= 12 ? montar(+m[1], +m[2] - 1, m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : null) : null;
+    } else if ((m = /\s(?:no |em )?dia (\d{1,2})(?=\s)/i.exec(t))) {
+      var n = +m[1];
+      for (var k = 0; n >= 1 && n <= 31 && k < 12 && !d; k++) {
+        var x = new Date(base.getFullYear(), base.getMonth() + k, n);
+        if (x.getDate() === n && x >= base) d = x;
+      }
+    }
+    return d ? { dia: d, resto: t.replace(m[0], ' ') } : null;
+  }
+  /* "Reunião amanhã 14h", "Dentista sexta 9:30", "Pagar boleto hoje", "Prova dia 20" */
   function interpretarRapido(texto, base) {
     var t = ' ' + String(texto || '').trim() + ' ';
     var dia = iniDia(base || new Date());
-    var minutos = null, m;
-    if (/\sdepois de amanh[ãa]\s/i.test(t)) { dia = somaDias(hoje(), 2); t = t.replace(/\sdepois de amanh[ãa]\s/i, ' '); }
+    var minutos = null, m, temDia = true, escrita = dataEscrita(t);
+    if (escrita) { dia = escrita.dia; t = escrita.resto; }
+    else if (/\sdepois de amanh[ãa]\s/i.test(t)) { dia = somaDias(hoje(), 2); t = t.replace(/\sdepois de amanh[ãa]\s/i, ' '); }
     else if (/\samanh[ãa]\s/i.test(t)) { dia = somaDias(hoje(), 1); t = t.replace(/\samanh[ãa]\s/i, ' '); }
     else if (/\shoje\s/i.test(t)) { dia = hoje(); t = t.replace(/\shoje\s/i, ' '); }
     else {
+      temDia = false;
       var nomes = [/segunda/i, /ter[çc]a/i, /quarta/i, /quinta/i, /sexta/i, /s[áa]bado/i, /domingo/i];
       for (var i = 0; i < nomes.length; i++) {
         var re = new RegExp('\\s(?:na |no |para |pra )?(' + nomes[i].source + ')(?:-feira)?\\s', 'i');
-        if (re.test(t)) { var alvo = hoje(); do { alvo = somaDias(alvo, 1); } while (diaSemana(alvo) !== i); dia = alvo; t = t.replace(re, ' '); break; }
+        if (re.test(t)) { var alvo = hoje(); do { alvo = somaDias(alvo, 1); } while (diaSemana(alvo) !== i); dia = alvo; temDia = true; t = t.replace(re, ' '); break; }
       }
     }
     m = /\s(?:às|as|a)?\s*(\d{1,2})\s*(?:h|:)\s*(\d{2})?(?=\s|$)/i.exec(t);
     if (m) { var hh = +m[1], mm = m[2] ? +m[2] : 0; if (hh <= 23 && mm <= 59) { minutos = hh * 60 + mm; t = t.replace(m[0], ' '); } }
     var titulo = t.replace(/\s+/g, ' ').replace(/^\s*(?:às|as|a|na|no|para|pra)\s+/i, '').trim();
     if (!titulo) return null;
-    return { titulo: titulo.charAt(0).toUpperCase() + titulo.slice(1), dia: dia, minutos: minutos };
+    return { titulo: titulo.charAt(0).toUpperCase() + titulo.slice(1), dia: dia, minutos: minutos, temDia: temDia };
   }
   window.__nfCalInterpretar = interpretarRapido;
 
