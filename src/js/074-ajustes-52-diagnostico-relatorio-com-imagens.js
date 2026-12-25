@@ -125,7 +125,7 @@
     h.push('<h2>Tarefas dos diagnósticos</h2>' + tabela(['Tarefa', 'Diagnóstico', 'Responsável', 'Prazo', 'Situação'], ts.map(function (t) { var r = rs.filter(function (x) { return x.id === t.diag_id; })[0]; return [t.titulo, r ? r.titulo : '', t.responsavel_id ? NFD.nomeMembro(t.responsavel_id) : 'sem responsável', fmtP(t.prazo), STATUS[t.status] || t.status]; }), 'Nenhuma tarefa gerada ainda.'));
     conc.forEach(function (r, i) { h.push(secao(r, i + 1)); });
     if (rasc.length) h.push('<h2>Diagnósticos em rascunho</h2>' + tabela(['Título', 'Ferramenta'], rasc.map(function (r) { return [r.titulo, (NFD.ferramentas[r.ferramenta] || {}).nome || r.ferramenta]; })));
-    return abrirJanela(documento('Relatório do espaço ' + espacoNome(), 'Visão geral dos diagnósticos', h.join('')), 'relatorio-do-espaco.html');
+    return abrirJanela(documento((S.local ? 'Relatório de diagnósticos: ' : 'Relatório do espaço ') + espacoNome(), 'Visão geral dos diagnósticos', h.join('')), S.local ? 'relatorio-de-diagnosticos.html' : 'relatorio-do-espaco.html');
   };
 })();
 /* ===== AJUSTES 52 - FIM ===== */

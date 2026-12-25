@@ -105,3 +105,7 @@ test('textos parecidos: acento, plural e tempo do verbo não atrapalham; palavra
   assert.ok(C.parecidas('Ninguém confirmou os convites','Mandar os convites')>=.5); assert.ok(C.parecidas('A autorização da prefeitura não saiu','Pedir autorizações na prefeitura')>=.5);
   assert.ok(C.parecidas('Fornecedor atrasou','Confirmar a data com o fornecedor')>=.5); assert.equal(C.parecidas('Faltou fazer o projeto','Projeto para fazer depois'),0); assert.equal(C.parecidas('Choveu no dia','Contratar o som'),0); assert.equal(C.parecidas('',''),0);
 });
+test('reunião: separa o que ficou pronto, entrou, mudou de data e passou do prazo desde a última',()=>{
+  const d=n=>C.iso(H-n)+'T15:00:00Z', x=(id,p,o)=>t(id,null,p,[],{criadoEm:d(40),atualizadoEm:d(30),...o}), l=[x('velha','2026-12-01',{status:'validado'}),x('pronta','2027-01-08',{status:'realizado',atualizadoEm:d(2)}),x('nova','2027-01-13',{criadoEm:d(1)}),x('mudou','2027-01-30',{prazo0:'2027-01-20',atualizadoEm:d(3)}),x('tarde','2027-01-05'),x('espera',null,{status:'aguardando'})];
+  const r=puro(Object.fromEntries(Object.entries(C.mudou(l,H-7,H,()=>null)).map(([k,v])=>[k,v.map(y=>y.id)]))); assert.deepEqual(r,{prontas:['pronta'],novas:['nova'],remarcadas:['mudou'],atrasadas:['tarde'],esperando:['espera'],proximas:['nova']});
+});

@@ -43,6 +43,10 @@
       b.addEventListener('click', function(){ fecharEscolha(); entrar(a[0], tela); });
       box.appendChild(b);
     });
+    if (tela === 'projetos' && window.NFTodos){
+      var bt = mk('button', 'nn-todos', 'Todos, do maior ao menor risco'); bt.type = 'button';
+      bt.addEventListener('click', function(){ fecharEscolha(); NFTodos.abrir(); }); box.appendChild(bt);
+    }
     var r = botao.getBoundingClientRect();
     document.body.appendChild(box);
     var lado = Math.min(r.right + 8, window.innerWidth - box.offsetWidth - 8);

@@ -6,8 +6,8 @@ import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const CSP="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob: data:; worker-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; manifest-src 'none'";
-const STATIC=/^\/(?:index\.html|app\.js|app\.css|contato\.js|favicon\.png|logo-icone\.png|logo-moldura\.png|apple-touch-icon\.png|icon-192\.png|icon-512\.png|assets\/brand\/[a-z0-9-]+\.svg|assets\/fonts\/inter-(?:regular|bold)\.woff)$/;
-const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',png:'image/png',svg:'image/svg+xml',woff:'font/woff'};
+const STATIC=/^\/(?:index\.html|app\.js|app\.css|contato\.js|favicon\.png|logo-icone\.png|logo-moldura\.png|apple-touch-icon\.png|icon-192\.png|icon-512\.png|assets\/brand\/[a-z0-9-]+\.svg|assets\/fonts\/(?:nf-display|nf-digitos)\.woff2|assets\/fonts\/inter-(?:regular|bold)\.woff)$/;
+const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',png:'image/png',svg:'image/svg+xml',woff:'font/woff',woff2:'font/woff2'};
 const PREFIX='/api/conta';
 const iso=(d)=>d.toISOString();
 const today=(hour,offset=0)=>{const d=new Date(); d.setDate(d.getDate()+offset); d.setHours(hour,0,0,0); return iso(d)};
@@ -113,6 +113,8 @@ export function createPreview(){
    send(200,m==='HEAD'?'':content,MIME[ext]);
   }catch(e){fail(e.status||500,e.status?e.message:'Falha local de demonstração.')}
  });
+ /* cada conferência começa dos mesmos dados fictícios */
+ server.reiniciar=()=>{saved={conteudo:JSON.stringify(fixture()),atualizado_em:iso(new Date())};events=demoEvents()};
  return server;
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

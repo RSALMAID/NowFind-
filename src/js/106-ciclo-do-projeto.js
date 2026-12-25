@@ -63,7 +63,7 @@ var NFCiclo = window.NFCiclo = (function(){
     if (e === 'pausado') return { nivel: 'vazio', frase: 'Pausado desde ' + C.br(dia(p)) + '. As tarefas daqui não entram nas listas do dia.', acoes: [['Retomar', function(){ retomar(pid); }, 'prim']] };
     if (n = parado(p, ts)) return { nivel: 'atencao', frase: 'Sem movimento há ' + dias(n) + '. O que fazer com este projeto?', acoes: [['Retomar', function(){ retomar(pid); }, 'prim'], ['Pausar', function(){ pausar(pid); }], ['Encerrar', function(){ encerrar(pid); }]] };
     var ult = ts.reduce(function(a, t){ return String(t.atualizadoEm || t.criadoEm || '') > a ? String(t.atualizadoEm || t.criadoEm) : a; }, '');
-    if (ts.length && ts.every(C.feita) && !(p.ciclo && p.ciclo.em > ult)) return { nivel: 'pronto', frase: 'Tudo concluído. Quer encerrar o projeto?', acoes: [['Encerrar', function(){ encerrar(pid); }, 'prim'], ['Ainda não', function(){ mudar(pid, 'ativo'); }]] };
+    if (ts.length && ts.every(C.feita) && !(p.ciclo && p.ciclo.em > ult)) return { nivel: 'pronto', jaNaAnalise: true, frase: 'Tudo concluído. Quer encerrar o projeto?', acoes: [['Encerrar', function(){ encerrar(pid); }, 'prim'], ['Ainda não', function(){ mudar(pid, 'ativo'); }]] };
     return null;
   }
 

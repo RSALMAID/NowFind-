@@ -320,6 +320,9 @@ function paraHtml(v){
   return limparHtml(v);
 }
 
+/* texto escrito em campo simples: um "<" digitado continua sendo só um sinal, não vira marcação */
+function textoSimples(v){ v = String(v || '').trim(); return v.indexOf('<') < 0 ? v : '<div>' + v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>') + '</div>'; }
+
 function textoDoHtml(h){
   var d = document.createElement('div');
   d.innerHTML = limparHtml(h);
@@ -550,13 +553,13 @@ async function criarEspaco(nome){
 }
 
 /* projeto avulso: um espaço de um único projeto, escondido atrás de um cartão */
-async function criarAvulso(nome){
+async function criarAvulso(nome, objetivo){
   try {
     var r = await apiBruta('', 'POST', { nome: nome, tipo: 'projeto' });
     if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível criar o projeto.');
     var eid = r.j.espaco.id;
     var pid = novoId('pj');
-    var d = { id: pid, nome: nome, objetivo: '', criadoPor: meuId(), atualizadoEm: agora(), tarefas: [], removidas: [] };
+    var d = { id: pid, nome: nome, objetivo: objetivo || '', criadoPor: meuId(), atualizadoEm: agora(), tarefas: [], removidas: [] };
     var r2 = await apiBruta('/projetos', 'POST', {
       espaco_id: eid, projeto_id: pid, conteudo: JSON.stringify(d), versao: 0
     });
@@ -1225,11 +1228,11 @@ function criarTarefaRapida(pid, titulo){
   gravarProjEsp(pid);
 }
 
-async function criarProjEsp(nome){
+async function criarProjEsp(nome, objetivo){
   var esp = espacoSelecionado();
   if (!esp) return;
   var id = novoId('pj');
-  var d = { id: id, nome: nome, objetivo: '', criadoPor: meuId(), atualizadoEm: agora(), tarefas: [], removidas: [] };
+  var d = { id: id, nome: nome, objetivo: objetivo || '', criadoPor: meuId(), atualizadoEm: agora(), tarefas: [], removidas: [] };
   try {
     var r = await apiBruta('/projetos', 'POST', {
       espaco_id: esp.id, projeto_id: id, conteudo: JSON.stringify(d), versao: 0
@@ -1540,9 +1543,12 @@ function excluirTarefaEsp(){
 
 /* ---------- pedir um nome (novo espaço ou novo projeto) ---------- */
 
-function pedirNome(rotulo, titulo, dica, botaoTxt, cb){
-  $('nomeRotulo').textContent = rotulo;
+function pedirNome(rotulo, titulo, dica, botaoTxt, cb, comObjetivo){
+  $('nomeRotulo').textContent = rotulo; $('nomeRotulo').hidden = !!comObjetivo;
   $('nomeTitulo').textContent = titulo;
+  /* projeto novo já nasce dizendo o que precisa entregar */
+  $('rotNomeEsp').hidden = $('boxObjetivoNovo').hidden = !comObjetivo;
+  $('inObjetivoNovo').value = '';
   $('inNomeEsp').value = '';
   $('inNomeEsp').placeholder = dica;
   $('btnOkNome').textContent = botaoTxt;
@@ -1560,7 +1566,7 @@ $('btnHubEsp').addEventListener('click', function(){
   pedirNome('NOVO ESPAÇO', 'Dê um nome ao espaço', 'Ex.: EHS Manutenção Central', 'Criar espaço', criarEspaco);
 });
 $('btnHubProj').addEventListener('click', function(){
-  pedirNome('NOVO PROJETO AVULSO', 'Nome do projeto', 'Ex.: Parada de manutenção', 'Criar projeto', criarAvulso);
+  pedirNome('NOVO PROJETO AVULSO', 'Novo projeto avulso', 'Ex.: Parada de manutenção', 'Criar projeto', criarAvulso, true);
 });
 $('btnVoltarHub').addEventListener('click', irHub);
 
@@ -1570,18 +1576,21 @@ $('btnTrocaEspaco').addEventListener('click', function(e){
 });
 
 $('btnNovoProjEsp').addEventListener('click', function(){
-  pedirNome('NOVO PROJETO', 'Nome do projeto', 'Ex.: Parada de manutenção', 'Criar projeto', criarProjEsp);
+  pedirNome('NOVO PROJETO', 'Novo projeto', 'Ex.: Parada de manutenção', 'Criar projeto', criarProjEsp, true);
 });
 
 $('btnOkNome').addEventListener('click', function(){
   var v = $('inNomeEsp').value.trim();
   if (!v) return;
   esconder('modalNome');
-  var f = cbNome;
+  var f = cbNome, obj = $('boxObjetivoNovo').hidden ? '' : textoSimples($('inObjetivoNovo').value);
   cbNome = null;
-  if (f) f(v);
+  if (f) f(v, obj);
 });
-$('inNomeEsp').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('btnOkNome').click(); });
+$('inNomeEsp').addEventListener('keydown', function(e){
+  if (e.key !== 'Enter' || !$('inNomeEsp').value.trim()) return; e.preventDefault();
+  if (!$('boxObjetivoNovo').hidden && !$('inObjetivoNovo').value.trim()) $('inObjetivoNovo').focus(); else $('btnOkNome').click();
+});
 $('btnFecharNome').addEventListener('click', function(){ esconder('modalNome'); });
 
 $('btnPessoas').addEventListener('click', abrirPessoas);
