@@ -116,26 +116,6 @@
     return linha;
   }
 
-  function resumirOutrasTarefas(abertas, prioridades) {
-    var lista = document.getElementById('nfHomeAbertas');
-    var vazio = document.getElementById('nfHomeAbertasVazio');
-    var idsPrioritarios = new Set(prioridades.map(function(t){ return t.id; }));
-    var outras = abertas.filter(function(t){ return !idsPrioritarios.has(t.id); });
-    outras.sort(function(a,b){
-      return String(a.prazo || '9999').localeCompare(String(b.prazo || '9999'))
-        || Number(b.status === 'andamento') - Number(a.status === 'andamento');
-    });
-    vazio.hidden = outras.length > 0;
-    lista.replaceChildren();
-    outras.slice(0, 3).forEach(function(t){
-      var linha = montarLinhaTarefa(t, 'li');
-      var estado = t.status === 'andamento' ? 'Em andamento'
-        : t.status === 'aguardando' ? 'Aguardando' : 'Pendente';
-      linha.appendChild(mk('small', null, estado));
-      lista.appendChild(linha);
-    });
-  }
-
   function resumo() {
     var bloco = document.getElementById('nfHomeIndicadores');
     var lista = document.getElementById('nfHomePrioridades');
@@ -169,7 +149,6 @@
       if (t.urgente || t.importante) linha.appendChild(mk('small','nf-home-alta','Alta'));
       lista.appendChild(linha);
     });
-    resumirOutrasTarefas(abertas, prioridades);
   }
 
   function pintar(){
@@ -191,7 +170,6 @@
     if (document.body.classList.contains('home-aberta')) { montarMenu(); resumo(); }
     return resultado;
   };
-  document.getElementById('nfNovaTarefaHome').addEventListener('click',function(){ abrirCaptura(); });
   document.getElementById('nfMesCompleto').addEventListener('click',function(){
     if (window.NowFindCalendario) window.NowFindCalendario.abrir({modo:'mes',ref:homeMesExibido});
   });
