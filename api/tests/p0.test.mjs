@@ -513,30 +513,39 @@ test('Proprietário: identidade vinculada, Pro sem prazo, sem compras e sem tran
   assert.equal((await get('assinatura')).proprietario,undefined);
 });
 
-test('gestão privada, créditos líquidos por mês e dados agregados',async t=>{
+test('gestão só abre para o titular e não vaza identificação',async t=>{
   const {sql,env}=fixture();
-  const get=async (mes='2026-12',token='session')=>worker.fetch(new Request('https://test.invalid/api/conta/gestao?mes='+mes,{headers:{Authorization:'Bearer '+token}}),env);
+  const get=async (token='session')=>worker.fetch(new Request('https://test.invalid/api/conta/gestao',{headers:{Authorization:'Bearer '+token}}),env);
   for(const token of ['invalido','session']){
-    const bloqueado=await get('2026-12',token);
+    const bloqueado=await get(token);
     assert.equal(bloqueado.status,404);
     assert.deepEqual(await bloqueado.json(),{ok:false});
   }
   Object.assign(env,{NF_AMBIENTE:'producao',ASAAS_AMBIENTE:'producao',ASAAS_URL:'https://api.asaas.com/v3',ASAAS_API_KEY:'$aact_prod_synthetic',NF_OWNER_SHA256:createHash('sha256').update(JSON.stringify(['u','test@example.invalid'])).digest('hex')});
-  assert.equal((await get('2026-13')).status,400);
-  sql.exec("ALTER TABLE usuarios ADD COLUMN criado_em TEXT DEFAULT '2026-12-10'; INSERT INTO consumo_ia VALUES ('u','2026-12','modelo',5,1,1,50,70,10000)");
-  const p={id:'pay',externalReference:'uabcdef:pro:mensal',status:'RECEIVED',value:40,netValue:38,creditDate:'2026-12-08'};
-  const data=[p,{...p,id:'lib',externalReference:'library-'+crypto.randomUUID(),value:5,netValue:4},{...p,id:'outro',externalReference:'fora'},{...p,id:'velho',creditDate:'2026-11-30'}];
-  t.mock.method(globalThis,'fetch',async()=>Response.json({data,hasMore:false}));
-  const r=await get(), result=await r.json();
+  sql.exec("ALTER TABLE usuarios ADD COLUMN criado_em TEXT DEFAULT '2026-12-10'; INSERT INTO usuarios VALUES('uabcdef','B','b@example.invalid','pro','2099-01-01','x','x','2026-12-11')");
+  const hoje=new Date(Date.now()-10800000).toISOString().slice(0,10);
+  const p={id:'pay',subscription:'sub_x',externalReference:'uabcdef:pro:mensal',status:'CONFIRMED',value:40,netValue:38,confirmedDate:hoje,estimatedCreditDate:'2099-01-01'};
+  let ok=true;
+  t.mock.method(globalThis,'fetch',async url=>String(url).includes('/finance/balance')?Response.json({balance:12.5}):ok?Response.json({data:[p,p],hasMore:false}):new Response('',{status:500}));
+  const r=await get(), texto=await r.text(), {visao,rotina}=JSON.parse(texto);
   assert.equal(r.headers.get('Cache-Control'),'private, no-store');
-  assert.deepEqual(result.caixa,{nowfind:4000,library:500,liquido:4200,quantidade:2});
-  assert.match(result.painel,/Acessos rápidos/);
-  assert.equal(result.contas.time,0);
-  assert.equal(result.contas.novas,1);
-  assert.equal(result.ia[0].chamadas,5);
-  assert.ok(!JSON.stringify(result).includes('example.invalid'));
-  data.push(p);
-  assert.equal((await (await get()).json()).caixa,null);
+  assert.ok(!/example\.invalid|uabcdef|sub_x|"pay"/.test(texto));
+  const mes=visao.dinheiro.meses.at(-1);
+  assert.deepEqual(mes.novas,{n:1,v:4000}); assert.equal(mes.caiu.v,0); assert.equal(visao.dinheiro.aCair.v,3800); assert.equal(visao.dinheiro.saldo,1250);
+  assert.deepEqual(visao.conferencia,{pagouSemPlano:1,planoSemCobranca:0,semRegistro:1});
+  assert.equal(visao.contas.agora,1); assert.equal(rotina.length,3);
+  ok=false;
+  const sem=(await (await get()).json()).visao;
+  assert.equal(sem.dinheiro,null); assert.equal(sem.contas.agora,1);
+});
+test('Library: 50 livros no Grátis e no Time, 100 no Pro vigente, sem limite para quem comprou',async()=>{
+  const {sql,env}=fixture(); const {capacidade}=await import('../src/library.js');
+  sql.exec(readFileSync(new URL('../migrations/0007_library.sql',import.meta.url),'utf8'));
+  assert.equal(await capacidade(env.DB,'u'),50);
+  sql.exec("UPDATE usuarios SET plano='pro',plano_ate='2099-01-01'"); assert.equal(await capacidade(env.DB,'u'),100);
+  sql.exec("UPDATE usuarios SET plano_ate='2020-01-01'"); assert.equal(await capacidade(env.DB,'u'),50);
+  sql.exec("INSERT INTO library_pedidos(id,usuario_id,pacote,valor,vagas,estado,criado_em) VALUES('p','u','ilimitado',9000,-1,'pago','2026-12-13')");
+  assert.equal(await capacidade(env.DB,'u'),null);
 });
 test('desistência em 7 dias cancela, estorna e encerra o plano',async(t)=>{
   const {sql,call}=fixture();
@@ -584,14 +593,12 @@ test('cancelamento guarda motivo anônimo e limpa contato do comentário',async(
   assert.equal(m.tipo,'cancelou'); assert.equal(m.motivo,'preco'); assert.equal(m.plano,'equipe:mensal');
   assert.ok(!/9999|a@b/.test(m.comentario)); assert.equal(Object.hasOwn(m,'usuario_id'),false);
 });
-test('motivo inválido vira sem resposta e estatística agrupa por mês',async()=>{
+test('motivo inválido vira sem resposta e a exclusão guarda só o mês de criação',async()=>{
   const {sql,env}=fixture();
-  const {registrarMovimento,lerMotivo,estatisticasMovimentos}=await import('../src/movimentos.js');
+  const {registrarMovimento,lerMotivo}=await import('../src/movimentos.js');
+  sql.exec("CREATE TABLE movimentos(id INTEGER PRIMARY KEY AUTOINCREMENT,tipo TEXT NOT NULL,plano TEXT,motivo TEXT,comentario TEXT,criado_em TEXT NOT NULL)");
   await registrarMovimento(env.DB,'desistiu','pro:mensal',lerMotivo({motivo:'<script>'}));
-  await registrarMovimento(env.DB,'assinou','pro:mensal');
-  const mes=new Date(Date.now()-10800000).toISOString().slice(0,7);
-  const e=await estatisticasMovimentos(env.DB,mes,'titular');
-  assert.equal(e.mudancas.desistiu[mes],1); assert.equal(e.mudancas.assinou[mes],1);
-  assert.deepEqual(e.motivos.map(x=>x.motivo),['sem_resposta']);
-  assert.equal(e.meses.length,12);
+  await registrarMovimento(env.DB,'excluiu_conta','gratis',{...lerMotivo({motivo:'nao_uso'}),desde:'2026-11'});
+  const l=sql.prepare('SELECT * FROM movimentos ORDER BY id').all();
+  assert.equal(l[0].motivo,null); assert.equal(l[1].desde,'2026-11'); assert.equal(l[1].motivo,'nao_uso');
 });

@@ -1,8 +1,8 @@
-import {painel} from './_painel.js';
+import {rotina} from './_painel.js';
 import {gestao} from './gestao.js';
 import {proprietario} from './proprietario.js';
 import {prepararBanco,conferirBanco} from './schema.js';
-import {registrarMovimento,lerMotivo,estatisticasMovimentos} from './movimentos.js';
+import {registrarMovimento,lerMotivo} from './movimentos.js';
 import {checkoutValido} from './checkout.js';
 import {acervo} from "./acervo.js";
 import {library, capacidade, confirmarLibrary} from "./library.js";
@@ -2128,13 +2128,10 @@ if (url.pathname.startsWith("/api/conta/")) {
       const resposta=(obj,status)=>Response.json(obj,{status,headers:{...cors,"Cache-Control":"private, no-store"}});
       const u=await usuarioDaSessao();
       if (!u || !await proprietario(env,u)) return resposta({ok:false},404);
-      const mes=url.searchParams.get("mes")||"";
-      if (!/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(mes)) return resposta({ok:false},400);
       try {
-        const dados=await gestao(env,u.id,mes,nfPagamentoHabilitado(env)?nfAsaas:null);
-        const movimentos=await estatisticasMovimentos(env.DB,mes,u.id).catch(()=>null);
-        return resposta({...dados,movimentos,painel},200);
-      } catch { return resposta({ok:false},503); }
+        const dados=await gestao(env,u.id,nfPagamentoHabilitado(env)?nfAsaas:null);
+        return resposta({...dados,rotina},200);
+      } catch (e) { console.error("gestao", e?.message); return resposta({ok:false},503); }
     }
 
     /* situação do plano da pessoa */
@@ -2406,6 +2403,7 @@ if (url.pathname.startsWith("/api/conta/")) {
         }
       }
       const planoSaida = await nfPlanoDe(env, u.id).catch(() => null);
+      const criada = await env.DB.prepare("SELECT strftime('%Y-%m', criado_em, '-3 hours') mes FROM usuarios WHERE id = ?").bind(u.id).first().catch(() => null);
       const passos = [];
       /* espaços e projetos avulsos criados pela pessoa:
          com outros participantes, passam para o mais antigo; sozinha, são apagados */
@@ -2470,7 +2468,7 @@ if (url.pathname.startsWith("/api/conta/")) {
       passos.push(env.DB.prepare("DELETE FROM usuarios WHERE id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM operacoes_financeiras WHERE usuario_id = ?").bind(u.id));
       await env.DB.batch(passos);
-      await registrarMovimento(env.DB, "excluiu_conta", planoSaida, lerMotivo(b));
+      await registrarMovimento(env.DB, "excluiu_conta", planoSaida, { ...lerMotivo(b), desde: criada?.mes });
       return json({ ok: true });
     }
        /* ===== BIBLIOTECA DE REFERÊNCIAS ===== */
