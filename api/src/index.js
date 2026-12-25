@@ -6,6 +6,8 @@ import {registrarMovimento,lerMotivo} from './movimentos.js';
 import {checkoutValido} from './checkout.js';
 import {acervo} from "./acervo.js";
 import {garantirChat, canalValido, apagarConversas, apagarCanal, telaAtiva, rotasTela} from "./tela.js";
+import {garantirFalta, apagarFalta, rotasFalta} from "./falta.js";
+import {garantirLinks, apagarLinks, rotasLinks, verLink} from "./acompanhar.js";
 import {library, capacidade, confirmarLibrary} from "./library.js";
 import {GEMMA, GPT, LLAMA, WHISPER, modeloConversa, executarIA} from "./ia.js";
 // @ts-nocheck
@@ -13,6 +15,11 @@ import {GEMMA, GPT, LLAMA, WHISPER, modeloConversa, executarIA} from "./ia.js";
 const NF_ENC = new TextEncoder();
 /* plano vigente da pessoa: se a data de validade passou, volta para o Grátis.
    Contas sem data (testadores) não vencem. Se as colunas ainda não existem, cai no que der. */
+/* tarefas de projetos pausados ou encerrados continuam guardadas, mas não entram em avisos */
+function nfItensVivos(d) {
+  const fora = new Set((Array.isArray(d.projetos) ? d.projetos : []).filter((p) => p && p.ciclo && p.ciclo.estado !== "ativo").map((p) => p.id));
+  return (Array.isArray(d.itens) ? d.itens : []).filter((i) => i && !fora.has(i.projetoId));
+}
 async function nfPlanoDe(env, usuarioId) {
   try {
     const r = await env.DB.prepare("SELECT id, email, plano, plano_ate FROM usuarios WHERE id = ?").bind(usuarioId).first();
@@ -344,7 +351,7 @@ async function nfExecutarLembretes(env, agora) {
           try {
             const dd = await env.DB.prepare("SELECT conteudo FROM dados_usuario WHERE usuario_id = ?").bind(uid).first();
             const j = dd ? JSON.parse(dd.conteudo) : {};
-            (Array.isArray(j.itens) ? j.itens : []).forEach((i) => {
+            nfItensVivos(j).forEach((i) => {
               const p = String(i.prazo || "").slice(0, 10);
               if (!/^\d{4}-\d{2}-\d{2}$/.test(p) || i.status === "validado" || i.status === "realizado") return;
               if (p === loc.ymd) nPrazos++; else if (p < loc.ymd) nAtras++;
@@ -480,7 +487,7 @@ async function nfMontarIcs(env, uid, agora) {
     try {
       const dd = await env.DB.prepare("SELECT conteudo FROM dados_usuario WHERE usuario_id = ?").bind(uid).first();
       const j = dd ? JSON.parse(dd.conteudo) : {};
-      (Array.isArray(j.itens) ? j.itens : []).slice(0, 800).forEach((i) => {
+      nfItensVivos(j).slice(0, 800).forEach((i) => {
         const p = String(i.prazo || "").slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(p) || i.status === "validado" || i.status === "realizado") return;
         const fimExcl = new Date(Date.UTC(+p.slice(0, 4), +p.slice(5, 7) - 1, +p.slice(8, 10) + 1));
@@ -855,7 +862,7 @@ function ajustarAnalise(bruto, textoOriginal) {
       Object.assign(contaIA, {id: usuarioId, plano: nome});
       const limitePlano = Object.prototype.hasOwnProperty.call(LIMITE_IA_PLANO, nome) ? LIMITE_IA_PLANO[nome] : 0;
       if (limitePlano <= 0) {
-        msgLimiteIA = "O assistente de IA faz parte dos planos Equipe e Pro. No plano Grátis ele fica desligado.";
+        msgLimiteIA = "A IA faz parte dos planos Time e Pro. No plano Grátis ela fica desligada.";
         return 1000000;
       }
       if (limitePlano < LIMITE_IA_DIA) {
@@ -2363,6 +2370,9 @@ if (url.pathname.startsWith("/api/conta/")) {
           "SELECT e.id, e.nome, e.tipo, m.papel, m.criado_em AS entrou_em " +
           "FROM membros m JOIN espacos e ON e.id = m.espaco_id WHERE m.usuario_id = ?"
         ),
+        o_que_falta_respostas: await lista("SELECT rodada_id, itens, criado_em FROM falta_respostas WHERE usuario_id = ?"),
+        diagnosticos_pessoais: await lista("SELECT tipo, ferramenta, titulo, projeto_nome, severidade, estado, dados, criado_em, atualizado_em FROM diag_registros WHERE espaco_id LIKE 'pessoal:' || ? || ':%'"),
+        links_de_acompanhamento: await lista("SELECT espaco_id, projeto_id, opcoes, ate, criado_em, visitas FROM links_projeto WHERE usuario_id = ?"),
         mensagens: await lista(
           "SELECT espaco_id, texto, criado_em FROM mensagens_espaco WHERE usuario_id = ? ORDER BY id"
         ),
@@ -2404,7 +2414,7 @@ if (url.pathname.startsWith("/api/conta/")) {
           return json({ ok: false, erro: "Não foi possível confirmar o cancelamento da assinatura. Sua conta foi preservada; aguarde a conciliação." }, 502);
         }
       }
-      await garantirChat(env.DB);
+      await garantirChat(env.DB); await garantirFalta(env.DB); await garantirLinks(env.DB);
       const planoSaida = await nfPlanoDe(env, u.id).catch(() => null);
       const criada = await env.DB.prepare("SELECT strftime('%Y-%m', criado_em, '-3 hours') mes FROM usuarios WHERE id = ?").bind(u.id).first().catch(() => null);
       const passos = [];
@@ -2425,7 +2435,7 @@ if (url.pathname.startsWith("/api/conta/")) {
           ).bind(e.id, outro.usuario_id));
         } else {
           passos.push(env.DB.prepare("DELETE FROM agenda_espaco WHERE espaco_id = ?").bind(e.id));
-          passos.push(...apagarConversas(env.DB, e.id));
+          passos.push(...apagarConversas(env.DB, e.id), ...apagarFalta(env.DB, e.id), apagarLinks(env.DB, e.id));
           passos.push(env.DB.prepare("DELETE FROM chat_anexos WHERE espaco_id = ?").bind(e.id));
           passos.push(env.DB.prepare("DELETE FROM diag_tarefas WHERE espaco_id = ?").bind(e.id));
           passos.push(env.DB.prepare("DELETE FROM diag_registros WHERE espaco_id = ?").bind(e.id));
@@ -2444,6 +2454,10 @@ if (url.pathname.startsWith("/api/conta/")) {
       passos.push(env.DB.prepare("DELETE FROM chat_leitura WHERE usuario_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM chat_canal_leitura WHERE usuario_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM chat_telas WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM links_projeto WHERE usuario_id = ?").bind(u.id));
+      for (const t of ["diag_tarefas", "diag_registros", "diag_hist"]) passos.push(env.DB.prepare("DELETE FROM " + t + " WHERE espaco_id LIKE 'pessoal:' || ? || ':%'").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM falta_respostas WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("UPDATE falta_rodadas SET aberta_por = 'excluido' WHERE aberta_por = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM chat_sinais WHERE de LIKE ? OR para LIKE ?").bind(u.id + ":%", u.id + ":%"));
       /* mensagens em conversas de grupo ficam, sem ligação com a pessoa */
       passos.push(env.DB.prepare(
@@ -2782,6 +2796,20 @@ if (url.pathname.startsWith("/api/conta/")) {
     }
 
         /* ===== DIAGNÓSTICO DE RISCOS E IMPACTOS: só quem participa do espaço ===== */
+    /* LINK DE ACOMPANHAMENTO: ver é público (só com o código); criar e desligar pede sessão */
+    if (request.method === "POST" && url.pathname === "/api/conta/acompanhar/ver") return await verLink({ env, request, json, plano: (id) => nfPlanoDe(env, id) });
+    if (url.pathname === "/api/conta/acompanhar" || url.pathname.startsWith("/api/conta/acompanhar/")) {
+      const u = await usuarioDaSessao();
+      if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
+      return await rotasLinks({ env, u, request, url, json, plano: (id) => nfPlanoDe(env, id) });
+    }
+    /* O QUE FALTA: rodada em equipe e lacunas apontadas pela IA */
+    if (url.pathname === "/api/conta/falta" || url.pathname.startsWith("/api/conta/falta/")) {
+      const u = await usuarioDaSessao();
+      if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
+      return await rotasFalta({ env, u, request, url, json, plano: (id) => nfPlanoDe(env, id), inferir, modelos: [GPT, LLAMA],
+        cota: async (id) => (await gastarCotaIA(id)) > LIMITE_IA_DIA ? msgLimiteIA : "" });
+    }
     if (url.pathname.startsWith("/api/conta/diagnostico")) {
       const u = await usuarioDaSessao();
       if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
@@ -2793,12 +2821,19 @@ if (url.pathname.startsWith("/api/conta/")) {
         evento: ["porques", "ishikawa", "timeline", "pareto", "arvore"]
       };
       const SEVERIDADES = ["baixa", "media", "alta", "critica"];
+      /* projetos pessoais e profissionais: um espaço que só a própria pessoa tem (Time e Pro) */
+      const soMeu = (espacoId) => espacoId === "pessoal:" + u.id + ":pessoal" || espacoId === "pessoal:" + u.id + ":profissional";
+      /* quem volta ao Grátis continua vendo e podendo excluir o que já fez */
+      const semPlano = async (espacoId) => soMeu(espacoId) && (await nfPlanoDe(env, u.id)) === "gratis"
+        ? json({ ok: false, erro: "Fazer diagnósticos nos seus projetos faz parte dos planos Time e Pro. Os que você já fez continuam aqui para consulta.", plano: true }, 403) : null;
       const ehMembro = async (espacoId) => {
         if (!espacoId) return null;
+        if (soMeu(espacoId)) return "dono";
         const m = await env.DB.prepare("SELECT papel FROM membros WHERE espaco_id = ? AND usuario_id = ?").bind(espacoId, u.id).first();
         return m ? m.papel : null;
       };
       const membrosDe = async (espacoId) => {
+        if (soMeu(espacoId)) return ((await env.DB.prepare("SELECT id, nome FROM usuarios WHERE id = ?").bind(u.id).all()).results) || [];
         const r = await env.DB.prepare(
           "SELECT m.usuario_id AS id, us.nome AS nome FROM membros m LEFT JOIN usuarios us ON us.id = m.usuario_id WHERE m.espaco_id = ?"
         ).bind(espacoId).all();
@@ -2859,6 +2894,7 @@ if (url.pathname.startsWith("/api/conta/")) {
         const espacoId = aparar(b.espaco_id, 80);
         const papel = await ehMembro(espacoId);
         if (!papel) return json({ ok: false, erro: "Só quem participa deste espaço acessa o diagnóstico." }, 403);
+        const barrado = await semPlano(espacoId); if (barrado) return barrado;
         const tipo = String(b.tipo) === "evento" ? "evento" : "preditivo";
         const ferramenta = aparar(b.ferramenta, 30);
         if (FERRAMENTAS[tipo].indexOf(ferramenta) < 0) return json({ ok: false, erro: "Ferramenta inválida para este tipo de diagnóstico." }, 400);
@@ -2937,6 +2973,7 @@ if (url.pathname.startsWith("/api/conta/")) {
         try { b = await request.json(); } catch (e) { return json({ ok: false, erro: "Pedido inválido." }, 400); }
         const espacoId = aparar(b.espaco_id, 80);
         if (!(await ehMembro(espacoId))) return json({ ok: false, erro: "Só quem participa deste espaço acessa o diagnóstico." }, 403);
+        const barrado = await semPlano(espacoId); if (barrado) return barrado;
         const reg = await env.DB.prepare("SELECT id, estado FROM diag_registros WHERE id = ? AND espaco_id = ?").bind(aparar(b.diag_id, 80), espacoId).first();
         if (!reg) return json({ ok: false, erro: "Diagnóstico não encontrado." }, 404);
         if (reg.estado !== "concluido") return json({ ok: false, erro: "Conclua o diagnóstico antes de gerar as tarefas." }, 409);
@@ -2966,6 +3003,7 @@ if (url.pathname.startsWith("/api/conta/")) {
         try { b = await request.json(); } catch (e) { return json({ ok: false, erro: "Pedido inválido." }, 400); }
         const espacoId = aparar(b.espaco_id, 80);
         if (!(await ehMembro(espacoId))) return json({ ok: false, erro: "Só quem participa deste espaço acessa o diagnóstico." }, 403);
+        const barrado = await semPlano(espacoId); if (barrado) return barrado;
         const atual = await env.DB.prepare("SELECT * FROM diag_tarefas WHERE id = ? AND espaco_id = ?").bind(aparar(b.id, 80), espacoId).first();
         if (!atual) return json({ ok: false, erro: "Tarefa não encontrada." }, 404);
         const titulo = aparar(b.titulo == null ? atual.titulo : b.titulo, 200);
@@ -3042,6 +3080,7 @@ if (url.pathname.startsWith("/api/conta/")) {
         try { b = await request.json(); } catch (e) { return json({ ok: false, erro: "Pedido inválido." }, 400); }
         const espacoId = aparar(b.espaco_id, 80);
         if (!(await ehMembro(espacoId))) return json({ ok: false, erro: "Só quem participa deste espaço acessa o diagnóstico." }, 403);
+        const barrado = await semPlano(espacoId); if (barrado) return barrado;
         const tarefa = ["copiloto", "sinais", "riscos"].indexOf(String(b.tarefa)) >= 0 ? String(b.tarefa) : "copiloto";
         const contexto = b.contexto && typeof b.contexto === "object" ? b.contexto : {};
         const ctxTxt = JSON.stringify(contexto);
@@ -5086,12 +5125,12 @@ return json({
         if (tipo !== "estudo" && tipo !== "estudo_pessoal") try {
           const plano = (await nfPlanoDe(env, u.id)) || "pro";
           if (plano === "gratis") {
-            return json({ ok: false, erro: "Espaços compartilhados fazem parte dos planos Equipe e Pro." }, 403);
+            return json({ ok: false, erro: "Espaços compartilhados fazem parte dos planos Time e Pro." }, 403);
           }
           if (plano === "equipe") {
             const qtd = await env.DB.prepare("SELECT COUNT(*) AS n FROM espacos WHERE dono_id = ? AND (tipo IS NULL OR tipo NOT IN ('estudo','estudo_pessoal'))").bind(u.id).first();
             if (qtd && Number(qtd.n) >= 1) {
-              return json({ ok: false, erro: "O plano Equipe inclui 1 espaço compartilhado. Para mais, use o plano Pro." }, 403);
+              return json({ ok: false, erro: "O plano Time inclui 1 espaço compartilhado. Para mais, use o plano Pro." }, 403);
             }
           }
         } catch (e) { /* coluna ainda não criada: segue sem limite */ }
@@ -5122,9 +5161,11 @@ return json({
         const b = await request.json();
         const id = String(b.espaco_id || "");
         if ((await papelNoEspaco(id)) !== "dono") return json({ ok: false, erro: "Só o dono pode excluir." }, 403);
-        await garantirChat(env.DB);
+        await garantirChat(env.DB); await garantirFalta(env.DB); await garantirLinks(env.DB);
         await env.DB.batch([
           ...apagarConversas(env.DB, id),
+          ...apagarFalta(env.DB, id), apagarLinks(env.DB, id),
+          ...["diag_tarefas", "diag_registros", "diag_hist", "agenda_espaco", "convites"].map((t) => env.DB.prepare("DELETE FROM " + t + " WHERE espaco_id = ?").bind(id)),
           env.DB.prepare("DELETE FROM chat_anexos WHERE espaco_id = ?").bind(id),
           env.DB.prepare("DELETE FROM projetos_espaco WHERE espaco_id = ?").bind(id),
                   env.DB.prepare("DELETE FROM mensagens_espaco WHERE espaco_id = ?").bind(id),
@@ -5243,7 +5284,12 @@ return json({
         if (!meuPapel) return json({ ok: false, erro: "Você não participa deste espaço." }, 403);
         if (quem !== u.id && meuPapel !== "dono") return json({ ok: false, erro: "Só o dono pode remover pessoas." }, 403);
         if (quem === u.id && meuPapel === "dono") return json({ ok: false, erro: "O dono não pode sair. Exclua o espaço ou o projeto." }, 400);
-        await env.DB.prepare("DELETE FROM membros WHERE espaco_id = ? AND usuario_id = ?").bind(id, quem).run();
+        await garantirFalta(env.DB); await garantirLinks(env.DB);
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM membros WHERE espaco_id = ? AND usuario_id = ?").bind(id, quem),
+          env.DB.prepare("DELETE FROM falta_respostas WHERE usuario_id = ? AND rodada_id IN (SELECT id FROM falta_rodadas WHERE espaco_id = ?)").bind(quem, id),
+          env.DB.prepare("DELETE FROM links_projeto WHERE usuario_id = ? AND espaco_id = ?").bind(quem, id)
+        ]);
         return json({ ok: true });
       }
 
@@ -5306,10 +5352,10 @@ return json({
         const projetoId = String(b.projeto_id || "");
         if ((await papelNoEspaco(id)) !== "dono") return json({ ok: false, erro: "Só o dono pode excluir projetos." }, 403);
         if ((await tipoDoEspaco(id)) === "projeto") return json({ ok: false, erro: "Em um projeto avulso, exclua o projeto inteiro." }, 400);
-        await garantirChat(env.DB);
+        await garantirChat(env.DB); await garantirFalta(env.DB); await garantirLinks(env.DB);
         await env.DB.batch([
           env.DB.prepare("DELETE FROM projetos_espaco WHERE id = ? AND espaco_id = ?").bind(projetoId, id),
-          ...(projetoId ? apagarCanal(env.DB, id, projetoId) : [])
+          ...(projetoId ? [...apagarCanal(env.DB, id, projetoId), ...apagarFalta(env.DB, id, projetoId), apagarLinks(env.DB, id, projetoId)] : [])
         ]);
         return json({ ok: true });
       }
