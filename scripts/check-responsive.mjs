@@ -407,7 +407,7 @@ async function checkWidth(page, width, theme) {
     assert.equal(await page.locator('#homeNotaTitulo').inputValue(),'Registro do projeto');
     await page.keyboard.press('Escape');
     const fases = {
-      afazer:'rgb(91, 107, 134)', andamento:'rgb(217, 119, 6)', aguardando:'rgb(194, 65, 12)',
+      afazer:'rgb(91, 107, 134)', andamento:'rgb(250, 204, 21)', aguardando:'rgb(249, 115, 22)',
       realizado:'rgb(21, 128, 61)', validado:'rgb(37, 99, 235)'
     };
     for (const [fase, cor] of Object.entries(fases)) {
