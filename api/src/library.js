@@ -8,7 +8,12 @@ const catalogo = {
 };
 export async function capacidade(db, uid) {
   const r = await db.prepare("SELECT MIN(vagas) minimo, SUM(vagas) extras FROM library_pedidos WHERE usuario_id=? AND estado='pago'").bind(uid).first();
-  return r.minimo === -1 ? null : 50 + Number(r.extras || 0);
+  return r.minimo === -1 ? null : await livrosDoPlano(db,uid) + Number(r.extras || 0);
+}
+// O Pro inclui 100 livros. Quando o plano acaba, os livros continuam; só não dá para passar de 50.
+async function livrosDoPlano(db, uid) {
+  const u = await db.prepare("SELECT 1 FROM usuarios WHERE id=? AND plano='pro' AND (plano_ate IS NULL OR julianday(plano_ate)>julianday('now'))").bind(uid).first().catch(()=>null);
+  return u ? 100 : 50;
 }
 
 export async function library(env, u, request, json, asaas, cpfValido, ativo) {

@@ -5,6 +5,7 @@
   if (!barraDireita || !botaoPessoas || document.getElementById('btnChatEsp')) return;
 
   var naoLidas = {};
+  var porCanal = {}; /* 'espaco|projeto': mensagens não lidas */
   var resumoCarregado = false;
   var chat = null;
   var INTERVALO_CHAT = 4000;
@@ -39,6 +40,7 @@
     file: svg('<path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z"/><path d="M14 3v5h5"/>'),
     down: svg('<path d="M12 4v11"/><path d="M7.5 11 12 15.5 16.5 11"/><path d="M5 20h14"/>'),
     x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+    tela: svg('<rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 17v4M12 13.5v-6M9.3 10 12 7.3 14.7 10"/>'),
     msg: svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/>')
   };
 
@@ -181,7 +183,7 @@
   contador.className = 'nf-chat-n oculto';
   botaoChat.appendChild(contador);
   barraDireita.insertBefore(botaoChat, botaoPessoas);
-  botaoChat.addEventListener('click', abrirChat);
+  botaoChat.addEventListener('click', function () { abrirChat(); });
 
   function textoContagem(n) { return n > 99 ? '99+' : String(n); }
   function atualizarBotao() {
@@ -498,8 +500,6 @@
     vIco.className = 'nf-vazio-ico';
     vIco.innerHTML = ICO.chat;
     var vTxt = document.createElement('div');
-    vTxt.textContent = 'Nenhuma mensagem ainda. Escreva a primeira! Todos os participantes ' +
-      (esp.tipo === 'projeto' ? 'deste projeto' : 'deste espaço') + ' veem esta conversa.';
     vazio.appendChild(vIco);
     vazio.appendChild(vTxt);
     lista.appendChild(antigas);
@@ -532,7 +532,7 @@
     var campo = document.createElement('textarea');
     campo.rows = 1;
     campo.maxLength = 2000;
-    campo.placeholder = 'Escreva uma mensagem...';
+    campo.placeholder = 'Mensagem';
     campo.setAttribute('aria-label', 'Mensagem');
     var enviar = document.createElement('button');
     enviar.type = 'button';
@@ -561,13 +561,24 @@
     solte.className = 'nf-chat-solte';
     solte.innerHTML = '<div>' + ICO.clip + 'Solte aqui para anexar</div>';
 
-    janela.appendChild(topo);
-    janela.appendChild(lista);
-    janela.appendChild(novas);
-    janela.appendChild(erro);
-    janela.appendChild(previa);
-    janela.appendChild(compor);
-    janela.appendChild(solte);
+    /* conversas e participantes */
+    var lado = document.createElement('aside');
+    lado.className = 'nf-chat-lado';
+    var centro = document.createElement('div'); centro.className = 'nf-chat-centro';
+    var corpo = document.createElement('div'); corpo.className = 'nf-chat-corpo';
+    var conversa = document.createElement('div'); conversa.className = 'nf-chat-conversa';
+    var palco = document.createElement('div'); palco.className = 'nf-palco'; palco.hidden = true;
+    var video = document.createElement('video'); video.autoplay = true; video.muted = true; video.playsInline = true; video.setAttribute('playsinline', '');
+    var recado = document.createElement('p'); recado.setAttribute('role', 'status');
+    var palcoBts = document.createElement('div'); palcoBts.className = 'nf-palco-bts';
+    palco.append(video, recado, palcoBts);
+    var aviso = document.createElement('div'); aviso.className = 'nf-tela-aviso'; aviso.hidden = true;
+    var btTela = document.createElement('button'); btTela.type = 'button'; btTela.className = 'nf-tela-bt icone';
+    topo.insertBefore(btTela, fechar);
+    conversa.append(aviso, lista, novas, erro, previa, compor);
+    corpo.append(palco, conversa);
+    centro.append(topo, corpo);
+    janela.append(lado, centro, solte);
     overlay.appendChild(janela);
     document.body.appendChild(overlay);
 
@@ -575,7 +586,8 @@
       overlay: overlay, janela: janela, lista: lista, antigas: antigas, msgs: msgs, vazio: vazio,
       novas: novas, erro: erro, previa: previa, compor: compor, campo: campo, enviar: enviar,
       fechar: fechar, btnAnexo: btnAnexo, btnEmoji: btnEmoji, inFoto: inFoto, inArq: inArq,
-      solte: solte, pop: null
+      solte: solte, pop: null, lado: lado, corpo: corpo, palco: palco, video: video, recado: recado, palcoBts: palcoBts,
+      aviso: aviso, btTela: btTela, titulo: nome, rotulo: rotulo
     };
   }
 
@@ -664,17 +676,143 @@
     return entrou;
   }
 
+  /* ---------- conversas: todos do espaço e uma por projeto ---------- */
+  function projetosDoEspaco() {
+    var esp = espacoSelecionado();
+    if (!esp || esp.tipo === 'projeto') return [];
+    return Object.keys(projEsp).filter(function (id) { return id !== 'avulsas' && projEsp[id] && projEsp[id].dados; })
+      .map(function (id) { return { id: id, nome: nomeProj(id, projEsp[id].dados) }; })
+      .sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
+  }
+  function nomeCanal(canal) {
+    var esp = espacoSelecionado(), p = projetosDoEspaco().find(function (x) { return x.id === canal; });
+    return p ? p.nome : esp && esp.tipo === 'projeto' ? esp.nome : 'Todos do espaço';
+  }
+  function daConversa() { return '?id=' + encodeURIComponent(chat.espacoId) + (chat.canal ? '&canal=' + encodeURIComponent(chat.canal) : ''); }
+  function desenharLado() {
+    var c = chat; if (!c) return;
+    var esp = espacoSelecionado(), projs = projetosDoEspaco(), l = c.ref.lado, rolou = l.scrollTop;
+    var h = document.createElement('h2'); h.textContent = esp ? esp.nome : '';
+    var canais = document.createElement('div'); canais.className = 'nf-canais'; canais.setAttribute('role', 'navigation'); canais.setAttribute('aria-label', 'Conversas');
+    [{ id: '', nome: nomeCanal('') }].concat(projs).forEach(function (p) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'nf-canal'; b.title = p.nome;
+      var n = document.createElement('span'); n.textContent = p.nome; b.appendChild(n);
+      if (p.id === c.canal) b.setAttribute('aria-current', 'true');
+      var q = p.id === c.canal ? 0 : porCanal[c.espacoId + '|' + p.id] || 0;
+      if (q) { var bolha = document.createElement('span'); bolha.className = 'nf-chat-n'; bolha.textContent = textoContagem(q); bolha.setAttribute('aria-label', q + ' não lidas'); b.appendChild(bolha); }
+      b.addEventListener('click', function () { trocarCanal(p.id); });
+      canais.appendChild(b);
+    });
+    var hp = document.createElement('h3'); hp.textContent = espMembros.length === 1 ? '1 participante' : espMembros.length + ' participantes';
+    var gente = document.createElement('ul'); gente.className = 'nf-gente';
+    espMembros.forEach(function (m) {
+      var li = document.createElement('li'), i = document.createElement('i'), s = document.createElement('span');
+      i.textContent = inicial(m.nome); i.style.background = corDe(m.id || m.usuario_id); s.textContent = m.nome + ((m.id || m.usuario_id) === meuId() ? ' (você)' : '');
+      li.append(i, s); gente.appendChild(li);
+    });
+    l.classList.toggle('sozinho', !projs.length);
+    l.replaceChildren(h, canais, hp, gente); l.scrollTop = rolou;
+    c.ref.titulo.textContent = nomeCanal(c.canal);
+    c.ref.rotulo.textContent = (espMembros.length === 1 ? '1 participante' : espMembros.length + ' participantes') + (c.canal && esp ? ' de ' + esp.nome : '');
+    c.ref.vazio.lastChild.textContent = 'Nenhuma mensagem ainda. Todos os participantes ' + (c.canal || (esp && esp.tipo === 'projeto') ? 'do projeto' : 'do espaço') + ' veem esta conversa.';
+  }
+  function trocarCanal(canal) {
+    var c = chat; if (!c || c.canal === canal) return;
+    fecharPop(); limparAnexo(); pararDeVer();
+    c.rascunhos[c.canal] = c.ref.campo.value; c.ref.campo.value = c.rascunhos[canal] || ''; ajustarAltura(); atualizarEnviar();
+    c.canal = canal; c.tela = null; desenharTela();
+    abrirConversa();
+  }
+  async function abrirConversa() {
+    var c = chat, canal = c.canal, ref = c.ref;
+    Object.assign(c, { mensagens: [], ids: {}, cursor: 0, temMais: false, ultimoLido: 0, pendentes: 0, carregando: true });
+    ref.novas.classList.add('oculto'); desenhar(); ref.vazio.classList.add('oculto'); desenharLado();
+    try {
+      var r = await api(daConversa(), 'GET');
+      if (chat !== c || c.canal !== canal) return;
+      if (r.status === 403) { fecharChat(); toast('Você não participa deste espaço.', true); return; }
+      if (r.j.canal_removido) { toast('Este projeto não existe mais.', true); trocarCanal(''); return; }
+      if (!r.j.ok) throw new Error(r.j.erro || '');
+      var lista = r.j.mensagens || [];
+      lista.forEach(function (m) { if (m.id > c.cursor) c.cursor = m.id; });
+      juntar(lista); c.temMais = !!r.j.tem_mais;
+      desenhar(); irParaOFimComFotos(c); marcarLido(); telaMudou(r.j.tela);
+    } catch (e) {
+      if (chat !== c || c.canal !== canal) return;
+      ref.vazio.lastChild.textContent = 'Não consegui carregar a conversa. Verifique a internet e abra de novo.';
+      ref.vazio.classList.remove('oculto');
+    } finally { if (c.canal === canal) c.carregando = false; }
+  }
+
+  /* ---------- tela compartilhada ---------- */
+  function telaMudou(t) {
+    var c = chat; if (!c) return;
+    var antes = c.tela && c.tela.id; c.tela = t || null;
+    if (antes !== (c.tela && c.tela.id) || !c.telaPronta) desenharTela();
+  }
+  function minhaAqui() { var m = NFTela.minha(); return !!(m && chat && m.espaco === chat.espacoId && m.canal === chat.canal); }
+  function desenharTela() {
+    var c = chat; if (!c) return; c.telaPronta = true;
+    var b = c.ref.btTela, m = NFTela.minha(), a = c.ref.aviso;
+    b.innerHTML = ICO.tela + '<span></span>'; b.lastChild.textContent = m ? 'Parar de mostrar' : 'Compartilhar tela';
+    b.classList.toggle('parar', !!m); b.setAttribute('aria-label', b.lastChild.textContent); b.title = b.lastChild.textContent;
+    a.replaceChildren(); a.hidden = true;
+    var txt = document.createElement('span');
+    if (m) {
+      var n = NFTela.assistindo();
+      txt.textContent = 'Você está mostrando a tela em ' + m.nome + '. ' + (n ? (n === 1 ? '1 pessoa assistindo.' : n + ' pessoas assistindo.') : 'Ninguém assistindo ainda.');
+      a.append(txt); a.hidden = false;
+    } else if (c.tela && c.tela.usuario_id !== meuId() && NFTela.vendo() !== c.tela.id) {
+      txt.textContent = String(c.tela.nome || 'Alguém').split(' ')[0] + ' está mostrando a tela.';
+      var v = document.createElement('button'); v.type = 'button'; v.className = 'nf-tela-bt'; v.textContent = 'Assistir'; v.addEventListener('click', assistir);
+      a.append(txt, v); a.hidden = false;
+    }
+  }
+  async function alternarTela() {
+    var c = chat;
+    if (NFTela.minha()) { NFTela.parar(); return; }
+    if (!NFTela.podeMostrar()) { mostrarErro('O celular não deixa sites mostrarem a tela. Abra o NowFind no computador para mostrar; pelo celular dá para assistir.'); return; }
+    pararDeVer();
+    var r = await NFTela.mostrar(c.espacoId, c.canal, nomeCanal(c.canal), function () { if (chat) { if (!NFTela.minha() && chat.tela && chat.tela.usuario_id === meuId()) chat.tela = null; desenharTela(); } });
+    if (r.erro && chat === c) mostrarErro(r.erro);
+  }
+  function assistir() {
+    var c = chat; if (!c || !c.tela) return;
+    var ref = c.ref; ref.palco.hidden = false; ref.corpo.classList.add('com-palco'); ref.palcoBts.replaceChildren();
+    function bt(t, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.addEventListener('click', fn); ref.palcoBts.appendChild(b); return b; }
+    NFTela.assistir(c.tela, ref.video, function (estado, extra) {
+      if (chat !== c) return;
+      ref.palcoBts.replaceChildren();
+      if (estado === 'ligando') { ref.recado.textContent = 'Ligando com quem está mostrando a tela…'; bt('Cancelar', pararDeVer); }
+      if (estado === 'ao vivo') {
+        ref.recado.textContent = '';
+        if (extra) { ref.video.muted = true; var som = bt('Ligar som', function () { ref.video.muted = !ref.video.muted; som.textContent = ref.video.muted ? 'Ligar som' : 'Desligar som'; }); }
+        if (ref.palco.requestFullscreen || ref.video.webkitEnterFullscreen) bt('Tela cheia', function () { if (document.fullscreenElement) document.exitFullscreen(); else if (ref.palco.requestFullscreen) ref.palco.requestFullscreen(); else ref.video.webkitEnterFullscreen(); });
+        bt('Sair', pararDeVer);
+      }
+      if (estado === 'fim') { if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); ref.recado.textContent = extra || 'A transmissão terminou.'; bt('Fechar', pararDeVer); }
+      desenharTela();
+    });
+    desenharTela();
+  }
+  function pararDeVer() {
+    NFTela.sair(); var c = chat; if (!c) return;
+    c.ref.palco.hidden = true; c.ref.corpo.classList.remove('com-palco'); c.ref.recado.textContent = ''; desenharTela();
+  }
+
   async function marcarLido() {
     var c = chat;
     if (!c || !c.mensagens.length) return;
     var ate = c.mensagens[c.mensagens.length - 1].id;
     if (ate <= c.ultimoLido) return;
     c.ultimoLido = ate;
-    delete naoLidas[c.espacoId];
+    var chave = c.espacoId + '|' + c.canal;
+    naoLidas[c.espacoId] = Math.max(0, (naoLidas[c.espacoId] || 0) - (porCanal[chave] || 0)); if (!naoLidas[c.espacoId]) delete naoLidas[c.espacoId];
+    delete porCanal[chave];
     atualizarBotao();
     marcarMenu();
     try {
-      await api('/lido', 'POST', { espaco_id: c.espacoId, ate_id: ate });
+      await api('/lido', 'POST', { espaco_id: c.espacoId, canal: c.canal, ate_id: ate });
     } catch (e) {
       c.ultimoLido = 0;
     }
@@ -705,20 +843,23 @@
 
   async function buscarNovas() {
     var c = chat;
-    if (!c || c.ocupado || document.visibilityState !== 'visible') return;
+    if (!c || c.ocupado || c.carregando || document.visibilityState !== 'visible') return;
+    var canal = c.canal;
     c.ocupado = true;
     try {
-      var r = await api('?id=' + encodeURIComponent(c.espacoId) + (c.cursor ? '&depois=' + c.cursor : ''), 'GET');
-      if (chat !== c) return;
+      var r = await api(daConversa() + (c.cursor ? '&depois=' + c.cursor : ''), 'GET');
+      if (chat !== c || c.canal !== canal) return;
       if (r.status === 403) {
         fecharChat();
         if (typeof toast === 'function') toast('Você não participa mais deste espaço.', true);
         return;
       }
+      if (r.j.canal_removido) { toast('Este projeto não existe mais.', true); trocarCanal(''); return; }
       if (r.j.ok) {
         var lista = r.j.mensagens || [];
         lista.forEach(function (m) { if (m.id > c.cursor) c.cursor = m.id; });
         incorporar(lista, false);
+        telaMudou(r.j.tela);
         if (lista.length >= 200) setTimeout(buscarNovas, 200);
       }
     } catch (e) {
@@ -730,11 +871,12 @@
   async function carregarAnteriores() {
     var c = chat;
     if (!c || c.carregandoAntes || !c.temMais || !c.mensagens.length) return;
+    var canal = c.canal;
     c.carregandoAntes = true;
     c.ref.antigas.disabled = true;
     try {
-      var r = await api('?id=' + encodeURIComponent(c.espacoId) + '&antes=' + c.mensagens[0].id, 'GET');
-      if (chat !== c) return;
+      var r = await api(daConversa() + '&antes=' + c.mensagens[0].id, 'GET');
+      if (chat !== c || c.canal !== canal) return;
       if (r.j.ok) {
         var l = c.ref.lista;
         var alturaAntes = l.scrollHeight;
@@ -831,10 +973,11 @@
     if (!c || c.enviando) return;
     var texto = c.ref.campo.value.trim();
     if (!texto && !c.anexo) return;
+    var canal = c.canal;
     c.enviando = true;
     atualizarEnviar();
     try {
-      var corpo = { espaco_id: c.espacoId, texto: texto };
+      var corpo = { espaco_id: c.espacoId, canal: canal, texto: texto };
       if (c.anexo) corpo.anexo = { nome: c.anexo.nome, tipo: c.anexo.tipo, dados: c.anexo.dados };
       var r = await api('/enviar', 'POST', corpo);
       if (chat !== c) return;
@@ -847,6 +990,7 @@
         mostrarErro(r.j.erro || 'Não foi possível enviar. Tente de novo.');
         return;
       }
+      if (c.canal !== canal) { c.rascunhos[canal] = ''; return; }
       c.ref.campo.value = '';
       ajustarAltura();
       limparAnexo();
@@ -960,7 +1104,7 @@
     fecharChat();
   }
 
-  async function abrirChat() {
+  async function abrirChat(canalInicial) {
     if (chat || !token()) return;
     if (typeof espNaHub !== 'undefined' && espNaHub) return;
     var esp = espacoSelecionado();
@@ -970,13 +1114,14 @@
     var c = chat = {
       espacoId: esp.id, ref: ref, mensagens: [], ids: {}, cursor: 0, temMais: false, ultimoLido: 0,
       pendentes: 0, ocupado: false, enviando: false, carregandoAntes: false, anexo: null,
-      timer: null, timerErro: null
+      timer: null, timerErro: null, tela: null, rascunhos: {},
+      canal: projetosDoEspaco().some(function (p) { return p.id === (canalInicial || projEspAberto); }) ? canalInicial || projEspAberto : ''
     };
+    ref.btTela.addEventListener('click', alternarTela);
     document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', aoTeclar);
 
     ref.fechar.addEventListener('click', fecharChat);
-    ref.overlay.addEventListener('click', function (e) { if (e.target === ref.overlay) fecharChat(); });
     ref.antigas.addEventListener('click', carregarAnteriores);
     ref.enviar.addEventListener('click', enviar);
     ref.btnEmoji.addEventListener('click', abrirEmojis);
@@ -1042,29 +1187,12 @@
     });
     ref.lista.addEventListener('click', fecharPop);
 
-    try {
-      var r = await api('?id=' + encodeURIComponent(c.espacoId), 'GET');
-      if (chat !== c) return;
-      if (r.status === 403) {
-        fecharChat();
-        if (typeof toast === 'function') toast('Você não participa deste espaço.', true);
-        return;
-      }
-      if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível abrir o chat.');
-      var lista = r.j.mensagens || [];
-      lista.forEach(function (m) { if (m.id > c.cursor) c.cursor = m.id; });
-      juntar(lista);
-      c.temMais = !!r.j.tem_mais;
-      desenhar();
-      irParaOFimComFotos(c);
-      marcarLido();
-    } catch (e) {
-      if (chat !== c) return;
-      ref.vazio.querySelector('div:last-child').textContent = 'Não consegui carregar a conversa. Verifique a internet e abra o chat de novo.';
-      ref.vazio.classList.remove('oculto');
-    }
+    desenharTela();
+    await abrirConversa();
     if (chat === c) {
       c.timer = setInterval(buscarNovas, INTERVALO_CHAT);
+      c.timerResumo = setInterval(carregarResumo, 20000);
+      carregarResumo();
       if (window.matchMedia('(pointer:fine)').matches) ref.campo.focus();
     }
   }
@@ -1072,8 +1200,10 @@
   function fecharChat() {
     var c = chat;
     if (!c) return;
+    pararDeVer();
     chat = null;
     clearInterval(c.timer);
+    clearInterval(c.timerResumo);
     clearTimeout(c.timerErro);
     if (c.anexo && c.anexo.previa) URL.revokeObjectURL(c.anexo.previa);
     document.removeEventListener('keydown', aoTeclar);
@@ -1091,7 +1221,14 @@
       if (!r.j.ok) return;
       var novo = {};
       (r.j.espacos || []).forEach(function (x) { novo[x.espaco_id] = Number(x.nao_lidas) || 0; });
-      if (chat) delete novo[chat.espacoId];
+      var canais = {};
+      (r.j.canais || []).forEach(function (x) { canais[x.espaco_id + '|' + x.canal] = Number(x.nao_lidas) || 0; });
+      if (chat) {
+        var chave = chat.espacoId + '|' + chat.canal;
+        novo[chat.espacoId] = (novo[chat.espacoId] || 0) - (canais[chave] || 0); if (novo[chat.espacoId] <= 0) delete novo[chat.espacoId];
+        delete canais[chave];
+      }
+      porCanal = canais; if (chat) desenharLado();
       var aumentou = null;
       Object.keys(novo).forEach(function (id) {
         if (resumoCarregado && novo[id] > (naoLidas[id] || 0)) aumentou = id;
@@ -1107,7 +1244,7 @@
       if (aumentou && typeof toast === 'function') {
         var nomeEsp = 'um espaço';
         (typeof espacos !== 'undefined' ? espacos : []).forEach(function (e) { if (e.id === aumentou) nomeEsp = e.nome; });
-        toast('Nova mensagem em ' + nomeEsp, false);
+        if (!chat || chat.espacoId !== aumentou) toast('Nova mensagem em ' + nomeEsp, false);
       }
     } catch (e) {}
   }

@@ -1,0 +1,72 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import worker from '../src/index.js';
+function base(){
+  const sql=new DatabaseSync(':memory:');
+  sql.exec(`CREATE TABLE usuarios(id TEXT PRIMARY KEY,nome,email,plano,plano_ate);CREATE TABLE sessoes(token,usuario_id,expira_em);
+    CREATE TABLE espacos(id TEXT PRIMARY KEY,nome,dono_id,tipo,criado_em);CREATE TABLE membros(espaco_id,usuario_id,papel,criado_em);CREATE TABLE convites(espaco_id,email);
+    CREATE TABLE projetos_espaco(id TEXT PRIMARY KEY,espaco_id,conteudo,versao,atualizado_em);
+    CREATE TABLE mensagens_espaco(id INTEGER PRIMARY KEY AUTOINCREMENT,espaco_id,usuario_id,texto,criado_em);
+    CREATE TABLE chat_leitura(espaco_id,usuario_id,ultimo_id,PRIMARY KEY(espaco_id,usuario_id));
+    CREATE TABLE chat_anexos(id INTEGER PRIMARY KEY AUTOINCREMENT,mensagem_id,espaco_id,nome,tipo,tamanho,dados,criado_em);
+    INSERT INTO espacos VALUES('e','Equipe','ana','espaco','x');INSERT INTO projetos_espaco VALUES('p1','e','{}',1,'x');`);
+  for(const n of ['ana','bia','caio','fora']){sql.prepare('INSERT INTO usuarios VALUES(?,?,?,?,NULL)').run(n,n[0].toUpperCase()+n.slice(1)+' Silva',n+'@example.invalid','pro');sql.prepare("INSERT INTO sessoes VALUES(?,?,'2099-01-01')").run(n,n);if(n!=='fora')sql.prepare("INSERT INTO membros VALUES('e',?,?,'x')").run(n,n==='ana'?'dono':'editor');}
+  sql.exec("INSERT INTO mensagens_espaco(espaco_id,usuario_id,texto,criado_em) VALUES('e','bia','antiga','2026-12-01')");
+  const st=(q,p=[])=>({bind:(...a)=>st(q,a),first:async()=>sql.prepare(q).get(...p)??null,all:async()=>({results:sql.prepare(q).all(...p)}),run:async()=>{const r=sql.prepare(q).run(...p);return {meta:{changes:Number(r.changes),last_row_id:Number(r.lastInsertRowid)}}}});
+  const env={DB:{prepare:q=>st(q),batch:async l=>{const o=[];for(const s of l)o.push(await s.run());return o}}};
+  const api=async(quem,rota,corpo)=>{const r=await worker.fetch(new Request('https://t.invalid/api/conta/espacos/'+rota,{method:corpo?'POST':'GET',headers:{Authorization:'Bearer '+quem},body:corpo&&JSON.stringify(corpo)}),env,{waitUntil(){}});return {s:r.status,...await r.json()}};
+  return {sql,api};
+}
+test('cada projeto tem a sua conversa e as mensagens antigas ficam na de todos',async()=>{
+  const {sql,api}=base();
+  assert.equal((await api('ana','chat?id=e')).mensagens[0].texto,'antiga');
+  assert.equal((await api('bia','chat/enviar',{espaco_id:'e',canal:'p1',texto:'só do projeto'})).ok,true);
+  assert.deepEqual((await api('ana','chat?id=e&canal=p1')).mensagens.map(m=>m.texto),['só do projeto']);
+  assert.equal((await api('ana','chat?id=e')).mensagens.length,1);
+  let r=await api('ana','chat/resumo'); assert.equal(r.espacos[0].nao_lidas,2); assert.equal(r.canais.length,2);
+  await api('ana','chat/lido',{espaco_id:'e',canal:'p1',ate_id:2});
+  r=await api('ana','chat/resumo'); assert.deepEqual(r.canais.map(c=>c.canal),['']);
+  await api('ana','chat/lido',{espaco_id:'e',ate_id:2}); assert.equal((await api('ana','chat/resumo')).espacos.length,0);
+  assert.equal((await api('fora','chat?id=e&canal=p1')).s,403);
+  assert.equal((await api('ana','chat?id=e&canal=outro')).s,404);
+  assert.equal((await api('ana','projetos/excluir',{espaco_id:'e',projeto_id:'p1'})).ok,true);
+  assert.equal(sql.prepare("SELECT COUNT(*) n FROM mensagens_espaco WHERE canal='p1'").get().n,0);
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM mensagens_espaco').get().n,1);
+});
+test('tela: uma por conversa, sinais só para o destinatário e nada sobra no fim',async()=>{
+  const {sql,api}=base();
+  const t=await api('ana','chat/tela/iniciar',{espaco_id:'e',canal:'p1'}); assert.equal(t.ok,true); assert.ok(t.lista[0].urls);
+  assert.equal((await api('fora','chat/tela/iniciar',{espaco_id:'e'})).s,403);
+  assert.match((await api('bia','chat/tela/iniciar',{espaco_id:'e',canal:'p1'})).erro,/^Ana já/);
+  assert.equal((await api('bia','chat?id=e&canal=p1')).tela.usuario_id,'ana'); assert.equal((await api('bia','chat?id=e')).tela,null);
+  assert.equal((await api('bia','chat/tela/sinal',{tela:t.id,para:'ana:',par:'x1',dados:{tipo:'entrar'}})).ok,true);
+  assert.equal((await api('bia','chat/tela/sinal',{tela:t.id,para:'caio:',par:'x1',dados:{}})).s,403);
+  assert.equal((await api('fora','chat/tela/sinal',{tela:t.id,para:'ana:',par:'x1',dados:{}})).s,403);
+  assert.equal((await api('ana','chat/tela/sinal',{tela:t.id,para:'fora:x1',dados:{}})).s,403);
+  assert.deepEqual((await api('ana','chat/tela/sinais?tela='+t.id)).sinais.map(s=>[s.de,s.dados.tipo]),[['bia:x1','entrar']]);
+  assert.equal((await api('caio','chat/tela/sinais?tela='+t.id+'&par=x1')).sinais.length,0);
+  assert.equal((await api('bia','chat/tela/parar',{tela:t.id})).s,403);
+  assert.equal((await api('ana','chat/tela/parar',{tela:t.id})).ok,true);
+  assert.equal(sql.prepare('SELECT (SELECT COUNT(*) FROM chat_sinais)+(SELECT COUNT(*) FROM chat_telas) n').get().n,0);
+  const v=await api('ana','chat/tela/iniciar',{espaco_id:'e'}); sql.prepare('UPDATE chat_telas SET visto_em=1').run();
+  assert.equal((await api('bia','chat?id=e')).tela,null); assert.equal((await api('bia','chat/tela/sinais?tela='+v.id)).ativa,false);
+  assert.equal((await api('bia','chat/tela/iniciar',{espaco_id:'e'})).ok,true);
+});
+test('atualizar o servidor não muda nem apaga nada de quem já tem conta',async()=>{
+  const {sql,api}=base(); const {gestao}=await import('../src/gestao.js');
+  sql.exec(`CREATE TABLE dados_usuario(usuario_id TEXT PRIMARY KEY,conteudo,atualizado_em);INSERT INTO dados_usuario VALUES('ana','{"itens":[{"id":"1","texto":"Tarefa antiga"}],"library":{"livros":[{"id":"l"}]}}','2026-11-02');
+    CREATE TABLE movimentos(id INTEGER PRIMARY KEY AUTOINCREMENT,tipo TEXT,plano,motivo,comentario,criado_em);INSERT INTO movimentos(tipo,criado_em) VALUES('excluiu_conta','2026-12-18');
+    ALTER TABLE usuarios ADD COLUMN criado_em; UPDATE usuarios SET criado_em='2026-11-01';
+    CREATE TABLE assinaturas(usuario_id,assinatura_asaas,plano,ciclo,status,atualizado_em);CREATE TABLE pagamentos_asaas(id,usuario_id,recebido_em);
+    CREATE TABLE consumo_ia(usuario_id,mes,modelo,chamadas,falhas,sem_medicao,entrada,saida,nanos_usd);CREATE TABLE uso_ia(usuario_id,dia,usos);
+    INSERT INTO chat_leitura VALUES('e','ana',1);INSERT INTO chat_anexos(mensagem_id,espaco_id,nome) VALUES(1,'e','foto.jpg');`);
+  const tabelas=sql.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(t=>t.name);
+  const colunas=Object.fromEntries(tabelas.map(t=>[t,sql.prepare(`PRAGMA table_info('${t}')`).all().map(c=>c.name).join()]));
+  const foto=()=>JSON.stringify(tabelas.map(t=>sql.prepare(`SELECT ${colunas[t]} FROM ${t} ORDER BY rowid`).all()));
+  const antes=foto();
+  await api('ana','chat/resumo'); await api('ana','chat?id=e');
+  const st=(q,p=[])=>({bind:(...a)=>st(q,a),run:async()=>/^(SELECT|PRAGMA)/i.test(q)?{results:sql.prepare(q).all(...p)}:(sql.prepare(q).run(...p),{}),all:async()=>({results:sql.prepare(q).all(...p)})});
+  await gestao({DB:{prepare:q=>st(q),batch:l=>Promise.all(l.map(x=>x.run()))}},'ana',null);
+  assert.equal(foto(),antes);
+});

@@ -98,16 +98,20 @@ test('D1 local: painel do proprietário abre e conta Time e Pro sem o titular',a
     'CREATE TABLE sessoes(token,usuario_id,expira_em)',
     "INSERT INTO sessoes VALUES('s','u','2099-01-01'),('outro','v','2099-01-01')",
     'CREATE TABLE uso_ia(usuario_id,dia,usos)',
+    'CREATE TABLE assinaturas(usuario_id TEXT PRIMARY KEY,assinatura_asaas,plano,ciclo,cliente_asaas,status,atualizado_em)',
+    'CREATE TABLE pagamentos_asaas(id TEXT PRIMARY KEY,usuario_id,evento,recebido_em,assinatura_asaas,vencimento)',
     'CREATE TABLE espacos(dono_id,tipo)',
     'CREATE TABLE library_acervos(usuario_id,quantidade)',
     ...readFileSync(new URL('../migrations/0006_consumo_ia.sql',import.meta.url),'utf8').split(';').filter(q=>q.trim())
   ])await DB.prepare(sql).run();
   const env={DB,NF_AMBIENTE:'producao',NF_OWNER_SHA256:createHash('sha256').update(JSON.stringify(['u','test@example.invalid'])).digest('hex')};
-  const get=token=>worker.fetch(new Request('https://test.invalid/api/conta/gestao?mes=2026-12',{headers:{Authorization:'Bearer '+token}}),env);
+  const get=token=>worker.fetch(new Request('https://test.invalid/api/conta/gestao',{headers:{Authorization:'Bearer '+token}}),env);
   assert.equal((await get('outro')).status,404);
   const res=await get('s');
   assert.equal(res.status,200);
-  const data=await res.json();
-  assert.deepEqual(data.contas,{total:3,novas:3,time:1,pro:1});
-  assert.match(data.painel,/Acessos rápidos/);
+  const {visao}=await res.json();
+  assert.equal(visao.contas.agora,2);
+  assert.deepEqual(visao.planos.cortesia,{equipe:1,pro:1});
+  assert.deepEqual(visao.planos.pagando,{equipe:0,pro:0});
+  assert.equal(visao.dinheiro,null);
 });

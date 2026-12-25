@@ -996,6 +996,7 @@ function renderUso() {
   }
   const ofertas = planoLib.ofertas || {};
   $('#pacotes').innerHTML = '<div class="'+(LIMITE===50?'on':'')+'"><span>Grátis</span><strong>50 livros</strong><small>Incluídos na conta</small></div>' +
+    '<div class="'+(LIMITE===100?'on':'')+'"><span>Plano Pro</span><strong>100 livros</strong><small>'+(LIMITE===100?'Incluídos no seu plano':'Incluídos nos R$ 40 por mês')+'</small></div>' +
     Object.entries(ofertas).map(([chave,p])=>'<div class="'+(livre && p.vagas===-1?'on':'')+'"><span>'+esc(nomeLib(p.vagas))+'</span><strong>'+precoLib(p.valor)+'</strong><small>Pagamento único</small>'+
       (ativos?'<button type="button" class="bt bt-nav" data-pacote="'+esc(chave)+'">Comprar</button>':'')+'</div>').join('');
   const pedido = $('#pedidoLib');
