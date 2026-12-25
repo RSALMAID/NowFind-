@@ -5,6 +5,7 @@ import {prepararBanco,conferirBanco} from './schema.js';
 import {registrarMovimento,lerMotivo} from './movimentos.js';
 import {checkoutValido} from './checkout.js';
 import {acervo} from "./acervo.js";
+import {garantirChat, canalValido, apagarConversas, apagarCanal, telaAtiva, rotasTela} from "./tela.js";
 import {library, capacidade, confirmarLibrary} from "./library.js";
 import {GEMMA, GPT, LLAMA, WHISPER, modeloConversa, executarIA} from "./ia.js";
 // @ts-nocheck
@@ -2402,6 +2403,7 @@ if (url.pathname.startsWith("/api/conta/")) {
           return json({ ok: false, erro: "Não foi possível confirmar o cancelamento da assinatura. Sua conta foi preservada; aguarde a conciliação." }, 502);
         }
       }
+      await garantirChat(env.DB);
       const planoSaida = await nfPlanoDe(env, u.id).catch(() => null);
       const criada = await env.DB.prepare("SELECT strftime('%Y-%m', criado_em, '-3 hours') mes FROM usuarios WHERE id = ?").bind(u.id).first().catch(() => null);
       const passos = [];
@@ -2422,6 +2424,7 @@ if (url.pathname.startsWith("/api/conta/")) {
           ).bind(e.id, outro.usuario_id));
         } else {
           passos.push(env.DB.prepare("DELETE FROM agenda_espaco WHERE espaco_id = ?").bind(e.id));
+          passos.push(...apagarConversas(env.DB, e.id));
           passos.push(env.DB.prepare("DELETE FROM chat_anexos WHERE espaco_id = ?").bind(e.id));
           passos.push(env.DB.prepare("DELETE FROM diag_tarefas WHERE espaco_id = ?").bind(e.id));
           passos.push(env.DB.prepare("DELETE FROM diag_registros WHERE espaco_id = ?").bind(e.id));
@@ -2438,6 +2441,9 @@ if (url.pathname.startsWith("/api/conta/")) {
       passos.push(env.DB.prepare("DELETE FROM membros WHERE usuario_id = ?").bind(u.id));
            passos.push(env.DB.prepare("DELETE FROM convites WHERE email = ? OR convidado_por = ?").bind(String(u.email || "").toLowerCase(), u.id));
       passos.push(env.DB.prepare("DELETE FROM chat_leitura WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM chat_canal_leitura WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM chat_telas WHERE usuario_id = ?").bind(u.id));
+      passos.push(env.DB.prepare("DELETE FROM chat_sinais WHERE de LIKE ? OR para LIKE ?").bind(u.id + ":%", u.id + ":%"));
       /* mensagens em conversas de grupo ficam, sem ligação com a pessoa */
       passos.push(env.DB.prepare(
         "UPDATE mensagens_espaco SET usuario_id = 'excluido' WHERE usuario_id = ?"
@@ -4847,6 +4853,8 @@ return json({
 
       /* ===== CHAT DO ESPAÇO / PROJETO AVULSO (com emojis, fotos e arquivos) ===== */
       if (url.pathname.startsWith("/api/conta/espacos/chat")) {
+        await garantirChat(env.DB);
+        if (url.pathname.startsWith("/api/conta/espacos/chat/tela/")) return await rotasTela({ env, u, request, url, json, papelNoEspaco });
         const inteiro = (v) => {
           const n = Number(v);
           return Number.isInteger(n) && n > 0 ? n : 0;
@@ -4867,14 +4875,20 @@ return json({
         /* RESUMO: mensagens não lidas em cada espaço onde eu participo */
         if (request.method === "GET" && url.pathname === "/api/conta/espacos/chat/resumo") {
           const r = await env.DB.prepare(
-            "SELECT m.espaco_id AS espaco_id, COUNT(*) AS nao_lidas, MAX(m.id) AS ultima_id " +
+            "SELECT m.espaco_id AS espaco_id, m.canal AS canal, COUNT(*) AS nao_lidas, MAX(m.id) AS ultima_id " +
             "FROM membros mb " +
             "JOIN mensagens_espaco m ON m.espaco_id = mb.espaco_id " +
             "LEFT JOIN chat_leitura l ON l.espaco_id = mb.espaco_id AND l.usuario_id = mb.usuario_id " +
-            "WHERE mb.usuario_id = ? AND m.usuario_id <> ? AND m.id > COALESCE(l.ultimo_id, 0) " +
-            "GROUP BY m.espaco_id"
+            "LEFT JOIN chat_canal_leitura c ON c.espaco_id = mb.espaco_id AND c.usuario_id = mb.usuario_id AND c.canal = m.canal " +
+            "WHERE mb.usuario_id = ? AND m.usuario_id <> ? AND m.id > CASE WHEN m.canal = '' THEN COALESCE(l.ultimo_id, 0) ELSE COALESCE(c.ultimo_id, 0) END " +
+            "GROUP BY m.espaco_id, m.canal"
           ).bind(u.id, u.id).all();
-          return json({ ok: true, espacos: r.results || [] });
+          const canais = r.results || [], porEspaco = {};
+          for (const c of canais) {
+            const e = porEspaco[c.espaco_id] ||= { espaco_id: c.espaco_id, nao_lidas: 0, ultima_id: 0 };
+            e.nao_lidas += c.nao_lidas; e.ultima_id = Math.max(e.ultima_id, c.ultima_id);
+          }
+          return json({ ok: true, espacos: Object.values(porEspaco), canais });
         }
 
         /* BAIXAR UM ANEXO (só quem participa do espaço) */
@@ -4907,6 +4921,8 @@ return json({
         if (request.method === "GET" && url.pathname === "/api/conta/espacos/chat") {
           const id = url.searchParams.get("id") || "";
           if (!(await papelNoEspaco(id))) return json({ ok: false, erro: "Você não participa deste espaço." }, 403);
+          const canal = url.searchParams.get("canal") || "";
+          if (!(await canalValido(env.DB, id, canal))) return json({ ok: false, erro: "Este projeto não existe mais.", canal_removido: true }, 404);
           const depois = inteiro(url.searchParams.get("depois"));
           const antes = inteiro(url.searchParams.get("antes"));
           const baseNova =
@@ -4914,11 +4930,11 @@ return json({
             "ax.id AS anexo_id, ax.nome AS anexo_nome, ax.tipo AS anexo_tipo, ax.tamanho AS anexo_tamanho " +
             "FROM mensagens_espaco m LEFT JOIN usuarios us ON us.id = m.usuario_id " +
             "LEFT JOIN chat_anexos ax ON ax.mensagem_id = m.id " +
-            "WHERE m.espaco_id = ? ";
+            "WHERE m.espaco_id = ? AND m.canal = ? ";
           const baseAntiga =
             "SELECT m.id, m.usuario_id, us.nome AS nome, m.texto, m.criado_em " +
             "FROM mensagens_espaco m LEFT JOIN usuarios us ON us.id = m.usuario_id " +
-            "WHERE m.espaco_id = ? ";
+            "WHERE m.espaco_id = ? AND m.canal = ? ";
           const buscar = async (sufixo, params) => {
             try {
               return await env.DB.prepare(baseNova + sufixo).bind(...params).all();
@@ -4929,13 +4945,13 @@ return json({
           let lista;
           let temMais = false;
           if (depois) {
-            const r = await buscar("AND m.id > ? ORDER BY m.id ASC LIMIT 200", [id, depois]);
+            const r = await buscar("AND m.id > ? ORDER BY m.id ASC LIMIT 200", [id, canal, depois]);
             lista = r.results || [];
           } else {
             const limite = antes ? 50 : 80;
             const r = antes
-              ? await buscar("AND m.id < ? ORDER BY m.id DESC LIMIT ?", [id, antes, limite + 1])
-              : await buscar("ORDER BY m.id DESC LIMIT ?", [id, limite + 1]);
+              ? await buscar("AND m.id < ? ORDER BY m.id DESC LIMIT ?", [id, canal, antes, limite + 1])
+              : await buscar("ORDER BY m.id DESC LIMIT ?", [id, canal, limite + 1]);
             lista = r.results || [];
             if (lista.length > limite) {
               temMais = true;
@@ -4943,7 +4959,8 @@ return json({
             }
             lista.reverse();
           }
-          return json({ ok: true, mensagens: lista.map(paraMensagem), tem_mais: temMais });
+          const tela = antes ? undefined : await telaAtiva(env.DB, id, canal);
+          return json({ ok: true, mensagens: lista.map(paraMensagem), tem_mais: temMais, tela });
         }
 
         /* ENVIAR: texto, emoji e, se quiser, uma foto ou um arquivo */
@@ -4953,6 +4970,8 @@ return json({
           const texto = String(b.texto || "").replace(/\r\n/g, "\n").trim();
           const anexo = b.anexo && typeof b.anexo === "object" ? b.anexo : null;
           if (!(await papelNoEspaco(id))) return json({ ok: false, erro: "Você não participa deste espaço." }, 403);
+          const canal = String(b.canal || "");
+          if (!(await canalValido(env.DB, id, canal))) return json({ ok: false, erro: "Este projeto não existe mais." }, 404);
           if (!texto && !anexo) return json({ ok: false, erro: "Digite uma mensagem ou anexe um arquivo." }, 400);
           if (texto.length > 2000) return json({ ok: false, erro: "A mensagem pode ter no máximo 2000 caracteres." }, 400);
           let nomeAnexo = "";
@@ -4973,8 +4992,8 @@ return json({
           }
           const quando = new Date().toISOString();
           const r = await env.DB.prepare(
-            "INSERT INTO mensagens_espaco (espaco_id, usuario_id, texto, criado_em) VALUES (?, ?, ?, ?)"
-          ).bind(id, u.id, texto, quando).run();
+            "INSERT INTO mensagens_espaco (espaco_id, usuario_id, texto, criado_em, canal) VALUES (?, ?, ?, ?, ?)"
+          ).bind(id, u.id, texto, quando, canal).run();
           const novoId = r.meta && r.meta.last_row_id ? Number(r.meta.last_row_id) : 0;
           let anexoSalvo = null;
           if (anexo) {
@@ -5003,7 +5022,14 @@ return json({
           const id = String(b.espaco_id || "");
           const ate = inteiro(b.ate_id);
           if (!(await papelNoEspaco(id))) return json({ ok: false, erro: "Você não participa deste espaço." }, 403);
-          if (ate) {
+          const canal = String(b.canal || "");
+          if (ate && canal) {
+            if (!(await canalValido(env.DB, id, canal))) return json({ ok: false }, 404);
+            await env.DB.prepare(
+              "INSERT INTO chat_canal_leitura (espaco_id, canal, usuario_id, ultimo_id) VALUES (?, ?, ?, ?) " +
+              "ON CONFLICT(espaco_id, canal, usuario_id) DO UPDATE SET ultimo_id = MAX(ultimo_id, excluded.ultimo_id)"
+            ).bind(id, canal, u.id, ate).run();
+          } else if (ate) {
             await env.DB.prepare(
               "INSERT INTO chat_leitura (espaco_id, usuario_id, ultimo_id) VALUES (?, ?, ?) " +
               "ON CONFLICT(espaco_id, usuario_id) DO UPDATE SET ultimo_id = MAX(ultimo_id, excluded.ultimo_id)"
@@ -5095,7 +5121,10 @@ return json({
         const b = await request.json();
         const id = String(b.espaco_id || "");
         if ((await papelNoEspaco(id)) !== "dono") return json({ ok: false, erro: "Só o dono pode excluir." }, 403);
+        await garantirChat(env.DB);
         await env.DB.batch([
+          ...apagarConversas(env.DB, id),
+          env.DB.prepare("DELETE FROM chat_anexos WHERE espaco_id = ?").bind(id),
           env.DB.prepare("DELETE FROM projetos_espaco WHERE espaco_id = ?").bind(id),
                   env.DB.prepare("DELETE FROM mensagens_espaco WHERE espaco_id = ?").bind(id),
           env.DB.prepare("DELETE FROM chat_leitura WHERE espaco_id = ?").bind(id), 
@@ -5276,7 +5305,11 @@ return json({
         const projetoId = String(b.projeto_id || "");
         if ((await papelNoEspaco(id)) !== "dono") return json({ ok: false, erro: "Só o dono pode excluir projetos." }, 403);
         if ((await tipoDoEspaco(id)) === "projeto") return json({ ok: false, erro: "Em um projeto avulso, exclua o projeto inteiro." }, 400);
-        await env.DB.prepare("DELETE FROM projetos_espaco WHERE id = ? AND espaco_id = ?").bind(projetoId, id).run();
+        await garantirChat(env.DB);
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM projetos_espaco WHERE id = ? AND espaco_id = ?").bind(projetoId, id),
+          ...(projetoId ? apagarCanal(env.DB, id, projetoId) : [])
+        ]);
         return json({ ok: true });
       }
     }
