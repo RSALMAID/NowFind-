@@ -123,11 +123,12 @@ var NFAnalise = window.NFAnalise = (function(){
   objTopo.onclick = function(){ mostrarAba('analise'); secObj.s.scrollIntoView({ block: 'center' }); };
   function pintarObjetivo(pid){ var t = pid === 'avulsas' ? '' : objetivoTexto(nfProjeto(pid)); objTopo.hidden = !t; if (objTopo.textContent !== t){ objTopo.textContent = t; objTopo.title = t; } }
 
-  /* régua com a legenda por extenso */
+  /* régua: um bloco por tarefa. Pronta, atrasada, em andamento e a fazer, nessa ordem */
   function regua(ts){
-    var r = blocosDasTarefas(ts), box = el('div', 'nf-regua'), leg = el('p'); box.append(r.linha, leg);
-    [['feita', 'pronta', 'prontas'], ['tarde', 'atrasada', 'atrasadas'], ['anda', 'em andamento', 'em andamento'], ['abre', 'a fazer', 'a fazer']].forEach(function(x){ var q = r.n[x[0]]; if (!q) return; var s = el('span', 'nf-r-' + x[0]); s.append(el('b', null, String(q)), ' ' + x[q === 1 ? 1 : 2]); leg.appendChild(s); });
-    return box;
+    var h = C.hojeN(), g = [['feita', 'pronta', 'prontas'], ['tarde', 'atrasada', 'atrasadas'], ['anda', 'em andamento', 'em andamento'], ['abre', 'a fazer', 'a fazer']], n = { feita: 0, tarde: 0, anda: 0, abre: 0 }, box = el('div', 'nf-regua'), l = el('div', 'nf-regua-blocos'), leg = el('p');
+    ts.forEach(function(t){ n[C.feita(t) ? 'feita' : C.fim(t) != null && C.fim(t) < h ? 'tarde' : t.status === 'andamento' ? 'anda' : 'abre']++; });
+    var k = Math.min(1, 60 / (ts.length || 1)); g.forEach(function(x){ var q = n[x[0]]; if (!q) return; for (var i = Math.max(1, Math.round(q * k)); i > 0; i--) l.appendChild(el('i', 'nf-r-' + x[0])); var s = el('span', 'nf-r-' + x[0]); s.append(el('b', null, String(q)), ' ' + x[q === 1 ? 1 : 2]); leg.appendChild(s); });
+    l.setAttribute('aria-hidden', 'true'); box.append(l, leg); return box;
   }
   function fato(rotulo, valor, nota){ var d = el('div', 'nf-an-fato'); d.append(el('span', null, rotulo), el('strong', null, valor)); if (nota) d.appendChild(el('small', null, nota)); return d; }
   function linkTarefa(pid, t, nota){ var b = el('button', 'nf-an-tarefa'); b.type = 'button'; b.append(el('b', null, t.texto || 'Tarefa sem título'), el('small', null, nota)); b.onclick = function(){ abrirT(pid, t.id); }; return b; }

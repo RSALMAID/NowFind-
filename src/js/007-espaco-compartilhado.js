@@ -187,6 +187,23 @@ function avatar(id){
   return a;
 }
 
+function pilhaAvatares(ids, max){
+  var p = el('span', 'pilha');
+  if (!ids.length){
+    var v = el('span', 'av sem', '+');
+    v.title = 'Sem responsável';
+    p.appendChild(v);
+    return p;
+  }
+  ids.slice(0, max).forEach(function(id){ p.appendChild(avatar(id)); });
+  if (ids.length > max){
+    var mais = el('span', 'av mais', '+' + (ids.length - max));
+    mais.title = ids.slice(max).map(nomeCurto).join(', ');
+    p.appendChild(mais);
+  }
+  return p;
+}
+
 /* projetos de verdade; "Sem projeto" só aparece se ainda tiver tarefas antigas */
 function idsOrdenados(){
   var ids = Object.keys(projEsp).filter(function(i){ return i !== 'avulsas'; }).sort(function(a, b){
@@ -455,8 +472,11 @@ function cardEspaco(e){
   pintarIconeEspaco(av, e);
   topo.appendChild(av);
   topo.appendChild(el('span', 'pc-nome', e.nome));
+  topo.appendChild(el('span', 'pc-selo', e.papel === 'dono' ? 'DONO' : 'CONVIDADO'));
   c.appendChild(topo);
-  c.appendChild(el('p', 'pc-estado', (e.papel === 'dono' ? 'Criado por você. ' : 'Você foi convidado. ') + (e.tipo === 'projeto' ? 'Só quem está neste projeto vê.' : 'Quem está aqui vê todos os projetos.')));
+  c.appendChild(el('div', 'dica', e.tipo === 'projeto'
+    ? 'Só os convidados para este projeto o veem'
+    : 'Todos os convidados veem todos os projetos'));
   c.addEventListener('click', function(){ entrarEspaco(e.id); });
   return c;
 }
@@ -844,37 +864,6 @@ function renderEsp(){
   else if (!avulso) renderHome();
 }
 
-/* "Ana, Bia e mais 2" no lugar de bolinhas com iniciais */
-function nomesDe(ids, max){
-  var l = ids.slice().sort(function(a, b){ return (b === meuId()) - (a === meuId()); }).map(function(id){ return id === meuId() ? 'Você' : nomeCurto(id); });
-  var resto = l.length - max; if (resto > 0) l = l.slice(0, max).concat(['mais ' + resto]);
-  return l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l[0] || '';
-}
-/* a data como se fala: venceu, hoje, amanhã ou o dia */
-function diaFalado(d){
-  var h = NFCalculo.hojeN(); return d < h ? 'venceu ' + NFCalculo.br(d) : d === h ? 'hoje' : d === h + 1 ? 'amanhã' : NFCalculo.br(d);
-}
-/* régua: um bloco por tarefa. Pronta, atrasada, em andamento e a fazer, nessa ordem */
-function blocosDasTarefas(ts){
-  var C = NFCalculo, h = C.hojeN(), n = { feita: 0, tarde: 0, anda: 0, abre: 0 }, l = el('div', 'nf-regua-blocos'), k = Math.min(1, 60 / (ts.length || 1));
-  ts.forEach(function(t){ n[C.feita(t) ? 'feita' : C.fim(t) != null && C.fim(t) < h ? 'tarde' : t.status === 'andamento' ? 'anda' : 'abre']++; });
-  Object.keys(n).forEach(function(x){ for (var i = n[x] ? Math.max(1, Math.round(n[x] * k)) : 0; i > 0; i--) l.appendChild(el('i', 'nf-r-' + x)); });
-  l.setAttribute('aria-hidden', 'true'); return { linha: l, n: n };
-}
-/* miolo do cartão: o que vem a seguir, e a régua */
-function corpoDoCartao(c, ts){
-  var C = NFCalculo, h = C.hojeN(), ab = ts.filter(function(t){ return !C.feita(t); }), feitas = ts.length - ab.length, ef = NFEficacia.resumo(ts), tx = [], l = el('ul', 'pc-prox'), pe = el('div', 'pc-pe');
-  ab.sort(function(a, b){ var x = C.fim(a), y = C.fim(b); return (x == null ? 1e9 : x) - (y == null ? 1e9 : y) || (b.status === 'andamento') - (a.status === 'andamento'); }).slice(0, 3).forEach(function(t){
-    var li = el('li'), f = C.fim(t); li.appendChild(el('span', null, t.texto)); if (f != null) li.appendChild(el('time', f < h ? 'tarde' : null, diaFalado(f))); l.appendChild(li);
-  });
-  if (!ts.length) tx.push('Sem tarefas ainda.'); else if (!ab.length) tx.push('Tudo pronto.');
-  if (ef.nao) tx.push(ef.nao === 1 ? '1 tarefa não resolveu.' : ef.nao + ' tarefas não resolveram.');
-  if (ef.falta && !ab.length) tx.push(ef.falta === 1 ? 'Falta verificar a eficácia de 1.' : 'Falta verificar a eficácia de ' + ef.falta + '.');
-  if (l.children.length) c.appendChild(l);
-  if (tx.length) c.appendChild(el('p', 'pc-estado', tx.join(' ')));
-  if (ts.length){ pe.append(blocosDasTarefas(ts).linha, el('span', null, feitas + ' de ' + ts.length)); c.appendChild(pe); }
-}
-
 function renderHome(){
   var g = $('gradeProj');
   g.innerHTML = '';
@@ -887,22 +876,47 @@ function renderHome(){
     if (soMinhas && !minhas) return;
     mostrou++;
 
+    var concluidas = t.filter(NFCalculo.feita).length, conferir = NFEficacia.resumo(t);
+    var pct = t.length ? Math.round(concluidas / t.length * 100) : 0;
+
     var c = el('button', 'proj-card');
     c.type = 'button';
     c.dataset.pid = id;
     var topo = el('div', 'pc-topo');
+    topo.appendChild(el('i', 'col-pt'));
     topo.appendChild(el('span', 'pc-nome', nomeProj(id, d)));
     c.appendChild(topo);
-    corpoDoCartao(c, t);
-    if (!modoLocal()){
-      var resp = [];
-      t.forEach(function(x){ x.responsaveis.forEach(function(r){ if (resp.indexOf(r) < 0) resp.push(r); }); });
-      if (resp.length){
-        var rod = el('p', 'pc-pessoas', nomesDe(resp, 3));
-        if (minhas && resp.length > 1) rod.appendChild(el('span', null, minhas === 1 ? '1 tarefa sua' : minhas + ' tarefas suas'));
-        c.appendChild(rod);
-      }
-    }
+
+    var barra = el('div', 'pc-barra');
+    var prog = el('div');
+    prog.style.width = pct + '%';
+    barra.appendChild(prog);
+    c.appendChild(barra);
+
+    var leg = el('div', 'pc-leg');
+    leg.appendChild(el('span', null, t.length ? concluidas + ' de ' + t.length + (t.length === 1 ? ' concluída' : ' concluídas') : 'Sem tarefas ainda'));
+    if (t.length) leg.appendChild(el('span', null, pct + '%'));
+    c.appendChild(leg);
+
+    /* resumo por situação, com texto (a cor não é o único sinal) */
+    var nAf = t.filter(function(x){ return x.status === 'afazer'; }).length;
+    var nAnd = t.filter(function(x){ return x.status === 'andamento'; }).length;
+    var nAtr = t.filter(function(x){ return atrasadaEsp(x); }).length;
+    var chips = el('div', 'pc-chips');
+    if (nAf) chips.appendChild(el('span', 'pc-chip', nAf + ' a fazer'));
+    if (nAnd) chips.appendChild(el('span', 'pc-chip pc-chip-and', nAnd + ' em andamento'));
+    if (conferir.falta) chips.appendChild(el('span', 'pc-chip pc-chip-efi', conferir.falta + ' a verificar'));
+    if (conferir.nao) chips.appendChild(el('span', 'pc-chip pc-chip-nao', conferir.nao + (conferir.nao === 1 ? ' não resolveu' : ' não resolveram')));
+    if (conferir.concluidas && !conferir.falta && !conferir.nao) chips.appendChild(el('span', 'pc-chip pc-chip-ok', 'Eficácia verificada'));
+    if (nAtr) chips.appendChild(el('span', 'pc-chip pc-chip-atr', nAtr + (nAtr === 1 ? ' atrasada' : ' atrasadas')));
+    c.appendChild(chips);
+
+    var resp = [];
+    t.forEach(function(x){ x.responsaveis.forEach(function(r){ if (resp.indexOf(r) < 0) resp.push(r); }); });
+    var rod = el('div', 'pc-pessoas');
+    rod.appendChild(pilhaAvatares(resp, 4));
+    rod.appendChild(el('span', 'dica', minhas ? '👤 ' + minhas + (minhas === 1 ? ' minha' : ' minhas') : ''));
+    c.appendChild(rod);
 
     c.addEventListener('click', function(){ abrirProjEsp(id); });
     g.appendChild(c);
@@ -968,26 +982,54 @@ function proximoStatus(s){
 }
 
 function cardTarefa(pid, t, mostrarStatus){
-  var atras = atrasadaEsp(t), si = infoStatus(t.status), prox = proximoStatus(t.status), C = NFCalculo;
+  var atras = atrasadaEsp(t);
+  var si = infoStatus(t.status);
   var c = el('div', 'card-esp' + (atras ? ' atrasada' : ''));
+  c.style.setProperty('--st', si[2]);
   c.setAttribute('data-id', t.id);
   c.setAttribute('data-fase', t.status);
-  if (prox){
-    var av = el('button', 'ce-avancar');
-    av.type = 'button';
-    av.title = 'Mover para: ' + prox[1]; av.setAttribute('aria-label', av.title);
-    av.addEventListener('click', function(e){ e.stopPropagation(); moverTarefa(t.id, prox[0]); });
-    c.appendChild(av);
+
+  var topo = el('div', 'ce-topo');
+  var chip = el('span', 'chip-status');
+  if (mostrarStatus){
+    var ponto = el('i', 'pt');
+    ponto.style.background = si[2];
+    chip.appendChild(ponto);
+    chip.appendChild(el('span', null, si[1]));
   }
+  topo.appendChild(chip);
+  if (t.prioridade === 'urgente'){
+    var u = el('span', 'ce-prio', '🔴');
+    u.title = 'Urgente';
+    topo.appendChild(u);
+  } else if (t.prioridade === 'importante'){
+    var im = el('span', 'ce-prio', '⭐');
+    im.title = 'Importante';
+    topo.appendChild(im);
+  }
+  var prox = proximoStatus(t.status);
+  if (prox){
+    var av = el('button', 'ce-avancar', '▸');
+    av.type = 'button';
+    av.title = 'Mover para: ' + prox[1];
+    av.addEventListener('click', function(e){ e.stopPropagation(); moverTarefa(t.id, prox[0]); });
+    topo.appendChild(av);
+  }
+  c.appendChild(topo);
+
   c.appendChild(el('div', 'ce-titulo', t.texto));
 
-  /* uma linha só: prioridade, prazo, repetição e quem cuida, tudo por escrito */
   var rodape = el('div', 'ce-rodape');
-  if (mostrarStatus) rodape.appendChild(el('span', 'ce-status', si[1]));
-  if (prazoEsp(t.prazo)) rodape.appendChild(el('span', 'chip-prazo' + (atras ? ' atraso' : ''), C.feita(t) ? 'prazo ' + prazoEsp(t.prazo) : diaFalado(C.num(t.prazo))));
-  if (C.nomeRepete(t.repete) && !t.repetiu) rodape.appendChild(el('span', 'ce-repete', C.nomeRepete(t.repete)));
-  if (textoDoHtml(t.descricao)) rodape.appendChild(el('span', 'ce-nota', 'com anotação'));
-  if (!modoLocal() && t.responsaveis.length){ var q = el('span', 'ce-quem', nomesDe(t.responsaveis, 2)); q.title = t.responsaveis.map(nomeCurto).join(', '); rodape.appendChild(q); }
+  if (prazoEsp(t.prazo)){
+    rodape.appendChild(el('span', 'chip-prazo' + (atras ? ' atraso' : ''), '📅 ' + prazoEsp(t.prazo)));
+  }
+  if (textoDoHtml(t.descricao)){
+    var nota = el('span', 'chip-nota', '📝');
+    nota.title = 'Tem descrição';
+    rodape.appendChild(nota);
+  }
+  if (NFCalculo.nomeRepete(t.repete) && !t.repetiu) rodape.appendChild(el('span', 'ce-repete', '↻ ' + NFCalculo.nomeRepete(t.repete)));
+  rodape.appendChild(pilhaAvatares(t.responsaveis, 3));
   c.appendChild(rodape);
 
   c.addEventListener('click', function(){ abrirTarefaEsp(t.id, pid); });

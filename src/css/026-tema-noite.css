@@ -102,6 +102,7 @@ body:is(.tema-noite,.tema-nowfind)[class] .nf-busca input{background:var(--n-car
 body:is(.tema-noite,.tema-nowfind)[class] .nf-topo-nova{background:linear-gradient(135deg,var(--n-az),var(--n-az2));color:var(--on-acento,#fff)}
 body:is(.tema-noite,.tema-nowfind)[class] .nf-sino{color:var(--n-tx)}
 body:is(.tema-noite,.tema-nowfind)[class] .nf-card,body:is(.tema-noite,.tema-nowfind)[class] .rel-kpi,body:is(.tema-noite,.tema-nowfind)[class] #painelHoje .stats div{background:var(--n-card);border-color:var(--n-borda);color:var(--n-tx)}
+body:is(.tema-noite,.tema-nowfind)[class] .proj-card{background:var(--n-card);border-color:var(--n-borda);color:var(--n-tx)}
 body:is(.tema-noite,.tema-nowfind).home-aberta[class] .home-coluna-lateral{display:flex;flex-direction:column;gap:14px;min-width:0}
 body:is(.tema-noite,.tema-nowfind).home-aberta[class] .home-coluna-lateral>*{width:100% !important;max-width:100% !important;box-sizing:border-box;margin:0 !important}
 
@@ -222,7 +223,13 @@ body[class] .nf-topo{border-bottom:0 !important;box-shadow:none !important}
 /* celular: botão da IA acima do menu de baixo, sem cobrir o último item */
 @media (max-width:899px){ #nfFab{bottom:calc(84px + env(safe-area-inset-bottom,0px)) !important;right:14px !important;width:52px !important;height:52px !important} }
 /* chips dos cartões de projeto, iguais nos dois temas */
+body:is(.tema-noite,.tema-nowfind)[class] .pc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+body:is(.tema-noite,.tema-nowfind)[class] .pc-chip{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--n-card2);color:var(--n-item)}
+body:is(.tema-noite,.tema-nowfind)[class] .pc-chip-and{background:color-mix(in srgb,var(--n-az) 18%,transparent);color:var(--azul-tx,var(--azul))}
+body:is(.tema-noite,.tema-nowfind)[class] .pc-chip-ok{background:#16A34A;color:#fff}
+body:is(.tema-noite,.tema-nowfind)[class] .pc-chip-atr{background:#E5484D;color:#fff}
 /* celular: rótulo do item ativo visível nos dois temas */
 @media (max-width:899px){
   body:is(.tema-noite,.tema-nowfind)[class] nav button.ativo,body:is(.tema-noite,.tema-nowfind)[class] nav button.ativo .nav-rot{color:var(--n-tx) !important}
 }
+body.tema-noite[class] .pc-chip-and{color:#B3BCFF}

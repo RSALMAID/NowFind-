@@ -2,3 +2,5 @@
 /* a faixa "Tarefas sem projeto" saiu: avulsas agora é item do menu e cartão de projeto */
 html body[class]:not(#nfX) .btn-semproj,html body[class]:not(#nfX) nav .btn-semproj,html body:is(.tema-noite,.tema-nowfind)[class]:not(#nfX) nav .btn-semproj{display:none!important}
 body[class] nav #navAvulsas[hidden]{display:none!important}
+.nf-card-avulsas{border-style:dashed!important}
+.nf-card-avulsas .nf-av-avulsas{background:color-mix(in srgb,var(--nf-home-acento,#4F5FFF) 16%,transparent)!important;color:var(--nf-home-acento,#4F5FFF)!important;font-weight:800}

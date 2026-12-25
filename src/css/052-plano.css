@@ -1,4 +1,4 @@
-body{--nf-titulo:"NF Display",Inter,system-ui,sans-serif;--nf-tarde:#C81E1E;--nf-atento:#8A4B00;--nf-certo:#0F6B34;--nf-seta:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 6l6 6-6 6'/%3E%3C/svg%3E");--nf-apagado:color-mix(in srgb,var(--n-mut) 55%,transparent)}body.tema-noite{--nf-tarde:#FF8F8F;--nf-atento:#FFC56B;--nf-certo:#7FE0A3}
+body{--nf-titulo:"NF Display",Inter,system-ui,sans-serif;--nf-tarde:#C81E1E;--nf-apagado:color-mix(in srgb,var(--n-mut) 55%,transparent)}body.tema-noite{--nf-tarde:#FF8F8F}
 /* Janela, aviso e botões das telas do plano */
 .nf-jan{width:min(560px,94vw);max-height:min(88dvh,760px);margin:auto;padding:18px;box-sizing:border-box;border:1px solid var(--n-borda);border-radius:20px;background:var(--n-card);color:var(--n-tx);overflow:auto;font-size:15px;line-height:1.45}
 .nf-jan *{box-sizing:border-box}
@@ -22,6 +22,17 @@ button.nf-bt:focus-visible,.nf-jan :is(button,input,select,textarea):focus-visib
 .nf-junto-sempre{display:flex!important;align-items:center;gap:10px;margin:0;min-height:44px;font-size:14.5px;font-weight:500;cursor:pointer}
 .nf-junto-sempre input{width:20px;height:20px;margin:0;flex:none}
 /* Eficácia: indicador próprio, separado do prazo */
+body[class] .card-esp .ce-efi{display:inline-flex;align-items:center;gap:7px;min-height:30px;margin:9px 0 0;padding:0 11px;border:1px solid color-mix(in srgb,#2F6FED 45%,transparent);border-radius:99px;background:color-mix(in srgb,#2F6FED 9%,transparent);color:#1D55C4;font:inherit;font-size:12px;font-weight:700;line-height:1.2;letter-spacing:0;cursor:pointer}
+body[class] .card-esp .ce-efi::before{content:"";width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box}
+body[class] .card-esp .ce-efi-marcada{border-color:var(--borda,#D7DCE6);background:transparent;color:var(--texto,#5A6478)}
+body[class] .card-esp .ce-efi-nao{border-color:color-mix(in srgb,#B45309 45%,transparent);background:color-mix(in srgb,#F59E0B 14%,transparent);color:#8A4300}
+body[class] .card-esp .ce-efi-sim{border-color:transparent;background:color-mix(in srgb,#16A34A 13%,transparent);color:#0F6B34}
+body[class] .card-esp :is(.ce-efi-sim,.ce-efi-nao)::before{background:currentColor}
+body.tema-noite .card-esp .ce-efi{color:#A9C4FF}body.tema-noite .card-esp .ce-efi-marcada{color:#B8C2D6}body.tema-noite .card-esp .ce-efi-nao{color:#FFC56B}body.tema-noite .card-esp .ce-efi-sim{color:#7FE0A3}
+body[class] .card-esp .ce-repete{font-size:12px;font-weight:600;color:var(--texto,#6B7090)}
+body[class] .pc-chip-efi{background:color-mix(in srgb,#2F6FED 14%,transparent);color:#1D55C4}
+body[class] .pc-chip-nao{background:color-mix(in srgb,#F59E0B 20%,transparent);color:#8A4300}
+body.tema-noite[class] .pc-chip-efi{color:#A9C4FF}body.tema-noite[class] .pc-chip-nao{color:#FFC56B}
 .nf-jan-pe.nf-coluna{flex-direction:column}
 .nf-campo{display:block;margin:0 0 12px;font-size:14px;font-weight:650}
 .nf-campo span{display:block;margin:0 0 6px}
@@ -79,10 +90,10 @@ body[class] #app button.pv-objetivo:hover{color:var(--n-tx);text-decoration:unde
 /* régua: um bloco por tarefa */
 .nf-regua{max-width:760px}
 .nf-regua-blocos{display:flex;gap:3px;height:16px}
-.nf-regua-blocos i{flex:0 1 16px;min-width:2px;border-radius:2px;background:var(--n-tx)}
-.nf-regua-blocos i.nf-r-tarde{background:#DC2626}
-.nf-regua-blocos i.nf-r-anda{background:repeating-linear-gradient(135deg,var(--n-tx) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1.5px var(--n-tx)}
-.nf-regua-blocos i.nf-r-abre{background:transparent;box-shadow:inset 0 0 0 1.5px var(--nf-apagado)}
+.nf-regua i{flex:0 1 16px;min-width:2px;border-radius:2px;background:var(--n-tx)}
+.nf-regua i.nf-r-tarde{background:#DC2626}
+.nf-regua i.nf-r-anda{background:repeating-linear-gradient(135deg,var(--n-tx) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1.5px var(--n-tx)}
+.nf-regua i.nf-r-abre{background:transparent;box-shadow:inset 0 0 0 1.5px var(--nf-apagado)}
 .nf-regua p{display:flex;flex-wrap:wrap;gap:2px 18px;margin:9px 0 0;font-size:14.5px;line-height:1.5;color:var(--n-mut)}
 .nf-regua b{color:var(--n-tx)}.nf-regua .nf-r-tarde b,.nf-regua span.nf-r-tarde{color:var(--nf-tarde)}
 /* números em linha, como numa ficha */
@@ -130,6 +141,9 @@ body[class] #app button.nf-ferr[hidden]{display:none}
 .nf-lista-simples{margin:0 0 12px;padding-left:20px;line-height:1.55}
 .nf-balanco{margin-bottom:14px}
 .nf-previa{padding:2px 14px 6px;margin-bottom:4px;border-radius:14px;background:var(--n-card2)}.nf-previa p{margin:10px 0}
+body[class] .pc-chip-ciclo{background:color-mix(in srgb,#F59E0B 20%,transparent);color:#8A4300}
+body.tema-noite[class] .pc-chip-ciclo{color:#FFC56B}
+body[class] .proj-card.nf-fora{opacity:.78}body[class] .proj-card.nf-fora .pc-chip-ciclo{background:var(--n-card2);color:var(--n-sub)}
 body[class] #app .proj-card[hidden]{display:none!important}
 .nf-ver-enc{grid-column:1/-1;justify-self:start}
 .nf-ciclo-linha{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
