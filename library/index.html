@@ -1708,7 +1708,21 @@ async function sincronizar() {
   } catch (e) { if (usuario) marcarSync('offline'); }
   finally { syncOcupado = false; if (syncDeNovo) { syncDeNovo = false; agendarSync(); } }
 }
+/* o que a pessoa escreveu na página de entrada (nowfind.dev) já abre pronto para buscar e guardar */
+function daEntrada() {
+  let g = null;
+  try { g = JSON.parse(localStorage.getItem('nowfind_da_entrada') || 'null'); if (!g || g.app !== 'library') return; localStorage.removeItem('nowfind_da_entrada'); } catch (e) { return; }
+  if (Date.now() - Number(g.em) > 864e5 || typeof g.titulo !== 'string' || !g.titulo.trim()) return;
+  setTimeout(() => {
+    if (!usuario) return;
+    if (/^[\d-]{10,17}$/.test(g.titulo.trim())) { janelaAdicionar('isbn'); if ($('#isbnIn')) $('#isbnIn').value = g.titulo.trim(); return; }
+    janelaAdicionar('manual');
+    const b = $('#buscaManual'); if (!b) return;
+    b.value = g.titulo.trim().slice(0, 120); b.dispatchEvent(new Event('input'));
+  }, 900);
+}
 async function iniciarSessao(u) {
+  daEntrada();
   usuario = u;
   await carregarLocal();
   if (usuario !== u) return;
@@ -1744,6 +1758,9 @@ async function sair() {
 }
 async function fazerSaida() { const t = token(); try { if (t) await fetch(URL_CONTA + '/sair', {method: 'POST', headers: {'Authorization': 'Bearer ' + t}}); } catch (e) {} sairLocal(); location.href = '/'; }
 function mostrarMsg(t, bom) { $('#auMsg').textContent = t || ''; $('#auMsg').hidden = !t; $('#auMsg').classList.toggle('bom', !!bom); }
+function esperando() {
+  try { const g = JSON.parse(localStorage.getItem('nowfind_da_entrada') || 'null'); return g && g.app === 'library' && Date.now() - Number(g.em) < 864e5 && typeof g.titulo === 'string' ? g.titulo.trim().slice(0, 60) : ''; } catch (e) { return ''; }
+}
 function trocarModo(cad) {
   modoCad = cad;
   $('#formAuth').hidden = false; $('#formRed').hidden = true;
@@ -1751,7 +1768,7 @@ function trocarModo(cad) {
   $('#auTroca').textContent = cad ? 'Entrar' : 'Criar conta';
   ['#auCNome','#auCConf','#auCCod','#auCAceite'].forEach(s => { $(s).hidden = !cad; });
   $('#auTitulo').textContent = cad ? 'Criar sua conta' : 'Entrar no Library';
-  $('#auDesc').textContent = cad ? 'A conta vale para o Library e para o NowFind.' : 'Use o e-mail e a senha da sua conta NowFind.';
+  $('#auDesc').textContent = cad && esperando() ? 'Crie a conta para guardar “' + esperando() + '”. Ela vale para o Library e para o NowFind.' : cad ? 'A conta vale para o Library e para o NowFind.' : 'Use o e-mail e a senha da sua conta NowFind.';
   $('#auBotao').textContent = cad ? 'Criar minha conta' : 'Entrar';
   $('#auSenha').autocomplete = cad ? 'new-password' : 'current-password';
   $('#auEsqueci').hidden = cad;

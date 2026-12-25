@@ -13,7 +13,7 @@
   var campo = document.createElement('input');
   campo.id = 'inCodigoConvite';
   campo.type = 'text';
-  campo.placeholder = 'Deixe em branco se não tiver um código';
+  campo.placeholder = 'Se tiver um, escreva aqui';
   campo.setAttribute('autocapitalize', 'off');
   campo.setAttribute('autocomplete', 'off');
   bloco.appendChild(rotulo);

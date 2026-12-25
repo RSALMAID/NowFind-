@@ -227,7 +227,8 @@ textarea.in{resize:vertical;min-height:120px;line-height:1.55}
 
 /* pesquisa */
 .busca-grande{display:flex;gap:10px;margin-bottom:12px}
-.busca-grande .in{min-height:50px;font-size:16px;border-radius:13px}
+.busca-grande .in{min-height:50px;min-width:0;font-size:16px;border-radius:13px}
+.busca-grande .bt{flex:none;white-space:nowrap}
 .filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
 .filtros button{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:5px 12px;font-weight:700;font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
 .filtros button[aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
@@ -272,7 +273,7 @@ mark{background:#FFE58A;color:inherit;border-radius:3px;padding:0 2px}
 .cal .d .pts{position:absolute;bottom:4px;display:flex;gap:2px}
 .cal .d .pts i{width:5px;height:5px;border-radius:50%}
 .cal-cab{display:flex;align-items:center;margin-bottom:8px}
-.cal-cab b{flex:1;text-transform:capitalize}
+.cal-cab b{flex:1}.cal-cab b::first-letter{text-transform:uppercase}
 .prox-grande{display:flex;gap:16px;align-items:center}
 .prox-grande .num{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1}
 .prox-grande .num small{font-size:15px;color:var(--mut);font-weight:700;letter-spacing:0}
@@ -1661,7 +1662,38 @@ function aplicarTema() {
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarTema);
 
 /* ---------- sessão ---------- */
+/* o que a pessoa escreveu na página de entrada (nowfind.dev) já abre pronto para salvar */
+function daEntrada() {
+  let g = null;
+  try { g = JSON.parse(localStorage.getItem('nowfind_da_entrada') || 'null'); if (!g || g.app !== 'study') return; localStorage.removeItem('nowfind_da_entrada'); } catch (e) { return; }
+  if (Date.now() - Number(g.em) > 864e5 || typeof g.titulo !== 'string' || !g.titulo.trim()) return;
+  const chave = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const titulo = g.titulo.trim().slice(0, 100), nome = String(g.materia || '').slice(0, 60);
+  const abrir = m => {
+    if (g.tipo === 'prova') {
+      janelaProva(null, m && m.id);
+      if (!$('#pTit')) return;
+      $('#pTit').value = titulo;
+      const t = /simulado|enem|vestibular/.test(chave(g.texto)) ? 'simulado' : /trabalho/.test(chave(g.texto)) ? 'trabalho' : /seminario|apresentacao/.test(chave(g.texto)) ? 'apresentacao' : 'prova';
+      if ([...$('#pTipo').options].some(o => o.value === t)) $('#pTipo').value = t;
+      if (Number(g.dia)) { const d = new Date(Number(g.dia)); $('#pData').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+      return;
+    }
+    if (m) { irPara('materia', m.id); setTimeout(() => { const c = document.querySelector('input[placeholder^="Título (ex.: Leis"]'); if (c) { c.value = titulo; c.dispatchEvent(new Event('input')); c.focus(); } }, 250); }
+  };
+  setTimeout(() => {
+    if (!usuario) return;
+    const ja = nome && materias().find(m => chave(m.nome) === chave(nome));
+    if (ja || (g.tipo === 'prova' && materias().length)) return abrir(ja);
+    /* conta nova: primeiro a matéria, depois o que foi escrito */
+    janelaMateria();
+    const f = $('#fMat'); if (!f) return;
+    $('#mNome').value = nome;
+    f.addEventListener('submit', () => setTimeout(() => { const n = D.meta.materias[D.meta.materias.length - 1]; if (n && !$('#fMat')) abrir(n); }, 300));
+  }, 1200);
+}
 async function iniciarSessao(u) {
+  daEntrada();
   usuario = u;
   document.documentElement.classList.remove('sem-sessao');
   $('#euNome').textContent = u.nome || u.email || 'Você';
@@ -1706,13 +1738,16 @@ document.addEventListener('visibilitychange', () => { if (usuario && document.vi
 
 let modoCad = false;
 function mostrarMsg(t, bom) { const m = $('#auMsg'); m.textContent = t || ''; m.hidden = !t; m.classList.toggle('bom', !!bom); }
+function esperando() {
+  try { const g = JSON.parse(localStorage.getItem('nowfind_da_entrada') || 'null'); return g && g.app === 'study' && Date.now() - Number(g.em) < 864e5 && typeof g.titulo === 'string' ? g.titulo.trim().slice(0, 60) : ''; } catch (e) { return ''; }
+}
 function trocarModo(cad) {
   modoCad = cad;
   $('#auTxtTroca').textContent = cad ? 'Já tem conta?' : 'Ainda não tem conta?';
   $('#auTroca').textContent = cad ? 'Entrar' : 'Criar conta';
   ['#auCNome','#auCConf','#auCCod','#auCAceite'].forEach(s => { $(s).hidden = !cad; });
   $('#auTitulo').textContent = cad ? 'Criar sua conta' : 'Entrar no Study';
-  $('#auDesc').textContent = cad ? 'A conta vale para o Study e o NowFind.' : 'Use o e-mail e a senha da sua conta NowFind.';
+  $('#auDesc').textContent = cad && esperando() ? 'Crie a conta para guardar “' + esperando() + '”. Ela vale para o Study e para o NowFind.' : cad ? 'A conta vale para o Study e o NowFind.' : 'Use o e-mail e a senha da sua conta NowFind.';
   $('#auBotao').textContent = cad ? 'Criar minha conta' : 'Entrar';
   $('#auSenha').autocomplete = cad ? 'new-password' : 'current-password';
   $('#auEsqueci').hidden = cad;
