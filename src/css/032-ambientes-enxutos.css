@@ -22,16 +22,6 @@ body[class] #view-hoje .captura,
 body[class] #view-hoje:not(.oculto) {display:block}
 #view-hoje .saudacao {margin:10px 0 18px}
 #view-hoje .saudacao h2 {margin:0;font-size:clamp(24px,4vw,34px)}
-#painelHoje .stats {gap:8px;margin-bottom:14px}
-body[class] #painelHoje .stats > div[data-alvo] {padding:10px 6px;border-radius:10px;box-shadow:none}
-body[class] #painelHoje .stats > div[data-alvo]::before {display:none}
-body[class] #painelHoje .stats > div[data-alvo] strong {font-size:clamp(18px,3vw,26px)}
-#painelHoje .grade-hoje {grid-template-columns:minmax(0,1fr)}
-#painelHoje .grade-hoje:has(#nfPainelAguardando:not([hidden])) {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
-#painelHoje .bloco-hoje {min-width:0;padding:14px}
-@media(max-width:700px){
-  #painelHoje .grade-hoje:has(#nfPainelAguardando:not([hidden])) {grid-template-columns:minmax(0,1fr)}
-}
 @media(min-width:900px){
   body[class] nav .btn-semproj.semproj-lat {display:flex;align-items:center;gap:8px;text-align:left}
   body[class] nav .btn-semproj.semproj-lat .sp-rot {display:flex;align-items:center;gap:8px;min-width:0}
@@ -41,7 +31,6 @@ body[class] #painelHoje .stats > div[data-alvo] strong {font-size:clamp(18px,3vw
   body:not(.home-aberta)[class] #app > nav {justify-content:space-evenly}
 }
 #cardRevisao {margin:0 0 16px}
-#view-revisao #btnRevisar {display:none}
 
 /* Formulários de tarefa */
 .nf-tarefa-modal [hidden] {display:none !important}

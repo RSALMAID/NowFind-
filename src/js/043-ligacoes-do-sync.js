@@ -105,7 +105,7 @@ document.querySelectorAll('#filtros button').forEach(function(b){
   });
 });
 
-$('btnRevisar').addEventListener('click', function(){ renderRevisao(); trocarTela('revisao'); });
+$('btnPlanejar').addEventListener('click', function(){ trocarTela('revisao'); });
 $('btnVoltarRevisao').addEventListener('click', function(){ trocarTela('hoje'); });
 $('btnConcluirRevisao').addEventListener('click', concluirRevisao);
 

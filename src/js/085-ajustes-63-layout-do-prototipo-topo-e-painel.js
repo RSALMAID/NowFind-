@@ -1,6 +1,6 @@
 /* AJUSTES 63 - layout do protótipo: barra superior com busca e blocos do painel */
 (function(){
-  var NOMES_TELA = { hoje:'Meu dia', projetos:'Projetos', espaco:'Equipes', ia:'IA', revisao:'Revisão semanal', entrada:'Entrada' };
+  var NOMES_TELA = { hoje:'Meu dia', projetos:'Projetos', espaco:'Equipes', ia:'IA', revisao:'Planejar', entrada:'Entrada' };
   var SVG = 'http://www.w3.org/2000/svg';
 
   function svgEl(tag, attrs){
