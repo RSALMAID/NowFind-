@@ -411,9 +411,11 @@ async function checkWidth(page, width, theme) {
       realizado:'rgb(34, 154, 100)', validado:'rgb(59, 130, 246)'
     };
     for (const [fase, cor] of Object.entries(fases)) {
-      const card = page.locator('#aba-quadro .card-esp[data-fase="' + fase + '"]').first();
-      /* cartão limpo: a cor do status fica na barrinha da esquerda */
-      assert.equal(await card.evaluate(el => getComputedStyle(el, '::before').backgroundColor), cor);
+      /* a cor da etapa fica só no título da coluna; o cartão não leva faixa */
+      const coluna = page.locator('#aba-quadro .col-esp').filter({has:page.locator('.cards-esp[data-status="' + fase + '"]')});
+      assert.equal(await coluna.locator('.col-pt').evaluate(el => getComputedStyle(el).backgroundColor), cor);
+      const card = coluna.locator('.card-esp').first();
+      assert.deepEqual(await card.evaluate(el => [getComputedStyle(el).borderLeftWidth, getComputedStyle(el, '::before').content]), ['1px','none']);
     }
     const cartao = await page.locator('#aba-quadro .card-esp').first().elementHandle();
     const abaQuadro = page.locator('#abasProj button[data-aba="quadro"]');

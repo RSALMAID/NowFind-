@@ -70,7 +70,7 @@ var NFEficacia = window.NFEficacia = (function(){
     var c = base(pid, t, mostrarStatus); if (!C.feita(t)) return c;
     var pri = c.querySelector('.ce-pri'), prazo = c.querySelector('.chip-prazo'), dia = concluidaEm(t), rod = c.querySelector('.ce-rodape');
     if (pri) pri.remove();
-    if (dia != null){ if (!prazo && rod){ prazo = el('span', 'chip-prazo'); rod.insertBefore(prazo, rod.firstChild); } if (prazo) prazo.textContent = 'Concluída em ' + C.br(dia); }
+    if (dia != null){ if (!prazo && rod){ prazo = el('span', 'chip-prazo'); rod.insertBefore(prazo, rod.firstChild); } if (prazo) { prazo.textContent = 'concluída em ' + C.br(dia); prazo.classList.remove('atraso'); } }
     if (rod && !t.marco && pid !== 'avulsas') c.appendChild(selo(pid, t));
     var av = c.querySelector('.ce-avancar');
     if (av && t.status === 'realizado' && !t.marco && pid !== 'avulsas'){
