@@ -43,6 +43,11 @@ mesclarProjEsp = (function(base){
   };
 })(mesclarProjEsp);
 
+/* na equipe, "Projetos" volta para a lista, como já acontecia no Pessoal e no Profissional */
+document.querySelector('#app>nav').addEventListener('click', function(e){
+  if (e.target.closest('button[data-view="projetos"]') && !modoLocal() && !espNaHub && projEspAberto && !ehAvulso()) fecharProjEsp();
+});
+
 /* ===== ANÁLISE DO PROJETO: como está e o que falta ===== */
 var NFAnalise = window.NFAnalise = (function(){
   var C = NFCalculo, MINIMO = 5, extras = [];
@@ -54,9 +59,10 @@ var NFAnalise = window.NFAnalise = (function(){
 
   /* ---------- faixa no alto do projeto ---------- */
   var faixa = el('div', 'nf-faixa'); faixa.id = 'nfFaixa'; faixa.hidden = true;
-  $('abasProj').before(faixa);
+  var tituloProj = document.querySelector('#espProjeto .pv-topo'); tituloProj.after(faixa);
   function pintarFaixa(pid){
-    var p = nfProjeto(pid), ts = NFV.tarefas(pid), aviso = p && window.NFCiclo && NFCiclo.faixa(pid, p, ts);
+    var p = nfProjeto(pid), ts = NFV.tarefas(pid), aviso = p && (window.NFCiclo && NFCiclo.faixa(pid, p, ts) || window.NFFalta && NFFalta.faixa(pid));
+    if (tituloProj.nextElementSibling !== faixa) tituloProj.after(faixa);
     faixa.replaceChildren(); faixa.hidden = !p || (!aviso && (ts.length < MINIMO || abaProj === 'analise')); if (faixa.hidden) return;
     var c = aviso || como(ts), tx = el('p', null, c.frase), bts = el('div', 'nf-faixa-bts');
     faixa.dataset.nivel = c.nivel; faixa.append(tx, bts);

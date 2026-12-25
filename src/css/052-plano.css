@@ -102,3 +102,11 @@ body[class] #app .proj-card[hidden]{display:none!important}
 .nf-ver-enc{grid-column:1/-1;justify-self:start}
 .nf-ciclo-linha{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 #modalNome .nf-de-antigo{width:100%;margin-top:10px}#modalNome .nf-de-antigo[hidden]{display:none}
+/* Rodada em equipe */
+.nf-rodada{margin:0 0 14px;padding:14px 16px;border:1.5px solid color-mix(in srgb,var(--azul,#4F5FFF) 55%,transparent);border-radius:16px;background:color-mix(in srgb,var(--azul,#4F5FFF) 9%,transparent)}
+.nf-rodada strong{display:block;font-size:16px}.nf-rodada p{margin:3px 0 0;font-size:15px;line-height:1.4}
+.nf-rodada-bts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+/* No celular, com um projeto aberto, os botões do espaço ficam em "← Projetos"; só o chat continua à mão */
+@media (max-width:760px){#espPainel:has(#espProjeto:not(.oculto)):has(#btnVoltarProj:not(.oculto)) .esp-direita>:not(#btnChatEsp){display:none!important}}
+/* No celular, dentro de uma equipe, a barra de baixo mostra os mesmos itens do computador */
+@media (max-width:899px){body[class]:not(.home-aberta) #app:not(:has(#view-espaco:not(.oculto) #espHub:not(.oculto)))>nav.nav-comp.nav-comp button:is([data-view=projetos],[data-view=relatorios]){display:flex!important}}
