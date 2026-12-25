@@ -277,7 +277,7 @@
     function cuidar(v, nome) {
       if (reduzido || economia) { v.dataset.parado = '1'; marcar(v, true); }
       umaVez(v, function () { carregar(v, nome()); }, { rootMargin: '500px 0px', threshold: 0 });
-      aoVer(v, function (s) { v.dataset.naTela = s ? '1' : ''; if (s && v.src) tocar(v); else v.pause(); }, { threshold: 0.35 });
+      aoVer(v, function (s) { v.dataset.naTela = s ? '1' : ''; if (s) { carregar(v, nome()); tocar(v); } else v.pause(); }, { threshold: 0.35 });
       botao(v).addEventListener('click', function () {
         if (v.dataset.parado || v.paused) { delete v.dataset.parado; carregar(v, nome()); tocar(v); } else { v.dataset.parado = '1'; v.pause(); marcar(v, true); }
       });
