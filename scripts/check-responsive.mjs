@@ -131,15 +131,24 @@ async function checkWidth(page, width, theme) {
     const listas = await geometry(page,'#nfListas');
     assert.ok(listas.left >= calendar.right);
     assert.ok(Math.abs(listas.left - foco.left) < 2 && Math.abs(listas.right - foco.right) < 2);
-    const lista = await geometry(page, '.nf-home-abertas');
-    assert.ok(lista.top - agenda.bottom >= 8 && lista.top - agenda.bottom < 32 && Math.abs(lista.left - agenda.left) < 3);
+    const quadro = await geometry(page, '#nfQuadro');
+    assert.ok(calendar.top >= quadro.bottom && Math.abs(quadro.left - agenda.left) < 20);
   }
-  const tarefasAbertas = page.getByRole('region', {name:'Outras tarefas abertas'});
-  await tarefasAbertas.getByRole('button', {name:'Teste afazer',exact:true}).waitFor();
-  assert.equal(await tarefasAbertas.locator('li').count(), 3);
-  assert.equal(await tarefasAbertas.getByText('Revisar cronograma de demonstração').count(), 0);
-  const abertas = await geometry(page, '.nf-home-abertas');
-  assert.ok(abertas.left >= -1 && abertas.right <= width + 1);
+  /* quadro da semana: despejar, arrumar e desfazer com dados fictícios */
+  const quadroSemana = page.getByRole('region', {name:'O que é para hoje?'});
+  assert.deepEqual(await quadroSemana.locator('.nfq-col h3').evaluateAll(l => l.map(h => h.firstChild.textContent)), ['Hoje','Amanhã','Esta semana']);
+  const caixaQuadro = await geometry(page, '#nfQuadro');
+  assert.ok(caixaQuadro.left >= -1 && caixaQuadro.right <= width + 1);
+  await quadroSemana.getByLabel(/O que está na sua cabeça/).fill('Trocar o filtro\nLigar para o contador urgente\nComprar pão amanhã');
+  await quadroSemana.getByRole('button', {name:'Adicionar'}).click();
+  await quadroSemana.locator('.nfq-col').nth(1).getByRole('button', {name:'Comprar pão', exact:true}).waitFor();
+  assert.ok(await quadroSemana.locator('.nfq-soltas').getByRole('button', {name:'Trocar o filtro', exact:true}).isVisible());
+  await quadroSemana.getByRole('button', {name:'Arrumar'}).click();
+  await quadroSemana.locator('.nfq-col').first().getByRole('button', {name:'Ligar para o contador', exact:true}).waitFor();
+  assert.equal(await quadroSemana.locator('.nfq-soltas').getByRole('button', {name:'Trocar o filtro', exact:true}).count(), 0);
+  await quadroSemana.getByRole('button', {name:'Desfazer'}).click();
+  await quadroSemana.locator('.nfq-soltas').getByRole('button', {name:'Trocar o filtro', exact:true}).waitFor();
+  for (const nome of ['Trocar o filtro','Ligar para o contador','Comprar pão']) await quadroSemana.getByRole('button', {name:'Concluir: '+nome}).click();
   assert.equal(await page.locator('.nf-home-ia-convite').count(), 0);
   const columns = await page.locator('#homeCalendario').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
   if (width < 700) {
@@ -200,15 +209,14 @@ async function checkWidth(page, width, theme) {
   if (directory) await page.screenshot({path:`${directory}/inicio-${width}-${theme}.png`});
   if (width === 320 && theme === 'nowfind') {
     const modal = page.locator('#modalCaptura');
-    await tarefasAbertas.getByRole('button', {name:'Teste afazer',exact:true}).click();
+    await quadroSemana.getByRole('button', {name:'Teste afazer',exact:true}).click();
     await modal.getByRole('heading', {name:'Editar tarefa'}).waitFor();
     assert.equal(await modal.getByLabel('Título da tarefa').inputValue(), 'Teste afazer');
     await modal.getByRole('button', {name:'Fechar',exact:true}).click();
     for (const fase of ['afazer','andamento','aguardando']) {
-      await tarefasAbertas.getByRole('button', {name:'Concluir: Teste ' + fase,exact:true}).click();
+      await quadroSemana.getByRole('button', {name:'Concluir: Teste ' + fase,exact:true}).click();
     }
-    await tarefasAbertas.getByText('Nenhuma outra tarefa aberta.').waitFor();
-    await tarefasAbertas.getByRole('button', {name:'Nova tarefa na Visão geral'}).click();
+    await page.getByRole('button', {name:'Nova tarefa'}).first().click();
     await modal.getByRole('heading', {name:'Nova tarefa',exact:true}).waitFor();
     await modal.getByRole('button', {name:'Fechar',exact:true}).click();
   }
