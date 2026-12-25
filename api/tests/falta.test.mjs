@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import worker from '../src/index.js';
-import {agrupar,mesmaCoisa} from '../src/falta.js';
+import {agrupar,mesmaCoisa,quemFoiCitado} from '../src/falta.js';
 import {vitrine} from '../src/acompanhar.js';
 const HOJE=()=>new Date(Date.now()-3*36e5).toISOString().slice(0,10), mais=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
 function base(ia){
@@ -43,6 +43,11 @@ test('rodada: ninguém vê resposta antes da hora, nem quem escreveu depois',asy
   const tudo=JSON.stringify(r)+JSON.stringify(sql.prepare('SELECT * FROM falta_pontos').all()); for(const n of ['"ana"','"bia"','"caio"','Silva']) assert.ok(!tudo.includes(n),n);
   assert.equal(sql.prepare('SELECT COUNT(*) n FROM falta_respostas').get().n,0);
   assert.equal((await api('caio','falta/responder',{rodada:id,itens:['tarde']})).s,409); assert.equal((await ver(api,'fora')).s,403);
+});
+test('ninguém é apontado: resposta que cita alguém da equipe volta para ser reescrita',async()=>{
+  assert.equal(quemFoiCitado(['A Bía vai atrasar'],['Ana','Bia']),'Bia'); assert.equal(quemFoiCitado(['Falta de ciano na tinta','Semana cheia'],['Ana','Bia']),'');
+  const {api,sql}=base(); const id=(await api('ana','falta/abrir',{espaco_id:'e',projeto_id:'p'})).rodada.id, r=await api('ana','falta/responder',{rodada:id,itens:['O aço atrasou','O caio sempre esquece']});
+  assert.equal(r.s,422); assert.match(r.erro,/"Caio"/); assert.equal(sql.prepare('SELECT COUNT(*) n FROM falta_respostas').get().n,0);
 });
 test('pontos: viram tarefa, saem do mapa, juntam; quem é de fora não mexe',async()=>{
   const {api}=base(); let r=await api('ana','falta/abrir',{espaco_id:'e',projeto_id:'p'}); const id=r.rodada.id;

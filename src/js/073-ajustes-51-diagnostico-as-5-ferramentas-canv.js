@@ -493,7 +493,7 @@
       var fim = h('span', 'nf-fim'); fim.appendChild(botaoImagem(st, function () { return DES.matriz(d.riscos, {}).svg; }, 'matriz-de-riscos')); tools.appendChild(fim);
       var grade = h('div'); grade.style.cssText = 'display:grid;gap:16px;grid-template-columns:minmax(0,520px) minmax(0,1fr);align-items:start'; box.appendChild(grade);
       var esq = h('div'), dir = h('div'); grade.appendChild(esq); grade.appendChild(dir);
-      if (window.matchMedia && window.matchMedia('(max-width:900px)').matches) grade.style.gridTemplateColumns = '1fr';
+      if (window.matchMedia && window.matchMedia('(max-width:900px)').matches) grade.style.gridTemplateColumns = 'minmax(0,1fr)';
       async function identificar() {
         var p = NFD.projeto(sp.value), hm = {}; S.ctx.hist.forEach(function (x) { hm[x.projeto_id + '|' + x.tarefa_id] = x; });
         var abertas = p.tarefas.filter(function (t) { return !NFD.feita(t); }).slice(0, 60).map(function (t) { var hi = hm[p.id + '|' + t.id] || {}; return { t: t.texto.slice(0, 90), s: t.status, prazo: t.prazo || null, inicio: t.inicio || null, deps: (t.deps || []).length, responsavel: (t.responsaveis || []).length ? 'sim' : 'nao', adiamentos: hi.mudancas_prazo || 0, reaberturas: hi.reaberturas || 0 }; });
@@ -688,7 +688,7 @@
           : 'Esta simulação é de uma versão antiga, que mostrava uma chance baixa demais mesmo com o projeto em dia. Simule de novo.'); conta.style.marginTop = '10px'; res.appendChild(conta);
         if (s.sem_datas) { var av = h('div', 'nf-dg-aviso', s.sem_datas + ' de ' + s.total + ' tarefas não têm início e prazo: entraram com duração padrão de 3 dias. O resultado é indicativo.'); av.style.marginTop = '10px'; res.appendChild(av); }
         var gr = h('div'); gr.style.marginTop = '12px'; gr.appendChild(papel(DES.histograma(s, {}).svg)); res.appendChild(gr);
-        var cols = h('div'); cols.style.cssText = 'display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:12px'; res.appendChild(cols);
+        var cols = h('div'); cols.style.cssText = 'display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:12px'; res.appendChild(cols);
         var cc = h('div', 'nf-dg-card'); cc.appendChild(h('h4', null, 'Tarefas que mais ficam no caminho crítico'));
         s.criticas.forEach(function (c) { var li = h('div'); li.style.cssText = 'display:flex;gap:10px;align-items:center;margin:6px 0;font-size:13px'; var bar = h('div'); bar.style.cssText = 'flex:0 0 110px;height:10px;border-radius:5px;background:rgba(127,127,127,.2);overflow:hidden'; var f = h('div'); f.style.cssText = 'height:100%;background:#E5202E;width:' + c.pct + '%'; bar.appendChild(f); li.appendChild(bar); li.appendChild(h('b', null, c.pct + '%')); li.appendChild(h('span', null, c.texto)); cc.appendChild(li); });
         cols.appendChild(cc);

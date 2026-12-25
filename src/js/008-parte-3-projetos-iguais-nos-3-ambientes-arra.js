@@ -265,10 +265,10 @@ abrirTarefaEsp = function(tid, pid, escolherProjeto){
 };
 
 var criarProjNuvem = criarProjEsp;
-criarProjEsp = function(nome){
-  if (!modoLocal()) return criarProjNuvem(nome);
+criarProjEsp = function(nome, objetivo){
+  if (!modoLocal()) return criarProjNuvem(nome, objetivo);
   var id = 'p' + Date.now();
-  dados.projetos.unshift({ id: id, nome: nome, tipo: ambiente, objetivo: '', criadoEm: agora() });
+  dados.projetos.unshift({ id: id, nome: nome, tipo: ambiente, objetivo: objetivo || '', criadoEm: agora() });
   salvarDados();
   reconstruirLocal();
   toast('Projeto criado.', false);

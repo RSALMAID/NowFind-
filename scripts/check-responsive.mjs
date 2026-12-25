@@ -18,12 +18,12 @@ async function checkPublicAccount(browser, width) {
   const page = await context.newPage();
   page.setDefaultTimeout(5500);
   const requests = [];
-  const files = new Set(['index.html','app.js','app.css','contato.js','privacidade.html','termos.html','excluir-conta.html']);
+  const files = new Set(['index.html','app.js','app.css','contato.js','privacidade.html','termos.html','excluir-conta.html','acompanhar/index.html','acompanhar/pagina.js','acompanhar/pagina.css']);
   // Serve a compilação real sem a sessão pré-carregada do preview. Nenhuma chamada externa.
   await context.route('**/*', async route => {
     const req = route.request();
     const url = new URL(req.url());
-    const file = url.pathname.slice(1) || 'index.html';
+    const file = url.pathname.slice(1).replace(/\/$/,'/index.html') || 'index.html';
     if (url.origin === origin && files.has(file)) return route.fulfill({path:file});
     if (url.origin === origin && file.startsWith('assets/')) return route.continue();
     if (req.method() === 'POST' && url.pathname.startsWith('/api/conta/')) {
@@ -68,6 +68,18 @@ async function checkPublicAccount(browser, width) {
       assert.ok(await page.locator('a[href^="mailto:"]').count());
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     }
+    // Link de acompanhamento: abre sem conta, mostra só o que veio e avisa quando o link acabou.
+    let ativo = true;
+    await page.route('**/api/conta/acompanhar/ver',route=>route.fulfill(ativo?{json:{ok:true,projeto:{nome:'Reforma do escritório de contabilidade',total:4,feitas:1,atrasadas:1,fim:'2099-02-10',ate:'2099-03-01',mensagem:'Tudo caminhando.',atualizado_em:'2099-01-02T12:00:00Z',tarefas:[
+      {texto:'Instalação elétrica com um nome bem comprido para caber em duas linhas',situacao:'andamento',prazo:'2099-01-01',atrasada:true},{texto:'Pintura',situacao:'afazer',prazo:'2099-01-20'},{texto:'Entrega das chaves',situacao:'afazer',marco:true,prazo:'2099-02-10'},{texto:'Demolição',situacao:'feita'}]}}}:{status:404,json:{ok:false}}));
+    await page.goto(origin+'/acompanhar/#'+'a'.repeat(43));
+    await page.getByRole('heading',{name:'Reforma do escritório de contabilidade'}).waitFor();
+    assert.match(await page.locator('main').innerText(),/25%[\s\S]*1 de 4 tarefas prontas[\s\S]*era 01\/01/);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    assert.deepEqual([await page.evaluate(()=>document.cookie),(await context.cookies()).length],['',0]);
+    ativo = false;
+    await page.goto(origin+'/acompanhar/?outro#'+'b'.repeat(43));
+    await page.getByText('Este link não está mais ativo').waitFor();
     console.log('OK conta e páginas legais',width);
   } finally { await context.close(); }
 }
@@ -408,7 +420,24 @@ async function checkWidth(page, width, theme) {
     await abaQuadro.click();
     await abaQuadro.click();
     assert.ok(await cartao.evaluate(el => el.isConnected), 'Um quadro idêntico deve preservar a instância do cartão');
+    // O objetivo é pedido na criação e, nos projetos que já existem, escrito na própria aba Análise.
+    await page.locator('#btnVoltarProj').click();
+    await page.locator('#btnNovoProjEsp').click();
+    await page.locator('#modalNome').getByLabel('Nome',{exact:true}).fill('Projeto com objetivo');
+    await page.locator('#modalNome').getByLabel('Objetivo',{exact:true}).fill('Loja aberta <até março>');
+    assert.ok(await page.evaluate(()=>document.querySelector('#modalNome .folha').getBoundingClientRect().width<=640));
+    await page.locator('#btnOkNome').click();
+    assert.equal(await page.locator('.pv-objetivo').innerText(),'Loja aberta <até março>');
+    await page.locator('#btnVoltarProj').click();
+    await page.locator('#gradeProj').getByText('Projeto pessoal fictício',{exact:true}).click();
     await page.locator('#abasProj [data-aba=analise]').click();
+    const mudarObjetivo = page.getByRole('button',{name:'Mudar objetivo',exact:true});
+    if (await mudarObjetivo.count()) await mudarObjetivo.click();
+    await page.getByLabel('O que precisa estar pronto para você dizer que acabou?').fill('Tudo entregue');
+    await page.getByRole('button',{name:'Guardar objetivo',exact:true}).click();
+    assert.equal(await page.locator('.pv-objetivo').innerText(),'Tudo entregue');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    if (directory) await page.screenshot({path:directory+'/analise-'+width+'.png'});
     await page.locator('#swotProjeto').click();
     await page.locator('#matrizSwot textarea').first().fill('Capacitar a equipe');
     if (directory) await page.screenshot({path:directory+'/swot-'+width+'.png'});
@@ -516,6 +545,7 @@ try {
   for (const width of [320,1440]) await checkPublicAccount(browser,width);
   for (const width of widths) {
     for (const theme of themes) {
+      server.reiniciar();
       const context = await browser.newContext({
         viewport:{width, height:width < 900 ? 800 : 900},
         serviceWorkers:'block', reducedMotion:'reduce'

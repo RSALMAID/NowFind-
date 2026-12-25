@@ -63,6 +63,7 @@ var NFAnalise = window.NFAnalise = (function(){
   function pintarFaixa(pid){
     var p = nfProjeto(pid), ts = NFV.tarefas(pid), aviso = p && (window.NFCiclo && NFCiclo.faixa(pid, p, ts) || window.NFFalta && NFFalta.faixa(pid));
     if (tituloProj.nextElementSibling !== faixa) tituloProj.after(faixa);
+    if (abaProj === 'analise' && aviso && aviso.jaNaAnalise) aviso = null; /* a mesma frase já está na folha */
     faixa.replaceChildren(); faixa.hidden = !p || (!aviso && (ts.length < MINIMO || abaProj === 'analise')); if (faixa.hidden) return;
     var c = aviso || como(ts), tx = el('p', null, c.frase), bts = el('div', 'nf-faixa-bts');
     faixa.dataset.nivel = c.nivel; faixa.append(tx, bts);
@@ -71,7 +72,7 @@ var NFAnalise = window.NFAnalise = (function(){
   }
 
   /* ---------- aba ---------- */
-  var cont = el('div', 'oculto nf-analise'), area = el('div', 'nf-analise-area'); cont.id = 'aba-analise'; cont.appendChild(area); $('aba-painel').after(cont);
+  var cont = el('div', 'oculto nf-analise'), grade = el('div', 'nf-an-grade'), folha = el('div', 'nf-an-folha'), area = el('div', 'nf-analise-area'); cont.id = 'aba-analise'; folha.appendChild(area); grade.appendChild(folha); cont.appendChild(grade); $('aba-painel').after(cont);
   var bt = el('button'); bt.type = 'button'; bt.dataset.aba = 'analise';
   bt.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M8.5 11h5M11 8.5v5"/></svg>'; bt.appendChild(el('span', null, 'Análise'));
   bt.onclick = function(){ mostrarAba('analise'); };
@@ -87,18 +88,56 @@ var NFAnalise = window.NFAnalise = (function(){
     var r = rpBase.apply(this, arguments), pid = projEspAberto; if (!projEsp[pid]) return r;
     bt.hidden = pid === 'avulsas';
     if (pid === 'avulsas' && abaProj === 'analise'){ mostrarAba('quadro'); return r; }
-    pintarFaixa(pid); if (abaProj === 'analise') desenhar(pid);
+    pintarFaixa(pid); pintarObjetivo(pid); if (abaProj === 'analise') desenhar(pid);
     return r;
   };
 
-  function bloco(titulo, classe){ var s = el('section', 'nf-an-bloco ' + (classe || '')); s.appendChild(el('h3', null, titulo)); area.appendChild(s); return s; }
+  /* uma folha só: o assunto fica ao lado e o conteúdo à direita; no celular, um embaixo do outro */
+  function secao(titulo, texto, classe){
+    var s = el('section', 'nf-an-sec ' + (classe || '')), l = el('div', 'nf-an-lado'), c = el('div', 'nf-an-cont');
+    l.appendChild(el('h3', null, titulo)); if (texto) l.appendChild(el('p', null, texto)); s.append(l, c); return { s: s, lado: l, cont: c };
+  }
+
+  /* ---------- objetivo: o campo fica aqui mesmo ---------- */
+  var secObj = secao('Objetivo', '', 'nf-an-obj'), objDe = null; folha.prepend(secObj.s);
+  function objetivoTexto(p){ return textoDoHtml(paraHtml(p && p.objetivo).replace(/<\/?(p|div|li|ul|ol|br)\b[^>]*>/gi, ' $&')).replace(/\s+/g, ' ').trim(); }
+  function objetivoSimples(p){ return !/<(?!\/?(p|div|br)\b)/i.test(String(p.objetivo || '')); }
+  function campoObjetivo(pid, valor, voltar){
+    var f = el('form', 'nf-obj-campo'), l = el('label'), x = el('textarea'), pe = el('div', 'nf-obj-pe'), ok = nfBotao('Guardar objetivo', 'prim'); ok.type = 'submit';
+    x.rows = 2; x.maxLength = 1500; x.value = valor; x.placeholder = 'Ex.: loja reformada e aberta até 10 de março'; l.append(el('span', null, 'O que precisa estar pronto para você dizer que acabou?'), x); pe.appendChild(ok); if (voltar) pe.appendChild(nfBotao('Cancelar', 'nf-bt-leve', voltar));
+    f.onsubmit = function(e){ e.preventDefault(); var v = x.value.trim(); if (!v && !valor){ x.focus(); return; } nfGravarProjeto(pid, { objetivo: textoSimples(v) }); objDe = null; desenharObjetivo(pid); pintarObjetivo(pid); };
+    f.append(l, pe); return f;
+  }
+  function desenharObjetivo(pid){
+    var p = nfProjeto(pid), chave = pid + '|' + (p.objetivo || ''); if (objDe === chave) return; /* sem mudança, o que está sendo escrito fica como está */
+    objDe = chave; var c = secObj.cont; c.replaceChildren();
+    if (!objetivoTexto(p)) return c.appendChild(campoObjetivo(pid, ''));
+    var tx = el('div', 'nf-obj-texto desc-html'); tx.innerHTML = limparHtml(paraHtml(p.objetivo));
+    c.append(tx, nfBotao('Mudar objetivo', 'nf-bt-leve', function(){
+      if (!objetivoSimples(p)) return mostrarAba('detalhes'); /* texto com formatação continua no editor completo */
+      var f = campoObjetivo(pid, tx.innerText.trim(), function(){ objDe = null; desenharObjetivo(pid); }); c.replaceChildren(f); f.querySelector('textarea').focus();
+    }));
+  }
+  /* e aparece embaixo do nome do projeto, em qualquer aba */
+  var objTopo = el('button', 'pv-objetivo'); objTopo.type = 'button'; objTopo.hidden = true; $('projTitulo').after(objTopo);
+  objTopo.onclick = function(){ mostrarAba('analise'); secObj.s.scrollIntoView({ block: 'center' }); };
+  function pintarObjetivo(pid){ var t = pid === 'avulsas' ? '' : objetivoTexto(nfProjeto(pid)); objTopo.hidden = !t; if (objTopo.textContent !== t){ objTopo.textContent = t; objTopo.title = t; } }
+
+  /* régua: um bloco por tarefa. Pronta, atrasada, em andamento e a fazer, nessa ordem */
+  function regua(ts){
+    var h = C.hojeN(), g = [['feita', 'pronta', 'prontas'], ['tarde', 'atrasada', 'atrasadas'], ['anda', 'em andamento', 'em andamento'], ['abre', 'a fazer', 'a fazer']], n = { feita: 0, tarde: 0, anda: 0, abre: 0 }, box = el('div', 'nf-regua'), l = el('div', 'nf-regua-blocos'), leg = el('p');
+    ts.forEach(function(t){ n[C.feita(t) ? 'feita' : C.fim(t) != null && C.fim(t) < h ? 'tarde' : t.status === 'andamento' ? 'anda' : 'abre']++; });
+    var k = Math.min(1, 60 / (ts.length || 1)); g.forEach(function(x){ var q = n[x[0]]; if (!q) return; for (var i = Math.max(1, Math.round(q * k)); i > 0; i--) l.appendChild(el('i', 'nf-r-' + x[0])); var s = el('span', 'nf-r-' + x[0]); s.append(el('b', null, String(q)), ' ' + x[q === 1 ? 1 : 2]); leg.appendChild(s); });
+    l.setAttribute('aria-hidden', 'true'); box.append(l, leg); return box;
+  }
   function fato(rotulo, valor, nota){ var d = el('div', 'nf-an-fato'); d.append(el('span', null, rotulo), el('strong', null, valor)); if (nota) d.appendChild(el('small', null, nota)); return d; }
   function linkTarefa(pid, t, nota){ var b = el('button', 'nf-an-tarefa'); b.type = 'button'; b.append(el('b', null, t.texto || 'Tarefa sem título'), el('small', null, nota)); b.onclick = function(){ abrirT(pid, t.id); }; return b; }
 
   function desenharComo(pid, ts){
-    var s = bloco('Como está', 'nf-an-como');
+    var sec = secao('Como está', '', 'nf-an-como'), s = sec.cont; area.appendChild(sec.s);
     if (ts.length < MINIMO){ s.appendChild(el('p', null, ts.length ? 'Com ' + MINIMO + ' tarefas o app já consegue dizer como o projeto está. Faltam ' + (MINIMO - ts.length) + '.' : 'Crie as tarefas do projeto para ver como ele está.')); return; }
-    var c = como(ts), h = C.hojeN(), g = el('div', 'nf-an-fatos'), frase = el('p', 'nf-an-frase', c.frase); frase.dataset.nivel = c.nivel; s.appendChild(frase);
+    var c = como(ts), h = C.hojeN(), g = el('div', 'nf-an-fatos'), frase = el('p', 'nf-an-frase', c.frase); s.append(frase, regua(ts));
+    if (c.nivel === 'pronto' && NFCiclo.estado(nfProjeto(pid)) === 'ativo') s.appendChild(nfBotao('Encerrar projeto', 'prim', function(){ NFCiclo.encerrar(pid); }));
     if (c.fimPlano != null) g.appendChild(fato('Último prazo do plano', C.br(c.fimPlano), c.semPrazo ? 'sem contar ' + C.plural(c.semPrazo, 'tarefa sem prazo', 'tarefas sem prazo') : ''));
     if (c.fimCadeia != null && c.fimPlano != null && c.fimCadeia !== c.fimPlano){ var d = c.fimCadeia - c.fimPlano; g.appendChild(fato('Seguindo a ordem das tarefas', C.br(c.fimCadeia), dias(Math.abs(d)) + (d > 0 ? ' depois' : ' antes') + ' do último prazo')); }
     if (c.fimRitmo != null) g.appendChild(fato('No ritmo das últimas 4 semanas', C.br(c.fimRitmo), 'cerca de ' + String(Math.round(c.porSemana * 10) / 10).replace('.', ',') + ' por semana'));
@@ -121,13 +160,12 @@ var NFAnalise = window.NFAnalise = (function(){
   /* ---------- o que falta ----------
      cada ponto: {id, texto, porque, grupo: 'cego' | 'visto' | 'tarefa', nota, acoes: [[rótulo, fn]]} */
   var FAZER = {
-    objetivo: ['Escrever o objetivo', function(){ mostrarAba('detalhes'); }],
     ordem: ['Ligar as tarefas', function(){ mostrarAba('linha'); }],
     conferir: ['Criar tarefa', function(pid, r){ criarTarefa(pid, 'Conferir e aprovar antes de entregar'); }]
   };
   function doPlano(pid, ts){
     var p = nfProjeto(pid), ig = p.ignoradas || {};
-    return C.lacunas({ objetivo: p.objetivo }, ts, C.hojeN(), !NFV.ehLocal()).map(function(r){
+    return C.lacunas({ objetivo: p.objetivo }, ts, C.hojeN(), !NFV.ehLocal()).filter(function(r){ return r.id !== 'objetivo'; }).map(function(r){
       var f = FAZER[r.id];
       return { id: 'plano:' + r.id, texto: r.texto, porque: r.porque, grupo: 'cego', nota: '', fora: !!(ig[r.id] && ig[r.id].fora),
         acoes: [f ? [f[0], function(){ f[1](pid, r); }] : ['Ver tarefas', function(){ verTarefas(pid, r.texto, r.alvos.map(function(i){ return tarefa(pid, i); }).filter(Boolean)); }],
@@ -180,40 +218,42 @@ var NFAnalise = window.NFAnalise = (function(){
     pe.append(ok, nfBotao('Cancelar', '', j.fechar)); j.corpo.appendChild(pe); j.abrir(); x.focus();
   }
 
-  var GRUPOS = [['cego', 'Pontos cegos', ''], ['visto', 'Visto, sem ninguém cuidando', 'Já se sabe, mas não há tarefa'], ['tarefa', 'Já tem tarefa', 'Alguém está cuidando']];
-  var verFora = {};
-  function cartaoPonto(x){
-    var li = el('li', 'nf-ponto'); li.appendChild(el('b', null, x.texto)); if (x.porque) li.appendChild(el('p', null, x.porque)); if (x.nota) li.appendChild(el('small', null, x.nota));
-    var a = el('div', 'nf-ponto-acoes'); (x.fora ? [['Voltar para o mapa', x.volta]] : x.acoes).forEach(function(b, i){ a.appendChild(nfBotao(b[0], i ? 'nf-bt-leve' : '', b[1])); }); li.appendChild(a); return li;
+  var GRUPOS = [['cego', 'Pontos cegos'], ['visto', 'Visto, sem ninguém cuidando'], ['tarefa', 'Já tem tarefa']], verFora = {};
+  function linhaPonto(x){
+    var li = el('li', 'nf-ponto'), tx = el('div', 'nf-ponto-tx'), a = el('div', 'nf-ponto-acoes'); tx.appendChild(el('b', null, x.texto)); if (x.porque) tx.appendChild(el('p', null, x.porque)); if (x.nota) tx.appendChild(el('small', null, x.nota));
+    (x.fora ? [['Voltar para a lista', x.volta]] : x.acoes).forEach(function(b, i){ a.appendChild(nfBotao(b[0], i ? 'nf-bt-leve' : '', b[1])); }); li.append(tx, a); return li;
   }
   function desenharFalta(pid, ts){
-    var s = bloco('O que falta', 'nf-an-falta'), pontos = doPlano(pid, ts).concat(pontosMeus(pid, ts)), topo = el('div', 'nf-an-topo'), fora;
-    s.appendChild(el('p', null, 'Possíveis lacunas do projeto, para resolver antes que virem problema.')); s.appendChild(topo);
-    if (NFV.ehLocal()) topo.appendChild(nfBotao('Imaginar o que pode dar errado', 'prim', function(){
+    var sec = secao('O que falta', 'Possíveis lacunas, para resolver antes que virem problema.', 'nf-an-falta'), pontos = doPlano(pid, ts).concat(pontosMeus(pid, ts)), aberto = ts.some(function(t){ return !C.feita(t); }), fora;
+    sec.acoes = el('div', 'nf-an-acoes'); sec.lado.appendChild(sec.acoes); area.appendChild(sec.s);
+    if (NFV.ehLocal() && (aberto || !ts.length)) sec.acoes.appendChild(nfBotao('O que pode dar errado?', 'prim', function(){
       imaginar(pid, ts, function(itens, j){ j.fechar(); gravarMeus(pid, function(l){ var ja = l.map(function(y){ return y.texto; }); return l.concat(itens.filter(function(i){ return ja.indexOf(i) < 0; }).map(function(i){ return { id: novoId('f'), texto: i, origem: 'voce', estado: 'aberto', em: agora() }; })); }); });
     }));
-    extras.forEach(function(f){ pontos = f(pid, ts, s, topo, pontos) || pontos; });
+    extras.forEach(function(f){ pontos = f(pid, ts, sec, pontos, aberto) || pontos; });
     fora = pontos.filter(function(x){ return x.fora; }); pontos = pontos.filter(function(x){ return !x.fora; });
-    var g = el('div', 'nf-mapa');
     GRUPOS.forEach(function(d){
-      var l = pontos.filter(function(x){ return x.grupo === d[0]; }), c = el('div', 'nf-mapa-col nf-mapa-' + d[0]), h = el('h4'), ul = el('ul');
-      h.append(el('span', null, d[1]), el('em', null, String(l.length))); c.append(h, el('p', null, d[2] || (NFV.ehLocal() ? 'O que o plano não mostra' : 'O que o plano não mostra ou só uma pessoa viu'))); l.forEach(function(x){ ul.appendChild(cartaoPonto(x)); });
-      if (l.length) c.appendChild(ul); g.appendChild(c);
+      var l = pontos.filter(function(x){ return x.grupo === d[0]; }); if (!l.length) return;
+      var c = el('div', 'nf-grupo'), h = el('h4', null, d[1]), ul = el('ul'); c.dataset.grupo = d[0]; h.appendChild(el('span', null, d[0] === 'cego' ? NFV.ehLocal() ? 'o que o plano não mostra' : 'o que o plano não mostra ou só uma pessoa viu' : d[0] === 'visto' ? 'já se sabe, mas não há tarefa' : 'alguém está cuidando'));
+      l.forEach(function(x){ ul.appendChild(linhaPonto(x)); }); c.append(h, ul); sec.cont.appendChild(c);
     });
-    s.appendChild(g);
+    if (!pontos.length) sec.cont.appendChild(el('p', 'nf-an-vazio', !ts.length ? 'As lacunas aparecem conforme o plano ganha tarefas.' : aberto ? 'Nada faltando à primeira vista.' : 'Todas as tarefas estão prontas. Se algo ficou de fora, crie a tarefa antes de encerrar.'));
     if (fora.length){
-      s.appendChild(nfBotao((verFora[pid] ? 'Esconder ' : 'Ver ') + C.plural(fora.length, 'ponto que não se aplica', 'pontos que não se aplicam'), 'nf-bt-leve', function(){ verFora[pid] = !verFora[pid]; desenhar(pid); }));
-      if (verFora[pid]){ var uf = el('ul', 'nf-mapa-fora'); fora.forEach(function(x){ uf.appendChild(cartaoPonto(x)); }); s.appendChild(uf); }
+      sec.cont.appendChild(nfBotao((verFora[pid] ? 'Esconder ' : 'Ver ') + C.plural(fora.length, 'ponto que não se aplica', 'pontos que não se aplicam'), 'nf-bt-leve nf-ver-fora', function(){ verFora[pid] = !verFora[pid]; desenhar(pid); }));
+      if (verFora[pid]){ var uf = el('ul', 'nf-fora-lista'); fora.forEach(function(x){ uf.appendChild(linhaPonto(x)); }); sec.cont.appendChild(uf); }
     }
   }
   /* ---------- outras ferramentas: a SWOT saiu do topo do projeto e mora aqui ---------- */
-  var swot = $('swotProjeto'), ferr = el('section', 'nf-an-bloco nf-an-ferr'), lista = el('div', 'nf-an-topo'); ferr.append(el('h3', null, 'Outras análises'), lista); cont.appendChild(ferr);
-  swot.className = 'nf-bt'; swot.textContent = 'SWOT: forças e fraquezas'; lista.appendChild(swot);
+  var swot = $('swotProjeto'), ferr = el('section', 'nf-an-ferr'), lista = el('div', 'nf-ferr-lista'); ferr.append(el('h3', null, 'Mais deste projeto'), lista); grade.appendChild(ferr);
+  function vestir(b, nome, texto){ b.className = 'nf-ferr'; b.type = 'button'; b.replaceChildren(el('b', null, nome), el('small', null, texto)); return b; }
+  /* ordem: o que se usa mais fica em cima */
+  function por(ordem, b){ b.dataset.ordem = ordem; lista.insertBefore(b, [].find.call(lista.children, function(x){ return +x.dataset.ordem > ordem; }) || null); }
+  function ferramenta(ordem, nome, texto, fn, classe){ var b = vestir(el('button'), nome, texto); if (classe) b.classList.add(classe); b.onclick = fn; por(ordem, b); }
+  por(3, vestir(swot, 'SWOT', 'Forças, fraquezas, oportunidades e ameaças'));
 
   function desenhar(pid){
     var ts = NFV.tarefas(pid), alt = area.offsetHeight; area.style.minHeight = alt + 'px'; area.replaceChildren();
-    desenharComo(pid, ts); desenharFalta(pid, ts); area.style.minHeight = '';
+    desenharObjetivo(pid); desenharComo(pid, ts); desenharFalta(pid, ts); area.style.minHeight = '';
   }
-  return { como: como, conclusoes: conclusoes, extras: extras, ferramentas: lista, imaginar: imaginar, acoesPonto: acoesPonto, criarTarefa: criarTarefa, gravarMeus: gravarMeus, meus: meus, desenhar: function(){ if (abaProj === 'analise' && projEsp[projEspAberto]) desenhar(projEspAberto); }, pintarFaixa: function(){ if (projEsp[projEspAberto]) pintarFaixa(projEspAberto); }, verTarefas: verTarefas, MINIMO: MINIMO };
+  return { como: como, conclusoes: conclusoes, extras: extras, ferramenta: ferramenta, regua: regua, imaginar: imaginar, acoesPonto: acoesPonto, criarTarefa: criarTarefa, gravarMeus: gravarMeus, meus: meus, desenhar: function(){ if (abaProj === 'analise' && projEsp[projEspAberto]) desenhar(projEspAberto); }, pintarFaixa: function(){ if (projEsp[projEspAberto]) pintarFaixa(projEspAberto); }, verTarefas: verTarefas, MINIMO: MINIMO };
 })();
 /* ===== ANÁLISE DO PROJETO - FIM ===== */

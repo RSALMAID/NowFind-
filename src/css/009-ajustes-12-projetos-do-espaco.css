@@ -108,8 +108,9 @@
 .pop .pop-av{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;flex:none}
 .pop .pop-ok{margin-left:auto;color:var(--azul-tx,var(--azul))}
 .pop hr{border:none;border-top:1px solid var(--borda,#E6E9F2);margin:6px 4px}
-.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:120;max-width:92vw;background:#14172B;color:#fff;border-radius:14px;padding:12px 18px;font-size:14px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.4);border-left:5px solid #22B573}
-.toast.erro{border-left-color:#E5202E}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:120;max-width:92vw;background:#14172B;color:#fff;border-radius:14px;padding:12px 18px;font-size:14px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.4);display:flex;align-items:center;gap:11px}
+.toast::before{content:"";flex:none;width:11px;height:11px;border-radius:2px;background:#22B573}
+.toast.erro::before{background:#FF5A5F}
 
 /* ---- janela do projeto com navegação ---- */
 .folha.larga{max-width:940px}

@@ -16,8 +16,9 @@ function nfBotao(rotulo, classe, fn){ var b = el('button', 'nf-bt ' + (classe ||
 /* Aviso no rodapé com ações, como Desfazer. */
 var nfAvisoTempo = null;
 function nfAviso(texto, acoes){
-  var a = document.getElementById('nfAviso');
-  if (!a){ a = el('div', 'nf-aviso'); a.id = 'nfAviso'; a.setAttribute('role', 'status'); document.body.appendChild(a); }
+  var a = document.getElementById('nfAviso'), onde = [].slice.call(document.querySelectorAll('dialog.nf-jan[open]')).pop() || document.body;
+  if (!a){ a = el('div', 'nf-aviso'); a.id = 'nfAviso'; a.setAttribute('role', 'status'); }
+  if (a.parentNode !== onde) onde.appendChild(a); /* com uma janela aberta, o aviso aparece dentro dela */
   a.replaceChildren(el('span', null, texto)); a.hidden = false;
   (acoes || []).forEach(function(x){ a.appendChild(nfBotao(x[0], '', function(){ a.hidden = true; x[1](); })); });
   clearTimeout(nfAvisoTempo); nfAvisoTempo = setTimeout(function(){ a.hidden = true; }, acoes && acoes.length ? 9000 : 4500);

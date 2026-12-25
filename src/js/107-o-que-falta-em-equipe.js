@@ -77,13 +77,13 @@ var NFFalta = window.NFFalta = (function(){
       }).catch(function(e){ nfAviso(e.message); }).finally(function(){ bt.disabled = false; bt.textContent = rotulo; });
     });
   }
-  NFAnalise.extras.push(function(pid, ts, secao, topo, pontos){
+  NFAnalise.extras.push(function(pid, ts, sec, pontos, aberto){
     var local = NFV.ehLocal(), d, c;
     if (!local){
       carregar(pid); d = dados(pid); c = cache[chave(pid)];
-      if (!d){ topo.before(el('p', 'nf-an-nota', c && c.falhou ? 'Sem conexão com o servidor. As lacunas da equipe aparecem quando ela voltar.' : 'Carregando as lacunas da equipe…')); return pontos; }
-      if (d.rodada) topo.before(blocoRodada(pid, d));
-      else { topo.appendChild(nfBotao('Perguntar à equipe', 'prim', function(){ abrir(pid); })); if (d.ultima) secao.insertBefore(el('p', null, 'Última rodada em ' + C.br(C.diaDe(d.ultima.fechada_em)) + ', com ' + C.plural(d.ultima.respostas, 'resposta', 'respostas') + '.'), topo); }
+      if (!d){ sec.cont.appendChild(el('p', 'nf-an-nota', c && c.falhou ? 'Sem conexão com o servidor. As lacunas da equipe aparecem quando ela voltar.' : 'Carregando as lacunas da equipe…')); return pontos; }
+      if (d.rodada) sec.cont.appendChild(blocoRodada(pid, d));
+      else { if (aberto) sec.acoes.appendChild(nfBotao('Perguntar à equipe', 'prim', function(){ abrir(pid); })); if (d.ultima) sec.acoes.before(el('p', null, 'Última rodada em ' + C.br(C.diaDe(d.ultima.fechada_em)) + ', com ' + C.plural(d.ultima.respostas, 'resposta', 'respostas') + '.')); }
       var equipe = d.pontos.filter(function(x){ return x.origem === 'equipe' && x.estado !== 'fora' && x.estado !== 'tarefa'; });
       pontos = pontos.concat(d.pontos.map(function(x){
         var ia = x.origem === 'ia', cego = ia || x.vistos <= 1, mudar = function(m){ agir(pid, '/ponto', { id: x.id, estado: m.estado, tarefa_id: m.tarefaId }); };
@@ -92,7 +92,7 @@ var NFFalta = window.NFFalta = (function(){
         return Object.assign({ id: x.id, texto: x.texto, porque: x.porque, fora: x.estado === 'fora', volta: function(){ mudar({ estado: 'aberto' }); } }, r);
       }));
     }
-    if (ts.length >= 2){ var b = nfBotao('Pedir ideias à IA', '', function(){ ideias(pid, ts, b); }); topo.appendChild(b); }
+    if (ts.length >= 2 && aberto){ var b = nfBotao('Pedir ideias à IA', '', function(){ ideias(pid, ts, b); }); sec.acoes.appendChild(b); }
     return pontos;
   });
   /* no alto do projeto, a vez de quem ainda não respondeu */
@@ -100,6 +100,13 @@ var NFFalta = window.NFFalta = (function(){
     if (NFV.ehLocal()) return null; carregar(pid); var d = dados(pid), r = d && d.rodada;
     return r && !r.minha && !r.venceu ? { nivel: 'vazio', frase: 'A equipe quer saber: o que pode dar errado aqui? ' + quantos(r), acoes: [['Responder', function(){ responder(pid); }, 'prim']] } : null;
   }
+  NFAnalise.ferramenta(2, 'Diagnóstico de riscos', 'Riscos, causas e simulação do prazo', async function(){
+    if (!NFV.ehLocal()) return NowFindDiagnostico.abrir(espacoAtual);
+    if (tokenAtual() && await NFPlano.ler() === 'gratis'){ /* quem já fez diagnósticos continua vendo os seus */
+      try { var l = await NFD.api('/lista?espaco=' + encodeURIComponent('pessoal:' + meuId() + ':' + ambiente)); if (l.j.ok && l.j.registros.length) return NFD.abrirLocal(); } catch(e){}
+    }
+    NFPlano.pedir('equipe', 'Registro de riscos com IA, simulação do prazo, 5 Porquês, Ishikawa e árvore de falhas, também nos seus projetos pessoais e profissionais.', NFD.abrirLocal);
+  }, 'nf-bt-diag');
   return { faixa: faixa, carregar: carregar };
 })();
 /* ===== O QUE FALTA EM EQUIPE - FIM ===== */

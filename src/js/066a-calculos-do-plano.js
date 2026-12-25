@@ -212,6 +212,20 @@ var NFCalculo = (function () {
     return saida;
   }
 
+  /* ---------- o que mudou desde um dia, para a reunião ---------- */
+  function mudou(tarefas, desde, hoje, medir) {
+    function dia(t) { var m = medir(t); return m && m.concl != null ? m.concl : diaDe(t.concluidoEm || t.atualizadoEm); }
+    var ab = tarefas.filter(function (t) { return !feita(t); }), porPrazo = function (a, b) { return (fim(a) == null ? 1e9 : fim(a)) - (fim(b) == null ? 1e9 : fim(b)); };
+    return {
+      prontas: tarefas.filter(function (t) { return feita(t) && dia(t) >= desde; }),
+      novas: ab.filter(function (t) { return diaDe(t.criadoEm) >= desde; }).sort(porPrazo),
+      remarcadas: ab.filter(function (t) { return num(t.prazo0) != null && t.prazo && t.prazo0 !== t.prazo && diaDe(t.atualizadoEm) >= desde; }),
+      atrasadas: ab.filter(function (t) { return fim(t) != null && fim(t) < hoje; }).sort(porPrazo),
+      esperando: ab.filter(function (t) { return t.status === 'aguardando'; }),
+      proximas: ab.filter(function (t) { return fim(t) != null && fim(t) >= hoje && fim(t) <= hoje + 7; }).sort(porPrazo)
+    };
+  }
+
   /* ---------- eficácia: a tarefa concluída resolveu o que precisava? ----------
      null: não concluída · 'falta' · 'marcada' (tem dia futuro para conferir) · 'nao' · 'sim' */
   function eficacia(t, hoje) {
@@ -255,6 +269,6 @@ var NFCalculo = (function () {
     return nova;
   }
 
-  return { num: num, iso: iso, hojeN: hojeN, diaDe: diaDe, br: br, feita: feita, ini: ini, fim: fim, duracao: duracao, emOrdem: emOrdem, mover: mover, projetar: projetar, destrava: destrava, ligacoes: ligacoes, comoEsta: comoEsta, risco: risco, parecidas: parecidas, lacunas: lacunas, parado: parado, reagendar: reagendar, surpresas: surpresas, desvios: desvios, balanco: balanco, deAntigo: deAntigo, eficacia: eficacia, resumoEficacia: resumoEficacia, REPETE: REPETE, nomeRepete: nomeRepete, proxima: proxima, repetir: repetir, plural: plural };
+  return { num: num, iso: iso, hojeN: hojeN, diaDe: diaDe, br: br, feita: feita, ini: ini, fim: fim, duracao: duracao, emOrdem: emOrdem, mover: mover, projetar: projetar, destrava: destrava, ligacoes: ligacoes, comoEsta: comoEsta, risco: risco, parecidas: parecidas, lacunas: lacunas, parado: parado, reagendar: reagendar, surpresas: surpresas, desvios: desvios, balanco: balanco, deAntigo: deAntigo, mudou: mudou, eficacia: eficacia, resumoEficacia: resumoEficacia, REPETE: REPETE, nomeRepete: nomeRepete, proxima: proxima, repetir: repetir, plural: plural };
 })();
 /* ===== CONTAS DO PLANO - FIM ===== */

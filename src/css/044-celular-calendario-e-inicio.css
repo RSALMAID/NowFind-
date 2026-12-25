@@ -46,7 +46,9 @@ html:has(#modalEventoHome:not(.oculto)),body:has(#modalEventoHome:not(.oculto)){
 
 /* ===== TODAS AS JANELAS: nada sai da largura da tela no celular ===== */
 .modal{overflow-x:hidden;overscroll-behavior-x:none}
-.modal>.folha,.modal>div{max-width:100vw;box-sizing:border-box;overflow-x:hidden}
+.modal>.folha,.modal>div{box-sizing:border-box;overflow-x:hidden}
+.modal>div:not(.folha){max-width:100vw} /* a folha já tem largura própria: no computador ela não ocupa a tela toda */
+@media (min-width:900px){.modal>.folha{border-radius:18px}#modalEventoHome>.evento-folha{max-width:760px}}
 .modal .folha *{box-sizing:border-box}
 .modal .folha :is(input,select,textarea){max-width:100%;min-width:0}
 .modal .folha input:is([type="date"],[type="time"],[type="datetime-local"]){width:100%;-webkit-appearance:none;appearance:none;min-height:48px;text-align:left;display:block}
