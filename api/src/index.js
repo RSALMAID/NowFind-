@@ -1,5 +1,5 @@
 import {rotina} from './_painel.js';
-import {gestao} from './gestao.js';
+import {gestao, donos} from './gestao.js';
 import {proprietario} from './proprietario.js';
 import {prepararBanco,conferirBanco} from './schema.js';
 import {registrarMovimento,lerMotivo} from './movimentos.js';
@@ -2125,11 +2125,12 @@ if (url.pathname.startsWith("/api/conta/")) {
       return json({ ok: true });
     }
 
-    if (request.method === "GET" && url.pathname === "/api/conta/gestao") {
+    if (request.method === "GET" && (url.pathname === "/api/conta/gestao" || url.pathname === "/api/conta/gestao/donos")) {
       const resposta=(obj,status)=>Response.json(obj,{status,headers:{...cors,"Cache-Control":"private, no-store"}});
       const u=await usuarioDaSessao();
       if (!u || !await proprietario(env,u)) return resposta({ok:false},404);
       try {
+        if (url.pathname.endsWith("/donos")) return resposta({ok:true,contas:await donos(env,u.id)},200);
         const dados=await gestao(env,u.id,nfPagamentoHabilitado(env)?nfAsaas:null);
         return resposta({...dados,rotina},200);
       } catch (e) { console.error("gestao", e?.message); return resposta({ok:false},503); }

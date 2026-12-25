@@ -71,6 +71,12 @@ svg{display:block;width:100%;height:auto;max-width:42rem;margin-inline:auto}
 .escolhido{fill:var(--marca)}.alvo{fill:transparent;cursor:pointer}.alvo:hover{fill:var(--marca)}.alvo:focus-visible{outline:none;fill:var(--marca);stroke:var(--c4);stroke-width:2}
 .dica{min-height:1.5rem;color:var(--tx2)}
 
+/* donos das contas */
+.busca{width:100%;margin-bottom:.6rem}
+.pessoas{list-style:none}.pessoas li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.2rem 1rem;padding:.65rem 0;border-top:1px solid var(--ln)}.pessoas li:first-child{border-top:0}
+.pessoas div{min-width:0;flex:1 1 12rem}.pessoas b,.pessoas span{display:block;overflow-wrap:anywhere}.pessoas span{color:var(--tx2)}
+.pessoas em{font-style:normal;font-size:.95rem;font-weight:600;color:var(--tx2)}.pessoas em.pagando{color:var(--tx)}
+
 /* detalhes recolhidos */
 .dobras{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));gap:.75rem 1rem;align-items:start}
 details.cartao{padding:0}

@@ -29,12 +29,16 @@
       if(!d.ok)throw Error();
       if(!d.visao){erro='O servidor está sendo atualizado. Tente em um minuto.';throw Error()}
       erro='Não foi possível mostrar os números.';
-      window.NFGestao.mostrar(d,carregar);
+      window.NFGestao.mostrar(d,carregar,donos);
       aberto=true; document.title='Gestão · NowFind';
     }catch(e){
       if(c!==tarefa)return;
       limpar(c.signal.aborted?'A resposta demorou demais.':erro,true);
     }finally{clearTimeout(prazo);document.body.classList.remove('atualizando')}
+  }
+  async function donos(){
+    const r=await fetch(API+'/donos',{headers:{Authorization:'Bearer '+token()},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000)});
+    const j=await r.json(); if(!r.ok||!j.ok)throw Error(); return j.contas;
   }
   addEventListener('storage',e=>{if(!e.key||e.key==='nowfind_token'){limpar();location.reload()}});
   addEventListener('pagehide',()=>limpar());

@@ -19,15 +19,15 @@ window.NFGestao=(()=>{
   }
   function s(t,a,...f){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);e.append(...f);return e}
 
-  let d,v,i,recarregar;
+  let d,v,i,recarregar,buscarDonos,lista=null;
   const raiz=h('div.painel');
 
   function tema(){document.documentElement.classList.toggle('claro',ler('nf_gestao_tema')==='claro')}
   tema();
 
-  function mostrar(dados,novo){
+  function mostrar(dados,novo,donos){
     const antes=v&&v.meses[i];
-    d=dados; v=d.visao; recarregar=novo;
+    d=dados; v=d.visao; recarregar=novo; buscarDonos=donos; lista=null;
     i=v.meses.indexOf(antes); if(i<0)i=v.meses.length-1;
     desenhar();
     if(raiz.parentNode!==document.body)document.body.replaceChildren(raiz);
@@ -103,7 +103,7 @@ window.NFGestao=(()=>{
             g.devolvido.n?linha('Devolvido ('+g.devolvido.n+')',real(g.devolvido.v),'−'):null,g.vendido.n?linha('Taxa do Asaas',real(g.taxas),'−'):null],'Sobra',real(g.liquido)):vazio('Vendas'),
         hoje?somar('Contas por plano',[linha('Pagando',pag),linha('Teste, com plano liberado',cort),linha('Grátis',p.gratis)],'Total',num(c.agora)):null),
       h('div.contas',graficoEvolucao(),graficoMudancas(),v.dinheiro&&graficoVendas()),
-      h('div.dobras',conferir(),saidas(),ia(),fechamento(),mesAMes(),uso(),rotina()));
+      h('div.dobras',pessoas(),conferir(),saidas(),ia(),fechamento(),mesAMes(),uso(),rotina()));
   }
 
   /* ---------- gráficos: tocar em um mês escolhe o mês ---------- */
@@ -221,6 +221,25 @@ window.NFGestao=(()=>{
       const a=h('a',{href:URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),download:'NowFind-mes-a-mes.csv'}); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     };
     return dobra('tabela','Todos os meses em uma tabela',conta(v.meses.length,'mês','meses'),h('div.rola',{tabindex:0},h('table',h('thead',h('tr',h('th','Item'),v.meses.map(m=>h('th',curto(m)+' '+m.slice(2,4))).reverse())),h('tbody',l.map(x=>h('tr'+(x[2]?'.soma':''),h('th',{scope:'row'},x[0]),x[1].map(n=>h('td',celula(n,x[3]))).reverse()))))),h('button',{onclick:baixar},'Baixar planilha (CSV)'));
+  }
+  /* nome e e-mail só são pedidos ao servidor quando a lista é aberta */
+  function pessoas(){
+    const SIT={pagando:'Pagando',teste:'Teste liberado',gratis:'Grátis'},PL={equipe:'Time',pro:'Pro'},corpo=h('div',{'aria-live':'polite'});
+    const e=dobra('pessoas','Donos das contas',conta(v.contas.agora,'conta','contas'),corpo);
+    function desenha(){
+      const busca=h('input.busca',{type:'search',placeholder:'Buscar nome ou e-mail','aria-label':'Buscar nome ou e-mail'}),ul=h('ul.pessoas');
+      const limpo=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+      const pinta=()=>{const q=limpo(busca.value),r=lista.filter(p=>limpo(p.nome+' '+p.email).includes(q));
+        ul.replaceChildren(...(r.length?r.map(p=>h('li',h('div',h('b',p.nome||'Sem nome'),h('span',p.email)),h('em.'+p.situacao,SIT[p.situacao]+(PL[p.plano]?', '+PL[p.plano]:'')))):[h('li',h('span','Ninguém com esse nome ou e-mail.'))]))};
+      busca.oninput=pinta; pinta(); corpo.replaceChildren(...(lista.length>8?[busca]:[]),ul,h('p','Aparecem só os dados do cadastro. O que cada pessoa guarda no app continua privado.'));
+    }
+    async function abre(){
+      if(lista)return desenha();
+      corpo.replaceChildren(h('p','Carregando…'));
+      try{lista=await buscarDonos();desenha()}catch{corpo.replaceChildren(h('p','Não foi possível carregar a lista agora.'),h('button',{onclick:abre},'Tentar de novo'))}
+    }
+    e.addEventListener('toggle',()=>{if(e.open)abre()}); if(e.open)abre();
+    return e;
   }
   function uso(){
     const a=v.apps;

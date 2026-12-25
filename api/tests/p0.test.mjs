@@ -534,6 +534,11 @@ test('gestão só abre para o titular e não vaza identificação',async t=>{
   assert.deepEqual(mes.novas,{n:1,v:4000}); assert.equal(mes.caiu.v,0); assert.equal(visao.dinheiro.aCair.v,3800); assert.equal(visao.dinheiro.saldo,1250);
   assert.deepEqual(visao.conferencia,{pagouSemPlano:1,planoSemCobranca:0,semRegistro:1});
   assert.equal(visao.contas.agora,1); assert.equal(rotina.length,3);
+  const donos=await worker.fetch(new Request('https://test.invalid/api/conta/gestao/donos',{headers:{Authorization:'Bearer session'}}),env);
+  assert.equal(donos.headers.get('Cache-Control'),'private, no-store');
+  assert.deepEqual((await donos.json()).contas,[{nome:'B',email:'b@example.invalid',plano:'pro',situacao:'teste'}]);
+  sql.exec("INSERT INTO sessoes VALUES('cliente','uabcdef','2099-01-01')");
+  for(const token of ['cliente','invalido'])assert.equal((await worker.fetch(new Request('https://test.invalid/api/conta/gestao/donos',{headers:{Authorization:'Bearer '+token}}),env)).status,404);
   ok=false;
   const sem=(await (await get()).json()).visao;
   assert.equal(sem.dinheiro,null); assert.equal(sem.contas.agora,1);
