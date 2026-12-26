@@ -282,9 +282,26 @@ async function checkWidth(page, width, theme) {
   }
 
   if (width === 1440) {
+    // Observe o primeiro quadro com a consulta de eventos ainda em andamento.
+    let liberar;
+    const espera = new Promise(resolve => { liberar = resolve; });
+    const atrasar = async route => { await espera; await route.continue(); };
+    await page.route('**/eventos?*', atrasar);
     await page.locator('#nnMenu').getByRole('button',{name:'Agenda',exact:true}).click();
     const agenda = page.getByRole('dialog',{name:'Calendário',exact:true});
-    await agenda.waitFor();
+    const grade = agenda.locator('.nf-ct-grade');
+    let topo;
+    try {
+      const carregando = agenda.locator('.nf-ct[aria-busy=true]');
+      await carregando.waitFor();
+      assert.equal(await carregando.evaluate(el => getComputedStyle(el).opacity), '1');
+      topo = (await grade.boundingBox()).y;
+    } finally {
+      liberar();
+      await page.unroute('**/eventos?*', atrasar);
+    }
+    await agenda.locator('.nf-ct[aria-busy=true]').waitFor({state:'hidden'});
+    assert.ok(Math.abs((await grade.boundingBox()).y - topo) <= 1);
     await page.keyboard.press('Escape');
     await agenda.waitFor({state:'hidden'});
     await page.getByRole('button',{name:'Abrir calendário mensal'}).click();
