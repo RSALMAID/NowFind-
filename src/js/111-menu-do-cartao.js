@@ -14,6 +14,7 @@
     itens = [{ peca: cores }, { sep: true }];
     if (e === 'ativo') itens.push({ rot: 'Pausar projeto', aoClicar: function(){ NFCiclo.pausar(pid); } }, { rot: 'Encerrar projeto', aoClicar: function(){ NFCiclo.encerrar(pid); } });
     else itens.push({ rot: e === 'pausado' ? 'Retomar projeto' : 'Reabrir projeto', aoClicar: function(){ (e === 'pausado' ? NFCiclo.retomar : NFCiclo.reabrir)(pid); } });
+    if (NFMover.pode(pid)) itens.push({ rot: 'Mover para outro ambiente', aoClicar: function(){ NFMover.escolher(pid); } });
     if (podeExcluir()) itens.push({ sep: true }, { rot: 'Excluir projeto', perigo: true, aoClicar: function(){ excluirProjEsp(pid); } });
     abrirMenu(ancora, itens);
   }

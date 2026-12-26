@@ -61,9 +61,14 @@
   };
   $('arquivoNotas').onclick = function(){ abrir('', 'Sem projeto'); };
   caderno.addEventListener('close', gravarAgora);
+  /* o projeto pode mudar de ambiente: vale o número dele, não onde a nota nasceu */
+  function mesmoCaderno(a, b) {
+    if (a === b || !a || !b) return a === b;
+    try { return JSON.parse(a)[1] === JSON.parse(b)[1]; } catch (e) { return false; }
+  }
   function notas() {
     if (!Array.isArray(dados.notas)) dados.notas = [];
-    return dados.notas.filter(n => (n.caderno || '') === escopo);
+    return dados.notas.filter(n => mesmoCaderno(n.caderno || '', escopo));
   }
   function achar(id) {
     var l = notas();

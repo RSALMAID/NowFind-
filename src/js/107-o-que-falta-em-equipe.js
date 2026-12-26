@@ -86,8 +86,8 @@ var NFFalta = window.NFFalta = (function(){
       else { if (aberto) sec.acoes.appendChild(nfBotao('Perguntar à equipe', 'prim', function(){ abrir(pid); })); if (d.ultima) sec.acoes.before(el('p', null, 'Última rodada em ' + C.br(C.diaDe(d.ultima.fechada_em)) + ', com ' + C.plural(d.ultima.respostas, 'resposta', 'respostas') + '.')); }
       var equipe = d.pontos.filter(function(x){ return x.origem === 'equipe' && x.estado !== 'fora' && x.estado !== 'tarefa'; });
       pontos = pontos.concat(d.pontos.map(function(x){
-        var ia = x.origem === 'ia', cego = ia || x.vistos <= 1, mudar = function(m){ agir(pid, '/ponto', { id: x.id, estado: m.estado, tarefa_id: m.tarefaId }); };
-        var y = Object.assign({}, x, { tarefaId: x.tarefa_id, cego: cego, nota: ia ? 'sugestão da IA' : cego ? 'só 1 de ' + x.de + ' pessoas viu' : x.vistos + ' de ' + x.de + ' pessoas viram' }), r = NFAnalise.acoesPonto(pid, y, ts, mudar), outros = equipe.filter(function(o){ return o.id !== x.id; });
+        var ia = x.origem === 'ia', veio = !ia && x.de <= 1, cego = ia || (!veio && x.vistos <= 1), mudar = function(m){ agir(pid, '/ponto', { id: x.id, estado: m.estado, tarefa_id: m.tarefaId }); };
+        var y = Object.assign({}, x, { tarefaId: x.tarefa_id, cego: cego, nota: ia ? 'sugestão da IA' : veio ? 'anotado antes de vir para o espaço' : cego ? 'só 1 de ' + x.de + ' pessoas viu' : x.vistos + ' de ' + x.de + ' pessoas viram' }), r = NFAnalise.acoesPonto(pid, y, ts, mudar), outros = equipe.filter(function(o){ return o.id !== x.id; });
         if (!ia && r.grupo !== 'tarefa' && outros.length) r.acoes.push(['Juntar com outro', function(){ juntar(pid, x, outros); }]);
         return Object.assign({ id: x.id, texto: x.texto, porque: x.porque, fora: x.estado === 'fora', volta: function(){ mudar({ estado: 'aberto' }); } }, r);
       }));
