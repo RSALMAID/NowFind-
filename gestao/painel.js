@@ -9,19 +9,25 @@
     document.title='NowFind';
     aviso.querySelector('button')?.remove();
     aviso.querySelector('h1').textContent=texto;
+    const a=aviso.querySelector('a');a.textContent='Voltar ao NowFind';a.href='/';
     if(tentar){const b=document.createElement('button');b.textContent='Tentar novamente';b.onclick=carregar;aviso.querySelector('h1').after(b)}
     document.body.replaceChildren(aviso); aviso.hidden=false;
   }
+  /* sem conta aberta neste navegador, sessão vencida ou outra conta: diz o que fazer */
+  function pedirConta(){
+    limpar('Entre com a sua conta para abrir esta página');
+    const a=aviso.querySelector('a');a.textContent='Entrar no NowFind';a.href='/#entrar';
+  }
   async function carregar(){
     const chave=token();
-    if(!chave){limpar();return}
+    if(!chave){pedirConta();return}
     tarefa?.abort();
     const c=tarefa=new AbortController(), prazo=setTimeout(()=>c.abort('tempo'),30000);
     if(aberto)document.body.classList.add('atualizando'); else {aviso.querySelector('button')?.remove();aviso.querySelector('h1').textContent='Carregando…';aviso.hidden=false}
     let erro='Não foi possível conectar ao servidor.';
     try{
       const r=await fetch(API,{headers:{Authorization:'Bearer '+chave},cache:'no-store',redirect:'error',signal:c.signal});
-      if([401,403,404].includes(r.status)){limpar();return}
+      if([401,403,404].includes(r.status)){pedirConta();return}
       erro=r.status===400?'O servidor está sendo atualizado. Tente em um minuto.':'O servidor não conseguiu carregar os números.';
       if(!r.ok)throw Error();
       const d=await r.json();
