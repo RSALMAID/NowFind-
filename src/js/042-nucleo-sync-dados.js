@@ -113,6 +113,8 @@ function mesclarDados(local, remoto){
           historicoPainel: window.NFHistoricoPainel.mesclar(reg.historicoPainel, outro.historicoPainel)
         });
       }
+      /* os motivos de mudança de data dos dois aparelhos ficam */
+      if (nome === 'itens' && outro && reg.datas && outro.datas && window.NFDatas) escolhido = Object.assign({}, escolhido, { datas: NFDatas.unir(reg.datas, outro.datas) });
       lista.push(escolhido);
     });
     var novos = (remoto[nome] || []).filter(function(reg){

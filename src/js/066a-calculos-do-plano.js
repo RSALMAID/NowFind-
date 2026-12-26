@@ -207,7 +207,7 @@ var NFCalculo = (function () {
       var s = x.i == null ? null : comeco + x.i - zero, pe = maior(deps.map(function (p) { return antes[p]; }));
       if (s != null && pe != null) s = Math.max(s, pe + espera(t));
       if (s != null) antes[id] = s + x.d - 1;
-      saida.push({ id: ids[id], texto: t.texto, descricao: t.descricao || '', prioridade: t.prioridade || 'geral', marco: !!t.marco, repete: t.repete, repeteDia: t.repeteDia, deps: deps.map(function (p) { return ids[p]; }), inicio: s == null || t.marco ? null : iso(s), prazo: s == null ? null : iso(antes[id]), duracaoReal: x.real });
+      saida.push({ id: ids[id], texto: t.texto, descricao: t.descricao || '', passos: Array.isArray(t.passos) ? desmarcar(t.passos) : undefined, prioridade: t.prioridade || 'geral', marco: !!t.marco, repete: t.repete, repeteDia: t.repeteDia, deps: deps.map(function (p) { return ids[p]; }), inicio: s == null || t.marco ? null : iso(s), prazo: s == null ? null : iso(antes[id]), duracaoReal: x.real });
     });
     return saida;
   }
@@ -257,7 +257,8 @@ var NFCalculo = (function () {
     } while (n < hoje && k < 5000);
     return n;
   }
-  var NAO_COPIAR = { hist: 1, _m: 1, id: 1, status: 1, criadoEm: 1, atualizadoEm: 1, concluidoEm: 1, analiseIA: 1, aprendizado: 1, repetiu: 1, prazo0: 1, deps: 1, ordem: 1, eficacia: 1, verificarEm: 1, conferencias: 1 };
+  var NAO_COPIAR = { hist: 1, _m: 1, id: 1, status: 1, criadoEm: 1, atualizadoEm: 1, concluidoEm: 1, analiseIA: 1, aprendizado: 1, repetiu: 1, prazo0: 1, datas: 1, deps: 1, ordem: 1, eficacia: 1, verificarEm: 1, conferencias: 1 };
+  function desmarcar(l) { return l.map(function (x) { return { id: x.id, texto: x.texto, feito: false }; }); }
   /* a próxima vez de uma tarefa. O id sai da data, então dois aparelhos criam a mesma e ela não duplica. */
   function repetir(t, hoje, agora) {
     var base = num(t.prazo) == null ? hoje : num(t.prazo), n = proxima(t.repete, base, hoje, t.repeteDia); if (n == null) return null;
@@ -266,6 +267,7 @@ var NFCalculo = (function () {
     nova.status = 'afazer'; nova.prazo = iso(n); if (num(t.inicio) != null) nova.inicio = iso(num(t.inicio) + n - base);
     nova.criadoEm = nova.atualizadoEm = agora;
     if (t.responsaveis) nova.responsaveis = t.responsaveis.slice();
+    if (Array.isArray(t.passos)) nova.passos = desmarcar(t.passos);
     return nova;
   }
 

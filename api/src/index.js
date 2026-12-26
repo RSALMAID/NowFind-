@@ -9,6 +9,7 @@ import {garantirChat, canalValido, apagarConversas, apagarCanal, telaAtiva, rota
 import {garantirFalta, apagarFalta, rotasFalta} from "./falta.js";
 import {garantirLinks, apagarLinks, rotasLinks, verLink, cartoesAvulsos} from "./acompanhar.js";
 import {rotasMover} from "./mover.js";
+import {garantirArquivos, apagarArquivos, rotasArquivos} from "./arquivos.js";
 import {library, capacidade, confirmarLibrary} from "./library.js";
 import {GEMMA, GPT, LLAMA, WHISPER, modeloConversa, executarIA} from "./ia.js";
 // @ts-nocheck
@@ -2377,6 +2378,7 @@ if (url.pathname.startsWith("/api/conta/")) {
         mensagens: await lista(
           "SELECT espaco_id, texto, criado_em FROM mensagens_espaco WHERE usuario_id = ? ORDER BY id"
         ),
+        arquivos_enviados: await lista("SELECT espaco_id, projeto_id, tarefa_id, nome, tipo, tamanho, criado_em FROM projeto_arquivos WHERE usuario_id = ?"),
         library: await (async () => {
           try {
             const m = await env.DB.prepare("SELECT versao, partes FROM library_acervos WHERE usuario_id = ?").bind(u.id).first();
@@ -2415,7 +2417,7 @@ if (url.pathname.startsWith("/api/conta/")) {
           return json({ ok: false, erro: "Não foi possível confirmar o cancelamento da assinatura. Sua conta foi preservada; aguarde a conciliação." }, 502);
         }
       }
-      await garantirChat(env.DB); await garantirFalta(env.DB); await garantirLinks(env.DB);
+      await garantirChat(env.DB); await garantirFalta(env.DB); await garantirLinks(env.DB); await garantirArquivos(env.DB);
       const planoSaida = await nfPlanoDe(env, u.id).catch(() => null);
       const criada = await env.DB.prepare("SELECT strftime('%Y-%m', criado_em, '-3 hours') mes FROM usuarios WHERE id = ?").bind(u.id).first().catch(() => null);
       const passos = [];
@@ -2436,7 +2438,7 @@ if (url.pathname.startsWith("/api/conta/")) {
           ).bind(e.id, outro.usuario_id));
         } else {
           passos.push(env.DB.prepare("DELETE FROM agenda_espaco WHERE espaco_id = ?").bind(e.id));
-          passos.push(...apagarConversas(env.DB, e.id), ...apagarFalta(env.DB, e.id), apagarLinks(env.DB, e.id));
+          passos.push(...apagarArquivos(env.DB, e.id), ...apagarConversas(env.DB, e.id), ...apagarFalta(env.DB, e.id), apagarLinks(env.DB, e.id));
           passos.push(env.DB.prepare("DELETE FROM chat_anexos WHERE espaco_id = ?").bind(e.id));
           passos.push(env.DB.prepare("DELETE FROM diag_tarefas WHERE espaco_id = ?").bind(e.id));
           passos.push(env.DB.prepare("DELETE FROM diag_registros WHERE espaco_id = ?").bind(e.id));
@@ -2464,6 +2466,7 @@ if (url.pathname.startsWith("/api/conta/")) {
       passos.push(env.DB.prepare(
         "UPDATE mensagens_espaco SET usuario_id = 'excluido' WHERE usuario_id = ?"
       ).bind(u.id));
+      passos.push(env.DB.prepare("UPDATE projeto_arquivos SET usuario_id = 'excluido' WHERE usuario_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM lembretes_eventos WHERE usuario_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM evento_convidados WHERE evento_id IN (SELECT id FROM eventos WHERE usuario_id = ?)").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM eventos WHERE usuario_id = ?").bind(u.id));
@@ -5163,10 +5166,10 @@ return json({
         const b = await request.json();
         const id = String(b.espaco_id || "");
         if ((await papelNoEspaco(id)) !== "dono") return json({ ok: false, erro: "Só o dono pode excluir." }, 403);
-        await garantirChat(env.DB); await garantirFalta(env.DB); await garantirLinks(env.DB);
+        await garantirChat(env.DB); await garantirFalta(env.DB); await garantirLinks(env.DB); await garantirArquivos(env.DB);
         await env.DB.batch([
           ...apagarConversas(env.DB, id),
-          ...apagarFalta(env.DB, id), apagarLinks(env.DB, id),
+          ...apagarArquivos(env.DB, id), ...apagarFalta(env.DB, id), apagarLinks(env.DB, id),
           ...["diag_tarefas", "diag_registros", "diag_hist", "agenda_espaco", "convites"].map((t) => env.DB.prepare("DELETE FROM " + t + " WHERE espaco_id = ?").bind(id)),
           env.DB.prepare("DELETE FROM chat_anexos WHERE espaco_id = ?").bind(id),
           env.DB.prepare("DELETE FROM projetos_espaco WHERE espaco_id = ?").bind(id),
@@ -5305,6 +5308,9 @@ return json({
         return json({ ok: true, projetos: r.results || [] });
       }
 
+      /* ARQUIVOS DO PROJETO E DAS TAREFAS */
+      if (url.pathname.startsWith("/api/conta/espacos/arquivos")) return await rotasArquivos({ env, u, request, url, json, cors, papelNoEspaco, plano: (id) => nfPlanoDe(env, id) });
+
       /* PROJETO: MOVER PARA OUTRO AMBIENTE */
       if (url.pathname === "/api/conta/espacos/projetos/mover") return await rotasMover({ env, u, request, url, json, papelNoEspaco, tipoDoEspaco });
 
@@ -5357,10 +5363,10 @@ return json({
         const projetoId = String(b.projeto_id || "");
         if ((await papelNoEspaco(id)) !== "dono") return json({ ok: false, erro: "Só o dono pode excluir projetos." }, 403);
         if ((await tipoDoEspaco(id)) === "projeto") return json({ ok: false, erro: "Em um projeto avulso, exclua o projeto inteiro." }, 400);
-        await garantirChat(env.DB); await garantirFalta(env.DB); await garantirLinks(env.DB);
+        await garantirChat(env.DB); await garantirFalta(env.DB); await garantirLinks(env.DB); await garantirArquivos(env.DB);
         await env.DB.batch([
           env.DB.prepare("DELETE FROM projetos_espaco WHERE id = ? AND espaco_id = ?").bind(projetoId, id),
-          ...(projetoId ? [...apagarCanal(env.DB, id, projetoId), ...apagarFalta(env.DB, id, projetoId), apagarLinks(env.DB, id, projetoId)] : [])
+          ...(projetoId ? [...apagarArquivos(env.DB, id, projetoId), ...apagarCanal(env.DB, id, projetoId), ...apagarFalta(env.DB, id, projetoId), apagarLinks(env.DB, id, projetoId)] : [])
         ]);
         return json({ ok: true });
       }

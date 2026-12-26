@@ -3,13 +3,14 @@
 import {garantirChat, apagarConversas} from './tela.js';
 import {garantirFalta, apagarFalta} from './falta.js';
 import {garantirLinks, apagarLinks} from './acompanhar.js';
+import {garantirArquivos, apagarArquivos} from './arquivos.js';
 
 const LOCAIS = ['pessoal', 'profissional'], ESTADOS = ['aberto', 'visto', 'fora', 'tarefa'];
 const aparar = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 
 export async function rotasMover({ env, u, request, url, json, papelNoEspaco, tipoDoEspaco }) {
   const db = env.DB, erro = (texto, s, mais) => json({ ok: false, erro: texto, ...mais }, s), agora = new Date().toISOString();
-  await garantirChat(db); await garantirFalta(db); await garantirLinks(db);
+  await garantirChat(db); await garantirFalta(db); await garantirLinks(db); await garantirArquivos(db);
   const lista = async (sql, ...p) => (await db.prepare(sql).bind(...p).all()).results || [];
   const contar = async (sql, ...p) => Number((await db.prepare(sql).bind(...p).first())?.n || 0);
   // riscos e histórico dos projetos pessoais ficam nesta chave, que só a própria pessoa abre
@@ -42,7 +43,8 @@ export async function rotasMover({ env, u, request, url, json, papelNoEspaco, ti
     if (deLocal) return json({ ok: true, eventos: await contar('SELECT COUNT(*) n FROM evento_projeto WHERE usuario_id = ? AND projeto_id = ?', u.id, projeto) });
     const x = await ler(de, projeto); if (!x) return erro('Projeto não encontrado.', 404);
     const pontos = await lista('SELECT id, texto, porque, tarefa, origem, vistos, de, estado, tarefa_id FROM falta_pontos WHERE espaco_id = ? AND projeto_id = ? ORDER BY criado_em LIMIT 200', de, projeto);
-    return json({ ok: true, conteudo: x.conteudo, versao: x.versao, pontos, pessoas: await membros(de), ...(await conversa(de, projeto, avulso)),
+    const arquivos = await lista('SELECT id, tarefa_id, nome, tipo, tamanho, criado_em FROM projeto_arquivos WHERE espaco_id = ? AND projeto_id = ?', de, projeto);
+    return json({ ok: true, arquivos, conteudo: x.conteudo, versao: x.versao, pontos, pessoas: await membros(de), ...(await conversa(de, projeto, avulso)),
       eventos: await contar('SELECT COUNT(*) n FROM agenda_espaco WHERE ' + doProjeto(avulso), de, projeto),
       rodada: !!(await db.prepare("SELECT 1 FROM falta_rodadas WHERE espaco_id = ? AND projeto_id = ? AND estado IN ('aberta', 'montando')").bind(de, projeto).first()) });
   }
@@ -85,6 +87,8 @@ export async function rotasMover({ env, u, request, url, json, papelNoEspaco, ti
       const tenho = new Set((meus.itens || []).filter(i => i && i.projetoId === projeto).map(i => i.id));
       if (!(meus.projetos || []).some(q => q && q.id === projeto && q.tipo === para) || !(d.tarefas || []).every(t => tenho.has(t.id))) return erro('A cópia do projeto ainda não chegou à sua conta. Tente de novo em instantes.', 409, { espere: true });
     }
+    // os arquivos do espaço vão para o aparelho; só são apagados daqui quando todos já foram copiados
+    if (paraLocal) { const q = await contar('SELECT COUNT(*) n FROM projeto_arquivos WHERE espaco_id = ? AND projeto_id = ?', de, projeto); if (q !== Number(b.arquivos || 0)) return erro('Os arquivos deste projeto ainda não foram copiados.', 409, { arquivos: q }); }
     if (avulso) d.nome = aparar((await db.prepare('SELECT nome FROM espacos WHERE id = ?').bind(de).first())?.nome, 160) || d.nome;
     nome = aparar(d.nome, 160);
     const vem = (await membros(de)).map(m => m.id), { mensagens } = await conversa(de, projeto, avulso);
@@ -104,9 +108,10 @@ export async function rotasMover({ env, u, request, url, json, papelNoEspaco, ti
         p('INSERT INTO evento_projeto (evento_id, usuario_id, projeto_id, projeto_nome, ambiente) VALUES (?, ?, ?, ?, ?)', e.id, u.id, projeto, nome, para);
       }
       p('DELETE FROM agenda_espaco WHERE ' + doProjeto(avulso), de, projeto);
-      passos.push(...apagarFalta(db, de, projeto)); // os pontos já foram guardados dentro do projeto
+      passos.push(...apagarArquivos(db, de, projeto), ...apagarFalta(db, de, projeto)); // os pontos já foram guardados dentro do projeto
     } else {
       p('UPDATE agenda_espaco SET espaco_id = ?3, projeto_id = ?2, projeto_nome = ?4 WHERE ' + doProjeto(avulso), de, projeto, para, nome);
+      p('UPDATE projeto_arquivos SET espaco_id = ? WHERE espaco_id = ? AND projeto_id = ?', para, de, projeto);
       p('UPDATE falta_rodadas SET espaco_id = ? WHERE espaco_id = ? AND projeto_id = ?', para, de, projeto);
       p('UPDATE falta_pontos SET espaco_id = ? WHERE espaco_id = ? AND projeto_id = ?', para, de, projeto);
     }
@@ -141,7 +146,7 @@ export async function rotasMover({ env, u, request, url, json, papelNoEspaco, ti
     p('DELETE FROM projetos_espaco WHERE espaco_id = ? AND id = ?', de, projeto);
     // o espaço do projeto avulso existia só para ele
     if (avulso) {
-      passos.push(...apagarConversas(db, de), ...apagarFalta(db, de), apagarLinks(db, de));
+      passos.push(...apagarArquivos(db, de), ...apagarConversas(db, de), ...apagarFalta(db, de), apagarLinks(db, de));
       for (const t of ['chat_anexos', 'mensagens_espaco', 'chat_leitura', 'convites', 'membros']) p('DELETE FROM ' + t + ' WHERE espaco_id = ?', de);
       p('DELETE FROM espacos WHERE id = ?', de);
     }

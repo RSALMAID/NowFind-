@@ -22,8 +22,8 @@ var NFCiclo = window.NFCiclo = (function(){
     j.corpo.appendChild(el('p', null, 'Os prazos ficaram para trás. Recomeçando hoje, ' + (n === 1 ? 'a tarefa aberta anda ' : 'as ' + n + ' tarefas abertas andam ') + dias(r.dias) + ', na mesma ordem e com os mesmos intervalos.'));
     pe.append(nfBotao('Recomeçar a partir de hoje', 'prim', function(){
       var ida = {}, volta = {}; r.mudancas.forEach(function(m){ ida[m.id] = m.para; volta[m.id] = m.de; }); j.fechar();
-      NFV.editar(pid, Object.keys(ida), function(t){ return ida[t.id]; }, true); mudar(pid, 'ativo');
-      nfAviso('Projeto retomado com as datas novas.', [['Voltar às datas antigas', function(){ NFV.editar(pid, Object.keys(volta), function(t){ return volta[t.id]; }); }]]);
+      NFV.editar(pid, Object.keys(ida), function(t){ return ida[t.id]; }, true, 'Projeto retomado: as tarefas abertas recomeçaram juntas'); mudar(pid, 'ativo');
+      nfAviso('Projeto retomado com as datas novas.', [['Voltar às datas antigas', function(){ NFV.editar(pid, Object.keys(volta), function(t){ return volta[t.id]; }, false, false); }]]);
     }), nfBotao('Manter as datas', '', function(){ j.fechar(); mudar(pid, 'ativo'); nfAviso('Projeto retomado.'); }));
     j.corpo.appendChild(pe); j.abrir();
   }

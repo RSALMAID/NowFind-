@@ -50,8 +50,9 @@ var NFEficacia = window.NFEficacia = (function(){
           NFV.editar(pid, id, { eficacia: Object.assign(marca('nao', nota), { nova: nova }), verificarEm: null }); nfAviso('Nova tarefa criada para ' + C.br(C.num(v)) + '.');
         }),
         nfBotao('Reabrir esta', '', function(){
-          var v = d.valor(); if (!v) return; var nota = n.value.trim(); j.fechar();
-          NFV.editar(pid, id, function(x){ return { status: 'afazer', prazo: v, inicio: x.inicio && x.inicio > v ? v : x.inicio, eficacia: null, verificarEm: null, conferencias: (x.conferencias || []).concat([marca('nao', nota)]).slice(-10) }; }); nfAviso('Tarefa reaberta, com prazo em ' + C.br(C.num(v)) + '.');
+          var v = d.valor(), nota = n.value.trim(); if (!v) return;
+          if (!nota){ n.setCustomValidity('Escreva o que faltou. Isso fica como o motivo da nova data.'); n.reportValidity(); n.oninput = function(){ n.setCustomValidity(''); }; return; } j.fechar();
+          NFV.editar(pid, id, function(x){ return { status: 'afazer', prazo: v, inicio: x.inicio && x.inicio > v ? v : x.inicio, eficacia: null, verificarEm: null, conferencias: (x.conferencias || []).concat([marca('nao', nota)]).slice(-10) }; }, false, 'Reaberta: ' + nota); nfAviso('Tarefa reaberta, com prazo em ' + C.br(C.num(v)) + '.');
         }), voltar());
       j.corpo.replaceChildren(el('p', null, 'Registre o que faltou e dê um novo prazo.'), l, d, pe);
     }

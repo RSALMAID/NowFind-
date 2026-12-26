@@ -96,10 +96,10 @@ async function geometry(page, selector) {
 async function verificarProjeto(page, equipe) {
   const abas = page.locator('#abasProj');
   assert.equal(await abas.locator('button[disabled]').count(),0);
-  assert.equal(await abas.locator('#arquivosProjeto').isVisible(),!equipe);
+  assert.equal(await abas.locator('#arquivosProjeto').isVisible(),true);
   if (!equipe) {
     await abas.locator('#arquivosProjeto').click();
-    await page.locator('#modalDetalhe #btnFecharDetalhe').click();
+    await page.locator('dialog.nf-arqs button[aria-label="Fechar"]').click();
   }
   for (const aba of ['lista','linha','agenda','painel','detalhes','quadro']) {
     await abas.locator('[data-aba="'+aba+'"]').click();

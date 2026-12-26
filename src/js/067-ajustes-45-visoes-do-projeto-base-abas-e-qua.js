@@ -80,7 +80,7 @@
     if (m.deps !== undefined) item.deps = m.deps;
     if (m.marco !== undefined) item.marco = !!m.marco;
     if (m.ordem !== undefined) item.ordem = m.ordem;
-    ['eficacia', 'verificarEm', 'conferencias'].forEach(function (k) { if (m[k] !== undefined) item[k] = m[k]; });
+    ['eficacia', 'verificarEm', 'conferencias', 'datas', 'passos'].forEach(function (k) { if (m[k] !== undefined) item[k] = m[k]; });
     item.atualizadoEm = new Date().toISOString();
   }
   function aplicarNuvem(t, m) {

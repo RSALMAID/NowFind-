@@ -98,7 +98,7 @@ function pedido(modo, fn){
 }
 function listarArquivos(pid){
   return pedido('readonly', function(s){ return s.index('projeto').getAll(pid); })
-    .then(function(l){ return l.filter(function(a){ return a.usuario === usuario.email; }); });
+    .then(function(l){ return l.filter(function(a){ return a.usuario === usuario.email && !a.tarefaId; }); });
 }
 
 async function gerarHash(texto){

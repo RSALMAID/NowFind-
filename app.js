@@ -100,7 +100,7 @@ function pedido(modo, fn){
 }
 function listarArquivos(pid){
   return pedido('readonly', function(s){ return s.index('projeto').getAll(pid); })
-    .then(function(l){ return l.filter(function(a){ return a.usuario === usuario.email; }); });
+    .then(function(l){ return l.filter(function(a){ return a.usuario === usuario.email && !a.tarefaId; }); });
 }
 
 async function gerarHash(texto){
@@ -371,33 +371,9 @@ $('resultadoIA').innerHTML = '';
   definirSegmento('capTipo', tipo);
   opcoesProjetos(item ? item.projetoId : (pid || ''), tipo);
   $('btnExcluirItem').classList.toggle('oculto', !item);
-  $('blocoAnexosTarefa')
-  .classList
-  .toggle(
-    'oculto',
-    !item
-  );
-
-if(item){
-
-  renderArquivosTarefa(
-    item.id
-  );
-
-} else {
-
-  $('qtdArquivosTarefa')
-    .textContent = '0';
-
-  $('listaArquivosTarefa')
-    .innerHTML = '';
-
-  $('statusArquivosTarefa')
-    .textContent = '';
-
-}
 $('capPrazo').value = (item && prazoEhData(item.prazo)) ? item.prazo : '';
   nfAbrirRepete('cap', item);
+  NFDatas.montar('cap', item); NFPassos.montar('cap', item, item ? item.projetoId : pid, true); NFArquivos.montar('cap', item, (item ? item.projetoId : pid) || 'avulsas');
   ultimaAnaliseIA = null;
 
 if(item && item.analiseIA){
@@ -430,7 +406,8 @@ function salvarCaptura(){
   if (editandoId){
     var it = acharItem(editandoId);
     if (!it) return;
-    var antesDatas = NFJunto.item(it);
+    var motivo = NFDatas.daJanela('cap'); if (motivo === null) return;
+    var antesDatas = NFJunto.item(it), antesPar = NFDatas.par(it);
     nfGuardarPrazo(it, pz);
     it.texto = texto;
     nfPrioCaptura();
@@ -446,6 +423,8 @@ function salvarCaptura(){
       it.prazo = null;
     }
     nfSalvarRepete('cap', it);
+    if (motivo) NFDatas.registrar(it, antesPar, motivo);
+    it.passos = NFPassos.daJanela('cap');
     if (analiseParaSalvar) it.analiseIA = analiseParaSalvar;
   } else {
     nfPrioCaptura();
@@ -464,7 +443,8 @@ function salvarCaptura(){
       criadoEm: agora()
     };
     nfSalvarRepete('cap', nova);
-    dados.itens.unshift(nova);
+    var passos = NFPassos.daJanela('cap'); if (passos.length) nova.passos = passos;
+    dados.itens.unshift(nova); NFArquivos.criada('cap', nova.id, pid || 'avulsas');
   }
 
   ultimaAnaliseIA = null;
@@ -631,381 +611,17 @@ function adicionarArquivos(lista){
 }
 
 function abrirArquivo(a){
-  var url = URL.createObjectURL(a.blob);
+  /* só imagem e PDF abrem no navegador; o resto é baixado, para nunca rodar código que veio num arquivo */
+  var pode = /^(image\/(jpeg|png|gif|webp)|application\/pdf|audio\/|video\/)/.test(a.mime || ''), url = URL.createObjectURL(pode ? a.blob : new Blob([a.blob], { type: 'application/octet-stream' }));
   var link = document.createElement('a');
   link.href = url;
-  link.target = '_blank';
+  if (pode) link.target = '_blank'; else link.download = a.nome || 'arquivo';
   link.rel = 'noopener';
   document.body.appendChild(link);
   link.click();
   link.remove();
   setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
 }
-/* =====================================
-   ARQUIVOS DA TAREFA
-   ===================================== */
-
-function listarArquivosTarefa(tarefaId){
-
-  return pedido(
-    'readonly',
-    function(store){
-
-      return store.getAll();
-
-    }
-  )
-  .then(function(arquivos){
-
-    return arquivos.filter(
-      function(arquivo){
-
-        return (
-          arquivo.usuario ===
-            usuario.email &&
-
-          arquivo.tarefaId ===
-            tarefaId
-        );
-
-      }
-    );
-
-  });
-
-}
-
-
-function renderArquivosTarefa(tarefaId){
-
-  var lista =
-    $('listaArquivosTarefa');
-
-
-  lista.innerHTML = '';
-
-  $('statusArquivosTarefa')
-    .textContent =
-      'Carregando arquivos...';
-
-
-  listarArquivosTarefa(
-    tarefaId
-  )
-  .then(function(arquivos){
-
-    $('statusArquivosTarefa')
-      .textContent = '';
-
-
-    $('qtdArquivosTarefa')
-      .textContent =
-        arquivos.length;
-
-
-    if(!arquivos.length){
-
-      lista.appendChild(
-        el(
-          'div',
-          'vazio',
-          'Nenhum arquivo anexado à tarefa.'
-        )
-      );
-
-      return;
-
-    }
-
-
-    arquivos.sort(
-      function(a, b){
-
-        return b.criadoEm.localeCompare(
-          a.criadoEm
-        );
-
-      }
-    );
-
-
-    arquivos.forEach(
-      function(arquivo){
-
-        var linha =
-          el(
-            'div',
-            'arq'
-          );
-
-
-        var info =
-          el(
-            'div',
-            'arq-info'
-          );
-
-
-        info.appendChild(
-          el(
-            'b',
-            null,
-            icone(
-              arquivo.nome,
-              arquivo.mime
-            ) +
-            ' ' +
-            arquivo.nome
-          )
-        );
-
-
-        info.appendChild(
-          el(
-            'small',
-            null,
-            tamanho(
-              arquivo.tamanho
-            ) +
-            ' · ' +
-            dataCurta(
-              arquivo.criadoEm
-            )
-          )
-        );
-
-
-        linha.appendChild(
-          info
-        );
-
-
-        linha.appendChild(
-          botao(
-            'Abrir',
-            'b-claro',
-            function(){
-
-              abrirArquivo(
-                arquivo
-              );
-
-            }
-          )
-        );
-
-
-        linha.appendChild(
-          botao(
-            '✕',
-            'b-cinza',
-            function(){
-
-              excluirArquivoTarefa(
-                arquivo.id,
-                tarefaId,
-                arquivo.nome
-              );
-
-            }
-          )
-        );
-
-
-        lista.appendChild(
-          linha
-        );
-
-      }
-    );
-
-  })
-  .catch(function(){
-
-    $('statusArquivosTarefa')
-      .textContent = '';
-
-
-    lista.innerHTML = '';
-
-
-    lista.appendChild(
-      el(
-        'div',
-        'vazio',
-        'Não foi possível carregar os arquivos.'
-      )
-    );
-
-  });
-
-}
-
-
-function adicionarArquivosTarefa(arquivosSelecionados){
-
-  if(!editandoId){
-
-    alert(
-      'Salve a tarefa antes de anexar arquivos.'
-    );
-
-    return;
-
-  }
-
-
-  var arquivos =
-    Array.prototype.slice.call(
-      arquivosSelecionados || []
-    );
-
-
-  if(!arquivos.length){
-    return;
-  }
-
-
-  $('statusArquivosTarefa')
-    .textContent =
-      'Salvando ' +
-      arquivos.length +
-      ' arquivo(s)...';
-
-
-  Promise.all(
-
-    arquivos.map(
-      function(arquivo, indice){
-
-        return pedido(
-          'readwrite',
-          function(store){
-
-            return store.put({
-
-              id:
-                'tarefa_' +
-                Date.now() +
-                '_' +
-                indice,
-
-              tarefaId:
-                editandoId,
-
-              projetoId:
-                null,
-
-              usuario:
-                usuario.email,
-
-              nome:
-                arquivo.name,
-
-              mime:
-                arquivo.type ||
-                'application/octet-stream',
-
-              tamanho:
-                arquivo.size,
-
-              blob:
-                arquivo,
-
-              origem:
-                'tarefa',
-
-              criadoEm:
-                agora()
-
-            });
-
-          }
-        );
-
-      }
-    )
-
-  )
-  .then(function(){
-
-    $('inputArquivosTarefa')
-      .value = '';
-
-
-    $('statusArquivosTarefa')
-      .textContent = '';
-
-
-    renderArquivosTarefa(
-      editandoId
-    );
-
-  })
-  .catch(function(){
-
-    $('inputArquivosTarefa')
-      .value = '';
-
-
-    $('statusArquivosTarefa')
-      .textContent = '';
-
-
-    alert(
-      'Não foi possível salvar os arquivos. O espaço disponível neste aparelho pode ter acabado.'
-    );
-
-  });
-
-}
-
-
-function excluirArquivoTarefa(
-  arquivoId,
-  tarefaId,
-  nome
-){
-
-  if(
-    !confirm(
-      'Apagar o arquivo "' +
-      nome +
-      '" desta tarefa?'
-    )
-  ){
-    return;
-  }
-
-
-  pedido(
-    'readwrite',
-    function(store){
-
-      return store.delete(
-        arquivoId
-      );
-
-    }
-  )
-  .then(function(){
-
-    renderArquivosTarefa(
-      tarefaId
-    );
-
-  })
-  .catch(function(){
-
-    alert(
-      'Não foi possível excluir o arquivo.'
-    );
-
-  });
-
-}
-
-/* REVISÃO SEMANAL */
 function alternar(item, campo){
   item[campo] = !item[campo];
   item.prioridade = item.urgente ? 'urgente' : item.importante ? 'importante' : item.prioridade === 'baixa' ? 'baixa' : 'geral';
@@ -5103,7 +4719,7 @@ function escolhaDeCor(atual, aoMudar){
 var ICONE_CARTAO = {
   pasta: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.3h7a2 2 0 0 1 2 2v7.7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>', relogio: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   dia: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>', prioridade: '<path d="M6 21V4.5M6 5h11l-2.2 3.8L17 13H6"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  repete: '<path d="M4 11a7 7 0 0 1 12-4.5L19 9M19 4v5h-5M20 13a7 7 0 0 1-12 4.5L5 15M5 20v-5h5"/>', nota: '<path d="M5 6.5h14M5 12h14M5 17.5h8"/>', seta: '<path d="M9 6l6 6-6 6"/>',
+  repete: '<path d="M4 11a7 7 0 0 1 12-4.5L19 9M19 4v5h-5M20 13a7 7 0 0 1-12 4.5L5 15M5 20v-5h5"/>', lista: '<path d="M4 7l1.8 1.8L9 5.6M4 16l1.8 1.8L9 14.6M12.5 7.5H20M12.5 16.5H20"/>', nota: '<path d="M5 6.5h14M5 12h14M5 17.5h8"/>', seta: '<path d="M9 6l6 6-6 6"/>',
   lupa: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>', atento: '<path d="M12 4.5l8.5 15h-17zM12 10v4M12 16.9v.1"/>', mais: '<path d="M12 5.5v.01M12 12v.01M12 18.5v.01"/>',
   gente: '<circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5c.5-3.6 3-5.6 6.2-5.6s5.7 2 6.2 5.6M15.5 5.3a3.4 3.4 0 0 1 0 6.4M17.5 14.3c2.1.7 3.4 2.5 3.7 5.2"/>'
 };
@@ -5681,6 +5297,7 @@ function abrirTarefaEsp(tid, pid, escolherProjeto){
   $('tePrio').value = t ? (t.prioridade || 'geral') : 'geral';
   $('tePrazo').value = (t && prazoValido(t.prazo)) ? t.prazo : '';
   nfAbrirRepete('te', t);
+  NFDatas.montar('te', t); NFPassos.montar('te', t, pid, false); NFArquivos.montar('te', t, pid);
 
   var sel = $('teProjeto');
   sel.innerHTML = '';
@@ -5722,17 +5339,20 @@ function salvarTarefaEsp(){
 
   var existente = tarefaEspEditando ? achaTarefa(tarefaProj, tarefaEspEditando) : null;
 
-  var antesDatas = existente && destinoId === tarefaProj ? NFJunto.projeto(tarefaProj) : null;
+  var motivo = existente ? NFDatas.daJanela('te') : undefined; if (motivo === null) return;
+  campos.passos = NFPassos.daJanela('te');
+  var antesDatas = existente && destinoId === tarefaProj ? NFJunto.projeto(tarefaProj) : null, antesPar = existente && NFDatas.par(existente);
   if (existente) nfGuardarPrazo(existente, campos.prazo);
   if (existente && destinoId === tarefaProj){
     Object.keys(campos).forEach(function(k){ existente[k] = campos[k]; });
-    nfSalvarRepete('te', existente);
+    nfSalvarRepete('te', existente); if (motivo) NFDatas.registrar(existente, antesPar, motivo);
     gravarProjEsp(tarefaProj);
   } else if (existente){
     /* mudou de projeto: entra no novo e sai do antigo */
     var copia = Object.assign({}, existente, campos);
     copia.id = novoId('t');
-    nfSalvarRepete('te', copia);
+    nfSalvarRepete('te', copia); if (motivo) NFDatas.registrar(copia, antesPar, motivo);
+    NFArquivos.mudou(tarefaProj, destinoId, existente.id, copia.id);
     destino.dados.tarefas.push(copia);
     origem.dados.tarefas = origem.dados.tarefas.filter(function(x){ return x.id !== existente.id; });
     origem.dados.removidas.push(existente.id);
@@ -5743,7 +5363,7 @@ function salvarTarefaEsp(){
     campos.criadoPor = meuId();
     campos.criadoEm = agora();
     nfSalvarRepete('te', campos);
-    destino.dados.tarefas.push(campos);
+    destino.dados.tarefas.push(campos); NFArquivos.criada('te', campos.id, destinoId);
     gravarProjEsp(destinoId);
   }
 
@@ -5957,6 +5577,7 @@ function paraTarefaLocal(i){
     prioridade: i.urgente ? 'urgente' : (i.importante ? 'importante' : (i.prioridade === 'baixa' ? 'baixa' : 'geral')),
     responsaveis: [],
     criadoEm: i.criadoEm || '',
+    passos: i.passos, datas: i.datas,
     atualizadoEm: i.atualizadoEm || i.criadoEm || ''
   };
 }
@@ -6067,11 +5688,11 @@ var abrirDetalheOriginal = abrirDetalhe;
 
 function ajustarAbas(){
   var arquivos = $('arquivosProjeto');
-  arquivos.hidden = !(modoLocal() && projEspAberto && projEspAberto !== 'avulsas' && acharProjeto(projEspAberto));
+  arquivos.hidden = !(projEspAberto && projEspAberto !== 'avulsas' && projEsp[projEspAberto]);
 }
 
 $('arquivosProjeto').addEventListener('click', function(){
-  if (modoLocal() && projEspAberto !== 'avulsas') abrirDetalheOriginal(projEspAberto);
+  if (projEspAberto && projEspAberto !== 'avulsas') NFArquivos.janela(projEspAberto);
 });
 
 var renderProjetoNuvem = renderProjeto;
@@ -8810,6 +8431,8 @@ function mesclarDados(local, remoto){
           historicoPainel: window.NFHistoricoPainel.mesclar(reg.historicoPainel, outro.historicoPainel)
         });
       }
+      /* os motivos de mudança de data dos dois aparelhos ficam */
+      if (nome === 'itens' && outro && reg.datas && outro.datas && window.NFDatas) escolhido = Object.assign({}, escolhido, { datas: NFDatas.unir(reg.datas, outro.datas) });
       lista.push(escolhido);
     });
     var novos = (remoto[nome] || []).filter(function(reg){
@@ -9097,17 +8720,6 @@ $('btnNovaTarefa').addEventListener('click', function(){ abrirCaptura(null, proj
 $('btnEditarProjeto').addEventListener('click', function(){ abrirFormProjeto(projetoAberto); });
 $('btnExcluirProjeto').addEventListener('click', function(){ excluirProjeto(projetoAberto); });
 $('arqInput').addEventListener('change', function(){ adicionarArquivos(this.files); });
-$('inputArquivosTarefa').addEventListener(
-  'change',
-  function(){
-
-    adicionarArquivosTarefa(
-      this.files
-    );
-
-  }
-);
-
 $('btnAvatar').addEventListener('click', function(){ mostrar('modalPerfil'); });
 $('btnFecharPerfil').addEventListener('click', function(){ esconder('modalPerfil'); });
 $('btnSair').addEventListener('click', sairDaConta);
@@ -13678,10 +13290,12 @@ var NFTela = (function () {
     async tarefa_editar(a, U) {
       var item = acharItem(a.id);
       if (!item) throw new Error('Não encontrei essa tarefa para editar.');
+      var dePar = NFDatas.par(item), paraPar = [dePar[0], a.prazo === undefined ? dePar[1] : a.prazo || null], motivo;
+      if (NFDatas.precisa(dePar, paraPar)) { motivo = await NFDatas.pedir([{ texto: item.texto, de: dePar, para: paraPar }]); if (motivo == null) throw new Error('A data de ' + aspas(item.texto) + ' não mudou, porque ficou sem motivo.'); }
       var antes = JSON.parse(JSON.stringify(item));
       if (a.texto) item.texto = a.texto;
       if (a.tipo) item.tipo = a.tipo;
-      if (a.prazo !== undefined) { U.datas = U.datas || NFJunto.item(antes); nfGuardarPrazo(item, a.prazo); item.prazo = a.prazo; }
+      if (a.prazo !== undefined) { U.datas = U.datas || NFJunto.item(antes); nfGuardarPrazo(item, a.prazo); item.prazo = a.prazo; if (motivo) NFDatas.registrar(item, dePar, motivo); }
       if (a.urgente !== undefined) item.urgente = !!a.urgente;
       if (a.importante !== undefined) item.importante = !!a.importante;
       if (a.projeto_id !== undefined) {
@@ -14329,7 +13943,7 @@ var NFCalculo = (function () {
       var s = x.i == null ? null : comeco + x.i - zero, pe = maior(deps.map(function (p) { return antes[p]; }));
       if (s != null && pe != null) s = Math.max(s, pe + espera(t));
       if (s != null) antes[id] = s + x.d - 1;
-      saida.push({ id: ids[id], texto: t.texto, descricao: t.descricao || '', prioridade: t.prioridade || 'geral', marco: !!t.marco, repete: t.repete, repeteDia: t.repeteDia, deps: deps.map(function (p) { return ids[p]; }), inicio: s == null || t.marco ? null : iso(s), prazo: s == null ? null : iso(antes[id]), duracaoReal: x.real });
+      saida.push({ id: ids[id], texto: t.texto, descricao: t.descricao || '', passos: Array.isArray(t.passos) ? desmarcar(t.passos) : undefined, prioridade: t.prioridade || 'geral', marco: !!t.marco, repete: t.repete, repeteDia: t.repeteDia, deps: deps.map(function (p) { return ids[p]; }), inicio: s == null || t.marco ? null : iso(s), prazo: s == null ? null : iso(antes[id]), duracaoReal: x.real });
     });
     return saida;
   }
@@ -14379,7 +13993,8 @@ var NFCalculo = (function () {
     } while (n < hoje && k < 5000);
     return n;
   }
-  var NAO_COPIAR = { hist: 1, _m: 1, id: 1, status: 1, criadoEm: 1, atualizadoEm: 1, concluidoEm: 1, analiseIA: 1, aprendizado: 1, repetiu: 1, prazo0: 1, deps: 1, ordem: 1, eficacia: 1, verificarEm: 1, conferencias: 1 };
+  var NAO_COPIAR = { hist: 1, _m: 1, id: 1, status: 1, criadoEm: 1, atualizadoEm: 1, concluidoEm: 1, analiseIA: 1, aprendizado: 1, repetiu: 1, prazo0: 1, datas: 1, deps: 1, ordem: 1, eficacia: 1, verificarEm: 1, conferencias: 1 };
+  function desmarcar(l) { return l.map(function (x) { return { id: x.id, texto: x.texto, feito: false }; }); }
   /* a próxima vez de uma tarefa. O id sai da data, então dois aparelhos criam a mesma e ela não duplica. */
   function repetir(t, hoje, agora) {
     var base = num(t.prazo) == null ? hoje : num(t.prazo), n = proxima(t.repete, base, hoje, t.repeteDia); if (n == null) return null;
@@ -14388,6 +14003,7 @@ var NFCalculo = (function () {
     nova.status = 'afazer'; nova.prazo = iso(n); if (num(t.inicio) != null) nova.inicio = iso(num(t.inicio) + n - base);
     nova.criadoEm = nova.atualizadoEm = agora;
     if (t.responsaveis) nova.responsaveis = t.responsaveis.slice();
+    if (Array.isArray(t.passos)) nova.passos = desmarcar(t.passos);
     return nova;
   }
 
@@ -14476,7 +14092,7 @@ var NFCalculo = (function () {
     if (m.deps !== undefined) item.deps = m.deps;
     if (m.marco !== undefined) item.marco = !!m.marco;
     if (m.ordem !== undefined) item.ordem = m.ordem;
-    ['eficacia', 'verificarEm', 'conferencias'].forEach(function (k) { if (m[k] !== undefined) item[k] = m[k]; });
+    ['eficacia', 'verificarEm', 'conferencias', 'datas', 'passos'].forEach(function (k) { if (m[k] !== undefined) item[k] = m[k]; });
     item.atualizadoEm = new Date().toISOString();
   }
   function aplicarNuvem(t, m) {
@@ -15364,19 +14980,19 @@ var NFCalculo = (function () {
     dp.setAttribute('aria-label', 'Prazo');
     campo(dp, 'prazo');
     if (atrasada(t)) dp.classList.add('nf-atrasada');
+    /* sem motivo, a data volta para o que era */
+    function mudarData(m) {
+      NFV.editar(pid, t.id, m, true).then(function (ok) { if (ok) Object.assign(t, m); di.value = valida(t.inicio); dp.value = valida(t.prazo); dp.classList.toggle('nf-atrasada', atrasada(t)); });
+    }
     di.addEventListener('change', function () {
       var m = { inicio: di.value || null };
       if (di.value && dp.value && dp.value < di.value) { m.prazo = di.value; dp.value = di.value; }
-      Object.assign(t, m);
-      NFV.editar(pid, t.id, m, true);
-      dp.classList.toggle('nf-atrasada', atrasada(t));
+      mudarData(m);
     });
     dp.addEventListener('change', function () {
       var m = { prazo: dp.value || null };
       if (dp.value && di.value && dp.value < di.value) { m.inicio = dp.value; di.value = dp.value; }
-      Object.assign(t, m);
-      NFV.editar(pid, t.id, m, true);
-      dp.classList.toggle('nf-atrasada', atrasada(t));
+      mudarData(m);
     });
     l.appendChild(di);
     l.appendChild(dp);
@@ -24998,7 +24614,11 @@ var NFQuadro = (function () {
     s.onchange = function () { mudar(t.id, s.value || null); };
     return s;
   }
-  function mudar(id, prazo) { var antes = medir(), datas = NFJunto.item(acharItem(id)); gravar(id, prazo); desfazer = null; salvarDados(); renderizar(); animar(antes); NFJunto.conferir(datas); }
+  async function mudar(id, prazo) {
+    var t = acharItem(id), de = t && NFDatas.par(t), para = de && [prazo && de[0] > prazo ? prazo : de[0], prazo], motivo; if (!t) return;
+    if (NFDatas.precisa(de, para)) { motivo = await NFDatas.pedir([{ texto: t.texto, de: de, para: para }]); if (motivo == null) { desenhar(); return; } }
+    var antes = medir(), datas = NFJunto.item(acharItem(id)); gravar(id, prazo); if (motivo) NFDatas.registrar(acharItem(id), de, motivo); desfazer = null; salvarDados(); renderizar(); animar(antes); NFJunto.conferir(datas);
+  }
   function cartao(t, solto) {
     var li = mk('li', 'nfq-item'); li.dataset.id = t.id; li.draggable = true;
     li.ondragstart = function (e) { e.dataTransfer.setData('text/plain', t.id); e.dataTransfer.effectAllowed = 'move'; caixa.classList.add('nfq-levando'); };
@@ -25113,11 +24733,11 @@ var NFJunto = window.NFJunto = (function(){
     return nfDadosParaSalvar().itens.filter(function(i){ return (i.tipo || 'pessoal') === c.tipo && (i.projetoId || null) === c.pid && STATUS_ESP.some(function(s){ return s[0] === i.status; }); });
   }
   function foto(c){ var f = {}; lista(c).forEach(function(t){ f[t.id] = { inicio: t.inicio, prazo: t.prazo }; }); return { c: c, f: f }; }
-  function gravar(c, porId){
+  function gravar(c, porId, motivo){
     var mexeu = false, quando = agora();
     lista(c).forEach(function(t){
-      var m = porId[t.id]; if (!m) return;
-      Object.keys(m).forEach(function(k){ if (k === 'prazo') nfGuardarPrazo(t, m.prazo); t[k] = m[k]; }); t.atualizadoEm = quando; mexeu = true;
+      var m = porId[t.id], de = NFDatas.par(t); if (!m) return;
+      Object.keys(m).forEach(function(k){ if (k === 'prazo') nfGuardarPrazo(t, m.prazo); t[k] = m[k]; }); NFDatas.registrar(t, de, motivo); t.atualizadoEm = quando; mexeu = true;
     });
     if (!mexeu) return;
     aplicando = true;
@@ -25125,11 +24745,12 @@ var NFJunto = window.NFJunto = (function(){
   }
   function aplicar(c, r, automatico){
     var ida = {}, volta = {}; r.mudancas.forEach(function(m){ ida[m.id] = m.para; volta[m.id] = m.de; });
-    gravar(c, ida);
+    var q = lista(c).find(function(t){ return t.id === r.culpadas[0]; }), por = NFDatas.ultimo(q);
+    gravar(c, ida, q ? 'Acompanhou “' + q.texto + '”' + (por ? ': ' + por : '') : 'Acompanhou uma tarefa de que depende');
     var acoes = [['Desfazer', function(){
       var atuais = {}; lista(c).forEach(function(t){ atuais[t.id] = t; });
       Object.keys(volta).forEach(function(id){ if (!atuais[id] || (atuais[id].prazo || null) !== (ida[id].prazo || volta[id].prazo)) delete volta[id]; });
-      gravar(c, volta);
+      gravar(c, volta, false);
     }]];
     if (automatico) acoes.push(['Voltar a perguntar', function(){ sempre(false); }]);
     nfAviso(NFCalculo.plural(r.mudancas.length, 'tarefa foi junto.', 'tarefas foram junto.'), acoes);
@@ -25277,8 +24898,9 @@ var NFEficacia = window.NFEficacia = (function(){
           NFV.editar(pid, id, { eficacia: Object.assign(marca('nao', nota), { nova: nova }), verificarEm: null }); nfAviso('Nova tarefa criada para ' + C.br(C.num(v)) + '.');
         }),
         nfBotao('Reabrir esta', '', function(){
-          var v = d.valor(); if (!v) return; var nota = n.value.trim(); j.fechar();
-          NFV.editar(pid, id, function(x){ return { status: 'afazer', prazo: v, inicio: x.inicio && x.inicio > v ? v : x.inicio, eficacia: null, verificarEm: null, conferencias: (x.conferencias || []).concat([marca('nao', nota)]).slice(-10) }; }); nfAviso('Tarefa reaberta, com prazo em ' + C.br(C.num(v)) + '.');
+          var v = d.valor(), nota = n.value.trim(); if (!v) return;
+          if (!nota){ n.setCustomValidity('Escreva o que faltou. Isso fica como o motivo da nova data.'); n.reportValidity(); n.oninput = function(){ n.setCustomValidity(''); }; return; } j.fechar();
+          NFV.editar(pid, id, function(x){ return { status: 'afazer', prazo: v, inicio: x.inicio && x.inicio > v ? v : x.inicio, eficacia: null, verificarEm: null, conferencias: (x.conferencias || []).concat([marca('nao', nota)]).slice(-10) }; }, false, 'Reaberta: ' + nota); nfAviso('Tarefa reaberta, com prazo em ' + C.br(C.num(v)) + '.');
         }), voltar());
       j.corpo.replaceChildren(el('p', null, 'Registre o que faltou e dê um novo prazo.'), l, d, pe);
     }
@@ -25612,8 +25234,8 @@ var NFCiclo = window.NFCiclo = (function(){
     j.corpo.appendChild(el('p', null, 'Os prazos ficaram para trás. Recomeçando hoje, ' + (n === 1 ? 'a tarefa aberta anda ' : 'as ' + n + ' tarefas abertas andam ') + dias(r.dias) + ', na mesma ordem e com os mesmos intervalos.'));
     pe.append(nfBotao('Recomeçar a partir de hoje', 'prim', function(){
       var ida = {}, volta = {}; r.mudancas.forEach(function(m){ ida[m.id] = m.para; volta[m.id] = m.de; }); j.fechar();
-      NFV.editar(pid, Object.keys(ida), function(t){ return ida[t.id]; }, true); mudar(pid, 'ativo');
-      nfAviso('Projeto retomado com as datas novas.', [['Voltar às datas antigas', function(){ NFV.editar(pid, Object.keys(volta), function(t){ return volta[t.id]; }); }]]);
+      NFV.editar(pid, Object.keys(ida), function(t){ return ida[t.id]; }, true, 'Projeto retomado: as tarefas abertas recomeçaram juntas'); mudar(pid, 'ativo');
+      nfAviso('Projeto retomado com as datas novas.', [['Voltar às datas antigas', function(){ NFV.editar(pid, Object.keys(volta), function(t){ return volta[t.id]; }, false, false); }]]);
     }), nfBotao('Manter as datas', '', function(){ j.fechar(); mudar(pid, 'ativo'); nfAviso('Projeto retomado.'); }));
     j.corpo.appendChild(pe); j.abrir();
   }
@@ -25927,11 +25549,11 @@ var NFFalta = window.NFFalta = (function(){
       }
       function novoPrazo(t){
         var i = el('input'); i.type = 'date'; i.value = t.prazo || ''; i.setAttribute('aria-label', 'Novo prazo de ' + t.texto); i.title = 'Novo prazo';
-        i.onchange = function(){ if (!prazoValido(i.value) || i.value === t.prazo) return; datas[t.id] = i.value; NFV.editar(pid, t.id, { prazo: i.value }); }; return i;
+        i.onchange = function(){ if (!prazoValido(i.value) || i.value === t.prazo) return; var v = i.value; NFV.editar(pid, t.id, { prazo: v }).then(function(ok){ if (ok) datas[t.id] = v; else i.value = t.prazo || ''; }); }; return i;
       }
       function ate(t){ return C.fim(t) == null ? '' : 'até ' + C.br(C.fim(t)); }
       grupo('Passaram do prazo', m.atrasadas, null, novoPrazo); grupo('Aguardando resposta de alguém', m.esperando, ate); grupo('Vencem nos próximos 7 dias', m.proximas, ate);
-      grupo('Ficaram prontas', m.prontas); grupo('Entraram no plano', m.novas, ate); grupo('Mudaram de data', m.remarcadas, function(t){ return C.br(C.num(t.prazo0)) + ' → ' + C.br(C.num(t.prazo)); });
+      grupo('Ficaram prontas', m.prontas); grupo('Entraram no plano', m.novas, ate); grupo('Mudaram de data', m.remarcadas, function(t){ var m = NFDatas.ultimo(t); return C.br(C.num(t.prazo0)) + ' → ' + C.br(C.num(t.prazo)) + (m ? ': ' + m : ''); });
       if (!n) pauta.appendChild(el('p', 'nf-an-nota', 'Nada mudou no projeto desde então.')); j.corpo.appendChild(pauta);
 
       var f = el('form', 'nf-decidir'), tx = el('input'), re = el('select'), da = el('input'), ul = el('ol', 'nf-decisoes'), l = el('label', 'nf-campo'), obs = el('textarea'), pe = el('div', 'nf-jan-pe');
@@ -26055,7 +25677,7 @@ var NFTodos = window.NFTodos = (function(){
 /* ===== AVISO DE MUDANÇA NOS TERMOS E NA PRIVACIDADE =====
    A política promete avisar no app quando algo importante muda. Aparece uma vez neste aparelho. */
 (function(){
-  var VERSAO = '2026-12-25', K = 'nowfind_politica';
+  var VERSAO = '2026-12-26', K = 'nowfind_politica';
   function lida(v){ try { if (v) localStorage.setItem(K, v); return localStorage.getItem(K) || ''; } catch(e){ return VERSAO; } }
   if (lida() >= VERSAO) return;
   /* quem está criando a conta aceita o texto que já está no ar */
@@ -26064,7 +25686,7 @@ var NFTodos = window.NFTodos = (function(){
     if (lida() >= VERSAO){ clearInterval(t); return; }
     if (!tokenAtual() || !document.body.classList.contains('home-aberta') || document.querySelector('dialog[open],.modal:not(.oculto)')) return;
     clearInterval(t); lida(VERSAO);
-    nfAviso('Atualizamos os Termos e a Política de Privacidade: entraram o link de acompanhamento e as rodadas com a equipe.', [['Ler', function(){ window.open('/privacidade.html#acompanhar', '_blank', 'noopener'); }], ['Entendi', function(){}]]);
+    nfAviso('Atualizamos a Política de Privacidade: entraram os arquivos anexados em espaços compartilhados, o link de acompanhamento e as rodadas com a equipe.', [['Ler', function(){ window.open('/privacidade.html#arquivos', '_blank', 'noopener'); }], ['Entendi', function(){}]]);
     clearTimeout(nfAvisoTempo); nfAvisoTempo = setTimeout(function(){ $('nfAviso').hidden = true; }, 25000);
   }, 6000);
 })();
@@ -26128,7 +25750,7 @@ var NFMover = window.NFMover = (function(){
   }
   async function novoEspaco(nome){ var r = await apiBruta('', 'POST', { nome: nome, tipo: 'projeto' }); if (!r.j.ok) throw erro(r.j); return r.j.espaco.id; }
   async function paraOEspaco(pid, de, para){
-    await sincronizarAoAbrir(); if (!acharProjeto(pid)) throw new Error('Este projeto mudou em outro aparelho. Abra a lista de novo.');
+    var arqs = await doAparelho(pid); await sincronizarAoAbrir(); if (!acharProjeto(pid)) throw new Error('Este projeto mudou em outro aparelho. Abra a lista de novo.');
     var d = pacote(pid), ids = d.tarefas.map(function(t){ return t.id; });
     try { await mandar({ de: de, para: para, projeto_id: pid, conteudo: JSON.stringify(d) }); }
     catch(e){
@@ -26139,6 +25761,7 @@ var NFMover = window.NFMover = (function(){
       if (!x || !d.tarefas.every(function(t){ return la[t.id] && la[t.id] >= (t.atualizadoEm || ''); })) throw e;
     }
     tirarLocal(pid, ids);
+    return NFArquivos.paraEspaco(arqs, para, pid);
   }
   async function doEspaco(pid, de, para, apagar){
     var local = ehLocal(para), avulso = ehAvulso(), nome = avulso && espacoSelecionado().nome, i, j;
@@ -26147,14 +25770,14 @@ var NFMover = window.NFMover = (function(){
       j = await info(de, pid);
       if (local){ porLocal(j, pid, para, nome); }
       try {
-        if (local) await naNuvem();
-        await mandar({ de: de, para: para, projeto_id: pid, versao: j.versao, apagar_conversa: !!apagar }); return;
+        if (local){ await NFArquivos.paraAparelho(j.arquivos, pid); await naNuvem(); }
+        await mandar({ de: de, para: para, projeto_id: pid, versao: j.versao, arquivos: j.arquivos.length, apagar_conversa: !!apagar }); return;
       } catch(e){
         var r = e.j || {};
-        if ((r.conflito || r.espere) && i < 4){ await esperar(r.espere ? 1500 : 200); continue; }
+        if ((r.conflito || r.espere || r.arquivos) && i < 4){ await esperar(r.espere ? 1500 : 200); continue; }
         /* sem resposta: se a origem ainda tem o projeto, desfaz a cópia; se não tem mais, a mudança deu certo */
         var ficou = true; if (!e.j || r.sumiu) try { await info(de, pid); } catch(x){ if (x.j && /não encontrado|não participa/.test(x.j.erro)) return; ficou = false; }
-        if (local && ficou) tirarLocal(pid);
+        if (local && ficou){ tirarLocal(pid); j.arquivos.forEach(function(a){ NFArquivos.apagarDaqui(a.id).catch(function(){}); }); }
         throw ficou ? e : new Error('A conexão caiu no meio da mudança. Quando ela voltar, confira ' + (local ? 'os dois lugares: o projeto pode ter ficado repetido.' : 'onde o projeto está.') + ' Nada foi perdido.');
       }
     }
@@ -26166,10 +25789,10 @@ var NFMover = window.NFMover = (function(){
   }
   async function mover(pid, de, d, apagar){
     if (ocupado) return; ocupado = true;
-    var para = d.id, criado = null, avulso = !ehLocal(de) && ehAvulso(), nome = NFV.nomeProjeto(pid);
+    var para = d.id, criado = null, avulso = !ehLocal(de) && ehAvulso(), nome = NFV.nomeProjeto(pid), ficaram = 0;
     try {
       if (para === 'novo') para = criado = await novoEspaco(nome);
-      try { await (ehLocal(de) && ehLocal(para) ? entreLocais(pid, de, para) : ehLocal(de) ? paraOEspaco(pid, de, para) : doEspaco(pid, de, para, apagar)); }
+      try { ficaram = await (ehLocal(de) && ehLocal(para) ? entreLocais(pid, de, para) : ehLocal(de) ? paraOEspaco(pid, de, para) : doEspaco(pid, de, para, apagar)); }
       catch(e){
         /* o espaço recém-criado só é desfeito se estiver mesmo vazio */
         if (criado) try { var v = await apiBruta('/projetos?id=' + criado); if (v.j.ok && !v.j.projetos.length) await apiBruta('/excluir', 'POST', { espaco_id: criado }); } catch(x){}
@@ -26183,7 +25806,7 @@ var NFMover = window.NFMover = (function(){
     } finally { ocupado = false; }
     var acoes = [['Abrir', function(){ abrir(pid, para); }]];
     if (ehLocal(de) && ehLocal(para)) acoes.push(['Desfazer', function(){ entreLocais(pid, para, de).then(function(){ renderizar(); nfAviso('Projeto de volta em ' + NOME[de] + '.'); }).catch(falhou); }]);
-    return function(){ nfAviso('“' + nome + '” agora está em ' + (criado ? 'Compartilhado' : d.nome) + '.', acoes); };
+    return function(){ nfAviso('“' + nome + '” agora está em ' + (criado ? 'Compartilhado' : d.nome) + '.' + (ficaram ? ' ' + NFCalculo.plural(ficaram, 'arquivo não foi enviado e continua', 'arquivos não foram enviados e continuam') + ' neste aparelho.' : ''), acoes); };
   }
   function falhou(e){ nfAviso(e && e.j ? e.message : e && !(e instanceof TypeError) && e.message || 'Sem conexão. O projeto continua onde estava.'); }
 
@@ -26194,20 +25817,17 @@ var NFMover = window.NFMover = (function(){
     var tx = tudo.sort(function(a, b){ return a.id - b.id; }).map(function(m){ return new Date(m.criado_em).toLocaleString('pt-BR') + '  ' + m.nome + ': ' + (m.texto || '') + (m.anexo ? ' [arquivo: ' + m.anexo.nome + ']' : ''); }).join('\r\n');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + tx], { type: 'text/plain;charset=utf-8' })); a.download = 'Conversa - ' + nome.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.txt'; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
   }
-  function contarArquivos(pid){
-    var ids = {}; tarefasLocais(pid).forEach(function(i){ ids[i.id] = 1; });
-    return pedido('readonly', function(s){ return s.getAll(); }).then(function(l){ return l.filter(function(a){ return a.usuario === usuario.email && (a.projetoId === pid || ids[a.tarefaId]); }).length; }).catch(function(){ return 0; });
-  }
+  function doAparelho(pid){ var ids = {}; tarefasLocais(pid).forEach(function(i){ ids[i.id] = i.texto; }); return NFArquivos.doAparelho(pid, ids).catch(function(){ return []; }); }
 
   /* ---------- janela: para onde e o que muda ---------- */
   function escolher(pid){
     if (!pode(pid) || ocupado) return;
-    var local = modoLocal(), de = local ? ambiente : espacoAtual, avulso = !local && ehAvulso(), C = NFCalculo, nome = NFV.nomeProjeto(pid), ts = NFV.tarefas(pid), membros = {}, dest = [], sel = null, sabe = null, arq = 0;
+    var local = modoLocal(), de = local ? ambiente : espacoAtual, avulso = !local && ehAvulso(), C = NFCalculo, nome = NFV.nomeProjeto(pid), ts = NFV.tarefas(pid), membros = {}, dest = [], sel = null, sabe = null, arq = [];
     var j = nfJanela('Mover “' + nome + '”', 'nf-larga nf-mover'), op = el('div', 'nf-mv-op'), muda = el('div', 'nf-mv-muda'), pe = el('div', 'nf-jan-pe'), ok = nfBotao('Mover', 'prim', ir), nao = nfBotao('Cancelar', '', j.fechar);
     op.setAttribute('role', 'radiogroup'); op.setAttribute('aria-label', 'Para onde vai o projeto'); muda.setAttribute('aria-live', 'polite'); ok.disabled = true;
     var grupo = 'nfMv' + Date.now(); pe.append(ok, nao); j.corpo.append(op, muda, pe); op.appendChild(el('p', null, 'Carregando os ambientes…')); j.abrir();
     async function carregar(){
-      var r = await Promise.all([apiBruta(''), info(de, pid), local ? contarArquivos(pid) : 0]); if (!r[0].j.ok) throw erro(r[0].j);
+      var r = await Promise.all([apiBruta(''), info(de, pid), local ? doAparelho(pid) : []]); if (!r[0].j.ok) throw erro(r[0].j);
       sabe = r[1]; arq = r[2];
       dest = ['pessoal', 'profissional'].filter(function(k){ return k !== de; }).map(function(k){ return { id: k, nome: NOME[k], nota: 'Só você vê' }; });
       (r[0].j.espacos || []).filter(function(e){ return e.tipo !== 'projeto' && e.id !== de; }).forEach(function(e){ dest.push({ id: e.id, nome: e.nome, nota: 'Espaço compartilhado' + (e.papel === 'dono' ? '' : ' em que você participa') }); });
@@ -26230,10 +25850,13 @@ var NFMover = window.NFMover = (function(){
       if (d.id === 'novo') l.push('Só você vê, até convidar alguém.');
       if (fora.length) l.push(nomes(fora) + (fora.length === 1 ? ' deixa' : ' deixam') + ' de ver este projeto.');
       if (local && !paraLocalK){
-        if (arq) l.push(C.plural(arq, 'arquivo anexado continua', 'arquivos anexados continuam') + ' só neste aparelho e não ' + (arq === 1 ? 'aparece' : 'aparecem') + ' no espaço.');
+        var cabem = arq.filter(function(a){ return a.tamanho <= NFArquivos.POR || /^image\/(jpeg|png|webp)$/.test(a.mime); }).length, grandes = arq.length - cabem;
+        if (cabem) l.push(C.plural(cabem, 'arquivo sai deste aparelho e vai para o espaço', 'arquivos saem deste aparelho e vão para o espaço') + ', à vista de quem participa.');
+        if (grandes) l.push(C.plural(grandes, 'arquivo tem', 'arquivos têm') + ' mais de 5 MB e ' + (grandes === 1 ? 'continua' : 'continuam') + ' só neste aparelho.');
         if (sabe.eventos) l.push(C.plural(sabe.eventos, 'evento ligado a ele continua', 'eventos ligados a ele continuam') + ' só na sua agenda.');
       }
       if (!local){
+        if (sabe.arquivos.length && paraLocalK) l.push(C.plural(sabe.arquivos.length, 'arquivo sai do espaço e passa', 'arquivos saem do espaço e passam') + ' a ficar só neste aparelho.');
         if (sabe.eventos && paraLocalK) l.push(C.plural(sabe.eventos, 'evento vai', 'eventos vão') + ' para a sua agenda.');
         if (sabe.mensagens && !avulso) l.push('A conversa do projeto fica em ' + espacoSelecionado().nome + ', junto da conversa “Todos do espaço”.');
         if (paraLocalK && ts.some(function(t){ return textoDoHtml(t.descricao || '') || (t.responsaveis || []).length; })) l.push('Descrições e responsáveis das tarefas só aparecem em espaços. Aqui ficam guardados e voltam se o projeto voltar.');
@@ -26275,6 +25898,221 @@ var NFMover = window.NFMover = (function(){
   return { escolher: escolher, pode: pode };
 })();
 /* ===== MOVER O PROJETO - FIM ===== */
+/* ===== MOTIVO DA MUDANÇA DE DATA =====
+   Primeira data não precisa de motivo. Trocar ou tirar uma data que já existia, sim, venha de onde vier a mudança.
+   t.datas = [{ em, por, motivo, de: [início, prazo], para: [início, prazo] }], da mais antiga para a mais nova. */
+var NFDatas = window.NFDatas = (function(){
+  var C = NFCalculo, PRONTOS = ['Esperando uma resposta', 'Levou mais tempo que o previsto', 'Mudou a prioridade', 'A data estava errada'], campos = {};
+  function v(x){ return prazoValido(x) ? x : null; }
+  function par(t){ return [v(t.inicio), v(t.prazo)]; }
+  function depois(t, m){ return [m.inicio === undefined ? v(t.inicio) : v(m.inicio), m.prazo === undefined ? v(t.prazo) : v(m.prazo)]; }
+  function precisa(de, para){ return !!(de[0] && de[0] !== para[0] || de[1] && de[1] !== para[1]); }
+  function novas(t, de, para, motivo){
+    var l = Array.isArray(t.datas) ? t.datas : [];
+    if (motivo === false) return l.slice(0, -1); /* desfazer: a mudança deixa de existir */
+    return l.concat([{ em: agora(), por: meuId(), motivo: String(motivo || '').trim().slice(0, 300), de: de, para: para }]).slice(-60);
+  }
+  /* t já está com a data nova; de é o par de antes */
+  function registrar(t, de, motivo){ var para = par(t); if (precisa(de, para)) t.datas = novas(t, de, para, motivo); }
+  function unir(a, b){ var m = {}; (a || []).concat(b || []).forEach(function(x){ if (x && x.em) m[x.em + '|' + x.por + '|' + (x.para || []).join()] = x; }); return Object.keys(m).sort().map(function(k){ return m[k]; }).slice(-60); }
+  function dia(x){ return x ? C.br(C.num(x)) : 'sem data'; }
+  function trocas(de, para){ var r = []; if (de[1] !== para[1]) r.push(dia(de[1]) + ' → ' + dia(para[1])); if (de[0] !== para[0]) r.push('início ' + dia(de[0]) + ' → ' + dia(para[0])); return r.join(', '); }
+
+  /* campo com motivos prontos, usado na janela da tarefa e na pergunta */
+  function campo(){
+    var c = el('div', 'nf-motivo'), l = el('label', 'nf-campo'), t = el('textarea'), g = el('div', 'nf-motivo-pr');
+    t.rows = 2; t.maxLength = 300; t.placeholder = 'O que aconteceu?'; l.append(el('span', null, 'Por que a data mudou?'), t); c.append(l, g);
+    PRONTOS.forEach(function(p){ var b = nfBotao(p, '', function(){ t.value = p; t.setCustomValidity(''); t.focus(); }); g.appendChild(b); });
+    c.appendChild(el('small', null, modoLocal() ? 'Fica guardado na tarefa.' : 'Fica guardado na tarefa, e quem participa do projeto vê.'));
+    t.oninput = function(){ t.setCustomValidity(''); };
+    c.limpar = function(){ t.value = ''; t.setCustomValidity(''); }; c.campo = t;
+    c.valor = function(){ var x = t.value.trim(); if (x.replace(/[^\p{L}\d]/gu, '').length >= 3) return x; t.setCustomValidity('Escreva por que a data mudou.'); t.reportValidity(); return null; };
+    return c;
+  }
+  /* lista: [{ texto, de, para }]. Devolve o motivo, ou null se a pessoa desistir da mudança */
+  function pedir(lista){
+    return new Promise(function(ok){
+      var j = nfJanela(lista.length > 1 ? 'Mudar a data de ' + lista.length + ' tarefas' : 'Mudar a data', 'nf-datas'), ul = el('ul', 'nf-junto-lista'), c = campo(), pe = el('div', 'nf-jan-pe'), r = null;
+      lista.slice(0, 5).forEach(function(x){ var li = el('li'); li.append(el('span', null, x.texto || 'Tarefa sem título'), el('span', 'nf-junto-datas', trocas(x.de, x.para))); ul.appendChild(li); });
+      if (lista.length > 5) ul.appendChild(el('li', null, 'e mais ' + (lista.length - 5)));
+      pe.append(nfBotao('Mudar a data', 'prim', function(){ var x = c.valor(); if (x == null) return; r = x; j.fechar(); }), nfBotao('Deixar como estava', '', j.fechar));
+      j.corpo.append(ul, c, pe); j.aoFechar = function(){ ok(r); }; j.abrir(); c.campo.focus();
+    });
+  }
+  function historico(t){
+    var l = t && Array.isArray(t.datas) ? t.datas : []; if (!l.length) return null;
+    var d = el('details', 'nf-tarefa-opcoes nf-datas-hist'), ul = el('ul'); d.appendChild(el('summary', null, l.length === 1 ? '1 mudança de data' : l.length + ' mudanças de data'));
+    l.slice().reverse().forEach(function(x){
+      var m = !modoLocal() && membroPorId(x.por), li = el('li'); li.append(el('b', null, trocas(x.de || [], x.para || [])), el('span', null, x.motivo), el('small', null, (m ? m.nome.split(' ')[0] + ', ' : '') + 'em ' + C.br(C.diaDe(x.em)))); ul.appendChild(li);
+    }); d.appendChild(ul); return d;
+  }
+  function ultimo(t){ var l = t && t.datas; return Array.isArray(l) && l.length ? l[l.length - 1].motivo : ''; }
+
+  /* janela da tarefa: o motivo aparece assim que a data muda */
+  function montar(p, t){
+    var h = $(p + 'Motivo'), c = campos[p] = { c: campo(), de: t ? par(t) : [null, null] }; h.replaceChildren(c.c);
+    c.ver = function(){ h.hidden = !precisa(c.de, [c.de[0], v($(p + 'Prazo').value)]); }; c.ver(); $(p + 'Prazo').oninput = $(p + 'Prazo').onchange = c.ver;
+    $(p + 'Datas').replaceChildren(); var x = historico(t); if (x) $(p + 'Datas').appendChild(x);
+  }
+  /* undefined: não precisa · null: falta escrever · texto */
+  function daJanela(p){ var c = campos[p]; if (!c) return undefined; c.ver(); return $(p + 'Motivo').hidden ? undefined : c.c.valor(); }
+
+  /* lista, linha do tempo, reunião e ações em massa passam por aqui */
+  var base = NFV.editar;
+  NFV.editar = function(pid, ids, m, semRender, motivo){
+    var lista = []; ids = Array.isArray(ids) ? ids : [ids];
+    ids.forEach(function(id){ var t = achaTarefa(pid, id), x = t && (typeof m === 'function' ? m(t) : m), de = t && par(t), para = x && depois(t, x); if (x && precisa(de, para)) lista.push({ texto: t.texto, de: de, para: para }); });
+    if (!lista.length){ base(pid, ids, m, semRender); return Promise.resolve(true); }
+    function fazer(mot){
+      base(pid, ids, function(t){ var x = typeof m === 'function' ? m(t) : m; if (!x) return x; var de = par(t), para = depois(t, x); return precisa(de, para) ? Object.assign({}, x, { datas: novas(t, de, para, mot) }) : x; }, semRender); return true;
+    }
+    if (motivo !== undefined) return Promise.resolve(fazer(motivo));
+    return pedir(lista).then(function(mot){ if (mot == null){ if (!semRender) renderEsp(); return false; } return fazer(mot); });
+  };
+  mesclarProjEsp = (function(antes){ return function(a, b){
+    var r = antes(a, b), da = {}, db = {}; (a.tarefas || []).forEach(function(t){ da[t.id] = t.datas; }); (b.tarefas || []).forEach(function(t){ db[t.id] = t.datas; });
+    r.tarefas.forEach(function(t){ if (da[t.id] && db[t.id]) t.datas = unir(da[t.id], db[t.id]); }); return r;
+  }; })(mesclarProjEsp);
+  return { par: par, precisa: precisa, registrar: registrar, unir: unir, pedir: pedir, montar: montar, daJanela: daJanela, ultimo: ultimo };
+})();
+
+/* ===== LISTA DE ITENS DENTRO DA TAREFA =====
+   t.passos = [{ id, texto, feito }]. Na tarefa que já existe, cada toque fica salvo na hora. */
+var NFPassos = window.NFPassos = (function(){
+  var estado = {}, MAX = 60;
+  function limpos(l){ return (Array.isArray(l) ? l : []).filter(function(x){ return x && String(x.texto || '').trim(); }).slice(0, MAX); }
+  function conta(t){ var l = limpos(t && t.passos); return l.length ? l.filter(function(x){ return x.feito; }).length + '/' + l.length : ''; }
+  function gravar(s, redesenha){
+    if (!s.id) return; var l = limpos(s.l).map(function(x){ return { id: x.id, texto: String(x.texto).trim().slice(0, 200), feito: !!x.feito }; }), t = s.local ? acharItem(s.id) : achaTarefa(s.pid, s.id); if (!t) return;
+    t.passos = l; t.atualizadoEm = agora();
+    if (s.local){ salvarDados(); if (redesenha) renderizar(); } else gravarProjEsp(s.pid);
+  }
+  function montar(p, t, pid, local){
+    var h = $(p + 'Passos'), s = estado[p] = { l: limpos(t && t.passos).map(function(x){ return Object.assign({}, x); }), id: t && t.id, pid: pid, local: local }, cab = el('div', 'nf-ps-cab'), n = el('span'), ul = el('ul'), nova = el('input'), add = nfBotao('Adicionar', '', somar), linha = el('div', 'nf-ps-novo');
+    nova.type = 'text'; nova.maxLength = 200; nova.placeholder = 'Novo item'; nova.setAttribute('aria-label', 'Novo item da lista'); s.nova = nova;
+    cab.append(el('strong', null, 'Lista de itens'), n); linha.append(nova, add); h.replaceChildren(cab, ul, linha);
+    function conferir(){ var f = s.l.filter(function(x){ return x.feito; }).length; n.textContent = s.l.length ? f + ' de ' + s.l.length : ''; h.classList.toggle('tudo', !!s.l.length && f === s.l.length); linha.hidden = s.l.length >= MAX; }
+    function somar(){ var x = nova.value.trim(); if (!x){ nova.focus(); return; } s.l.push({ id: novoId('i'), texto: x, feito: false }); nova.value = ''; desenhar(); gravar(s, true); nova.focus(); }
+    nova.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); somar(); } });
+    /* colar várias linhas cria um item para cada uma */
+    nova.addEventListener('paste', function(e){ var tx = (e.clipboardData || { getData: function(){ return ''; } }).getData('text'), l = tx.split(/\r?\n/).map(function(x){ return x.replace(/^\s*(?:[-*•–]|\[[ xX]?\]|\d+[.)])\s*/, '').trim(); }).filter(Boolean); if (l.length < 2) return; e.preventDefault(); l.slice(0, MAX - s.l.length).forEach(function(x){ s.l.push({ id: novoId('i'), texto: x.slice(0, 200), feito: false }); }); desenhar(); gravar(s, true); });
+    function desenhar(){
+      ul.replaceChildren(); s.l.forEach(function(x){
+        var li = el('li'), c = el('input'), t = el('input'), b = nfBotao('×', '', function(){ s.l.splice(s.l.indexOf(x), 1); desenhar(); gravar(s, true); nova.focus(); });
+        c.type = 'checkbox'; c.checked = !!x.feito; c.setAttribute('aria-label', 'Feito: ' + x.texto); c.onchange = function(){ x.feito = c.checked; li.classList.toggle('feito', x.feito); conferir(); gravar(s, true); };
+        t.type = 'text'; t.maxLength = 200; t.value = x.texto; t.setAttribute('aria-label', 'Texto do item'); t.onchange = function(){ if (!t.value.trim()){ t.value = x.texto; return; } x.texto = t.value.trim(); gravar(s, true); };
+        t.onkeydown = function(e){ if (e.key === 'Enter'){ e.preventDefault(); t.blur(); nova.focus(); } };
+        b.setAttribute('aria-label', 'Tirar da lista: ' + x.texto); li.classList.toggle('feito', !!x.feito); li.append(c, t, b); ul.appendChild(li);
+      }); conferir();
+    }
+    desenhar();
+  }
+  /* para a tarefa nova, e para o item digitado e ainda não adicionado */
+  function daJanela(p){ var s = estado[p]; if (!s) return []; var x = s.nova.value.trim(), l = limpos(s.l); if (x) l = l.concat([{ id: novoId('i'), texto: x.slice(0, 200), feito: false }]); return l; }
+  var antes = cardTarefa;
+  cardTarefa = function(pid, t){ var c = antes.apply(this, arguments), n = conta(t), r = c.querySelector('.ce-rodape'); if (n && r){ var s = comIcone('span', 'ce-passos', 'lista', n); s.title = 'Itens prontos'; r.insertBefore(s, r.querySelector('.pc-gente')); } return c; };
+  return { montar: montar, daJanela: daJanela, conta: conta };
+})();
+
+/* ===== ARQUIVOS DO PROJETO E DA TAREFA =====
+   Pessoal e Profissional: ficam neste aparelho. Espaços: ficam no servidor, para quem participa.
+   O arquivo de uma tarefa guarda a tarefa e o projeto, e aparece nos dois lugares. */
+var NFArquivos = window.NFArquivos = (function(){
+  var POR = 5 * 1048576, FATIA = 1048575, ABRE = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'], estado = {};
+  function aqui(pid){ return { local: modoLocal(), esp: modoLocal() ? null : espacoAtual, pid: pid === 'avulsas' ? null : pid }; }
+  function nomesDasTarefas(c){ var m = {}; if (c.local) (dados.itens || []).forEach(function(i){ if ((i.projetoId || null) === c.pid) m[i.id] = i.texto; }); else NFV.tarefas(c.pid).forEach(function(t){ m[t.id] = t.texto; }); return m; }
+
+  /* ---------- neste aparelho ---------- */
+  function guardar(a){ return pedido('readwrite', function(s){ return s.put(a); }); }
+  function apagarDaqui(id){ return pedido('readwrite', function(s){ return s.delete(id); }); }
+  async function doAparelho(pid, tarefas){
+    var l = await pedido('readonly', function(s){ return s.getAll(); });
+    return l.filter(function(a){ if (a.usuario !== usuario.email) return false; return a.tarefaId ? tarefas[a.tarefaId] !== undefined || pid && a.projetoId === pid && !acharItem(a.tarefaId) : !!pid && a.projetoId === pid; });
+  }
+  /* ---------- no espaço ---------- */
+  async function api(caminho, corpo){ var r = await apiBruta('/arquivos' + caminho, corpo ? 'POST' : 'GET', corpo); if (!r.j.ok) throw new Error(r.j.erro || 'Não foi possível falar com o servidor agora.'); return r.j; }
+  function base64(blob){ return new Promise(function(ok, no){ var f = new FileReader(); f.onload = function(){ ok(String(f.result).split(',')[1] || ''); }; f.onerror = function(){ no(f.error); }; f.readAsDataURL(blob); }); }
+  /* foto grande vai menor, sem perder a leitura */
+  async function menor(f){
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size < 1.5 * 1048576) return f;
+    try { var b = await createImageBitmap(f), k = Math.min(1, 2200 / Math.max(b.width, b.height)), cv = el('canvas'); cv.width = Math.round(b.width * k); cv.height = Math.round(b.height * k); var x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(b, 0, 0, cv.width, cv.height);
+      var n = await new Promise(function(r){ cv.toBlob(r, 'image/jpeg', .86); }); return n && n.size < f.size ? new File([n], String(f.name || 'foto').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : f; } catch(e){ return f; }
+  }
+  async function enviar(c, tarefa, f, nome){
+    f = await menor(f); nome = f.name || nome || 'arquivo'; if (f.size > POR) throw new Error('“' + nome + '” tem ' + tamanho(f.size) + '. O limite é 5 MB por arquivo.'); if (!f.size) throw new Error('“' + nome + '” está vazio.');
+    var partes = Math.ceil(f.size / FATIA), id = '', r, e = encodeURIComponent;
+    for (var n = 0; n < partes; n++){
+      r = await fetch(URL_ESP + '/arquivos/enviar?id=' + e(c.esp) + '&projeto=' + e(c.pid) + (tarefa ? '&tarefa=' + e(tarefa) : '') + '&nome=' + e(nome) + '&tipo=' + e(f.type || '') + '&tamanho=' + f.size + '&n=' + n + '&partes=' + partes + '&arquivo=' + id, { method: 'POST', headers: { 'Content-Type': 'text/plain', 'Authorization': 'Bearer ' + tokenAtual() }, body: await base64(f.slice(n * FATIA, (n + 1) * FATIA)) });
+      r = await r.json(); if (!r.ok) throw new Error(r.erro || 'Não foi possível enviar.'); id = r.id;
+    }
+    return r;
+  }
+  async function baixar(a){
+    var p = [], partes = Math.ceil(a.tamanho / FATIA);
+    for (var n = 0; n < partes; n++){ var r = await fetch(URL_ESP + '/arquivos/baixar?arquivo=' + encodeURIComponent(a.id) + '&n=' + n, { headers: { 'Authorization': 'Bearer ' + tokenAtual() } }); if (!r.ok) throw new Error('Não foi possível abrir o arquivo.'); var b = atob(await r.text()), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); p.push(u); }
+    var tudo = new Blob(p, { type: a.tipo }); if (tudo.size !== a.tamanho) throw new Error('O arquivo chegou incompleto. Tente de novo.'); return tudo;
+  }
+
+  async function listar(c){
+    var t = nomesDasTarefas(c), daqui = (await doAparelho(c.pid, t).catch(function(e){ if (c.local) throw e; return []; })).map(function(a){ return { id: a.id, nome: a.nome, tipo: a.mime, tamanho: a.tamanho, tarefa: a.tarefaId || null, em: a.criadoEm, blob: a.blob, daqui: true, so: !c.local }; });
+    var la = c.local ? [] : (await api('?id=' + encodeURIComponent(c.esp) + '&projeto=' + encodeURIComponent(c.pid))).arquivos.map(function(a){ return { id: a.id, nome: a.nome, tipo: a.tipo, tamanho: a.tamanho, tarefa: a.tarefa_id, em: a.criado_em, quem: a.quem, meu: a.usuario_id === meuId() }; });
+    return la.concat(daqui).sort(function(x, y){ return String(y.em).localeCompare(String(x.em)); });
+  }
+  async function por(c, tarefa, arquivos, status){
+    var falhas = [], n = 0; arquivos = [].slice.call(arquivos);
+    for (var f of arquivos){ n++; status(arquivos.length > 1 ? 'Guardando ' + n + ' de ' + arquivos.length + '…' : 'Guardando…');
+      try { if (c.local) await guardar({ id: 'a' + Date.now() + Math.random().toString(36).slice(2, 7), projetoId: c.pid, tarefaId: tarefa || null, usuario: usuario.email, nome: f.name, mime: f.type || 'application/octet-stream', tamanho: f.size, blob: f, criadoEm: agora() }); else await enviar(c, tarefa, f); }
+      catch(e){ falhas.push(c.local ? 'Não coube neste aparelho: ' + f.name : e instanceof TypeError ? 'Sem conexão. “' + f.name + '” não foi enviado.' : e.message); } }
+    status(falhas.join(' ')); return falhas;
+  }
+  /* mostra antes de baixar; só imagem e PDF abrem no navegador, o resto é sempre baixado */
+  async function abrir(a){
+    var b; try { b = a.blob || await baixar(a); } catch(e){ nfAviso(e instanceof TypeError ? 'Sem conexão. Tente de novo.' : e.message); return; }
+    var pode = ABRE.indexOf(a.tipo) >= 0, u = URL.createObjectURL(new Blob([b], { type: pode ? a.tipo : 'application/octet-stream' })), j = nfJanela(a.nome, 'nf-larga nf-ver-arq'), pe = el('div', 'nf-jan-pe'), l = el('a', 'nf-bt' + (pode ? '' : ' prim'), 'Baixar'); l.href = u; l.download = a.nome;
+    if (/^image\//.test(a.tipo) && pode){ var i = el('img'); i.src = u; i.alt = a.nome; j.corpo.appendChild(i); } else j.corpo.appendChild(el('p', null, tamanho(a.tamanho)));
+    if (pode){ var v = el('a', 'nf-bt prim', 'Abrir em outra aba'); v.href = u; v.target = '_blank'; v.rel = 'noopener'; pe.appendChild(v); } pe.appendChild(l); j.corpo.appendChild(pe); j.aoFechar = function(){ setTimeout(function(){ URL.revokeObjectURL(u); }, 60000); }; j.abrir();
+  }
+  async function tirar(a){ if (a.daqui) await apagarDaqui(a.id); else await api('/excluir', { id: a.id }); }
+  function linha(a, dono, depois, tarefas){
+    var r = el('div', 'arq'), i = el('div', 'arq-info'), sub = [tamanho(a.tamanho), dataCurta(a.em)]; if (a.quem && !a.meu) sub.push(a.quem.split(' ')[0]); if (a.so) sub.push('só neste aparelho');
+    i.append(el('b', null, icone(a.nome, a.tipo) + ' ' + a.nome), el('small', null, sub.join(' · ')));
+    if (tarefas) i.appendChild(el('small', 'nf-arq-de', a.tarefa ? tarefas[a.tarefa] !== undefined ? 'Da tarefa “' + tarefas[a.tarefa] + '”' : 'De uma tarefa que saiu do projeto' : 'Do projeto'));
+    r.append(i, botao('Abrir', 'b-claro', function(){ abrir(a); }));
+    if (a.daqui || a.meu || dono){ var x = botao('✕', 'b-cinza', function(){ if (!confirm('Apagar “' + a.nome + '”' + (a.daqui ? '' : ' para todos') + '?')) return; tirar(a).then(depois, function(e){ nfAviso(e.message); }); }); x.setAttribute('aria-label', 'Apagar ' + a.nome); r.appendChild(x); }
+    return r;
+  }
+  function escolher(rotulo, fn){ var l = el('label', 'nf-bt nf-arq-mais', rotulo), i = el('input'); i.type = 'file'; i.multiple = true; i.onchange = function(){ var f = [].slice.call(i.files); i.value = ''; if (f.length) fn(f); }; l.appendChild(i); return l; }
+
+  /* ---------- na janela da tarefa ---------- */
+  function montar(p, t, pid){
+    var h = $(p + 'Anexos'), c = aqui(pid), s = estado[p] = { novos: [] }, cab = el('div', 'nf-ps-cab'), n = el('span'), l = el('div'), st = el('p', 'dica'); st.setAttribute('role', 'status');
+    /* tarefa avulsa também aceita anexo, guardado com ela */
+    if (!c.local && !c.pid){ h.replaceChildren(); return; }
+    var mais = escolher('Anexar arquivo', async function(f){ if (!t){ s.novos = s.novos.concat(f); desenharNovos(); return; } await por(c, t.id, f, status); ver(); });
+    function status(x){ st.textContent = x; }
+    function desenharNovos(){ l.replaceChildren(); n.textContent = s.novos.length || ''; s.novos.forEach(function(f){ var r = el('div', 'arq'), i = el('div', 'arq-info'); i.append(el('b', null, icone(f.name, f.type) + ' ' + f.name), el('small', null, tamanho(f.size) + ' · será guardado ao criar a tarefa')); r.append(i, botao('✕', 'b-cinza', function(){ s.novos.splice(s.novos.indexOf(f), 1); desenharNovos(); })); l.appendChild(r); }); }
+    async function ver(){ try { var a = (await listar(c)).filter(function(x){ return x.tarefa === t.id; }); if (estado[p] !== s) return; n.textContent = a.length || ''; l.replaceChildren(); a.forEach(function(x){ l.appendChild(linha(x, !c.local && souDono(), ver)); }); } catch(e){ if (estado[p] === s) status('Não foi possível carregar os anexos agora.'); } }
+    cab.append(el('strong', null, 'Anexos'), n, mais); h.replaceChildren(cab, l, st, el('small', 'nf-arq-onde', c.local ? (c.pid ? 'Aparecem também em Arquivos do projeto. ' : '') + 'Ficam só neste aparelho.' : 'Aparecem também em Arquivos do projeto, para quem participa. Até 5 MB cada.'));
+    if (t) ver();
+  }
+  /* a tarefa acabou de nascer: guarda o que foi escolhido antes */
+  function criada(p, id, pid){ var s = estado[p]; if (!s || !s.novos.length) return; var c = aqui(pid), f = s.novos; s.novos = []; por(c, id, f, function(){}).then(function(x){ nfAviso(x.length ? x.join(' ') : f.length === 1 ? 'Arquivo guardado na tarefa.' : f.length + ' arquivos guardados na tarefa.'); }); }
+  function mudou(de, para, t, nova){ var c = aqui(de); if (!c.local) api('/mudar', { espaco_id: c.esp, projeto_id: de, tarefa_id: t, para: para, nova: nova }).catch(function(){ nfAviso('Os anexos da tarefa ficaram no projeto anterior.'); }); }
+
+  /* ---------- todos os arquivos do projeto ---------- */
+  function janela(pid){
+    var c = aqui(pid), j = nfJanela('Arquivos de “' + NFV.nomeProjeto(pid) + '”', 'nf-larga nf-arqs'), l = el('div'), st = el('p', 'dica'), pe = el('div', 'nf-jan-pe'); st.setAttribute('role', 'status');
+    async function ver(){ try { var a = await listar(c), t = nomesDasTarefas(c); l.replaceChildren(); if (!a.length) l.appendChild(el('p', null, 'Nenhum arquivo ainda. Os que você anexar às tarefas também aparecem aqui.')); a.forEach(function(x){ l.appendChild(linha(x, !c.local && souDono(), ver, t)); }); } catch(e){ l.replaceChildren(el('p', null, 'Não foi possível carregar os arquivos agora.')); } }
+    pe.appendChild(escolher('Adicionar ao projeto', async function(f){ await por(c, null, f, function(x){ st.textContent = x; }); ver(); }));
+    l.appendChild(el('p', null, 'Carregando…')); j.corpo.append(l, st, el('small', 'nf-arq-onde', c.local ? 'Ficam só neste aparelho. Não vão para a nuvem nem para os seus outros aparelhos.' : 'Quem participa do projeto vê. Até 5 MB cada.'), pe); j.abrir(); ver();
+  }
+
+  /* ---------- o projeto mudou de ambiente ---------- */
+  async function paraAparelho(l, pid){ for (var a of l) await guardar({ id: a.id, projetoId: pid, tarefaId: a.tarefa_id || null, usuario: usuario.email, nome: a.nome, mime: a.tipo, tamanho: a.tamanho, blob: await baixar(a), criadoEm: a.criado_em }); }
+  async function paraEspaco(l, esp, pid){ var ficou = 0; for (var a of l) try { await enviar({ esp: esp, pid: pid }, a.tarefaId, new File([a.blob], a.nome, { type: a.mime })); await apagarDaqui(a.id); } catch(e){ ficou++; } return ficou; }
+  return { montar: montar, criada: criada, mudou: mudou, janela: janela, doAparelho: doAparelho, paraAparelho: paraAparelho, paraEspaco: paraEspaco, apagarDaqui: apagarDaqui, POR: POR };
+})();
+/* ===== TAREFA COMPLETA - FIM ===== */
 /* AJUSTES 64 - o app terminou de montar a primeira tela: tira a tela de espera */
 (function(){
   function liberar(){ document.documentElement.classList.add('nf-pronto'); }

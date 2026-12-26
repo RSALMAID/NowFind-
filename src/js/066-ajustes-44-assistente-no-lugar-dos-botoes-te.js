@@ -538,10 +538,12 @@
     async tarefa_editar(a, U) {
       var item = acharItem(a.id);
       if (!item) throw new Error('Não encontrei essa tarefa para editar.');
+      var dePar = NFDatas.par(item), paraPar = [dePar[0], a.prazo === undefined ? dePar[1] : a.prazo || null], motivo;
+      if (NFDatas.precisa(dePar, paraPar)) { motivo = await NFDatas.pedir([{ texto: item.texto, de: dePar, para: paraPar }]); if (motivo == null) throw new Error('A data de ' + aspas(item.texto) + ' não mudou, porque ficou sem motivo.'); }
       var antes = JSON.parse(JSON.stringify(item));
       if (a.texto) item.texto = a.texto;
       if (a.tipo) item.tipo = a.tipo;
-      if (a.prazo !== undefined) { U.datas = U.datas || NFJunto.item(antes); nfGuardarPrazo(item, a.prazo); item.prazo = a.prazo; }
+      if (a.prazo !== undefined) { U.datas = U.datas || NFJunto.item(antes); nfGuardarPrazo(item, a.prazo); item.prazo = a.prazo; if (motivo) NFDatas.registrar(item, dePar, motivo); }
       if (a.urgente !== undefined) item.urgente = !!a.urgente;
       if (a.importante !== undefined) item.importante = !!a.importante;
       if (a.projeto_id !== undefined) {
