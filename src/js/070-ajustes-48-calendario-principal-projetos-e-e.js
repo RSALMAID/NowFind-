@@ -343,7 +343,6 @@
     '.nf-ct-item.nf-tar{border-style:dashed;border-left-style:solid}',
     '.nf-ct-item.nf-feita .nf-t b{text-decoration:line-through;opacity:.6}',
     '.nf-ct-vazio{padding:18px;text-align:center;opacity:.65;font-size:13px;border:1px dashed var(--borda,#DDD);border-radius:14px}',
-    '.nf-ct-carregando{opacity:.55;transition:opacity .15s}',
     /* janela de evento */
     '.nf-ev-campo{display:block;margin:0 0 12px}',
     '.nf-ev-campo>span{display:block;margin:0 0 5px;font-size:12px;font-weight:800;letter-spacing:.3px;opacity:.75}',
@@ -492,7 +491,7 @@
     async function recarregar() {
       var meu = ++st.seq;
       st.carregando = true;
-      raiz.classList.add('nf-ct-carregando');
+      raiz.setAttribute('aria-busy', 'true');
       try {
         var p = periodo();
         var r = await cfg.carregar(p[0], p[1]);
@@ -503,7 +502,7 @@
       } catch (e) {
         /* sem internet: mantém o que já tinha */
       } finally {
-        if (meu === st.seq) { st.carregando = false; raiz.classList.remove('nf-ct-carregando'); if (!st.inline) desenhar(); }
+        if (meu === st.seq) { st.carregando = false; raiz.removeAttribute('aria-busy'); if (!st.inline) desenhar(); }
       }
     }
 
@@ -1021,6 +1020,9 @@
       var mesma = st.ultimaChave === chave;
       st.ultimaChave = chave;
       var yAntes = mesma ? rol.scrollTop : 0;
+      // O resumo acima dos horários pode ganhar linhas quando a rede responde.
+      var gradeAntes = yAntes > 0 && principal.querySelector('.nf-ct-grade');
+      var topoAntes = gradeAntes && gradeAntes.getBoundingClientRect().top;
       tit.textContent = rotuloTitulo();
       seg.querySelectorAll('button').forEach(function (b) { var s = b.getAttribute('data-modo') === st.modo; b.classList.toggle('nf-sel', s); b.setAttribute('aria-selected', s ? 'true' : 'false'); });
       principal.textContent = '';
@@ -1031,7 +1033,11 @@
       desenharLateral();
       atualizarAgora();
       var rol2 = cfg.rolagem ? cfg.rolagem() : principal;
-      if (rol2) rol2.scrollTop = yAntes;
+      if (rol2) {
+        rol2.scrollTop = yAntes;
+        var gradeDepois = gradeAntes && principal.querySelector('.nf-ct-grade');
+        if (gradeDepois) rol2.scrollTop += gradeDepois.getBoundingClientRect().top - topoAntes;
+      }
       if (cfg.aoDesenhar) cfg.aoDesenhar(st);
     }
     function passo(s) {
@@ -1050,7 +1056,13 @@
     function parar() { clearInterval(timer); }
     return {
       el: raiz, estado: st, desenhar: desenhar, recarregar: recarregar, rolarAgora: rolarAgora, passo: passo, iniciar: iniciar, parar: parar, fecharInline: fecharInline,
-      definir: function (o) { if (o.modo) st.modo = o.modo; if (o.ref) st.ref = iniDia(o.ref); st.ultimaChave = null; }
+      definir: function (o) { if (o.modo) st.modo = o.modo; if (o.ref) st.ref = iniDia(o.ref); st.ultimaChave = null;
+        if (cfg.inicial) {
+          var p = periodo(), dadosIniciais = cfg.inicial(p[0], p[1]);
+          st.eventos = dadosIniciais.eventos;
+          st.tarefas = dadosIniciais.tarefas;
+        }
+      }
     };
   };
 
@@ -1416,6 +1428,17 @@
     itens.sort(function (a, b) { return (ordem[a.grupo] - ordem[b.grupo]) || String(a.rotulo).localeCompare(String(b.rotulo), 'pt-BR'); });
     return itens;
   }
+  // Primeiro quadro com os prazos locais e os eventos já lidos nesta sessão.
+  var previaHome = null;
+  function inicialPrincipal(ini, fim) {
+    var eventos = previaHome && previaHome.sessao === tokenAtual() ? previaHome.eventos : [];
+    return dadosPrincipal(eventos.filter(function (e) {
+      if (!e || e.fim <= ini || e.ini >= fim) return false;
+      if (!escopoCal) return true;
+      if (e.origem === 'espaco') return escopoCal === 'compartilhado' && equipeCal && e.espacoId === equipeCal.id;
+      return escopoCal !== 'compartilhado' && nfItemDoAmbiente(e, escopoCal);
+    }), ini, fim);
+  }
   async function carregarPrincipal(ini, fim) {
     var escopo = escopoCal, equipe = equipeCal;
     var eventos;
@@ -1426,6 +1449,10 @@
       eventos = partes[0].concat(partes[1]);
     }
     if (escopo !== escopoCal || equipe !== equipeCal) return {eventos:[], tarefas:[], membros:[]};
+    return dadosPrincipal(eventos, ini, fim);
+  }
+  function dadosPrincipal(eventos, ini, fim) {
+    var escopo = escopoCal;
     var locais = {};
     (dados.projetos || []).forEach(function (p) { locais['proj:' + p.id] = true; });
     eventos.forEach(function (e) {
@@ -1473,7 +1500,7 @@
   principalCal = NFV.criarCalendario({
     modos: [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']], modo: 'dia', lateral: true,
     folhaDia: true, painelSemana: true, painelProjetos: true, tresMeses: true,
-    carregar: carregarPrincipal, legenda: legendaPrincipal,
+    inicial: inicialPrincipal, carregar: carregarPrincipal, legenda: legendaPrincipal,
     aoCriar: criarNoPrincipal, aoAbrirEvento: abrirEventoPrincipal, aoAbrirTarefa: abrirTarefaPrincipal,
     rolagem: function () { return principalCal.el.querySelector(window.matchMedia('(max-width:980px)').matches ? '.nf-ct-area' : '.nf-ct-principal'); }
   });
@@ -1655,7 +1682,12 @@
   /* a janela de eventos junta os de todos os projetos aos do calendário principal */
   var carregarBase = carregarEventosHome;
   carregarEventosHome = async function () {
+    var sessao = tokenAtual();
     await carregarBase.apply(this, arguments);
+    if (!sessao || sessao !== tokenAtual()) return;
+    var previa = previaHome = { sessao: sessao, eventos: [] };
+    var pessoais = homeEventos.filter(function (e) { return !e._agenda && !e.somenteLeitura; });
+    previa.eventos = pessoais.map(function (e) { return dePessoal(e); });
     try {
       var periodo = homeIntervaloGrade(homeMesExibido);
       var primeiro = periodo.inicio;
@@ -1663,12 +1695,16 @@
       var qs = janelaQS(primeiro, ultimo) + '&tipo=todos';
       var vinc = {};
       try { var v = await apiEventosHome('/projetos' + qs, 'GET'); if (v.dados && v.dados.ok) vinc = v.dados.vinculos || {}; } catch (e) {}
+      if (previaHome !== previa || tokenAtual() !== sessao) return;
+      previa.eventos = pessoais.map(function (e) { return dePessoal(e, vinc[e.id]); });
       homeEventos = homeEventos.filter(function (e) { return !e._agenda; });
       homeEventos.forEach(function (ev) {
         var v1 = vinc[ev.id];
         ev._proj = v1 ? { cor: corProjeto(v1.projeto_id), rotulo: rotuloProj('', v1.projeto_nome, v1.ambiente), id: v1.projeto_id } : null;
       });
       var compart = await eventosDeTodosOsEspacos(primeiro, ultimo);
+      if (previaHome !== previa || tokenAtual() !== sessao) return;
+      previa.eventos = previa.eventos.concat(compart);
       compart.forEach(function (E) {
         homeEventos.push({
           id: 'ag:' + E.id, titulo: E.titulo, tipo: 'profissional', inicio: E.ini.toISOString(), fim: E.fim.toISOString(), dia_inteiro: E.inteiro ? 1 : 0,
