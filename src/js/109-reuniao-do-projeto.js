@@ -28,11 +28,11 @@
       }
       function novoPrazo(t){
         var i = el('input'); i.type = 'date'; i.value = t.prazo || ''; i.setAttribute('aria-label', 'Novo prazo de ' + t.texto); i.title = 'Novo prazo';
-        i.onchange = function(){ if (!prazoValido(i.value) || i.value === t.prazo) return; datas[t.id] = i.value; NFV.editar(pid, t.id, { prazo: i.value }); }; return i;
+        i.onchange = function(){ if (!prazoValido(i.value) || i.value === t.prazo) return; var v = i.value; NFV.editar(pid, t.id, { prazo: v }).then(function(ok){ if (ok) datas[t.id] = v; else i.value = t.prazo || ''; }); }; return i;
       }
       function ate(t){ return C.fim(t) == null ? '' : 'até ' + C.br(C.fim(t)); }
       grupo('Passaram do prazo', m.atrasadas, null, novoPrazo); grupo('Aguardando resposta de alguém', m.esperando, ate); grupo('Vencem nos próximos 7 dias', m.proximas, ate);
-      grupo('Ficaram prontas', m.prontas); grupo('Entraram no plano', m.novas, ate); grupo('Mudaram de data', m.remarcadas, function(t){ return C.br(C.num(t.prazo0)) + ' → ' + C.br(C.num(t.prazo)); });
+      grupo('Ficaram prontas', m.prontas); grupo('Entraram no plano', m.novas, ate); grupo('Mudaram de data', m.remarcadas, function(t){ var m = NFDatas.ultimo(t); return C.br(C.num(t.prazo0)) + ' → ' + C.br(C.num(t.prazo)) + (m ? ': ' + m : ''); });
       if (!n) pauta.appendChild(el('p', 'nf-an-nota', 'Nada mudou no projeto desde então.')); j.corpo.appendChild(pauta);
 
       var f = el('form', 'nf-decidir'), tx = el('input'), re = el('select'), da = el('input'), ul = el('ol', 'nf-decisoes'), l = el('label', 'nf-campo'), obs = el('textarea'), pe = el('div', 'nf-jan-pe');

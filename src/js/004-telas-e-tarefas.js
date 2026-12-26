@@ -77,33 +77,9 @@ $('resultadoIA').innerHTML = '';
   definirSegmento('capTipo', tipo);
   opcoesProjetos(item ? item.projetoId : (pid || ''), tipo);
   $('btnExcluirItem').classList.toggle('oculto', !item);
-  $('blocoAnexosTarefa')
-  .classList
-  .toggle(
-    'oculto',
-    !item
-  );
-
-if(item){
-
-  renderArquivosTarefa(
-    item.id
-  );
-
-} else {
-
-  $('qtdArquivosTarefa')
-    .textContent = '0';
-
-  $('listaArquivosTarefa')
-    .innerHTML = '';
-
-  $('statusArquivosTarefa')
-    .textContent = '';
-
-}
 $('capPrazo').value = (item && prazoEhData(item.prazo)) ? item.prazo : '';
   nfAbrirRepete('cap', item);
+  NFDatas.montar('cap', item); NFPassos.montar('cap', item, item ? item.projetoId : pid, true); NFArquivos.montar('cap', item, (item ? item.projetoId : pid) || 'avulsas');
   ultimaAnaliseIA = null;
 
 if(item && item.analiseIA){
@@ -136,7 +112,8 @@ function salvarCaptura(){
   if (editandoId){
     var it = acharItem(editandoId);
     if (!it) return;
-    var antesDatas = NFJunto.item(it);
+    var motivo = NFDatas.daJanela('cap'); if (motivo === null) return;
+    var antesDatas = NFJunto.item(it), antesPar = NFDatas.par(it);
     nfGuardarPrazo(it, pz);
     it.texto = texto;
     nfPrioCaptura();
@@ -152,6 +129,8 @@ function salvarCaptura(){
       it.prazo = null;
     }
     nfSalvarRepete('cap', it);
+    if (motivo) NFDatas.registrar(it, antesPar, motivo);
+    it.passos = NFPassos.daJanela('cap');
     if (analiseParaSalvar) it.analiseIA = analiseParaSalvar;
   } else {
     nfPrioCaptura();
@@ -170,7 +149,8 @@ function salvarCaptura(){
       criadoEm: agora()
     };
     nfSalvarRepete('cap', nova);
-    dados.itens.unshift(nova);
+    var passos = NFPassos.daJanela('cap'); if (passos.length) nova.passos = passos;
+    dados.itens.unshift(nova); NFArquivos.criada('cap', nova.id, pid || 'avulsas');
   }
 
   ultimaAnaliseIA = null;
@@ -337,10 +317,11 @@ function adicionarArquivos(lista){
 }
 
 function abrirArquivo(a){
-  var url = URL.createObjectURL(a.blob);
+  /* só imagem e PDF abrem no navegador; o resto é baixado, para nunca rodar código que veio num arquivo */
+  var pode = /^(image\/(jpeg|png|gif|webp)|application\/pdf|audio\/|video\/)/.test(a.mime || ''), url = URL.createObjectURL(pode ? a.blob : new Blob([a.blob], { type: 'application/octet-stream' }));
   var link = document.createElement('a');
   link.href = url;
-  link.target = '_blank';
+  if (pode) link.target = '_blank'; else link.download = a.nome || 'arquivo';
   link.rel = 'noopener';
   document.body.appendChild(link);
   link.click();

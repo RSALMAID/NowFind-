@@ -117,17 +117,6 @@ $('btnNovaTarefa').addEventListener('click', function(){ abrirCaptura(null, proj
 $('btnEditarProjeto').addEventListener('click', function(){ abrirFormProjeto(projetoAberto); });
 $('btnExcluirProjeto').addEventListener('click', function(){ excluirProjeto(projetoAberto); });
 $('arqInput').addEventListener('change', function(){ adicionarArquivos(this.files); });
-$('inputArquivosTarefa').addEventListener(
-  'change',
-  function(){
-
-    adicionarArquivosTarefa(
-      this.files
-    );
-
-  }
-);
-
 $('btnAvatar').addEventListener('click', function(){ mostrar('modalPerfil'); });
 $('btnFecharPerfil').addEventListener('click', function(){ esconder('modalPerfil'); });
 $('btnSair').addEventListener('click', sairDaConta);

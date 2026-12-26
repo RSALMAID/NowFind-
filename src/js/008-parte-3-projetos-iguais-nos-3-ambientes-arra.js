@@ -70,6 +70,7 @@ function paraTarefaLocal(i){
     prioridade: i.urgente ? 'urgente' : (i.importante ? 'importante' : (i.prioridade === 'baixa' ? 'baixa' : 'geral')),
     responsaveis: [],
     criadoEm: i.criadoEm || '',
+    passos: i.passos, datas: i.datas,
     atualizadoEm: i.atualizadoEm || i.criadoEm || ''
   };
 }
@@ -180,11 +181,11 @@ var abrirDetalheOriginal = abrirDetalhe;
 
 function ajustarAbas(){
   var arquivos = $('arquivosProjeto');
-  arquivos.hidden = !(modoLocal() && projEspAberto && projEspAberto !== 'avulsas' && acharProjeto(projEspAberto));
+  arquivos.hidden = !(projEspAberto && projEspAberto !== 'avulsas' && projEsp[projEspAberto]);
 }
 
 $('arquivosProjeto').addEventListener('click', function(){
-  if (modoLocal() && projEspAberto !== 'avulsas') abrirDetalheOriginal(projEspAberto);
+  if (projEspAberto && projEspAberto !== 'avulsas') NFArquivos.janela(projEspAberto);
 });
 
 var renderProjetoNuvem = renderProjeto;

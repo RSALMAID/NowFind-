@@ -42,7 +42,10 @@ test('do espaço para o Pessoal: só o dono, só depois da cópia guardada, e tu
   assert.equal((await api('bia',pede)).s,403); assert.equal((await api('ana',{...pede,versao:2})).conflito,true); assert.equal((await api('ana',pede)).espere,true);
   guardar('ana','p1','profissional',['p1t1']); assert.equal((await api('ana',pede)).espere,true);
   sql.exec('DELETE FROM dados_usuario'); assert.equal(foto(sql),antes);
-  guardar('ana','p1','profissional',['p1t1','p1t2']); assert.equal((await api('ana',pede)).ok,true);
+  guardar('ana','p1','profissional',['p1t1','p1t2']);
+  sql.exec("INSERT INTO projeto_arquivos VALUES('q1','e','p1','p1t1','bia','a.pdf','application/pdf',3,'x'),('q2','e','p2',NULL,'bia','b.pdf','application/pdf',3,'x');INSERT INTO projeto_arquivos_partes VALUES('q1',0,'AAAA','x'),('q2',0,'AAAA','x')");
+  assert.equal((await api('ana',pede)).arquivos,1); assert.equal((await api('ana','de=e&projeto_id=p1')).arquivos[0].id,'q1');
+  assert.equal((await api('ana',{...pede,arquivos:1})).ok,true); assert.equal(n('projeto_arquivos')+n('projeto_arquivos_partes'),2);
   assert.equal(n("projetos_espaco WHERE id='p1'"),0); assert.equal(n("projetos_espaco WHERE id='p2'"),1);
   assert.equal(um("SELECT tipo||usuario_id||descricao x FROM eventos WHERE id='a1'").x,'profissionalanaLevar trena\nCom Bia'); assert.equal(n("evento_projeto WHERE projeto_id='p1' AND ambiente='profissional'"),1); assert.equal(n('agenda_espaco'),2);
   assert.equal(um("SELECT espaco_id x FROM diag_registros WHERE id='d1'").x,'pessoal:ana:profissional'); assert.equal(um("SELECT espaco_id x FROM diag_tarefas WHERE id='td1'").x,'pessoal:ana:profissional'); assert.equal(um("SELECT espaco_id x FROM diag_registros WHERE id='d2'").x,'e');

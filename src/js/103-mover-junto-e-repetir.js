@@ -33,11 +33,11 @@ var NFJunto = window.NFJunto = (function(){
     return nfDadosParaSalvar().itens.filter(function(i){ return (i.tipo || 'pessoal') === c.tipo && (i.projetoId || null) === c.pid && STATUS_ESP.some(function(s){ return s[0] === i.status; }); });
   }
   function foto(c){ var f = {}; lista(c).forEach(function(t){ f[t.id] = { inicio: t.inicio, prazo: t.prazo }; }); return { c: c, f: f }; }
-  function gravar(c, porId){
+  function gravar(c, porId, motivo){
     var mexeu = false, quando = agora();
     lista(c).forEach(function(t){
-      var m = porId[t.id]; if (!m) return;
-      Object.keys(m).forEach(function(k){ if (k === 'prazo') nfGuardarPrazo(t, m.prazo); t[k] = m[k]; }); t.atualizadoEm = quando; mexeu = true;
+      var m = porId[t.id], de = NFDatas.par(t); if (!m) return;
+      Object.keys(m).forEach(function(k){ if (k === 'prazo') nfGuardarPrazo(t, m.prazo); t[k] = m[k]; }); NFDatas.registrar(t, de, motivo); t.atualizadoEm = quando; mexeu = true;
     });
     if (!mexeu) return;
     aplicando = true;
@@ -45,11 +45,12 @@ var NFJunto = window.NFJunto = (function(){
   }
   function aplicar(c, r, automatico){
     var ida = {}, volta = {}; r.mudancas.forEach(function(m){ ida[m.id] = m.para; volta[m.id] = m.de; });
-    gravar(c, ida);
+    var q = lista(c).find(function(t){ return t.id === r.culpadas[0]; }), por = NFDatas.ultimo(q);
+    gravar(c, ida, q ? 'Acompanhou “' + q.texto + '”' + (por ? ': ' + por : '') : 'Acompanhou uma tarefa de que depende');
     var acoes = [['Desfazer', function(){
       var atuais = {}; lista(c).forEach(function(t){ atuais[t.id] = t; });
       Object.keys(volta).forEach(function(id){ if (!atuais[id] || (atuais[id].prazo || null) !== (ida[id].prazo || volta[id].prazo)) delete volta[id]; });
-      gravar(c, volta);
+      gravar(c, volta, false);
     }]];
     if (automatico) acoes.push(['Voltar a perguntar', function(){ sempre(false); }]);
     nfAviso(NFCalculo.plural(r.mudancas.length, 'tarefa foi junto.', 'tarefas foram junto.'), acoes);

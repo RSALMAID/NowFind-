@@ -145,7 +145,11 @@ var NFQuadro = (function () {
     s.onchange = function () { mudar(t.id, s.value || null); };
     return s;
   }
-  function mudar(id, prazo) { var antes = medir(), datas = NFJunto.item(acharItem(id)); gravar(id, prazo); desfazer = null; salvarDados(); renderizar(); animar(antes); NFJunto.conferir(datas); }
+  async function mudar(id, prazo) {
+    var t = acharItem(id), de = t && NFDatas.par(t), para = de && [prazo && de[0] > prazo ? prazo : de[0], prazo], motivo; if (!t) return;
+    if (NFDatas.precisa(de, para)) { motivo = await NFDatas.pedir([{ texto: t.texto, de: de, para: para }]); if (motivo == null) { desenhar(); return; } }
+    var antes = medir(), datas = NFJunto.item(acharItem(id)); gravar(id, prazo); if (motivo) NFDatas.registrar(acharItem(id), de, motivo); desfazer = null; salvarDados(); renderizar(); animar(antes); NFJunto.conferir(datas);
+  }
   function cartao(t, solto) {
     var li = mk('li', 'nfq-item'); li.dataset.id = t.id; li.draggable = true;
     li.ondragstart = function (e) { e.dataTransfer.setData('text/plain', t.id); e.dataTransfer.effectAllowed = 'move'; caixa.classList.add('nfq-levando'); };

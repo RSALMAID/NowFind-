@@ -914,7 +914,7 @@ function escolhaDeCor(atual, aoMudar){
 var ICONE_CARTAO = {
   pasta: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.3h7a2 2 0 0 1 2 2v7.7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>', relogio: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   dia: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>', prioridade: '<path d="M6 21V4.5M6 5h11l-2.2 3.8L17 13H6"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  repete: '<path d="M4 11a7 7 0 0 1 12-4.5L19 9M19 4v5h-5M20 13a7 7 0 0 1-12 4.5L5 15M5 20v-5h5"/>', nota: '<path d="M5 6.5h14M5 12h14M5 17.5h8"/>', seta: '<path d="M9 6l6 6-6 6"/>',
+  repete: '<path d="M4 11a7 7 0 0 1 12-4.5L19 9M19 4v5h-5M20 13a7 7 0 0 1-12 4.5L5 15M5 20v-5h5"/>', lista: '<path d="M4 7l1.8 1.8L9 5.6M4 16l1.8 1.8L9 14.6M12.5 7.5H20M12.5 16.5H20"/>', nota: '<path d="M5 6.5h14M5 12h14M5 17.5h8"/>', seta: '<path d="M9 6l6 6-6 6"/>',
   lupa: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>', atento: '<path d="M12 4.5l8.5 15h-17zM12 10v4M12 16.9v.1"/>', mais: '<path d="M12 5.5v.01M12 12v.01M12 18.5v.01"/>',
   gente: '<circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5c.5-3.6 3-5.6 6.2-5.6s5.7 2 6.2 5.6M15.5 5.3a3.4 3.4 0 0 1 0 6.4M17.5 14.3c2.1.7 3.4 2.5 3.7 5.2"/>'
 };
@@ -1492,6 +1492,7 @@ function abrirTarefaEsp(tid, pid, escolherProjeto){
   $('tePrio').value = t ? (t.prioridade || 'geral') : 'geral';
   $('tePrazo').value = (t && prazoValido(t.prazo)) ? t.prazo : '';
   nfAbrirRepete('te', t);
+  NFDatas.montar('te', t); NFPassos.montar('te', t, pid, false); NFArquivos.montar('te', t, pid);
 
   var sel = $('teProjeto');
   sel.innerHTML = '';
@@ -1533,17 +1534,20 @@ function salvarTarefaEsp(){
 
   var existente = tarefaEspEditando ? achaTarefa(tarefaProj, tarefaEspEditando) : null;
 
-  var antesDatas = existente && destinoId === tarefaProj ? NFJunto.projeto(tarefaProj) : null;
+  var motivo = existente ? NFDatas.daJanela('te') : undefined; if (motivo === null) return;
+  campos.passos = NFPassos.daJanela('te');
+  var antesDatas = existente && destinoId === tarefaProj ? NFJunto.projeto(tarefaProj) : null, antesPar = existente && NFDatas.par(existente);
   if (existente) nfGuardarPrazo(existente, campos.prazo);
   if (existente && destinoId === tarefaProj){
     Object.keys(campos).forEach(function(k){ existente[k] = campos[k]; });
-    nfSalvarRepete('te', existente);
+    nfSalvarRepete('te', existente); if (motivo) NFDatas.registrar(existente, antesPar, motivo);
     gravarProjEsp(tarefaProj);
   } else if (existente){
     /* mudou de projeto: entra no novo e sai do antigo */
     var copia = Object.assign({}, existente, campos);
     copia.id = novoId('t');
-    nfSalvarRepete('te', copia);
+    nfSalvarRepete('te', copia); if (motivo) NFDatas.registrar(copia, antesPar, motivo);
+    NFArquivos.mudou(tarefaProj, destinoId, existente.id, copia.id);
     destino.dados.tarefas.push(copia);
     origem.dados.tarefas = origem.dados.tarefas.filter(function(x){ return x.id !== existente.id; });
     origem.dados.removidas.push(existente.id);
@@ -1554,7 +1558,7 @@ function salvarTarefaEsp(){
     campos.criadoPor = meuId();
     campos.criadoEm = agora();
     nfSalvarRepete('te', campos);
-    destino.dados.tarefas.push(campos);
+    destino.dados.tarefas.push(campos); NFArquivos.criada('te', campos.id, destinoId);
     gravarProjEsp(destinoId);
   }
 

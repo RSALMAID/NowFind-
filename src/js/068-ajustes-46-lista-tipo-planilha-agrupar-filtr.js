@@ -450,19 +450,19 @@
     dp.setAttribute('aria-label', 'Prazo');
     campo(dp, 'prazo');
     if (atrasada(t)) dp.classList.add('nf-atrasada');
+    /* sem motivo, a data volta para o que era */
+    function mudarData(m) {
+      NFV.editar(pid, t.id, m, true).then(function (ok) { if (ok) Object.assign(t, m); di.value = valida(t.inicio); dp.value = valida(t.prazo); dp.classList.toggle('nf-atrasada', atrasada(t)); });
+    }
     di.addEventListener('change', function () {
       var m = { inicio: di.value || null };
       if (di.value && dp.value && dp.value < di.value) { m.prazo = di.value; dp.value = di.value; }
-      Object.assign(t, m);
-      NFV.editar(pid, t.id, m, true);
-      dp.classList.toggle('nf-atrasada', atrasada(t));
+      mudarData(m);
     });
     dp.addEventListener('change', function () {
       var m = { prazo: dp.value || null };
       if (dp.value && di.value && dp.value < di.value) { m.inicio = dp.value; di.value = dp.value; }
-      Object.assign(t, m);
-      NFV.editar(pid, t.id, m, true);
-      dp.classList.toggle('nf-atrasada', atrasada(t));
+      mudarData(m);
     });
     l.appendChild(di);
     l.appendChild(dp);

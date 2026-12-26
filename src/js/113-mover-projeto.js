@@ -57,7 +57,7 @@ var NFMover = window.NFMover = (function(){
   }
   async function novoEspaco(nome){ var r = await apiBruta('', 'POST', { nome: nome, tipo: 'projeto' }); if (!r.j.ok) throw erro(r.j); return r.j.espaco.id; }
   async function paraOEspaco(pid, de, para){
-    await sincronizarAoAbrir(); if (!acharProjeto(pid)) throw new Error('Este projeto mudou em outro aparelho. Abra a lista de novo.');
+    var arqs = await doAparelho(pid); await sincronizarAoAbrir(); if (!acharProjeto(pid)) throw new Error('Este projeto mudou em outro aparelho. Abra a lista de novo.');
     var d = pacote(pid), ids = d.tarefas.map(function(t){ return t.id; });
     try { await mandar({ de: de, para: para, projeto_id: pid, conteudo: JSON.stringify(d) }); }
     catch(e){
@@ -68,6 +68,7 @@ var NFMover = window.NFMover = (function(){
       if (!x || !d.tarefas.every(function(t){ return la[t.id] && la[t.id] >= (t.atualizadoEm || ''); })) throw e;
     }
     tirarLocal(pid, ids);
+    return NFArquivos.paraEspaco(arqs, para, pid);
   }
   async function doEspaco(pid, de, para, apagar){
     var local = ehLocal(para), avulso = ehAvulso(), nome = avulso && espacoSelecionado().nome, i, j;
@@ -76,14 +77,14 @@ var NFMover = window.NFMover = (function(){
       j = await info(de, pid);
       if (local){ porLocal(j, pid, para, nome); }
       try {
-        if (local) await naNuvem();
-        await mandar({ de: de, para: para, projeto_id: pid, versao: j.versao, apagar_conversa: !!apagar }); return;
+        if (local){ await NFArquivos.paraAparelho(j.arquivos, pid); await naNuvem(); }
+        await mandar({ de: de, para: para, projeto_id: pid, versao: j.versao, arquivos: j.arquivos.length, apagar_conversa: !!apagar }); return;
       } catch(e){
         var r = e.j || {};
-        if ((r.conflito || r.espere) && i < 4){ await esperar(r.espere ? 1500 : 200); continue; }
+        if ((r.conflito || r.espere || r.arquivos) && i < 4){ await esperar(r.espere ? 1500 : 200); continue; }
         /* sem resposta: se a origem ainda tem o projeto, desfaz a cópia; se não tem mais, a mudança deu certo */
         var ficou = true; if (!e.j || r.sumiu) try { await info(de, pid); } catch(x){ if (x.j && /não encontrado|não participa/.test(x.j.erro)) return; ficou = false; }
-        if (local && ficou) tirarLocal(pid);
+        if (local && ficou){ tirarLocal(pid); j.arquivos.forEach(function(a){ NFArquivos.apagarDaqui(a.id).catch(function(){}); }); }
         throw ficou ? e : new Error('A conexão caiu no meio da mudança. Quando ela voltar, confira ' + (local ? 'os dois lugares: o projeto pode ter ficado repetido.' : 'onde o projeto está.') + ' Nada foi perdido.');
       }
     }
@@ -95,10 +96,10 @@ var NFMover = window.NFMover = (function(){
   }
   async function mover(pid, de, d, apagar){
     if (ocupado) return; ocupado = true;
-    var para = d.id, criado = null, avulso = !ehLocal(de) && ehAvulso(), nome = NFV.nomeProjeto(pid);
+    var para = d.id, criado = null, avulso = !ehLocal(de) && ehAvulso(), nome = NFV.nomeProjeto(pid), ficaram = 0;
     try {
       if (para === 'novo') para = criado = await novoEspaco(nome);
-      try { await (ehLocal(de) && ehLocal(para) ? entreLocais(pid, de, para) : ehLocal(de) ? paraOEspaco(pid, de, para) : doEspaco(pid, de, para, apagar)); }
+      try { ficaram = await (ehLocal(de) && ehLocal(para) ? entreLocais(pid, de, para) : ehLocal(de) ? paraOEspaco(pid, de, para) : doEspaco(pid, de, para, apagar)); }
       catch(e){
         /* o espaço recém-criado só é desfeito se estiver mesmo vazio */
         if (criado) try { var v = await apiBruta('/projetos?id=' + criado); if (v.j.ok && !v.j.projetos.length) await apiBruta('/excluir', 'POST', { espaco_id: criado }); } catch(x){}
@@ -112,7 +113,7 @@ var NFMover = window.NFMover = (function(){
     } finally { ocupado = false; }
     var acoes = [['Abrir', function(){ abrir(pid, para); }]];
     if (ehLocal(de) && ehLocal(para)) acoes.push(['Desfazer', function(){ entreLocais(pid, para, de).then(function(){ renderizar(); nfAviso('Projeto de volta em ' + NOME[de] + '.'); }).catch(falhou); }]);
-    return function(){ nfAviso('“' + nome + '” agora está em ' + (criado ? 'Compartilhado' : d.nome) + '.', acoes); };
+    return function(){ nfAviso('“' + nome + '” agora está em ' + (criado ? 'Compartilhado' : d.nome) + '.' + (ficaram ? ' ' + NFCalculo.plural(ficaram, 'arquivo não foi enviado e continua', 'arquivos não foram enviados e continuam') + ' neste aparelho.' : ''), acoes); };
   }
   function falhou(e){ nfAviso(e && e.j ? e.message : e && !(e instanceof TypeError) && e.message || 'Sem conexão. O projeto continua onde estava.'); }
 
@@ -123,20 +124,17 @@ var NFMover = window.NFMover = (function(){
     var tx = tudo.sort(function(a, b){ return a.id - b.id; }).map(function(m){ return new Date(m.criado_em).toLocaleString('pt-BR') + '  ' + m.nome + ': ' + (m.texto || '') + (m.anexo ? ' [arquivo: ' + m.anexo.nome + ']' : ''); }).join('\r\n');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + tx], { type: 'text/plain;charset=utf-8' })); a.download = 'Conversa - ' + nome.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.txt'; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
   }
-  function contarArquivos(pid){
-    var ids = {}; tarefasLocais(pid).forEach(function(i){ ids[i.id] = 1; });
-    return pedido('readonly', function(s){ return s.getAll(); }).then(function(l){ return l.filter(function(a){ return a.usuario === usuario.email && (a.projetoId === pid || ids[a.tarefaId]); }).length; }).catch(function(){ return 0; });
-  }
+  function doAparelho(pid){ var ids = {}; tarefasLocais(pid).forEach(function(i){ ids[i.id] = i.texto; }); return NFArquivos.doAparelho(pid, ids).catch(function(){ return []; }); }
 
   /* ---------- janela: para onde e o que muda ---------- */
   function escolher(pid){
     if (!pode(pid) || ocupado) return;
-    var local = modoLocal(), de = local ? ambiente : espacoAtual, avulso = !local && ehAvulso(), C = NFCalculo, nome = NFV.nomeProjeto(pid), ts = NFV.tarefas(pid), membros = {}, dest = [], sel = null, sabe = null, arq = 0;
+    var local = modoLocal(), de = local ? ambiente : espacoAtual, avulso = !local && ehAvulso(), C = NFCalculo, nome = NFV.nomeProjeto(pid), ts = NFV.tarefas(pid), membros = {}, dest = [], sel = null, sabe = null, arq = [];
     var j = nfJanela('Mover “' + nome + '”', 'nf-larga nf-mover'), op = el('div', 'nf-mv-op'), muda = el('div', 'nf-mv-muda'), pe = el('div', 'nf-jan-pe'), ok = nfBotao('Mover', 'prim', ir), nao = nfBotao('Cancelar', '', j.fechar);
     op.setAttribute('role', 'radiogroup'); op.setAttribute('aria-label', 'Para onde vai o projeto'); muda.setAttribute('aria-live', 'polite'); ok.disabled = true;
     var grupo = 'nfMv' + Date.now(); pe.append(ok, nao); j.corpo.append(op, muda, pe); op.appendChild(el('p', null, 'Carregando os ambientes…')); j.abrir();
     async function carregar(){
-      var r = await Promise.all([apiBruta(''), info(de, pid), local ? contarArquivos(pid) : 0]); if (!r[0].j.ok) throw erro(r[0].j);
+      var r = await Promise.all([apiBruta(''), info(de, pid), local ? doAparelho(pid) : []]); if (!r[0].j.ok) throw erro(r[0].j);
       sabe = r[1]; arq = r[2];
       dest = ['pessoal', 'profissional'].filter(function(k){ return k !== de; }).map(function(k){ return { id: k, nome: NOME[k], nota: 'Só você vê' }; });
       (r[0].j.espacos || []).filter(function(e){ return e.tipo !== 'projeto' && e.id !== de; }).forEach(function(e){ dest.push({ id: e.id, nome: e.nome, nota: 'Espaço compartilhado' + (e.papel === 'dono' ? '' : ' em que você participa') }); });
@@ -159,10 +157,13 @@ var NFMover = window.NFMover = (function(){
       if (d.id === 'novo') l.push('Só você vê, até convidar alguém.');
       if (fora.length) l.push(nomes(fora) + (fora.length === 1 ? ' deixa' : ' deixam') + ' de ver este projeto.');
       if (local && !paraLocalK){
-        if (arq) l.push(C.plural(arq, 'arquivo anexado continua', 'arquivos anexados continuam') + ' só neste aparelho e não ' + (arq === 1 ? 'aparece' : 'aparecem') + ' no espaço.');
+        var cabem = arq.filter(function(a){ return a.tamanho <= NFArquivos.POR || /^image\/(jpeg|png|webp)$/.test(a.mime); }).length, grandes = arq.length - cabem;
+        if (cabem) l.push(C.plural(cabem, 'arquivo sai deste aparelho e vai para o espaço', 'arquivos saem deste aparelho e vão para o espaço') + ', à vista de quem participa.');
+        if (grandes) l.push(C.plural(grandes, 'arquivo tem', 'arquivos têm') + ' mais de 5 MB e ' + (grandes === 1 ? 'continua' : 'continuam') + ' só neste aparelho.');
         if (sabe.eventos) l.push(C.plural(sabe.eventos, 'evento ligado a ele continua', 'eventos ligados a ele continuam') + ' só na sua agenda.');
       }
       if (!local){
+        if (sabe.arquivos.length && paraLocalK) l.push(C.plural(sabe.arquivos.length, 'arquivo sai do espaço e passa', 'arquivos saem do espaço e passam') + ' a ficar só neste aparelho.');
         if (sabe.eventos && paraLocalK) l.push(C.plural(sabe.eventos, 'evento vai', 'eventos vão') + ' para a sua agenda.');
         if (sabe.mensagens && !avulso) l.push('A conversa do projeto fica em ' + espacoSelecionado().nome + ', junto da conversa “Todos do espaço”.');
         if (paraLocalK && ts.some(function(t){ return textoDoHtml(t.descricao || '') || (t.responsaveis || []).length; })) l.push('Descrições e responsáveis das tarefas só aparecem em espaços. Aqui ficam guardados e voltam se o projeto voltar.');
