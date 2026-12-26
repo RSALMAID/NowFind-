@@ -8,6 +8,7 @@ import {acervo} from "./acervo.js";
 import {garantirChat, canalValido, apagarConversas, apagarCanal, telaAtiva, rotasTela} from "./tela.js";
 import {garantirFalta, apagarFalta, rotasFalta} from "./falta.js";
 import {garantirLinks, apagarLinks, rotasLinks, verLink, cartoesAvulsos} from "./acompanhar.js";
+import {rotasMover} from "./mover.js";
 import {library, capacidade, confirmarLibrary} from "./library.js";
 import {GEMMA, GPT, LLAMA, WHISPER, modeloConversa, executarIA} from "./ia.js";
 // @ts-nocheck
@@ -5303,6 +5304,9 @@ return json({
         ).bind(id).all();
         return json({ ok: true, projetos: r.results || [] });
       }
+
+      /* PROJETO: MOVER PARA OUTRO AMBIENTE */
+      if (url.pathname === "/api/conta/espacos/projetos/mover") return await rotasMover({ env, u, request, url, json, papelNoEspaco, tipoDoEspaco });
 
       /* PROJETO: CRIAR OU GRAVAR (versão 0 = novo) */
       if (request.method === "POST" && url.pathname === "/api/conta/espacos/projetos") {

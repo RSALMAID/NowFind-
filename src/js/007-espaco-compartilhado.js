@@ -793,7 +793,7 @@ async function salvarProjEsp(id, contexto, tentativa){
   if (r.status === 409){
     if (!r.j.conteudo){
       if (contexto.conjunto[id] === reg) delete contexto.conjunto[id];
-      throw new Error('Este projeto foi excluído por outra pessoa.');
+      throw new Error('Este projeto foi excluído ou movido por outra pessoa.');
     }
     if ((tentativa || 0) >= 3) throw new Error('Muitas alterações ao mesmo tempo. Tente de novo.');
     reg.dados = mesclarProjEsp(reg.dados, normalizarProj(JSON.parse(r.j.conteudo)));

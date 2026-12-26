@@ -25,7 +25,7 @@ var NFTodos = window.NFTodos = (function(){
       return (q.j.projetos || []).map(function(x){
         var d = {}; try { d = normalizarProj(JSON.parse(x.conteudo)); } catch(er){ return null; }
         return montar(e.tipo === 'projeto' ? e.nome : d.nome, e.tipo === 'projeto' ? 'Projeto avulso' : e.nome, d, d.tarefas, async function(){
-          abrirAmbientePelaHome('compartilhado'); await entrarEspaco(e.id); if (projEsp[x.id]) abrirProjEsp(x.id, 'quadro');
+          abrirAmbientePelaHome('compartilhado'); await carregarEspacos(); await entrarEspaco(e.id); if (projEsp[x.id]) abrirProjEsp(x.id, 'quadro');
         });
       }).filter(Boolean);
     }));
