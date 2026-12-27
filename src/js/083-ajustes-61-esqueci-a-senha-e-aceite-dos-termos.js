@@ -76,8 +76,8 @@
   cx.style.cssText = 'width:100%;max-width:400px;padding:20px;border-radius:18px;background:#fff;color:#14172B;font:15px/1.4 system-ui,sans-serif';
   cx.innerHTML = '<h2 style="margin:0 0 6px;font-size:19px">Criar nova senha</h2>' +
     '<p style="margin:0 0 10px;font-size:13px;color:#5B6078">Escolha uma senha com pelo menos 8 caracteres.</p>' +
-    '<input id="nfRedSenha" aria-label="Nova senha" type="password" placeholder="Nova senha" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:8px;border-radius:10px;border:1px solid #DDDDE8;font:inherit">' +
-    '<input id="nfRedConf" aria-label="Confirmar nova senha" type="password" placeholder="Repita a nova senha" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid #DDDDE8;font:inherit">' +
+    '<input id="nfRedSenha" aria-label="Nova senha" type="password" placeholder="Nova senha" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:8px;border-radius:10px;border:1px solid #DDDDE8;background:#fff;color:#14172B;font:inherit">' +
+    '<input id="nfRedConf" aria-label="Confirmar nova senha" type="password" placeholder="Repita a nova senha" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid #DDDDE8;background:#fff;color:#14172B;font:inherit">' +
     '<div id="nfRedMsg" role="status" style="margin-top:10px;font-size:13px"></div>' +
     '<button id="nfRedOk" style="width:100%;margin-top:14px;padding:12px;border:none;border-radius:12px;background:#0000ff;color:#fff;font:inherit;font-weight:700;cursor:pointer">Salvar nova senha</button>';
   var voltar = document.createElement('button');
