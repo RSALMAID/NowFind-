@@ -12,6 +12,7 @@ import {rotasMover} from "./mover.js";
 import {garantirArquivos, apagarArquivos, rotasArquivos} from "./arquivos.js";
 import {library, capacidade, confirmarLibrary} from "./library.js";
 import {GEMMA, GPT, LLAMA, WHISPER, modeloConversa, executarIA} from "./ia.js";
+import {rotaMcp, rotasConexoes, apagarConexoes, garantirConexoes} from "./muse.js";
 // @ts-nocheck
 /* ===== LEMBRETES COM A TELA FECHADA (push) E AGENDA NO CELULAR (.ics): funções ===== */
 const NF_ENC = new TextEncoder();
@@ -840,6 +841,8 @@ function ajustarAnalise(bruto, textoOriginal) {
 
     const url =
       new URL(request.url);
+    /* conexão com a IA pessoal do usuário (Muse e outros clientes MCP) */
+    if (url.pathname === "/mcp") return await rotaMcp(request, env, { planoDe: nfPlanoDe });
     /* ===== PROTEÇÃO DA IA: exige login e limita o uso por dia ===== */
     const LIMITE_IA_DIA = 100; /* pedidos de IA por pessoa, por dia */
     /* limite de IA por plano: Grátis não tem IA; Equipe é limitada; Pro é ampliado */
@@ -2331,6 +2334,12 @@ if (url.pathname.startsWith("/api/conta/")) {
     }
 
     /* QUEM SOU EU */
+    if (url.pathname === "/api/conta/conexoes-ia" || url.pathname.startsWith("/api/conta/conexoes-ia/")) {
+      const u = await usuarioDaSessao();
+      if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
+      return await rotasConexoes({ env, u, request, url, json, planoDe: nfPlanoDe });
+    }
+
     if (request.method === "GET" && url.pathname === "/api/conta/eu") {
       const u = await usuarioDaSessao();
       if (!u) return json({ ok: false, erro: "Sessão expirada. Entre novamente." }, 401);
@@ -2372,6 +2381,8 @@ if (url.pathname.startsWith("/api/conta/")) {
         referencias: await lista(
           "SELECT id, titulo, tipo, url, conteudo, criado_em FROM referencias WHERE usuario_id = ?"
         ),
+        conexoes_ia: await (async () => { await garantirConexoes(env.DB); return await lista("SELECT nome, criado_em, ultimo_uso, revogado_em FROM conexoes_ia WHERE usuario_id = ?"); })(),
+        conexoes_ia_log: await lista("SELECT acao, detalhe, criado_em FROM conexoes_ia_log WHERE usuario_id = ?"),
         eventos: await lista(
           "SELECT id, titulo, tipo, inicio, fim, dia_inteiro, local, descricao, lembrete_minutos, " +
           "repeticao, repeticao_config, criado_em, atualizado_em FROM eventos WHERE usuario_id = ?"
@@ -2480,6 +2491,8 @@ if (url.pathname.startsWith("/api/conta/")) {
       passos.push(env.DB.prepare("DELETE FROM eventos WHERE usuario_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM referencias WHERE usuario_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM dados_usuario WHERE usuario_id = ?").bind(u.id));
+      await garantirConexoes(env.DB);
+      passos.push(...apagarConexoes(env.DB, u.id));
       passos.push(env.DB.prepare("DELETE FROM redefinicoes WHERE usuario_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM redefinicoes_senha WHERE usuario_id = ?").bind(u.id));
       passos.push(env.DB.prepare("DELETE FROM aceites WHERE usuario_id = ?").bind(u.id));

@@ -48,3 +48,28 @@
 #modalConfig .nf-plano-link{margin:18px 0 8px}
 #modalConfig .nf-plano .dica{line-height:1.5}
 body:has(#modalConfig:not(.oculto)) #nfFab{display:none!important}
+
+/* Conectar minha IA (painel Conta) */
+#modalConfig .cfg-folha[data-painel=visual] > .nf-ia,#modalConfig .cfg-folha[data-painel=plano] > .nf-ia{display:none!important}
+#modalConfig .nf-ia{margin:22px 0 0;padding:18px 0 0;border-top:1px solid var(--n-borda)}
+#modalConfig .nf-ia h3{margin:0 0 6px;font:700 16px Inter,system-ui}
+.nf-ia .nf-ia-txt{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--n-mut)}
+.nf-ia .nf-ia-msg{margin:0 0 10px;font-size:14px}
+.nf-ia .nf-ia-msg.erro{color:#E5484D}
+.nf-ia .nf-ia-btn{display:block;width:100%;height:42px;margin:8px 0;border:0;border-radius:10px;background:var(--azul,#4F5FFF);color:#fff;font:600 14px Inter,system-ui;cursor:pointer}
+.nf-ia .nf-ia-btn:disabled{opacity:.6}
+.nf-ia .nf-ia-btn2{flex:none;height:32px;padding:0 12px;border:1px solid var(--n-borda);border-radius:8px;background:transparent;color:inherit;font:600 12px Inter,system-ui;cursor:pointer}
+.nf-ia .nf-ia-btn2.perigo{color:#E5484D;border-color:color-mix(in srgb,#E5484D 40%,transparent)}
+.nf-ia .nf-ia-novo{margin:0 0 14px;padding:14px;border-radius:12px;background:color-mix(in srgb,var(--azul,#4F5FFF) 10%,transparent);border:1px solid color-mix(in srgb,var(--azul,#4F5FFF) 35%,transparent)}
+.nf-ia .nf-ia-novo>b{display:block;font-size:14px;margin-bottom:4px}
+.nf-ia .nf-ia-campo{display:flex;align-items:center;gap:8px;margin:8px 0}
+.nf-ia .nf-ia-campo small{flex:none;width:64px;font-size:12px;font-weight:600;color:var(--n-mut)}
+.nf-ia .nf-ia-campo code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 9px;border-radius:7px;background:var(--n-bg);font-size:12px}
+.nf-ia .nf-ia-aviso{margin:10px 0 0;font-size:12px;line-height:1.45;color:var(--n-mut)}
+.nf-ia .nf-ia-rot{display:block;margin:4px 0 6px;font-size:12px;font-weight:700;color:var(--n-mut);text-transform:uppercase;letter-spacing:.4px}
+.nf-ia .nf-ia-item{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--n-borda)}
+.nf-ia .nf-ia-item b{display:block;font-size:14px}
+.nf-ia .nf-ia-item span{display:block;font-size:12px;color:var(--n-mut)}
+.nf-ia .nf-ia-log{margin-top:10px;font-size:13px}
+.nf-ia .nf-ia-log summary{cursor:pointer;font-weight:600}
+.nf-ia .nf-ia-log p{margin:6px 0 0;color:var(--n-mut)}
