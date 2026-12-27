@@ -9,6 +9,7 @@
   NFD.catNome = function (id) { for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === id) return CATS[i][1]; return 'Processo e comunicação'; };
   NFD.normCat = function (c) { c = String(c || ''); if (c === 'comunicacao') return 'processo'; if (c === 'externo') return 'dependencia'; return CATS.some(function (x) { return x[0] === c; }) ? c : 'processo'; };
   NFD.SEV = [['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta'], ['critica', 'Crítica']];
+  NFD.sevNome = function (id) { return (NFD.SEV.filter(function (x) { return x[0] === id; })[0] || ['', String(id || '')])[1].toLowerCase(); };
   var SEV_COR = { baixa: '#22B573', media: '#E0A800', alta: '#FF8A1F', critica: '#E5202E' };
   NFD.sevCor = function (s) { return SEV_COR[s] || SEV_COR.media; };
 
@@ -812,7 +813,7 @@
       b.appendChild(h('b', null, r.titulo));
       var ts = S.ctx.tarefas.filter(function (x) { return x.diag_id === r.id; }), fe = ts.filter(function (x) { return x.status === 'feita'; }).length;
       b.appendChild(h('small', null, (def ? def.nome : r.ferramenta) + (r.projeto_nome ? ' · ' + r.projeto_nome : '')));
-      var linha = h('div'); linha.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap'; linha.appendChild(h('span', 'nf-dg-chip', r.estado === 'concluido' ? 'Concluído' : 'Rascunho')); var cs = h('span', 'nf-dg-chip'); cs.style.setProperty('--c', NFD.sevCor(r.severidade)); cs.appendChild(document.createElement('i')); cs.appendChild(document.createTextNode('Severidade ' + r.severidade)); linha.appendChild(cs); b.appendChild(linha);
+      var linha = h('div'); linha.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap'; linha.appendChild(h('span', 'nf-dg-chip', r.estado === 'concluido' ? 'Concluído' : 'Rascunho')); var cs = h('span', 'nf-dg-chip'); cs.style.setProperty('--c', NFD.sevCor(r.severidade)); cs.appendChild(document.createElement('i')); cs.appendChild(document.createTextNode('Severidade ' + NFD.sevNome(r.severidade))); linha.appendChild(cs); b.appendChild(linha);
       if (ts.length) { var bar = h('div', 'nf-dg-barra'); var i = document.createElement('i'); i.style.width = Math.round(fe / ts.length * 100) + '%'; bar.appendChild(i); b.appendChild(bar); b.appendChild(h('small', null, fe + ' de ' + ts.length + ' tarefas feitas')); }
       b.addEventListener('click', function () { abrirRegistro(r); });
       box.appendChild(b);

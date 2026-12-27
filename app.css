@@ -4583,6 +4583,8 @@ body:has(#modalConfig:not(.oculto)) #nfFab{display:none!important}
  .nf-dg .nf-dg-acoes{flex-wrap:nowrap;gap:8px;margin-inline:-12px;padding-inline:12px;padding-top:10px;border-width:1px 0 0;border-radius:0}
  .nf-dg .nf-dg-acoes .nf-dg-btn{flex:1 1 auto;justify-content:center;min-height:44px;padding-inline:6px;white-space:nowrap}
  .nf-dg-excluir .nf-dg-btn{min-height:44px;padding-inline:22px}
+ .nf-dg .nf-dg-kpi{padding:12px;min-width:0}
+ .nf-dg .nf-dg-kpi b{font-size:19px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 }
 
 /* =====================================================================

@@ -17872,6 +17872,7 @@ var NFCalculo = (function () {
   NFD.catNome = function (id) { for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === id) return CATS[i][1]; return 'Processo e comunicação'; };
   NFD.normCat = function (c) { c = String(c || ''); if (c === 'comunicacao') return 'processo'; if (c === 'externo') return 'dependencia'; return CATS.some(function (x) { return x[0] === c; }) ? c : 'processo'; };
   NFD.SEV = [['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta'], ['critica', 'Crítica']];
+  NFD.sevNome = function (id) { return (NFD.SEV.filter(function (x) { return x[0] === id; })[0] || ['', String(id || '')])[1].toLowerCase(); };
   var SEV_COR = { baixa: '#22B573', media: '#E0A800', alta: '#FF8A1F', critica: '#E5202E' };
   NFD.sevCor = function (s) { return SEV_COR[s] || SEV_COR.media; };
 
@@ -18675,7 +18676,7 @@ var NFCalculo = (function () {
       b.appendChild(h('b', null, r.titulo));
       var ts = S.ctx.tarefas.filter(function (x) { return x.diag_id === r.id; }), fe = ts.filter(function (x) { return x.status === 'feita'; }).length;
       b.appendChild(h('small', null, (def ? def.nome : r.ferramenta) + (r.projeto_nome ? ' · ' + r.projeto_nome : '')));
-      var linha = h('div'); linha.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap'; linha.appendChild(h('span', 'nf-dg-chip', r.estado === 'concluido' ? 'Concluído' : 'Rascunho')); var cs = h('span', 'nf-dg-chip'); cs.style.setProperty('--c', NFD.sevCor(r.severidade)); cs.appendChild(document.createElement('i')); cs.appendChild(document.createTextNode('Severidade ' + r.severidade)); linha.appendChild(cs); b.appendChild(linha);
+      var linha = h('div'); linha.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap'; linha.appendChild(h('span', 'nf-dg-chip', r.estado === 'concluido' ? 'Concluído' : 'Rascunho')); var cs = h('span', 'nf-dg-chip'); cs.style.setProperty('--c', NFD.sevCor(r.severidade)); cs.appendChild(document.createElement('i')); cs.appendChild(document.createTextNode('Severidade ' + NFD.sevNome(r.severidade))); linha.appendChild(cs); b.appendChild(linha);
       if (ts.length) { var bar = h('div', 'nf-dg-barra'); var i = document.createElement('i'); i.style.width = Math.round(fe / ts.length * 100) + '%'; bar.appendChild(i); b.appendChild(bar); b.appendChild(h('small', null, fe + ' de ' + ts.length + ' tarefas feitas')); }
       b.addEventListener('click', function () { abrirRegistro(r); });
       box.appendChild(b);
@@ -19697,12 +19698,12 @@ var NFCalculo = (function () {
   NFD.chance = function (p) { return p < 0.01 ? 'menos de 1%' : p > 0.99 ? 'mais de 99%' : Math.round(p * 100) + '%'; };
 
   DES.histograma = function (s, opc) {
-    var W = 800, H = 330, X0 = 40, X1 = W - 30, Y0 = 30, Y1 = H - 50, mx = Math.max.apply(null, s.hist), bw = (X1 - X0) / s.hist.length, partes = [];
+    var W = 800, H = 366, X0 = 40, X1 = W - 30, Y0 = 66, Y1 = H - 50, mx = Math.max.apply(null, s.hist), bw = (X1 - X0) / s.hist.length, partes = [];
     function xDe(dias) { return X0 + (dias - s.min) / ((s.max - s.min) || 1) * (X1 - X0); }
     function dt(dias) { return fmt(somaDias(hoje(), Math.ceil(dias) - 1)); }
     s.hist.forEach(function (v, i) { var dias = s.min + (s.max - s.min) * (i + 0.5) / s.hist.length, cor = dias <= s.p50 ? '#2F5BFF' : (dias <= s.p80 ? '#9B5DE5' : (dias <= s.p95 ? '#E5742F' : '#E5202E')), bh = Math.max(2, v / mx * (Y1 - Y0)); partes.push('<rect x="' + (X0 + i * bw + 1.5) + '" y="' + (Y1 - bh) + '" width="' + (bw - 3) + '" height="' + bh + '" rx="3" fill="' + cor + '"/>'); });
     partes.push('<line x1="' + X0 + '" y1="' + Y1 + '" x2="' + X1 + '" y2="' + Y1 + '" stroke="#8E96B5" stroke-width="1.5"/>');
-    [[s.p50, 'P50', '#2F5BFF'], [s.p80, 'P80', '#9B5DE5'], [s.p95, 'P95', '#E5742F']].forEach(function (m) { var x = xDe(m[0]); partes.push('<line x1="' + x + '" y1="' + (Y0 - 6) + '" x2="' + x + '" y2="' + Y1 + '" stroke="' + m[2] + '" stroke-width="2" stroke-dasharray="4 3"/><text x="' + x + '" y="' + (Y0 - 12) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + m[2] + '">' + m[1] + ' · ' + dt(m[0]) + '</text>'); });
+    [[s.p50, 'P50', '#2F5BFF'], [s.p80, 'P80', '#9B5DE5'], [s.p95, 'P95', '#E5742F']].forEach(function (m, i) { var x = xDe(m[0]), ly = 16 + i * 17, lado = x > W - 90 ? 'end' : x < 100 ? 'start' : 'middle'; /* cada data numa linha: iguais ou vizinhas não se sobrepõem */ partes.push('<line x1="' + x + '" y1="' + (ly + 5) + '" x2="' + x + '" y2="' + Y1 + '" stroke="' + m[2] + '" stroke-width="2" stroke-dasharray="4 3"/><text x="' + (x + (lado === 'end' ? 6 : lado === 'start' ? -6 : 0)) + '" y="' + ly + '" text-anchor="' + lado + '" font-size="11.5" font-weight="800" fill="' + m[2] + '">' + m[1] + ' · ' + dt(m[0]) + '</text>'); });
     if (s.alvo) { var dd = U.dif(hoje(), U.data(s.alvo)) + 1; if (dd >= s.min - 2 && dd <= s.max + 2) { var xa = xDe(dd); partes.push('<line x1="' + xa + '" y1="' + (Y0 + 6) + '" x2="' + xa + '" y2="' + Y1 + '" stroke="#1B1F3A" stroke-width="2.5"/><text x="' + xa + '" y="' + (Y1 + 18) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1B1F3A">Prazo-alvo ' + fmt(U.data(s.alvo)) + '</text>'); } }
     partes.push('<text x="' + X0 + '" y="' + (Y1 + 38) + '" font-size="11" fill="' + SUAVE + '">' + dt(s.min) + '</text><text x="' + X1 + '" y="' + (Y1 + 38) + '" text-anchor="end" font-size="11" fill="' + SUAVE + '">' + dt(s.max) + '</text>');
     return { svg: doc(W, H, partes.join('')), w: W, h: H };
@@ -19865,7 +19866,7 @@ var NFCalculo = (function () {
     var def = NFD.ferramentas[reg.ferramenta], d = reg.dados || {}, h = [];
     var nomeFerr = def ? def.nome : reg.ferramenta;
     h.push('<section class="diag"><h2>' + (num ? num + '. ' : '') + ex(reg.titulo) + '</h2>');
-    h.push('<p class="meta">' + chip(nomeFerr, NFD.ferrCor(reg.ferramenta)) + ' ' + chip('Severidade ' + reg.severidade, NFD.sevCor(reg.severidade)) + ' ' + chip(reg.estado === 'concluido' ? 'Concluído' : 'Rascunho') + (reg.projeto_nome ? ' ' + chip('Projeto: ' + reg.projeto_nome) : '') + '</p>');
+    h.push('<p class="meta">' + chip(nomeFerr, NFD.ferrCor(reg.ferramenta)) + ' ' + chip('Severidade ' + NFD.sevNome(reg.severidade), NFD.sevCor(reg.severidade)) + ' ' + chip(reg.estado === 'concluido' ? 'Concluído' : 'Rascunho') + (reg.projeto_nome ? ' ' + chip('Projeto: ' + reg.projeto_nome) : '') + '</p>');
     h.push('<p class="meta2">Criado por ' + ex(reg.criado_por_nome || 'membro do espaço') + ' em ' + fmtD(reg.criado_em) + (reg.concluido_em ? ' · concluído em ' + fmtD(reg.concluido_em) : '') + '</p>');
     var res = resumoDe(reg);
     if (res.length) h.push('<h3>Resumo</h3><ul>' + res.map(function (x) { return '<li>' + ex(x) + '</li>'; }).join('') + '</ul>');
