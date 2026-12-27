@@ -12,7 +12,8 @@ import {rotasMover} from "./mover.js";
 import {garantirArquivos, apagarArquivos, rotasArquivos} from "./arquivos.js";
 import {library, capacidade, confirmarLibrary} from "./library.js";
 import {GEMMA, GPT, LLAMA, WHISPER, modeloConversa, executarIA} from "./ia.js";
-import {rotaMcp, rotasConexoes, apagarConexoes, garantirConexoes} from "./muse.js";
+import {rotaMcp} from "./muse.js";
+import {rotasPermissao, rotasConexoes, apagarConexoes, desligarConexoes, limparConexoes, garantirConexoes} from "./permissao.js";
 // @ts-nocheck
 /* ===== LEMBRETES COM A TELA FECHADA (push) E AGENDA NO CELULAR (.ics): funções ===== */
 const NF_ENC = new TextEncoder();
@@ -678,6 +679,9 @@ export default {
       ctx.waitUntil(conferirBanco(env.DB).catch(()=>prepararBanco(env.DB)));
     }
     const instante = new Date(controller.scheduledTime);
+    if (instante.getUTCHours() === 6 && instante.getUTCMinutes() === 30) {
+      ctx.waitUntil(limparConexoes(env.DB).catch(e => console.error("conexao_ia: falha na faxina", e && e.message)));
+    }
     if (env.ASAAS_CONCILIACAO === "diagnostico" && instante.getUTCHours() === 6 && instante.getUTCMinutes() === 0) {
       ctx.waitUntil(nfConciliarAssinaturas(env).then(r => { if (r) console.log("asaas_conciliacao", JSON.stringify(r)); }).catch(() => console.error("asaas_conciliacao_indisponivel")));
     }
@@ -841,8 +845,9 @@ function ajustarAnalise(bruto, textoOriginal) {
 
     const url =
       new URL(request.url);
-    /* conexão com a IA pessoal do usuário (Muse e outros clientes MCP) */
+    /* conexão com a IA da pessoa (Muse): as ferramentas e a permissão para usá-las */
     if (url.pathname === "/mcp") return await rotaMcp(request, env, { planoDe: nfPlanoDe });
+    if (url.pathname.startsWith("/oauth/") || url.pathname.startsWith("/.well-known/oauth-")) return await rotasPermissao(request, url, env);
     /* ===== PROTEÇÃO DA IA: exige login e limita o uso por dia ===== */
     const LIMITE_IA_DIA = 100; /* pedidos de IA por pessoa, por dia */
     /* limite de IA por plano: Grátis não tem IA; Equipe é limitada; Pro é ampliado */
@@ -1915,6 +1920,8 @@ if (url.pathname.startsWith("/api/conta/")) {
         env.DB.prepare("DELETE FROM sessoes WHERE usuario_id = ? AND changes() > 0").bind(red.usuario_id)
       ]);
       if (consumo[0].meta.changes !== 1) return json({ ok: false, erro: "Link inválido ou vencido. Peça um novo." }, 400);
+      /* a IA conectada também cai: se alguém entrou na conta, não fica com esse acesso */
+      await desligarConexoes(env.DB, red.usuario_id).catch(e => console.error("conexao_ia: falha ao desligar", e && e.message));
       return json({ ok: true, mensagem: "Senha alterada. Entre com a nova senha." });
     }
 

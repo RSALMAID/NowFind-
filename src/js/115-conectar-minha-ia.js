@@ -1,113 +1,75 @@
-/* ===== CONECTAR MINHA IA (Muse e outros clientes MCP) =====
-   Em Configurações > Conta. Só no Pro. Gera uma chave pessoal que o Muse usa para ver e criar
-   tarefas e projetos nesta conta. A chave aparece uma vez só e pode ser revogada a qualquer momento. */
+/* ===== CONECTAR O MUSE =====
+   Em Configurações > Conta, só no Pro. A pessoa leva um pedido pronto para o Muse, ele abre a tela "Permitir"
+   (nowfind.dev/conectar) e pronto: não há chave nem senha para copiar. Aqui ela vê o que o Muse fez e desliga. */
 (function(){
   if (typeof URL_CONTA === 'undefined') return;
   var menu = document.getElementById('cfgMenu');
   if (!menu) return;
-  var folha = menu.parentElement, caixa = null, ocupado = false;
+  var folha = menu.parentElement, caixa = null;
 
   function api(caminho, corpo){
     return fetch(URL_CONTA + '/conexoes-ia' + caminho, {
       method: corpo ? 'POST' : 'GET',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokenAtual() },
       body: corpo ? JSON.stringify(corpo) : undefined
-    }).then(function(r){ return r.json().catch(function(){ return { ok: false, erro: 'Sem resposta do servidor.' }; }); });
+    }).then(function(r){ return r.json(); }).catch(function(){ return { ok: false, erro: 'Sem conexão com o servidor. Tente de novo.' }; });
   }
-  function quando(iso){ return iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'nunca'; }
+  function quando(iso){ return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(', ', ' às '); }
+  function pedido(endereco){
+    return 'Crie um conector personalizado (Custom Connector):\n' +
+      'Nome: NowFind\n' +
+      'Transporte: remote streamable HTTP (servidor MCP)\n' +
+      'URL: ' + endereco + '\n' +
+      'Auth: OAuth\n' +
+      'Não precisa de chave: abra a tela do NowFind para eu permitir. Depois, liste meus projetos do NowFind para testar.';
+  }
   function copiar(texto, botao){
-    var feito = function(){ var t = botao.textContent; botao.textContent = 'Copiado ✓'; setTimeout(function(){ botao.textContent = t; }, 1800); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(feito, function(){ prompt('Copie:', texto); });
-    else prompt('Copie:', texto);
-  }
-  function linha(rotulo, valor){
-    var d = el('div', 'nf-ia-campo');
-    d.appendChild(el('small', null, rotulo));
-    var c = el('code', null, valor); d.appendChild(c);
-    var b = el('button', 'nf-ia-btn2', 'Copiar'); b.type = 'button';
-    b.addEventListener('click', function(){ copiar(valor, b); });
-    d.appendChild(b);
-    return d;
-  }
-  function instrucoes(endereco, token){
-    return 'Crie um conector personalizado para o meu NowFind.\n' +
-      '- Tipo: servidor MCP remoto (streamable HTTP)\n' +
-      '- Endereço: ' + endereco + '\n' +
-      '- Autenticação: bearer token ' + token + '\n' +
-      'Guarde a chave com segurança. Depois liste as ferramentas do NowFind e me mostre minhas tarefas abertas.';
+    var antes = botao.textContent;
+    function feito(){ botao.textContent = 'Copiado. Agora cole no Muse'; setTimeout(function(){ botao.textContent = antes; }, 4000); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(feito, function(){ prompt('Copie o pedido:', texto); });
+    else prompt('Copie o pedido:', texto);
   }
 
-  function montar(){
-    if (caixa) return;
-    caixa = el('section', 'nf-ia');
-    folha.appendChild(caixa);
+  function convite(estado){
+    var ja = estado.conexoes.length > 0, passos = el('ol', 'nf-ia-passos');
+    var b = el('button', ja ? 'nf-ia-btn2 largo' : 'nf-ia-btn', ja ? 'Copiar pedido para conectar de novo' : 'Copiar pedido para o Muse'); b.type = 'button';
+    b.addEventListener('click', function(){ copiar(pedido(estado.endereco), b); });
+    caixa.appendChild(b);
+    if (ja) return;
+    var li = el('li', null, 'Cole no chat do Muse e envie. '), abrir = el('a', null, 'Abrir muse.ai');
+    abrir.href = 'https://muse.ai'; abrir.target = '_blank'; abrir.rel = 'noopener'; li.appendChild(abrir);
+    passos.append(li, el('li', null, 'Quando o NowFind abrir, toque em Permitir.'));
+    caixa.appendChild(passos);
   }
 
-  function desenhar(estado, novo){
+  function desenhar(estado){
     caixa.innerHTML = '';
-    caixa.appendChild(el('h3', null, 'Conectar minha IA'));
-    caixa.appendChild(el('p', 'nf-ia-txt', 'Deixe o Muse, ou outra IA que aceite conectores MCP, ver e criar tarefas e projetos na sua conta. A IA é a sua: o NowFind não cobra nada a mais por isso.'));
-    if (!estado || !estado.ok){
-      caixa.appendChild(el('p', 'nf-ia-msg erro', (estado && estado.erro) || 'Não consegui carregar. Tente de novo.'));
-      return;
-    }
-    if (!estado.liberado){
-      caixa.appendChild(el('p', 'nf-ia-msg', 'Disponível no plano Pro.'));
-      var vp = el('button', 'nf-ia-btn', 'Ver o plano Pro'); vp.type = 'button';
-      vp.addEventListener('click', function(){ var b = menu.querySelector('[data-painel="plano"]'); if (b) b.click(); });
-      caixa.appendChild(vp);
-      return;
-    }
-
-    if (novo){
-      var box = el('div', 'nf-ia-novo');
-      box.appendChild(el('b', null, 'Acesso criado. Copie agora: a chave não aparece de novo.'));
-      var ci = el('button', 'nf-ia-btn', 'Copiar instruções para o Muse'); ci.type = 'button';
-      ci.addEventListener('click', function(){ copiar(instrucoes(novo.endereco, novo.token), ci); });
-      box.appendChild(ci);
-      box.appendChild(el('p', 'nf-ia-txt', 'Abra o Muse, cole as instruções no chat e envie. Ele cria o conector e pede a sua aprovação.'));
-      box.appendChild(linha('Endereço', novo.endereco));
-      box.appendChild(linha('Chave', novo.token));
-      box.appendChild(el('p', 'nf-ia-aviso', 'Quem tiver esta chave mexe nas suas tarefas. Não compartilhe. A Meta não revisa conectores personalizados: se algo parecer estranho, revogue o acesso aqui.'));
-      caixa.appendChild(box);
-    }
-
-    var lista = estado.conexoes || [];
-    if (lista.length){
-      caixa.appendChild(el('small', 'nf-ia-rot', 'Acessos ativos'));
-      lista.forEach(function(c){
-        var l = el('div', 'nf-ia-item');
-        var t = el('div');
-        t.appendChild(el('b', null, c.nome));
-        t.appendChild(el('span', null, 'Criado em ' + quando(c.criado_em) + ' · último uso: ' + quando(c.ultimo_uso)));
-        l.appendChild(t);
-        var r = el('button', 'nf-ia-btn2 perigo', 'Revogar'); r.type = 'button';
-        r.addEventListener('click', function(){
-          if (!confirm('Revogar o acesso "' + c.nome + '"? A IA deixa de ver e mexer no seu NowFind.')) return;
-          r.disabled = true;
-          api('/revogar', { id: c.id }).then(function(j){ if (!j.ok) alert(j.erro || 'Não consegui revogar.'); carregar(); });
-        });
-        l.appendChild(r);
-        caixa.appendChild(l);
+    caixa.appendChild(el('h3', null, 'Conectar o Muse'));
+    caixa.appendChild(el('p', 'nf-ia-txt', 'O Muse, a IA da Meta, passa a ver e criar suas tarefas e projetos. Sem senha e sem chave: você só toca em Permitir.'));
+    if (!estado.ok){ caixa.appendChild(el('p', 'nf-ia-msg erro', estado.erro || 'Não consegui carregar. Tente de novo.')); return; }
+    /* desconectar fica sempre à mão, mesmo sem o Pro */
+    estado.conexoes.forEach(function(c){
+      var l = el('div', 'nf-ia-item'), t = el('div'), r = el('button', 'nf-ia-btn2 perigo', 'Desconectar'); r.type = 'button';
+      t.append(el('b', null, c.nome + ' conectado'), el('span', null, c.ultimo_uso ? 'Usou em ' + quando(c.ultimo_uso) : 'Ainda não usou'));
+      if (c.chave && estado.liberado) t.appendChild(el('span', null, 'Usa a chave antiga. Conecte de novo para trocar pela permissão.'));
+      r.addEventListener('click', function(){
+        if (!confirm('Desconectar o ' + c.nome + '? Ele deixa de ver e mexer no seu NowFind.')) return;
+        r.disabled = true;
+        api('/revogar', { id: c.id }).then(function(j){ if (!j.ok) alert(j.erro || 'Não consegui desconectar.'); carregar(); });
       });
-    }
-
-    var g = el('button', 'nf-ia-btn', lista.length ? 'Gerar outro acesso' : 'Gerar acesso para o Muse'); g.type = 'button';
-    g.addEventListener('click', function(){
-      if (ocupado) return;
-      ocupado = true; g.disabled = true; g.textContent = 'Gerando...';
-      api('/criar', { nome: 'Muse' }).then(function(j){
-        ocupado = false;
-        if (!j.ok){ g.disabled = false; g.textContent = 'Gerar acesso para o Muse'; alert(j.erro || 'Não consegui gerar.'); return; }
-        api('').then(function(e){ desenhar(e, j); });
-      });
+      l.append(t, r); caixa.appendChild(l);
     });
-    caixa.appendChild(g);
 
-    var log = estado.log || [];
+    if (estado.liberado) convite(estado); else {
+      var vp = el('button', 'nf-ia-btn', 'Ver o plano Pro'); vp.type = 'button';
+      vp.addEventListener('click', function(){ menu.querySelector('[data-painel="plano"]').click(); });
+      caixa.append(el('p', 'nf-ia-msg', 'Disponível no plano Pro.'), vp);
+    }
+
+    var log = estado.log;
     if (log.length){
       var det = el('details', 'nf-ia-log');
-      det.appendChild(el('summary', null, 'O que a IA fez recentemente'));
+      det.appendChild(el('summary', null, 'O que o Muse fez'));
       log.slice(0, 10).forEach(function(a){ det.appendChild(el('p', null, quando(a.criado_em) + ' · ' + (a.detalhe || a.acao))); });
       caixa.appendChild(det);
     }
@@ -115,12 +77,13 @@
 
   function carregar(){
     if (!tokenAtual()) return;
-    montar();
-    api('').then(function(e){ desenhar(e); });
+    if (!caixa){ caixa = el('section', 'nf-ia'); folha.appendChild(caixa); }
+    api('').then(desenhar);
   }
-
   menu.addEventListener('click', function(e){
     var b = e.target.closest('button');
     if (b && b.dataset.painel === 'conta') carregar();
   });
+  /* voltou do Muse com o cartão aberto: mostra a conexão nova */
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible' && caixa && caixa.offsetParent) carregar(); });
 })();
