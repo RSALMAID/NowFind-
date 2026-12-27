@@ -611,12 +611,12 @@
   NFD.chance = function (p) { return p < 0.01 ? 'menos de 1%' : p > 0.99 ? 'mais de 99%' : Math.round(p * 100) + '%'; };
 
   DES.histograma = function (s, opc) {
-    var W = 800, H = 330, X0 = 40, X1 = W - 30, Y0 = 30, Y1 = H - 50, mx = Math.max.apply(null, s.hist), bw = (X1 - X0) / s.hist.length, partes = [];
+    var W = 800, H = 366, X0 = 40, X1 = W - 30, Y0 = 66, Y1 = H - 50, mx = Math.max.apply(null, s.hist), bw = (X1 - X0) / s.hist.length, partes = [];
     function xDe(dias) { return X0 + (dias - s.min) / ((s.max - s.min) || 1) * (X1 - X0); }
     function dt(dias) { return fmt(somaDias(hoje(), Math.ceil(dias) - 1)); }
     s.hist.forEach(function (v, i) { var dias = s.min + (s.max - s.min) * (i + 0.5) / s.hist.length, cor = dias <= s.p50 ? '#2F5BFF' : (dias <= s.p80 ? '#9B5DE5' : (dias <= s.p95 ? '#E5742F' : '#E5202E')), bh = Math.max(2, v / mx * (Y1 - Y0)); partes.push('<rect x="' + (X0 + i * bw + 1.5) + '" y="' + (Y1 - bh) + '" width="' + (bw - 3) + '" height="' + bh + '" rx="3" fill="' + cor + '"/>'); });
     partes.push('<line x1="' + X0 + '" y1="' + Y1 + '" x2="' + X1 + '" y2="' + Y1 + '" stroke="#8E96B5" stroke-width="1.5"/>');
-    [[s.p50, 'P50', '#2F5BFF'], [s.p80, 'P80', '#9B5DE5'], [s.p95, 'P95', '#E5742F']].forEach(function (m) { var x = xDe(m[0]); partes.push('<line x1="' + x + '" y1="' + (Y0 - 6) + '" x2="' + x + '" y2="' + Y1 + '" stroke="' + m[2] + '" stroke-width="2" stroke-dasharray="4 3"/><text x="' + x + '" y="' + (Y0 - 12) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + m[2] + '">' + m[1] + ' · ' + dt(m[0]) + '</text>'); });
+    [[s.p50, 'P50', '#2F5BFF'], [s.p80, 'P80', '#9B5DE5'], [s.p95, 'P95', '#E5742F']].forEach(function (m, i) { var x = xDe(m[0]), ly = 16 + i * 17, lado = x > W - 90 ? 'end' : x < 100 ? 'start' : 'middle'; /* cada data numa linha: iguais ou vizinhas não se sobrepõem */ partes.push('<line x1="' + x + '" y1="' + (ly + 5) + '" x2="' + x + '" y2="' + Y1 + '" stroke="' + m[2] + '" stroke-width="2" stroke-dasharray="4 3"/><text x="' + (x + (lado === 'end' ? 6 : lado === 'start' ? -6 : 0)) + '" y="' + ly + '" text-anchor="' + lado + '" font-size="11.5" font-weight="800" fill="' + m[2] + '">' + m[1] + ' · ' + dt(m[0]) + '</text>'); });
     if (s.alvo) { var dd = U.dif(hoje(), U.data(s.alvo)) + 1; if (dd >= s.min - 2 && dd <= s.max + 2) { var xa = xDe(dd); partes.push('<line x1="' + xa + '" y1="' + (Y0 + 6) + '" x2="' + xa + '" y2="' + Y1 + '" stroke="#1B1F3A" stroke-width="2.5"/><text x="' + xa + '" y="' + (Y1 + 18) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1B1F3A">Prazo-alvo ' + fmt(U.data(s.alvo)) + '</text>'); } }
     partes.push('<text x="' + X0 + '" y="' + (Y1 + 38) + '" font-size="11" fill="' + SUAVE + '">' + dt(s.min) + '</text><text x="' + X1 + '" y="' + (Y1 + 38) + '" text-anchor="end" font-size="11" fill="' + SUAVE + '">' + dt(s.max) + '</text>');
     return { svg: doc(W, H, partes.join('')), w: W, h: H };

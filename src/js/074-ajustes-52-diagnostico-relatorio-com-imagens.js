@@ -67,7 +67,7 @@
     var def = NFD.ferramentas[reg.ferramenta], d = reg.dados || {}, h = [];
     var nomeFerr = def ? def.nome : reg.ferramenta;
     h.push('<section class="diag"><h2>' + (num ? num + '. ' : '') + ex(reg.titulo) + '</h2>');
-    h.push('<p class="meta">' + chip(nomeFerr, NFD.ferrCor(reg.ferramenta)) + ' ' + chip('Severidade ' + reg.severidade, NFD.sevCor(reg.severidade)) + ' ' + chip(reg.estado === 'concluido' ? 'Concluído' : 'Rascunho') + (reg.projeto_nome ? ' ' + chip('Projeto: ' + reg.projeto_nome) : '') + '</p>');
+    h.push('<p class="meta">' + chip(nomeFerr, NFD.ferrCor(reg.ferramenta)) + ' ' + chip('Severidade ' + NFD.sevNome(reg.severidade), NFD.sevCor(reg.severidade)) + ' ' + chip(reg.estado === 'concluido' ? 'Concluído' : 'Rascunho') + (reg.projeto_nome ? ' ' + chip('Projeto: ' + reg.projeto_nome) : '') + '</p>');
     h.push('<p class="meta2">Criado por ' + ex(reg.criado_por_nome || 'membro do espaço') + ' em ' + fmtD(reg.criado_em) + (reg.concluido_em ? ' · concluído em ' + fmtD(reg.concluido_em) : '') + '</p>');
     var res = resumoDe(reg);
     if (res.length) h.push('<h3>Resumo</h3><ul>' + res.map(function (x) { return '<li>' + ex(x) + '</li>'; }).join('') + '</ul>');
