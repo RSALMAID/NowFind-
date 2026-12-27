@@ -532,9 +532,6 @@ html,body{max-width:100%;overflow-x:hidden}
 html{height:auto;min-height:100%;touch-action:manipulation;overscroll-behavior:none}
 body{height:auto;min-height:100vh;min-height:100dvh}
 #ideias{overflow:clip}
-.ideias-cab{display:none;grid-column:1/-1;position:sticky;top:0;z-index:2;align-items:center;gap:10px;margin:0 -14px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px;background:var(--bg)}
-.ideias-cab h2{flex:1;margin:0;font-size:19px}
-.ideias-vazio{display:none;grid-column:1/-1}.ideias-abertas #ideias:not(:has(.postit)) .ideias-vazio{display:block}
 .toast{left:0;right:0;margin-inline:auto;transform:none}
 body.com-janela{overflow:hidden}
 .fundo{overscroll-behavior:contain;touch-action:none}
@@ -561,18 +558,6 @@ body.com-janela{overflow:hidden}
   .fundo{place-items:start center;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 12px}
   .janela{max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px));padding:18px}
   .jan-ac{position:sticky;bottom:-18px;margin:8px -18px -18px;padding:12px 18px 18px;background:var(--card)}
-  /* post-its: no celular não flutuam sobre as telas, abrem em um painel */
-  #ideias{display:none;inset:0;pointer-events:auto;z-index:95;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:12px;padding:0 14px calc(24px + env(safe-area-inset-bottom,0px))}
-  .ideias-abertas #ideias{display:grid}
-  .ideias-abertas{overflow:hidden}
-  .ideias-cab{display:flex!important}
-  #ideias .postit{display:flex!important;position:relative;left:auto!important;top:auto!important;width:auto;min-height:170px;transform:none;border-radius:12px;box-shadow:none}
-  .postit .pc-cab{touch-action:auto;cursor:default;height:44px;border-radius:12px 12px 0 0}
-  .postit .pc-cab button{width:38px;height:44px}
-  .postit .cores button{width:30px;height:30px}
-  .fab .olho{display:none}
-  .fab .novo{position:relative}
-  .fab .novo[data-n]:not([data-n="0"])::after{box-sizing:border-box;content:attr(data-n);position:absolute;right:-5px;top:-6px;min-width:21px;height:21px;padding:0 6px;border-radius:11px;background:var(--ink);color:var(--bg);font-size:12px;line-height:21px;text-align:center}
   /* matéria: o nome já está no alto da tela */
   .cab-mat{display:grid;grid-template-columns:44px 1fr 44px;gap:10px;margin-bottom:14px}
   .cab-mat .bola,.cab-mat h2{display:none}
@@ -872,7 +857,7 @@ body.com-janela{overflow:hidden}
     <a href="#pesquisa" data-aba="pesquisa"><svg class="i"><use href="#i-busca"/></svg>Pesquisa</a>
   </nav>
 
-  <div id="ideias" aria-label="Post-its de ideias"><div class="ideias-cab"><h2>Ideias</h2><button type="button" class="bt bt-esc" id="ideiasNova"><svg class="i"><use href="#i-mais"/></svg>Nova</button><button type="button" class="bt bt-ic" id="ideiasFecha" aria-label="Fechar ideias" style="width:44px;height:44px"><svg class="i"><use href="#i-x"/></svg></button></div><div class="vazio ideias-vazio">Nenhuma ideia guardada. Toque em Nova para escrever a primeira.</div></div>
+  <div id="ideias" aria-label="Post-its de ideias"></div>
   <div class="fab">
     <button type="button" class="olho" id="olhoIdeias" aria-label="Esconder post-its" title="Esconder post-its"><svg class="i"><use href="#i-olho"/></svg></button>
     <button type="button" class="novo" id="novoPostit"><svg class="i"><use href="#i-postit"/></svg><span>Nova ideia</span></button>
@@ -2087,8 +2072,6 @@ let ideiasOcultas = false, arrasto = null;
 function postitsVisiveis() { return D.meta.postits.filter(p => !p.removido); }
 function renderPostits() {
   const box = $('#ideias');
-  $('#novoPostit').dataset.n = postitsVisiveis().length;
-  $('#novoPostit').setAttribute('aria-label', matchMedia('(max-width:820px)').matches ? 'Ideias' : 'Nova ideia');
   box.classList.toggle('ocultas', ideiasOcultas);
   $('#olhoIdeias').innerHTML = icone(ideiasOcultas ? 'olho-x' : 'olho');
   $('#olhoIdeias').setAttribute('aria-label', ideiasOcultas ? 'Mostrar post-its' : 'Esconder post-its');
@@ -2135,7 +2118,7 @@ $('#ideias').addEventListener('click', e => {
   }
 });
 $('#ideias').addEventListener('pointerdown', e => {
-  const cab = e.target.closest('.pc-cab'); if (!cab || e.target.closest('button') || matchMedia('(max-width:820px)').matches) return;
+  const cab = e.target.closest('.pc-cab'); if (!cab || e.target.closest('button')) return;
   const el = cab.parentElement; const r = el.getBoundingClientRect();
   arrasto = {el, dx: e.clientX - r.left, dy: e.clientY - r.top, id: el.dataset.id};
   el.classList.add('arrastando'); el.parentElement.appendChild(el);
@@ -2155,13 +2138,7 @@ window.addEventListener('pointerup', () => {
   arrasto = null;
 });
 window.addEventListener('resize', () => { clearTimeout(renderPostits.t); renderPostits.t = setTimeout(renderPostits, 120); });
-/* no celular, o botão abre o painel de ideias; no computador, cria o post-it na tela */
-const estreito = matchMedia('(max-width:820px)');
-function painelIdeias(abrir) { document.body.classList.toggle('ideias-abertas', abrir); if (abrir) { ideiasOcultas = false; renderPostits(); $('#ideias').scrollTop = 0; } else $('#novoPostit').focus({preventScroll: true}); }
-$('#novoPostit').onclick = () => { if (!estreito.matches) return novoPostit(); painelIdeias(true); if (!postitsVisiveis().length) novoPostit(); };
-$('#ideiasNova').onclick = novoPostit;
-$('#ideiasFecha').onclick = () => painelIdeias(false);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('ideias-abertas')) painelIdeias(false); });
+$('#novoPostit').onclick = novoPostit;
 $('#olhoIdeias').onclick = () => { ideiasOcultas = !ideiasOcultas; try { localStorage.setItem('nowfind_estudos_ocultas', ideiasOcultas ? '1' : ''); } catch (e) {} renderPostits(); };
 
 /* ---------- grupos ---------- */
@@ -2363,7 +2340,7 @@ function sairLocal(msg) {
   $('#studyPlano').hidden=true; usuario = null; clearInterval(pollTimer);
   try { localStorage.removeItem('nowfind_token'); localStorage.removeItem('nowfind_usuario'); } catch (e) {}
   document.documentElement.classList.add('sem-sessao');
-  $$('#ideias .postit').forEach(e => e.remove()); document.body.classList.remove('ideias-abertas');
+  $('#ideias').innerHTML = '';
   if (msg) mostrarMsg(msg);
 }
 async function sair() {
