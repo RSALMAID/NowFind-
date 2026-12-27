@@ -49,7 +49,7 @@ async function autenticar(){
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(
         modoCadastro
-          ? { nome: nome, email: email, senha: senha, confirmar: confirmar, codigo: $('inCodigoConvite').value.trim(), aceite: $('inAceite').checked }
+          ? { origem: 'nowfind', nome: nome, email: email, senha: senha, confirmar: confirmar, codigo: $('inCodigoConvite').value.trim(), aceite: $('inAceite').checked }
           : { email: email, senha: senha }
       )
     });

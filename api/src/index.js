@@ -1,5 +1,5 @@
 import {rotina} from './_painel.js';
-import {gestao, donos} from './gestao.js';
+import {gestao, donos, garantirOrigens} from './gestao.js';
 import {proprietario} from './proprietario.js';
 import {prepararBanco,conferirBanco} from './schema.js';
 import {registrarMovimento,lerMotivo} from './movimentos.js';
@@ -1968,9 +1968,17 @@ if (url.pathname.startsWith("/api/conta/")) {
       const salt = aleatorio(16);
       const hash = await hashSenha(senha, salt);
 
-      await env.DB.prepare(
+      const conta = env.DB.prepare(
         "INSERT INTO usuarios (id, email, nome, senha_hash, senha_salt, criado_em) VALUES (?, ?, ?, ?, ?, ?)"
-      ).bind(id, email, nome, hash, salt, new Date().toISOString()).run();
+      ).bind(id, email, nome, hash, salt, new Date().toISOString());
+      if (["nowfind", "library", "study"].includes(b.origem)) {
+        await garantirOrigens(env.DB);
+        await env.DB.batch([conta, env.DB.prepare(
+          "INSERT INTO origens_cadastro (usuario_id, app) VALUES (?, ?)"
+        ).bind(id, b.origem)]);
+      } else {
+        await conta.run();
+      }
       try {
         await env.DB.prepare(
           "INSERT INTO aceites (usuario_id, versao, aceito_em) VALUES (?, ?, ?)"
