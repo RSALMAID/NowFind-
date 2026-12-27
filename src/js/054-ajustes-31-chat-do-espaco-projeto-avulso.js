@@ -1239,6 +1239,7 @@
       if (!mudou) return;
       atualizarBotao();
       marcarMenu();
+      if (window.nfPintarSino) nfPintarSino();
       var painel = document.getElementById('view-espaco');
       if (typeof espNaHub !== 'undefined' && espNaHub && painel && !painel.classList.contains('oculto')) renderEsp();
       if (aumentou && typeof toast === 'function') {
@@ -1249,6 +1250,26 @@
     } catch (e) {}
   }
 
+  /* fora de Equipes a lista de espaços não está carregada: guarda os nomes para dizer de onde é a mensagem */
+  var nomes = {};
+  function nomeDa(id) { var e = espacos.find(function (x) { return x.id === id; }); return e ? e.nome : nomes[id]; }
+  nfFontesDeAviso.push({
+    atualizar: async function () {
+      await carregarResumo();
+      if (!Object.keys(naoLidas).some(function (id) { return naoLidas[id] > 0 && !nomeDa(id); })) return;
+      try { ((await apiBruta('')).j.espacos || []).forEach(function (e) { nomes[e.id] = e.nome; }); } catch (e) {}
+    },
+    itens: function () {
+      return Object.keys(naoLidas).filter(function (id) { return naoLidas[id] > 0; }).map(function (id) {
+        var n = naoLidas[id];
+        return { grupo: 'Mensagens', chave: 'chat|' + id + '|' + n, conta: true, icone: 'mensagem', titulo: nomeDa(id) || 'Equipe', sub: n === 1 ? '1 mensagem nova' : n + ' mensagens novas',
+          abrir: async function () {
+            if (nfEscopoAmbiente() !== 'compartilhado') abrirAmbientePelaHome('compartilhado');
+            await carregarEspacos(); await entrarEspaco(id); abrirChat();
+          } };
+      });
+    }
+  });
   nfAgendarConsulta(carregarResumo, 300000, function(){
     return !!usuario && (chat || (ambiente === 'compartilhado' && !$('view-espaco').classList.contains('oculto')));
   });

@@ -20,23 +20,7 @@ $('btnMesAtual')
     voltarHojeHome
   );
 
-$('btnConfigHome')
-  .addEventListener(
-    'click',
-    function(){
-
-      if ($('btnConfig')){
-        $('btnConfig').click();
-        return;
-      }
-
-      if ($('modalConfig')){
-        aplicarConfig();
-        mostrar('modalConfig');
-      }
-
-    }
-  );
+$('btnConfigHome').addEventListener('click', function(){ NFConfig.abrir(); });
 
 $('btnNovoEventoHome')
   .addEventListener(

@@ -13,15 +13,29 @@ function nfJanela(titulo, classe){
   return r;
 }
 function nfBotao(rotulo, classe, fn){ var b = el('button', 'nf-bt ' + (classe || ''), rotulo); b.type = 'button'; if (fn) b.onclick = fn; return b; }
-/* Aviso no rodapé com ações, como Desfazer. */
+/* ===== AVISOS NO RODAPÉ =====
+   nfAviso tem ações, como Desfazer; toast só informa. Ficam empilhados no mesmo lugar, um não cobre o outro,
+   e aparecem por cima da janela que estiver aberta. */
+function nfOndeAvisar(){ return [].slice.call(document.querySelectorAll('dialog[open]')).pop() || document.body; }
+function nfRecado(id, classe){
+  var c = $('nfRecados'), onde = nfOndeAvisar(), a = $(id);
+  if (!c){ c = el('div', 'nf-recados'); c.id = 'nfRecados'; }
+  if (c.parentNode !== onde) onde.appendChild(c);
+  if (!a){ a = el('div'); a.id = id; c.appendChild(a); }
+  a.className = 'nf-aviso ' + (classe || ''); a.hidden = false;
+  return a;
+}
+/* ao fechar uma janela, o que estava avisando nela volta para a tela */
+document.addEventListener('close', function(e){
+  if (e.target.tagName === 'DIALOG') e.target.querySelectorAll('#nfRecados,#homeLembretes').forEach(function(x){ nfOndeAvisar().appendChild(x); });
+}, true);
 var nfAvisoTempo = null;
-function nfAviso(texto, acoes){
-  var a = document.getElementById('nfAviso'), onde = [].slice.call(document.querySelectorAll('dialog.nf-jan[open]')).pop() || document.body;
-  if (!a){ a = el('div', 'nf-aviso'); a.id = 'nfAviso'; a.setAttribute('role', 'status'); }
-  if (a.parentNode !== onde) onde.appendChild(a); /* com uma janela aberta, o aviso aparece dentro dela */
-  a.replaceChildren(el('span', null, texto)); a.hidden = false;
+/* tempo em milissegundos; 0 fica até a pessoa escolher */
+function nfAviso(texto, acoes, tempo){
+  var a = nfRecado('nfAviso'); a.setAttribute('role', 'status');
+  a.replaceChildren(el('span', null, texto));
   (acoes || []).forEach(function(x){ a.appendChild(nfBotao(x[0], '', function(){ a.hidden = true; x[1](); })); });
-  clearTimeout(nfAvisoTempo); nfAvisoTempo = setTimeout(function(){ a.hidden = true; }, acoes && acoes.length ? 9000 : 4500);
+  clearTimeout(nfAvisoTempo); if (tempo !== 0) nfAvisoTempo = setTimeout(function(){ a.hidden = true; }, tempo || (acoes && acoes.length ? 9000 : 4500));
 }
 
 /* ===== MOVER JUNTO: quem depende de uma tarefa anda com ela, depois de perguntar ===== */

@@ -1219,124 +1219,6 @@ body.na-home section.home-card header.home-card-topo #btnAdicionarReferencia {
   cursor:pointer;
 }
 #modalEventoHome #avisosEvento.oculto{display:none}
-.home-lembretes{
-  position:fixed;
-  z-index:100060;
-  right:20px;
-  bottom:22px;
-  display:flex;
-  width:min(370px,calc(100vw - 28px));
-  flex-direction:column;
-  gap:9px;
-  pointer-events:none;
-}
-
-.home-lembrete{
-  position:relative;
-  overflow:hidden;
-  padding:14px;
-  border:1px solid var(--borda);
-  border-radius:19px;
-  background:var(--card);
-  color:var(--tx);
-  box-shadow:0 16px 40px rgba(0,0,0,.24);
-  pointer-events:auto;
-  animation:lembreteEntrar .22s ease-out;
-}
-
-.home-lembrete::before{
-  content:"";
-  position:absolute;
-  top:0;
-  left:0;
-  bottom:0;
-  width:5px;
-  background:var(--azul);
-}
-
-.home-lembrete.pessoal::before{
-  background:var(--evento-pessoal);
-}
-
-.home-lembrete.profissional::before{
-  background:var(--evento-profissional);
-}
-
-.home-lembrete-topo{
-  display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  gap:10px;
-}
-
-.home-lembrete-topo small{
-  color:var(--texto);
-  font-size:9px;
-  font-weight:800;
-  letter-spacing:.08em;
-}
-
-.home-lembrete-topo button{
-  display:grid;
-  place-items:center;
-  width:28px;
-  height:28px;
-  border:none;
-  border-radius:9px;
-  background:var(--coluna);
-  color:var(--tx);
-  font-size:15px;
-  cursor:pointer;
-}
-
-.home-lembrete h3{
-  margin:4px 0 5px;
-  font-size:15px;
-  line-height:1.25;
-}
-
-.home-lembrete p{
-  margin:0;
-  color:var(--texto);
-  font-size:11px;
-  line-height:1.4;
-}
-
-.home-lembrete-acoes{
-  display:flex;
-  flex-wrap:wrap;
-  gap:6px;
-  margin-top:11px;
-}
-
-.home-lembrete-acoes button{
-  padding:7px 9px;
-  border:1px solid var(--borda);
-  border-radius:10px;
-  background:var(--coluna);
-  color:var(--tx);
-  font-size:10px;
-  font-weight:700;
-  cursor:pointer;
-}
-
-.home-lembrete-acoes button.principal{
-  border-color:var(--azul);
-  background:var(--azul);
-  color:var(--on-acento,#fff);
-}
-
-@keyframes lembreteEntrar{
-  from{
-    opacity:0;
-    transform:translateY(18px) scale(.97);
-  }
-  to{
-    opacity:1;
-    transform:translateY(0) scale(1);
-  }
-}
-
 /* =========================================================
    ACESSIBILIDADE E CARREGAMENTO
    ========================================================= */
@@ -1370,8 +1252,7 @@ body.na-home section.home-card header.home-card-topo #btnAdicionarReferencia {
 }
 
 @media (prefers-reduced-motion:reduce){
-  .home-skeleton::after,
-  .home-lembrete{
+  .home-skeleton::after{
     animation:none;
   }
 
@@ -1662,12 +1543,6 @@ body.na-home section.home-card header.home-card-topo #btnAdicionarReferencia {
   .evento-botoes .sair{
     width:100%;
     margin:0;
-  }
-
-  .home-lembretes{
-    right:14px;
-    bottom:88px;
-    width:calc(100vw - 28px);
   }
 
 }

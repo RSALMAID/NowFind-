@@ -74,7 +74,7 @@
       ['proj', 'Projetos', function(e){ escolher(e.currentTarget, 'projetos'); }],
       ['conhecimento', 'Conhecimento', function(){ document.getElementById('btnAdicionarReferencia').click(); }],
       ['esp', 'Equipes', function(){ entrar('compartilhado'); }],
-      ['cfg', 'Configurações', function(){ var b = document.getElementById('btnConfigHome'); if (b) b.click(); }]
+      ['cfg', 'Configurações', function(){ NFConfig.abrir(); }]
     ];
     itens.forEach(function(it){
       var b = mk('button', 'nn-item' + (it[3] ? ' on' : '')); b.type = 'button';
@@ -98,6 +98,9 @@
       menu.insertBefore(item,equipes);
     });
     var u = mk('div', 'nn-user'); u.id = 'nnUser';
+    u.setAttribute('role', 'button'); u.tabIndex = 0; u.setAttribute('aria-label', 'Conta');
+    u.addEventListener('click', function(){ NFConfig.abrir('conta'); });
+    u.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); NFConfig.abrir('conta'); } });
     u.appendChild(mk('span', 'nn-av', 'R'));
     var tx = mk('div'); tx.appendChild(mk('b', null, 'Você')); tx.appendChild(mk('small', null, 'nowfind.dev'));
     u.appendChild(tx);

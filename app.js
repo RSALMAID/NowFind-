@@ -127,6 +127,14 @@ function nfAvisarTela(){
   });
 }
 
+/* de onde a central do sino tira os itens: {itens(), atualizar()?}. Cada parte do app acrescenta a sua. */
+var nfFontesDeAviso = [];
+/* "Amanhã, 09:00", "qua, 30 de dez, 09:00": quando é um compromisso que não é hoje */
+function nfDiaCurto(iso){
+  var d = new Date(iso), a = new Date(); a.setDate(a.getDate() + 1);
+  return d.toDateString() === a.toDateString() ? 'Amanhã' : d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
+}
+
 /* Consultas de fundo não se sobrepõem. O atraso variável distribui retornos de muitas abas. */
 function nfAgendarConsulta(consultar, periodo, ativa, antecipar){
   var timer = null, emCurso = false, realizada = false;
@@ -284,8 +292,7 @@ function abrirApp(u){
   var periodo = h < 12 ? 'Bom dia' : (h < 18 ? 'Boa tarde' : 'Boa noite');
   $('saudacao').textContent = periodo + ', ' + primeiro + '.';
   $('btnAvatar').textContent = primeiro.charAt(0).toUpperCase();
-  $('perfilNome').textContent = u.nome;
-  $('perfilEmail').textContent = u.email;
+  document.querySelectorAll('[data-eu]').forEach(function(x){ x.textContent = { inicial: primeiro.charAt(0).toUpperCase(), nome: u.nome, email: u.email }[x.dataset.eu]; });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   carregarDados();
   renderizar();
@@ -3634,10 +3641,11 @@ function montarPaletas(){
       b.type = 'button';
       b.className = 'cfg-fundo';
       b.setAttribute('data-v', k);
+      /* miniatura do app: menu, cartões e o botão na cor de destaque */
       var pre = document.createElement('span');
       pre.className = 'cfg-prev';
-      pre.style.background = p.bg;
-      pre.innerHTML = '<i style="background:' + p.card + ';border-color:' + p.borda + '"></i><i style="background:' + p.card + ';border-color:' + p.borda + '"></i>';
+      pre.style.cssText = '--pf:' + p.bg + ';--pc:' + p.card + ';--pl:' + p.borda;
+      pre.innerHTML = '<i></i><i></i><i></i>';
       var nome = document.createElement('span');
       nome.className = 'cfg-nome';
       nome.textContent = k === 'noite' ? 'Noite' : 'Dia';
@@ -3647,20 +3655,10 @@ function montarPaletas(){
   }
   var cf = $('cfgFonte');
   if(cf){
-    cf.className = 'cfg-fontes';
-    cf.innerHTML = '';
     LISTA_FONTES.forEach(function(id){
-      var f = FONTES_MAP[id];
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('data-v', id);
-      var aa = document.createElement('b');
-      aa.textContent = 'Aa';
-      var nm = document.createElement('span');
-      nm.textContent = f.nome;
-      if(f.stack){ aa.style.fontFamily = f.stack; nm.style.fontFamily = f.stack; }
-      b.appendChild(aa); b.appendChild(nm);
-      cf.appendChild(b);
+      var o = document.createElement('option');
+      o.value = id; o.textContent = FONTES_MAP[id].nome;
+      cf.appendChild(o);
     });
   }
 }
@@ -3673,8 +3671,8 @@ function aplicarConfig(){
     var atual = espacoSelecionado();
     if (atual) pintarIconeEspaco($('espAvatar'), atual);
   }
-  var rotulos = {home:'Início', pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Equipes'};
-  $('cfgAmbiente').textContent = 'Ambiente · ' + (rotulos[visualAplicado] || 'Equipe atual');
+  var rotulos = {home:'no Início', pessoal:'no Pessoal', profissional:'no Profissional', compartilhado:'em Equipes'};
+  $('cfgAmbiente').textContent = 'A cor e o fundo valem só ' + (rotulos[visualAplicado] || 'nesta equipe') + ', onde você está agora. O tema vale para o app todo.';
   var fixo = fundoFixo(c.fundo), sup = fixo && NFCores.superficies(fixo[3], fixo[2] === 'noite');
   var tinta = !fixo && LISTA_CORES.find(x => x[0] === c.fundo);
   if (fixo || tinta) document.body.style.setProperty('--nf-fundo', fixo ? fixo[3] : 'color-mix(in srgb,'+tinta[2]+' 19%,var(--n-bg))');
@@ -3741,6 +3739,7 @@ function aplicarConfig(){
   GRUPOS_CFG.forEach(function(par){
     var caixa = $(par[0]);
     if(!caixa) return;
+    if (caixa.tagName === 'SELECT') caixa.value = c[par[1]];
     caixa.querySelectorAll('button').forEach(function(b){
       var selecionado = b.getAttribute('data-v') === c[par[1]];
       b.classList.toggle('sel', selecionado);
@@ -3767,25 +3766,18 @@ if (temaRapidoHome) temaRapidoHome.addEventListener('click', function(){
 GRUPOS_CFG.forEach(function(par){
   var caixa = $(par[0]);
   if(!caixa) return;
+  function usar(v){
+    lerConfig();
+    if (par[1] === 'tema') trocarTemaGeral(v);
+    else dados.configs[chaveVisual()][par[1]] = v;
+    salvarDados();
+    aplicarConfig();
+    if (par[1] === 'tema') NFConfig.valor('visual', v === 'noite' ? 'Noite' : 'Dia');
+  }
+  if (caixa.tagName === 'SELECT') caixa.addEventListener('change', function(){ usar(caixa.value); });
   caixa.querySelectorAll('button').forEach(function(b){
-    b.addEventListener('click', function(){
-      var v = b.getAttribute('data-v');
-      lerConfig();
-      if (par[1] === 'tema') trocarTemaGeral(v);
-      else dados.configs[chaveVisual()][par[1]] = v;
-      salvarDados();
-      aplicarConfig();
-    });
+    b.addEventListener('click', function(){ usar(b.getAttribute('data-v')); });
   });
-});
-
-$('btnConfig').addEventListener('click', function(){
-  aplicarConfig();
-  mostrar('modalConfig');
-});
-
-$('btnFecharConfig').addEventListener('click', function(){
-  esconder('modalConfig');
 });
 
 $('btnRestaurarConfig').addEventListener('click', function(){
@@ -3850,17 +3842,10 @@ function statusEsp(txt){
 
 var toastTimer = null;
 function toast(texto, erro){
-  var t = document.getElementById('toastEsp');
-  if (!t){
-    t = document.createElement('div');
-    t.id = 'toastEsp';
-    document.body.appendChild(t);
-  }
-  t.className = 'toast' + (erro ? ' erro' : '');
+  var t = nfRecado('toastEsp', erro ? 'erro' : ''); t.setAttribute('role', erro ? 'alert' : 'status');
   t.textContent = texto;
-  t.style.display = 'block';
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ t.style.display = 'none'; }, erro ? 6000 : 3500);
+  toastTimer = setTimeout(function(){ t.hidden = true; }, erro ? 6000 : 3500);
 }
 
 /* o aviso aparece na janela que está aberta; senão, no rodapé */
@@ -7405,23 +7390,7 @@ $('btnMesAtual')
     voltarHojeHome
   );
 
-$('btnConfigHome')
-  .addEventListener(
-    'click',
-    function(){
-
-      if ($('btnConfig')){
-        $('btnConfig').click();
-        return;
-      }
-
-      if ($('modalConfig')){
-        aplicarConfig();
-        mostrar('modalConfig');
-      }
-
-    }
-  );
+$('btnConfigHome').addEventListener('click', function(){ NFConfig.abrir(); });
 
 $('btnNovoEventoHome')
   .addEventListener(
@@ -8478,7 +8447,7 @@ async function enviarParaNuvem(){
   if (syncOcupado){ syncDeNovo = true; return; }
   syncOcupado = true;
   try {
-    statusSync('☁️ Salvando...');
+    statusSync('Salvando…');
     for (var tentativa = 0; tentativa < 4; tentativa++){
       var versaoEnviada = versaoLocal;
       var r = await fetch(URL_DADOS, {
@@ -8501,7 +8470,7 @@ async function enviarParaNuvem(){
         } else {
           syncDeNovo = true;
         }
-        statusSync('☁️ Sincronizado');
+        statusSync('Tudo salvo na sua conta');
         return;
       }
       /* outro aparelho salvou antes: junta os dois e tenta de novo */
@@ -8510,16 +8479,16 @@ async function enviarParaNuvem(){
         continue;
       }
       if (r.status === 401){
-        statusSync('⚠️ Sessão expirada. Entre novamente.');
+        statusSync('Sessão expirada. Entre novamente.');
         return;
       }
-      statusSync('⚠️ Não sincronizado: ' + (j.erro || ('erro ' + r.status)));
+      statusSync('Não sincronizado: ' + (j.erro || ('erro ' + r.status)));
       return;
     }
-    statusSync('⚠️ Não sincronizado. Nova tentativa em instantes.');
+    statusSync('Não sincronizado. Nova tentativa em instantes.');
     syncDeNovo = true;
   } catch(e){
-    statusSync('⚠️ Sem conexão. Salvo neste aparelho.');
+    statusSync('Sem conexão. Salvo neste aparelho.');
   } finally {
     syncOcupado = false;
     if (syncDeNovo){
@@ -8564,8 +8533,8 @@ async function sincronizarAoAbrir(){
     if (!r.ok || !j.ok){
       statusSync(
         r.status === 401
-          ? '⚠️ Sessão expirada. Entre novamente.'
-          : '⚠️ Não sincronizado'
+          ? 'Sessão expirada. Entre novamente.'
+          : 'Não sincronizado'
       );
       return;
     }
@@ -8576,22 +8545,22 @@ async function sincronizarAoAbrir(){
       if (LISTAS_SYNC.some(nome => (dados[nome] || []).length)){
         enviarDepois = true;
       } else {
-        statusSync('☁️ Nada para sincronizar ainda');
+        statusSync('Nada para sincronizar ainda');
       }
       return;
     }
     /* a nuvem não mudou desde a última vez */
     if (j.atualizado_em === localStorage.getItem(chaveBase())){
       if (pendente) enviarDepois = true;
-      else statusSync('☁️ Sincronizado');
+      else statusSync('Tudo salvo na sua conta');
       return;
     }
     /* a nuvem mudou: sem alteração local, recebe; com alteração local, junta */
     receberDaNuvem(j.conteudo, j.atualizado_em, pendente);
     if (pendente) enviarDepois = true;
-    else statusSync('☁️ Sincronizado');
+    else statusSync('Tudo salvo na sua conta');
   } catch(e){
-    statusSync('⚠️ Sem conexão. Usando dados deste aparelho.');
+    statusSync('Sem conexão. Usando os dados deste aparelho.');
   } finally {
     syncOcupado = false;
     if (enviarDepois || syncDeNovo){
@@ -8720,9 +8689,7 @@ $('btnNovaTarefa').addEventListener('click', function(){ abrirCaptura(null, proj
 $('btnEditarProjeto').addEventListener('click', function(){ abrirFormProjeto(projetoAberto); });
 $('btnExcluirProjeto').addEventListener('click', function(){ excluirProjeto(projetoAberto); });
 $('arqInput').addEventListener('change', function(){ adicionarArquivos(this.files); });
-$('btnAvatar').addEventListener('click', function(){ mostrar('modalPerfil'); });
-$('btnFecharPerfil').addEventListener('click', function(){ esconder('modalPerfil'); });
-$('btnSair').addEventListener('click', sairDaConta);
+$('btnAvatar').addEventListener('click', function(){ NFConfig.abrir('conta'); });
 
 /* INÍCIO */
     /* ===== AJUSTES 21 - NAVEGAÇÃO FINAL ===== */
@@ -8823,106 +8790,74 @@ $('btnSair').addEventListener('click', sairDaConta);
       });
     }
 
-    function removerCartao(card){
-      if (card && card.parentNode){
-        card.parentNode.removeChild(card);
-      }
+    /* abre qualquer evento do mesmo jeito que a agenda, seja meu, da equipe ou de fora */
+    function abrirEvento(ev){
+      if (!eventoHomePorId(ev.id)) homeEventos.push(ev);
+      criarItemAgendaHome(ev).click();
     }
-
-    function criarBotao(texto, principal, aoClicar){
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = texto;
-      if (principal) b.className = 'principal';
-      b.addEventListener('click', aoClicar);
-      return b;
+    function area(){
+      var a = $('homeLembretes'), onde = nfOndeAvisar();
+      if (a.parentNode !== onde) onde.appendChild(a); /* com uma janela aberta, o lembrete aparece por cima dela */
+      return a;
+    }
+    /* um na tela do celular e dois na do computador bastam: os outros aparecem conforme esses saem.
+       Sem resposta em 30 segundos, o lembrete sai da frente dos botões e passa a contar no sino. */
+    var perdidos = {};
+    function recolher(card){
+      if (!card.isConnected) return;
+      if (document.visibilityState !== 'visible') return setTimeout(recolher, 30000, card);
+      perdidos[card.dataset.evento] = 1; card.remove(); contarFila();
+      if (window.nfPintarSino) nfPintarSino();
+    }
+    function contarFila(){
+      var a = $('homeLembretes'), cabem = window.matchMedia('(min-width:700px)').matches ? 2 : 1, cards = a.querySelectorAll('.home-lembrete'), n = cards.length - cabem;
+      cards.forEach(function(c, i){ if (i < cabem && !c.dataset.contando){ c.dataset.contando = '1'; setTimeout(recolher, 30000, c); } });
+      var mais = a.querySelector('.home-lembrete-mais');
+      if (n < 1){ if (mais) mais.remove(); return; }
+      if (!mais){ mais = el('p', 'home-lembrete-mais'); }
+      mais.textContent = n === 1 ? 'Mais 1 lembrete' : 'Mais ' + n + ' lembretes'; a.appendChild(mais);
     }
 
     function mostrarLembrete(ev, chave){
-      var area = $('homeLembretes');
-      if (!area) return;
-      var jaNaTela = false;
-      Array.prototype.forEach.call(area.children, function(c){
-        if (c.getAttribute('data-chave') === chave) jaNaTela = true;
-      });
-      if (jaNaTela) return;
+      var lugar = area();
+      if (lugar.querySelector('[data-chave="' + CSS.escape(chave) + '"]')) return;
 
       vistos[chave] = Date.now();
       salvarVistos();
 
       var inicio = new Date(ev.inicio);
       var minutos = Math.round((inicio.getTime() - Date.now()) / 60000);
-      var hora = inicio.toLocaleTimeString('pt-BR', {
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-      var diaInteiro = Boolean(Number(ev.dia_inteiro));
-      var quando;
-      if (diaInteiro){
-        quando = 'Dia inteiro';
-      } else if (minutos > 0){
-        quando = 'Às ' + hora + ' · em ' + textoFaltam(minutos);
-      } else {
-        quando = 'Começou às ' + hora;
-      }
-      if (ev.local) quando += ' · ' + ev.local;
+      var hora = homeFormatarHora(ev.inicio);
+      var quando = Number(ev.dia_inteiro) ? 'Dia inteiro' : minutos > 0 ? hora + ', em ' + textoFaltam(minutos) : minutos === 0 ? 'Agora' : 'Começou às ' + hora;
+      if (ev.local) quando += ', ' + ev.local;
 
-      var profissional = ev.tipo === 'profissional';
-      var card = document.createElement('div');
-      card.className = 'home-lembrete ' +
-        (profissional ? 'profissional' : 'pessoal');
+      var card = el('div', 'home-lembrete ' + (ev.tipo === 'profissional' ? 'profissional' : 'pessoal'));
       card.setAttribute('role', 'alert');
       card.setAttribute('data-chave', chave);
-
-      var topo = document.createElement('div');
-      topo.className = 'home-lembrete-topo';
-      var rotulo = document.createElement('small');
-      rotulo.textContent = 'LEMBRETE · ' +
-        (profissional ? 'PROFISSIONAL' : 'PESSOAL');
-      var fechar = document.createElement('button');
-      fechar.type = 'button';
-      fechar.setAttribute('aria-label', 'Fechar lembrete');
-      fechar.textContent = '×';
-      fechar.addEventListener('click', function(){
-        removerCartao(card);
-      });
-      topo.appendChild(rotulo);
-      topo.appendChild(fechar);
-
-      var titulo = document.createElement('h3');
-      titulo.textContent = ev.titulo || 'Evento';
-      var texto = document.createElement('p');
-      texto.textContent = quando;
-
-      var acoes = document.createElement('div');
-      acoes.className = 'home-lembrete-acoes';
-      acoes.appendChild(criarBotao('Ok', true, function(){
-        removerCartao(card);
-      }));
-      acoes.appendChild(criarBotao('Adiar 5 min', false, function(){
-        adiados[chave] = Date.now() + 5 * 60000;
-        verificar();
-        removerCartao(card);
-      }));
-      acoes.appendChild(criarBotao('Abrir', false, function(){
-        if (
-          typeof homeEventos !== 'undefined' &&
-          typeof eventoHomePorId === 'function' &&
-          !eventoHomePorId(ev.id)
-        ){
-          homeEventos.push(ev);
-        }
-        if (typeof abrirEditarEventoHome === 'function'){
-          abrirEditarEventoHome(ev.id);
-        }
-        removerCartao(card);
-      }));
-
-      card.appendChild(topo);
-      card.appendChild(titulo);
-      card.appendChild(texto);
-      card.appendChild(acoes);
-      area.appendChild(card);
+      card.dataset.evento = ev.id + '|' + ev.inicio;
+      function sair(){ card.remove(); contarFila(); }
+      function botao(texto, fazer, classe, nome){
+        var b = el('button', classe || '', texto); b.type = 'button'; if (nome) b.setAttribute('aria-label', nome);
+        b.addEventListener('click', function(){ sair(); if (fazer) fazer(); }); return b;
+      }
+      var tx = el('div', 'home-lembrete-tx'), acoes = el('div', 'home-lembrete-acoes'), x = botao('', null, 'home-lembrete-x', 'Fechar lembrete');
+      x.appendChild(NFConfig.icone('fechar'));
+      tx.append(el('b', null, ev.titulo || 'Evento'), el('span', null, quando));
+      acoes.append(
+        botao('Lembrar em 5 min', function(){ adiados[chave] = Date.now() + 5 * 60000; verificar(); }),
+        botao('Abrir', function(){ document.querySelectorAll('dialog[open]').forEach(function(d){ d.close(); }); abrirEvento(ev); }));
+      card.append(tx, x, acoes);
+      /* arrastar para o lado dispensa, como nos avisos do aparelho */
+      var de = null;
+      card.addEventListener('pointerdown', function(e){ if (e.target.closest('button')) return; de = e.clientX; try { card.setPointerCapture(e.pointerId); } catch(x2){} });
+      card.addEventListener('pointermove', function(e){ if (de === null) return; card.style.transform = 'translateX(' + (e.clientX - de) + 'px)'; card.style.opacity = String(Math.max(0.3, 1 - Math.abs(e.clientX - de) / 320)); });
+      ['pointerup', 'pointercancel'].forEach(function(t){ card.addEventListener(t, function(e){
+        if (de === null) return;
+        var foi = t === 'pointerup' && Math.abs(e.clientX - de) > 90; de = null;
+        if (foi) sair(); else card.style.transform = card.style.opacity = '';
+      }); });
+      lugar.insertBefore(card, lugar.querySelector('.home-lembrete-mais'));
+      contarFila();
 
       try {
         if (window.NowFindCelular) window.NowFindCelular.tocar();
@@ -9008,6 +8943,20 @@ $('btnSair').addEventListener('click', sairDaConta);
       } catch(e){}
       verificar();
     }
+
+    /* os compromissos de hoje e da semana também aparecem na central do sino */
+    nfFontesDeAviso.push({ itens: function(){
+      var agora = Date.now(), hoje = homeDataLocalISO(new Date());
+      return listaEventos().filter(function(ev){
+        return new Date(ev.fim || ev.inicio).getTime() > agora && new Date(ev.inicio).getTime() < agora + 7 * 86400000;
+      }).map(function(ev){
+        var ini = new Date(ev.inicio), dia = homeDataLocalISO(ini), eHoje = dia <= hoje, todo = Number(ev.dia_inteiro);
+        var quando = eHoje ? '' : nfDiaCurto(ini) + ', ';
+        quando += todo ? 'dia inteiro' : eHoje && ini.getTime() <= agora ? 'Agora, até ' + homeFormatarHora(ev.fim) : homeFormatarHora(ev.inicio) + ' às ' + homeFormatarHora(ev.fim);
+        return { grupo: eHoje ? 'Hoje' : 'Próximos dias', chave: 'evento|' + ev.id + '|' + ev.inicio, conta: !!perdidos[ev.id + '|' + ev.inicio], ordem: ini.getTime(), icone: 'agendas',
+          titulo: ev.titulo || 'Evento', sub: quando.charAt(0).toUpperCase() + quando.slice(1) + (ev.local ? ', ' + ev.local : ''), abrir: function(){ abrirEvento(ev); } };
+      });
+    } });
 
     /* depois de salvar ou carregar eventos na Início, verifica na hora */
     var carregarEventosHomeBase = carregarEventosHome;
@@ -11241,6 +11190,7 @@ var NFTela = (function () {
       if (!mudou) return;
       atualizarBotao();
       marcarMenu();
+      if (window.nfPintarSino) nfPintarSino();
       var painel = document.getElementById('view-espaco');
       if (typeof espNaHub !== 'undefined' && espNaHub && painel && !painel.classList.contains('oculto')) renderEsp();
       if (aumentou && typeof toast === 'function') {
@@ -11251,6 +11201,26 @@ var NFTela = (function () {
     } catch (e) {}
   }
 
+  /* fora de Equipes a lista de espaços não está carregada: guarda os nomes para dizer de onde é a mensagem */
+  var nomes = {};
+  function nomeDa(id) { var e = espacos.find(function (x) { return x.id === id; }); return e ? e.nome : nomes[id]; }
+  nfFontesDeAviso.push({
+    atualizar: async function () {
+      await carregarResumo();
+      if (!Object.keys(naoLidas).some(function (id) { return naoLidas[id] > 0 && !nomeDa(id); })) return;
+      try { ((await apiBruta('')).j.espacos || []).forEach(function (e) { nomes[e.id] = e.nome; }); } catch (e) {}
+    },
+    itens: function () {
+      return Object.keys(naoLidas).filter(function (id) { return naoLidas[id] > 0; }).map(function (id) {
+        var n = naoLidas[id];
+        return { grupo: 'Mensagens', chave: 'chat|' + id + '|' + n, conta: true, icone: 'mensagem', titulo: nomeDa(id) || 'Equipe', sub: n === 1 ? '1 mensagem nova' : n + ' mensagens novas',
+          abrir: async function () {
+            if (nfEscopoAmbiente() !== 'compartilhado') abrirAmbientePelaHome('compartilhado');
+            await carregarEspacos(); await entrarEspaco(id); abrirChat();
+          } };
+      });
+    }
+  });
   nfAgendarConsulta(carregarResumo, 300000, function(){
     return !!usuario && (chat || (ambiente === 'compartilhado' && !$('view-espaco').classList.contains('oculto')));
   });
@@ -11260,9 +11230,133 @@ var NFTela = (function () {
 })();
 /* ===== AJUSTES 31 - FIM ===== */
 
+/* ===== CONFIGURAÇÕES =====
+   Cada parte do app desenha a sua página (#cfgAvisos, #cfgPlano...) com as peças daqui e diz em
+   NFConfig.quando() o que atualizar quando a página abre. A página '' é a própria lista. */
+var NFConfig = window.NFConfig = (function(){
+  var janela = $('modalConfig'), menu = $('cfgMenu'), rola = janela.querySelector('.cfg-rola');
+  var largo = window.matchMedia('(min-width:800px)'), ouvintes = {}, atual = '';
+  var ICONES = {
+    config: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
+    visual: '<path d="M12 3a9 9 0 1 0 0 18h1.3a1.7 1.7 0 0 0 1.2-2.9 1.7 1.7 0 0 1 1.2-2.9h2.1c2 0 3.2-1.4 3.2-3.2A9 9 0 0 0 12 3Z"/><path d="M7 11h.01M10 7h.01M15 7h.01M18 11h.01" stroke-width="2.6"/>',
+    avisos: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',
+    agendas: '<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 3v3M16 3v3M3 10h18"/>',
+    plano: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/>',
+    muse: '<path d="M12 3l1.9 5.6a2.4 2.4 0 0 0 1.5 1.5L21 12l-5.6 1.9a2.4 2.4 0 0 0-1.5 1.5L12 21l-1.9-5.6a2.4 2.4 0 0 0-1.5-1.5L3 12l5.6-1.9a2.4 2.4 0 0 0 1.5-1.5Z"/>',
+    conta: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+    mensagem: '<path d="M20.5 11.5a8 8 0 0 1-8 7.5 9 9 0 0 1-3.3-.6L4 20l1.3-4a7.7 7.7 0 0 1-.8-4.5 8 8 0 0 1 16 0Z"/>',
+    dados: '<path d="M12 3l7.5 3v5.5c0 4.6-3.1 7.9-7.5 9.5-4.4-1.6-7.5-4.9-7.5-9.5V6Z"/><path d="m9 12 2 2 4-4.5"/>',
+    sair: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19.5 12H9.5"/>',
+    seta: '<path d="m9 6 6 6-6 6"/>', voltar: '<path d="m15 5-7 7 7 7"/>', fechar: '<path d="M6 6l12 12M18 6 6 18"/>',
+    fora: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>'
+  };
+  function icone(nome){
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'nf-ico');
+    s.innerHTML = ICONES[nome]; return s;
+  }
+
+  /* ---------- peças das páginas ---------- */
+  function rotulo(texto, sub){ var r = el('span', 'cfg-rot', texto); if (sub != null) r.appendChild(el('small', null, sub)); return r; }
+  function bloco(pai, titulo, nota){
+    if (titulo) pai.appendChild(el('h3', 'cfg-tit', titulo));
+    var b = el('div', 'cfg-bloco'); pai.appendChild(b);
+    if (nota) pai.appendChild(el('p', 'cfg-nota', nota));
+    return b;
+  }
+  function linha(texto, sub, controle){ var l = el('div', 'cfg-l'); l.appendChild(rotulo(texto, sub)); if (controle) l.appendChild(controle); return l; }
+  function chave(texto, sub, ligada, mudar){
+    var l = el('label', 'cfg-l'), c = el('input', 'cfg-chave');
+    c.type = 'checkbox'; c.setAttribute('role', 'switch'); c.setAttribute('aria-label', texto); c.checked = !!ligada;
+    c.addEventListener('change', function(){ mudar(c.checked, c); });
+    l.append(rotulo(texto, sub), c); l.campo = c; return l;
+  }
+  function escolha(texto, sub, opcoes, valor, mudar){
+    var l = el('label', 'cfg-l'), s = el('select', 'cfg-escolha'); s.setAttribute('aria-label', texto);
+    opcoes.forEach(function(o){ var x = el('option', null, o[1]); x.value = o[0]; s.appendChild(x); });
+    s.value = valor == null ? '' : String(valor); s.addEventListener('change', function(){ mudar(s.value, s); });
+    l.append(rotulo(texto, sub), s); l.campo = s; return l;
+  }
+  /* uma ação é um botão; com um endereço, é um link que abre fora do app */
+  function acao(texto, sub, fazer, classe){
+    var link = typeof fazer === 'string', b = el(link ? 'a' : 'button', 'cfg-l cfg-acao ' + (classe || ''));
+    if (link){ b.href = fazer; b.target = '_blank'; b.rel = 'noopener'; } else { b.type = 'button'; b.addEventListener('click', fazer); }
+    b.append(rotulo(texto, sub)); if (link) b.appendChild(icone('fora')); return b;
+  }
+  function botao(texto, fazer, classe){ var b = el('button', 'cfg-bt ' + (classe || ''), texto); b.type = 'button'; b.addEventListener('click', fazer); return b; }
+  function recado(tipo, texto){ var p = el('p', 'cfg-recado ' + tipo, texto); p.setAttribute('role', tipo === 'erro' ? 'alert' : 'status'); return p; }
+  function dobra(titulo, conteudo){ var d = el('details', 'cfg-dobra'); d.append(el('summary', null, titulo), conteudo); return d; }
+
+  /* ---------- navegação ---------- */
+  function avisar(p){ (ouvintes[p] || []).forEach(function(f){ f(); }); }
+  function item(p){ return menu.querySelector('[data-painel="' + p + '"]'); }
+  function ir(p){
+    atual = p; janela.dataset.painel = p;
+    menu.querySelectorAll('[data-painel]').forEach(function(b){ if (b.dataset.painel === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    janela.querySelectorAll('.cfg-p').forEach(function(s){ s.hidden = s.dataset.p !== p; });
+    if (!p) return;
+    $('cfgTitulo').textContent = item(p).dataset.titulo || item(p).querySelector('.cfg-rot').textContent;
+    rola.scrollTop = 0; avisar(p);
+  }
+  function abrir(p){
+    if (!tokenAtual()) return;
+    aplicarConfig();
+    if (!janela.open) janela.showModal();
+    avisar(''); ir(typeof p === 'string' && p ? p : largo.matches ? 'visual' : '');
+    (largo.matches || !atual ? $('cfgNome') : $('cfgTitulo')).focus({ preventScroll: true });
+  }
+  function voltar(){
+    var de = atual;
+    if (largo.matches || !de) return janela.close();
+    ir(''); item(de).focus({ preventScroll: true });
+  }
+  function valor(p, texto){ var v = item(p).querySelector('.cfg-valor'); if (v) v.textContent = texto || ''; }
+
+  menu.querySelectorAll('.cfg-item').forEach(function(b){
+    var p = b.dataset.painel, eu = b.classList.contains('cfg-eu');
+    if (!eu){ var r = rotulo(b.textContent); b.replaceChildren(icone(p || 'sair'), r); }
+    if (!p) return;
+    if (!eu) b.appendChild(el('span', 'cfg-valor'));
+    b.appendChild(icone('seta')); b.lastChild.classList.add('cfg-seta');
+    b.addEventListener('click', function(){ ir(p); if (!largo.matches) $('cfgTitulo').focus({ preventScroll: true }); });
+  });
+  janela.querySelectorAll('[data-cfg]').forEach(function(b){
+    b.appendChild(icone(b.dataset.cfg)); b.addEventListener('click', b.dataset.cfg === 'voltar' ? voltar : function(){ janela.close(); });
+  });
+  janela.querySelectorAll('a.cfg-acao').forEach(function(a){ a.appendChild(icone('fora')); });
+  /* Esc e o gesto de voltar do Android: da página para a lista, da lista para fora */
+  janela.addEventListener('cancel', function(e){ if (e.target === janela && !largo.matches && atual){ e.preventDefault(); voltar(); } });
+  var foraDaqui = false;
+  janela.addEventListener('pointerdown', function(e){ foraDaqui = e.target === janela; });
+  janela.addEventListener('click', function(e){ if (foraDaqui && e.target === janela) janela.close(); });
+  largo.addEventListener('change', function(){ if (janela.open && largo.matches && !atual) ir('visual'); });
+
+  $('btnConfig').appendChild(icone('config'));
+  $('btnConfig').addEventListener('click', function(){ abrir(); });
+  $('btnSair').addEventListener('click', function(){ if (confirm('Sair da conta neste aparelho?')) sairDaConta(); });
+  $('btnTrocarSenha').addEventListener('click', async function(){
+    var b = this; if (!usuario) return;
+    b.disabled = true;
+    try {
+      var r = await fetch(URL_CONTA + '/esqueci', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: usuario.email }) }), j = await r.json();
+      if (!j.ok) throw new Error(j.erro || 'Não consegui enviar o link agora.');
+      toast('Enviamos um link para ' + usuario.email + '. Ele vale por 1 hora.');
+    } catch(e){ toast(e instanceof TypeError ? 'Sem conexão. Tente de novo.' : e.message, true); }
+    b.disabled = false;
+  });
+  ouvintes[''] = [function(){ valor('visual', lerConfig().tema === 'noite' ? 'Noite' : 'Dia'); }];
+  return {
+    abrir: abrir, ir: ir, valor: valor, icone: icone,
+    quando: function(p, f){ (ouvintes[p] = ouvintes[p] || []).push(f); },
+    fechar: function(){ janela.close(); },
+    aberta: function(p){ return janela.open && (p === undefined || atual === p); },
+    bloco: bloco, linha: linha, chave: chave, escolha: escolha, acao: acao, botao: botao, recado: recado, dobra: dobra
+  };
+})();
+/* ===== CONFIGURAÇÕES - FIM ===== */
 /* ===== AJUSTES 32 - CONTA, PRIVACIDADE E PROTEÇÃO DA IA ===== */
 (function () {
-  /* ---------- 1) a IA agora exige login: envia o token nas 3 rotas ---------- */
+  /* ---------- 1) a IA exige login: envia o token nas 3 rotas ---------- */
   var fetchOriginal = window.fetch.bind(window);
   var ROTAS_IA = ['/api/organizar', '/api/audio', '/api/arquivo'];
   var hostIA = '';
@@ -11282,103 +11376,31 @@ var NFTela = (function () {
     } catch (e) { /* segue sem alterar */ }
     return fetchOriginal(entrada, opcoes);
   };
- 
-  /* ---------- 3) Configurações > Conta e privacidade ---------- */
-  var folha = document.querySelector('#modalConfig .folha');
-  if (!folha || document.getElementById('nfContaBox')) return;
- 
-  var estilo = document.createElement('style');
-  estilo.textContent = [
-    '.nf-conta-box{margin-top:18px;padding-top:14px;border-top:1px solid var(--borda,#E6E9F2)}',
-    '.nf-conta-box h3{margin:0 0 4px;font-size:13px;letter-spacing:.5px}',
-    '.nf-conta-box p{margin:0 0 10px;font-size:12px;opacity:.7;line-height:1.4}',
-    '.nf-conta-btn{display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid var(--borda,#DDDDE8);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:13px;cursor:pointer}',
-    '.nf-conta-btn.perigo{border-color:#E5202E;color:#E5202E}',
-    '.nf-conta-links{margin-top:12px;font-size:12px;text-align:center}',
-    '.nf-conta-links a{color:inherit;opacity:.75;margin:0 8px}',
-    '.nf-excl-overlay{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)}',
-    '.nf-excl-caixa{width:100%;max-width:420px;max-height:90vh;overflow:auto;padding:20px;border-radius:18px;background:var(--card,#fff);color:var(--tx,#111);border:1px solid var(--borda,#E6E9F2);box-shadow:0 20px 60px rgba(0,0,0,.35)}',
-    '.nf-excl-caixa h2{margin:0 0 8px;font-size:18px}',
-    '.nf-excl-caixa ul{margin:8px 0 12px 18px;padding:0;font-size:13px;line-height:1.5}',
-    '.nf-excl-caixa label{display:block;margin:12px 0 4px;font-size:12px;font-weight:700}',
-    '.nf-excl-caixa input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid var(--borda,#DDDDE8);background:transparent;color:inherit;font:inherit}',
-    '.nf-excl-erro{margin-top:10px;padding:8px 10px;border-radius:10px;border-left:4px solid #E5202E;background:rgba(229,32,46,.12);font-size:12px}',
-    '.nf-excl-acoes{display:flex;gap:8px;margin-top:16px}',
-    '.nf-excl-acoes button{flex:1;padding:12px;border-radius:12px;border:none;font:inherit;font-weight:700;font-size:14px;cursor:pointer}',
-    '.nf-excl-cancelar{background:rgba(127,127,127,.2);color:inherit}',
-    '.nf-excl-confirmar{background:#E5202E;color:#fff}',
-    '.nf-excl-confirmar:disabled{opacity:.5;cursor:default}'
-  ].join('\n');
-  document.head.appendChild(estilo);
- 
-  var caixa = document.createElement('div');
-  caixa.id = 'nfContaBox';
-  caixa.className = 'nf-conta-box';
-  var titulo = document.createElement('h3');
-  titulo.textContent = 'CONTA E PRIVACIDADE';
-  var explica = document.createElement('p');
-  explica.textContent = 'Baixe uma cópia dos seus dados ou exclua a conta definitivamente.';
-  var btnExportar = document.createElement('button');
-  btnExportar.type = 'button';
-  btnExportar.className = 'nf-conta-btn';
-  btnExportar.textContent = '⬇ Exportar meus dados';
-  var btnExcluir = document.createElement('button');
-  btnExcluir.type = 'button';
-  btnExcluir.className = 'nf-conta-btn perigo';
-  btnExcluir.textContent = '🗑 Excluir minha conta';
-  var links = document.createElement('div');
-  links.className = 'nf-conta-links';
-  [['Política de Privacidade', 'privacidade.html'], ['Termos de Uso', 'termos.html']].forEach(function (par) {
-    var a = document.createElement('a');
-    a.href = par[1];
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.textContent = par[0];
-    links.appendChild(a);
-  });
-  caixa.appendChild(titulo);
-  caixa.appendChild(explica);
-  caixa.appendChild(btnExportar);
-  caixa.appendChild(btnExcluir);
-  caixa.appendChild(links);
-  folha.appendChild(caixa);
- 
-  function aviso(texto, erro) {
-    if (typeof toast === 'function') toast(texto, !!erro);
-    else alert(texto);
-  }
- 
-  /* exportar */
-  btnExportar.addEventListener('click', async function () {
-    if (!tokenAtual()) { aviso('Entre na sua conta para exportar.', true); return; }
-    btnExportar.disabled = true;
-    var rotulo = btnExportar.textContent;
-    btnExportar.textContent = 'Preparando...';
+
+  /* ---------- 2) Configurações › Privacidade e dados ---------- */
+  $('btnExportar').addEventListener('click', async function () {
+    var b = this;
+    if (!tokenAtual() || b.disabled) return;
+    b.disabled = true;
     try {
-      var r = await fetch(URL_CONTA + '/exportar', {
-        headers: { 'Authorization': 'Bearer ' + tokenAtual() }
-      });
+      var r = await fetch(URL_CONTA + '/exportar', { headers: { 'Authorization': 'Bearer ' + tokenAtual() } });
       var j = {};
       try { j = await r.json(); } catch (e) {}
       if (!r.ok || !j.ok) throw new Error(j.erro || 'Não foi possível exportar agora.');
-      var blob = new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' });
       var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' }));
       a.download = 'nowfind-meus-dados-' + new Date().toISOString().slice(0, 10) + '.json';
       document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
+      a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-      aviso('Arquivo com os seus dados baixado.', false);
+      toast('Arquivo com os seus dados baixado.');
     } catch (e) {
-      aviso(e.message || 'Não foi possível exportar agora.', true);
-    } finally {
-      btnExportar.disabled = false;
-      btnExportar.textContent = rotulo;
+      toast(e instanceof TypeError ? 'Sem conexão. Tente de novo.' : e.message, true);
     }
+    b.disabled = false;
   });
- 
-  /* excluir conta */
+
   function limparTudoDoAparelho() {
     var apagar = [];
     for (var k = 0; k < localStorage.length; k++) {
@@ -11388,103 +11410,43 @@ var NFTela = (function () {
     apagar.forEach(function (c) { localStorage.removeItem(c); });
     try { indexedDB.deleteDatabase('nowfind'); } catch (e) {}
   }
- 
-  btnExcluir.addEventListener('click', function () {
-    if (!tokenAtual()) { aviso('Entre na sua conta primeiro.', true); return; }
-    if (document.querySelector('.nf-excl-overlay')) return;
- 
-    var overlay = document.createElement('div');
-    overlay.className = 'nf-excl-overlay';
-    var cx = document.createElement('div');
-    cx.className = 'nf-excl-caixa';
-    cx.setAttribute('role', 'dialog');
-    cx.setAttribute('aria-modal', 'true');
-    var h = document.createElement('h2');
-    h.textContent = 'Excluir minha conta';
-    var intro = document.createElement('p');
-    intro.style.cssText = 'margin:0;font-size:13px;line-height:1.5';
-    intro.textContent = 'Isso é definitivo e não pode ser desfeito.';
-    var lista = document.createElement('ul');
+
+  $('btnExcluirConta').addEventListener('click', function () {
+    if (!tokenAtual()) return;
+    var j = nfJanela('Excluir minha conta'), lista = el('ul', 'nf-excl-lista'), motivo = nfCamposMotivo();
+    var campo = el('input'), rotulo = el('label', 'nf-campo'), erro = el('p', 'cfg-recado erro'), pe = el('div', 'nf-jan-pe');
     [
       'Suas tarefas, projetos, notas, eventos e referências são apagados.',
       'Espaços e projetos avulsos só seus são apagados, com as conversas.',
       'Espaços com outras pessoas passam para o participante mais antigo.',
       'Suas mensagens em conversas de grupo continuam, sem o seu nome.',
-      'Você será desconectado em todos os aparelhos.'
-    ].forEach(function (t) {
-      var li = document.createElement('li');
-      li.textContent = t;
-      lista.appendChild(li);
-    });
-    var rot = document.createElement('label');
-    rot.textContent = 'Digite sua senha para confirmar';
-    rot.setAttribute('for', 'nfExclSenha');
-    var campo = document.createElement('input');
-    campo.type = 'password';
-    campo.id = 'nfExclSenha';
-    campo.autocomplete = 'current-password';
-    var erro = document.createElement('div');
-    erro.className = 'nf-excl-erro oculto';
-    erro.setAttribute('role', 'alert');
-    var acoes = document.createElement('div');
-    acoes.className = 'nf-excl-acoes';
-    var cancelar = document.createElement('button');
-    cancelar.type = 'button';
-    cancelar.className = 'nf-excl-cancelar';
-    cancelar.textContent = 'Cancelar';
-    var confirmar = document.createElement('button');
-    confirmar.type = 'button';
-    confirmar.className = 'nf-excl-confirmar';
-    confirmar.textContent = 'Excluir definitivamente';
-    acoes.appendChild(cancelar);
-    acoes.appendChild(confirmar);
-    var motivoExcl = (typeof nfCamposMotivo === 'function') ? nfCamposMotivo() : null;
-    [h, intro, lista, motivoExcl, rot, campo, erro, acoes].forEach(function (n) { if (n) cx.appendChild(n); });
-    overlay.appendChild(cx);
-    document.body.appendChild(overlay);
-    campo.focus();
- 
-    function fechar() {
-      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-    }
-    cancelar.addEventListener('click', fechar);
-    overlay.addEventListener('click', function (e) { if (e.target === overlay) fechar(); });
- 
+      'Você sai da conta em todos os aparelhos.'
+    ].forEach(function (t) { lista.appendChild(el('li', null, t)); });
+    campo.type = 'password'; campo.autocomplete = 'current-password';
+    rotulo.append(el('span', null, 'Digite sua senha para confirmar'), campo);
+    erro.setAttribute('role', 'alert'); erro.hidden = true;
+    var ok = nfBotao('Excluir definitivamente', 'perigo', excluir);
+    pe.append(ok, nfBotao('Cancelar', '', j.fechar));
+    j.corpo.append(el('p', null, 'Isso é definitivo e não pode ser desfeito.'), lista, motivo, rotulo, erro, pe);
+    campo.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); excluir(); } });
+    j.abrir();
+    function falhou(t) { erro.textContent = t; erro.hidden = false; ok.disabled = false; ok.textContent = 'Excluir definitivamente'; }
     async function excluir() {
-      var senha = campo.value;
-      if (!senha) {
-        erro.textContent = 'Digite a sua senha.';
-        erro.classList.remove('oculto');
-        return;
-      }
-      confirmar.disabled = true;
-      confirmar.textContent = 'Excluindo...';
-      erro.classList.add('oculto');
+      if (!campo.value) return falhou('Digite a sua senha.');
+      ok.disabled = true; ok.textContent = 'Excluindo…'; erro.hidden = true;
       try {
         var r = await fetch(URL_CONTA + '/excluir-conta', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + tokenAtual()
-          },
-          body: JSON.stringify(Object.assign({ senha: senha }, motivoExcl ? motivoExcl.valor() : {}))
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokenAtual() },
+          body: JSON.stringify(Object.assign({ senha: campo.value }, motivo.valor()))
         });
-        var j = {};
-        try { j = await r.json(); } catch (e) {}
-        if (!r.ok || !j.ok) throw new Error(j.erro || 'Não foi possível excluir agora.');
+        var x = {};
+        try { x = await r.json(); } catch (e) {}
+        if (!r.ok || !x.ok) throw new Error(x.erro || 'Não foi possível excluir agora.');
         limparTudoDoAparelho();
         location.reload();
-      } catch (e) {
-        erro.textContent = e.message || 'Não foi possível excluir agora.';
-        erro.classList.remove('oculto');
-        confirmar.disabled = false;
-        confirmar.textContent = 'Excluir definitivamente';
-      }
+      } catch (e) { falhou(e instanceof TypeError ? 'Sem conexão. Tente de novo.' : e.message); }
     }
-    confirmar.addEventListener('click', excluir);
-    campo.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); excluir(); }
-    });
   });
 })();
 /* ===== AJUSTES 32 - FIM ===== */
@@ -11518,27 +11480,6 @@ var NFTela = (function () {
 
 })();
 /* ===== AJUSTES 33 - FIM ===== */
-    /* ===== AJUSTES 34 - SAIR DA CONTA NAS CONFIGURAÇÕES ===== */
-(function () {
-  var folha = document.querySelector('#modalConfig .folha');
-  var botaoSair = document.getElementById('btnSair');
-  if (!folha || !botaoSair || document.getElementById('btnSairConfig')) return;
-  var b = document.createElement('button');
-  b.id = 'btnSairConfig';
-  b.type = 'button';
-  b.textContent = 'Sair da conta';
-  b.style.cssText = 'display:block;width:100%;margin-top:14px;padding:12px;border-radius:12px;' +
-    'border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;' +
-    'font-weight:700;font-size:13px;cursor:pointer';
-  b.addEventListener('click', function () { botaoSair.click(); });
-  var excluir = folha.querySelector('.nf-conta-btn.perigo');
-  if (excluir && excluir.parentNode) {
-    excluir.parentNode.insertBefore(b, excluir);
-  } else {
-    folha.appendChild(b);
-  }
-})();
-/* ===== AJUSTES 34 - FIM ===== */
     /* ===== AJUSTES 35 - TELA DE ENTRAR SEMPRE COM O VISUAL PADRÃO ===== */
 (function () {
   if (document.getElementById('nfEstiloAuth')) return;
@@ -11802,7 +11743,7 @@ var NFTela = (function () {
     convitesRecebidos.forEach(function (c) {
       var linha = el('div', 'nf-convite');
       var txt = el('div', 'nf-convite-txt');
-      txt.appendChild(el('small', null, 'CONVITE'));
+      txt.appendChild(el('small', null, 'Convite'));
       var tipo = c.espaco_tipo === 'projeto' ? 'o projeto' : 'o espaço';
       var quem = c.de_nome ? String(c.de_nome).trim().split(' ')[0] : 'Alguém';
       txt.appendChild(document.createTextNode(quem + ' convidou você para ' + tipo + ' '));
@@ -11837,7 +11778,7 @@ var NFTela = (function () {
         b.className = 'nf-convite-bolha';
         cartao.insertBefore(b, cartao.querySelector('.home-amb-seta'));
       }
-      b.textContent = '✉ ' + n;
+      b.textContent = n === 1 ? '1 convite' : n + ' convites';
       b.title = n + ' convite(s) aguardando resposta';
     } else if (b) {
       b.parentNode.removeChild(b);
@@ -11855,14 +11796,22 @@ var NFTela = (function () {
         convitesRecebidos = lista;
         desenharConvites();
         marcarConvitesNaHome();
+        if (window.nfPintarSino) nfPintarSino();
       }
       if (convitesVistos !== null && lista.length > antes && typeof toast === 'function') {
-        toast('✉ Você recebeu um convite para "' + lista[0].espaco_nome + '".', false);
+        toast('Você recebeu um convite para “' + lista[0].espaco_nome + '”.');
       }
       convitesVistos = lista.length;
     } catch (e) {}
   }
 
+  nfFontesDeAviso.push({ atualizar: carregarConvites, itens: function () {
+    return convitesRecebidos.map(function (c) {
+      return { grupo: 'Convites', chave: 'convite|' + c.id, conta: true, icone: 'conta', titulo: c.espaco_nome,
+        sub: (c.de_nome ? String(c.de_nome).trim().split(' ')[0] : 'Alguém') + ' convidou você para ' + (c.espaco_tipo === 'projeto' ? 'este projeto' : 'esta equipe'),
+        botoes: [['Aceitar', function () { return responderConvite(c, true); }], ['Recusar', function () { return responderConvite(c, false); }]] };
+    });
+  } });
   nfAgendarConsulta(carregarConvites, 600000, function(){
     return !!usuario && (!nfEscopoAmbiente() ||
       (ambiente === 'compartilhado' && !$('view-espaco').classList.contains('oculto') && espNaHub));
@@ -12152,7 +12101,7 @@ var NFTela = (function () {
     convitesEvento.forEach(function (c) {
       var linhaC = el('div', 'nf-conv-evento');
       var txt = el('div', 'nf-conv-evento-txt');
-      txt.appendChild(el('small', null, 'CONVITE PARA EVENTO'));
+      txt.appendChild(el('small', null, 'Convite para evento'));
       txt.appendChild(document.createTextNode(primeiroNome(c.organizador_nome || c.organizador_email) + ' convidou você para '));
       txt.appendChild(el('b', null, c.titulo));
       var quando = '';
@@ -12180,13 +12129,21 @@ var NFTela = (function () {
       if (JSON.stringify(lista) !== JSON.stringify(convitesEvento)){
         convitesEvento = lista;
         desenharBanner();
+        if (window.nfPintarSino) nfPintarSino();
       }
       if (vistos !== null && convitesEvento.length > antes && typeof toast === 'function') {
-        toast('✉ Novo convite para o evento "' + convitesEvento[0].titulo + '".', false);
+        toast('Novo convite para o evento “' + convitesEvento[0].titulo + '”.');
       }
       vistos = convitesEvento.length;
     } catch (e) {}
   }
+  nfFontesDeAviso.push({ atualizar: carregarConvitesEvento, itens: function () {
+    return convitesEvento.map(function (c) {
+      return { grupo: 'Convites', chave: 'evento-convite|' + c.evento_id, conta: true, icone: 'agendas', titulo: c.titulo, ordem: Date.parse(c.inicio) || 0,
+        sub: primeiroNome(c.organizador_nome || c.organizador_email) + ' convidou você: ' + nfDiaCurto(c.inicio) + (Number(c.dia_inteiro) ? '' : ', ' + homeFormatarHora(c.inicio)),
+        botoes: [['Aceitar', function () { return responderEvento(c.evento_id, 'aceito'); }], ['Recusar', function () { return responderEvento(c.evento_id, 'recusado'); }]] };
+    });
+  } });
   nfAgendarConsulta(carregarConvitesEvento, 600000, function(){ return !!usuario && !nfEscopoAmbiente(); });
 })();
 /* ===== AJUSTES 38 - FIM ===== */
@@ -19929,36 +19886,11 @@ var NFCalculo = (function () {
 })();
 /* ===== AJUSTES 52 - FIM ===== */
 
-/* ===== AJUSTES 53 - CELULAR: LEMBRETES COM A TELA FECHADA E AGENDA NO CELULAR ===== */
+/* ===== AVISOS COM O APP FECHADO E A AGENDA EM OUTRO CALENDÁRIO =====
+   Desenha Configurações › Notificações e a primeira parte de Configurações › Agendas. */
 (function () {
-  if (window.NowFindCelular || typeof URL_CONTA === 'undefined' || !window.NFV) return;
-  var U = NFV.u, h = U.h;
-  var estilo = document.createElement('style');
-  estilo.id = 'nfEstiloCelular';
-  estilo.textContent = [
-    '.nf-cel-folha{width:min(720px,96vw);max-width:96vw;max-height:92vh;overflow:auto}',
-    '.nf-cel-sec{margin:0 0 16px;padding:16px;border:1px solid var(--borda,#E2E5F0);border-radius:18px;background:var(--card,#fff)}',
-    '.nf-cel-sec h4{margin:0 0 4px;font-size:15px}',
-    '.nf-cel-sec p{margin:0 0 10px;font-size:13px;opacity:.8;line-height:1.5}',
-    '.nf-cel-folha small{color:inherit}',
-    '.nf-cel-linha{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}',
-    '.nf-cel-linha>label{flex:1;min-width:180px;font-size:13px;font-weight:700;margin:0;width:auto}',
-    '.nf-cel-linha select,.nf-cel-linha input[type=text]{padding:8px 10px;border-radius:10px;border:1px solid var(--borda,#DDDDE8);background:transparent;color:inherit;font:inherit;font-size:13px;min-width:150px}',
-    '.nf-cel-linha select option{color:#14172B;background:#fff}',
-    '.nf-cel-url{flex:1;min-width:220px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px}',
-    '.nf-cel-botao{display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:12px;border:1px solid var(--borda,#DDDDE8);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none}',
-    '.nf-cel-botao.nf-prim{border:none;background:var(--grad-acento,var(--azul,#2F5BFF));color:var(--on-acento,#fff)}',
-    '.nf-cel-botao.nf-perigo{color:#E5202E;border-color:rgba(229,32,46,.5)}',
-    '.nf-cel-botao:disabled{opacity:.5;cursor:default}',
-    '.nf-cel-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(127,127,127,.18)}',
-    '.nf-cel-chip.nf-on{background:#1B8F5A;color:#fff}.nf-cel-chip.nf-off{background:#E0A800;color:#1B1F3A}',
-    '.nf-cel-aviso{margin:8px 0;padding:10px 12px;border-radius:12px;border-left:4px solid #FFB300;background:rgba(255,179,0,.14);font-size:13px;line-height:1.5}',
-    '.nf-cel-erro{margin:8px 0;padding:10px 12px;border-radius:12px;border-left:4px solid #E5202E;background:rgba(229,32,46,.12);font-size:13px}',
-    '.nf-cel-info{margin:8px 0;padding:10px 12px;border-radius:12px;border-left:4px solid var(--azul,#2F5BFF);background:rgba(47,91,255,.1);font-size:13px;line-height:1.5}',
-    '.nf-cel-folha ol,.nf-cel-folha ul{margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55}'
-  ].join('\n');
-  document.head.appendChild(estilo);
-
+  if (window.NowFindCelular || typeof URL_CONTA === 'undefined') return;
+  var C = NFConfig;
   var URL_PUSH = URL_CONTA + '/push', URL_FEED = URL_CONTA + '/agenda/feed';
   async function api(base, caminho, metodo, corpo) {
     var r = await fetch(base + caminho, { method: metodo || 'GET', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokenAtual() }, body: corpo ? JSON.stringify(corpo) : undefined });
@@ -19966,19 +19898,13 @@ var NFCalculo = (function () {
     try { j = await r.json(); } catch (e) {}
     return { status: r.status, j: j };
   }
-  /* no computador os textos falam de "computador" e "outros aplicativos"; só no celular aparece "celular" */
+  /* no computador os textos falam de computador; no celular, de celular */
   var MOVEL = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || !!(window.matchMedia && window.matchMedia('(max-width:760px)').matches);
   var T = MOVEL
-    ? { secao: 'Celular', item: 'Lembretes e agenda no celular', itemSub: 'Avisos com a tela fechada e a agenda no aplicativo de calendário', titulo: 'Lembretes e agenda no celular',
-        avisosTit: 'Lembretes com a tela fechada', avisosDesc: 'O NowFind avisa no celular na hora dos seus eventos, mesmo com o aplicativo fechado e a tela apagada.',
-        onde: 'neste aparelho', statusAtivo: 'Avisos com a tela fechada: ativos neste aparelho', statusOff: 'Avisos com a tela fechada: desligados neste aparelho',
-        agendaTit: 'Agenda no celular', agendaDesc: 'Mostra os seus eventos, os dos espaços de que você participa e os prazos das tarefas direto no aplicativo de calendário do celular, com os alarmes. O celular passa a avisar sozinho, mesmo sem o NowFind.',
-        semNav: 'Este navegador não permite avisos com a tela fechada. Use o Chrome (Android) ou o Safari com o app instalado na tela de início (iPhone).', dicaTeste: 'Dica: bloqueie a tela e espere.', tipoLeitura: 'o celular' }
-    : { secao: 'Lembretes e agenda', item: 'Lembretes e agenda externa', itemSub: 'Avisos do NowFind neste computador e a agenda no Google Agenda, Apple ou Outlook', titulo: 'Lembretes e agenda externa',
-        avisosTit: 'Lembretes neste computador', avisosDesc: 'O NowFind avisa neste computador na hora dos seus eventos, mesmo com a aba fechada (o navegador precisa estar aberto).',
-        onde: 'neste computador', statusAtivo: 'Avisos neste computador: ativos', statusOff: 'Avisos neste computador: desligados',
-        agendaTit: 'Agenda em outros aplicativos', agendaDesc: 'Mostra os seus eventos, os dos espaços de que você participa e os prazos das tarefas no Google Agenda, no Calendário da Apple ou no Outlook, com os alarmes.',
-        semNav: 'Este navegador não permite avisos fora do aplicativo. Use o Chrome, o Edge ou o Firefox atualizados.', dicaTeste: 'Dica: troque de aba e espere.', tipoLeitura: 'o aplicativo de calendário' };
+    ? { tit: 'Avisos neste celular', desc: 'Lembretes dos seus eventos, mesmo com o app fechado e a tela apagada', onde: 'neste celular',
+        semNav: 'Este navegador não permite avisos com a tela fechada. Use o Chrome no Android, ou o NowFind instalado na tela de início no iPhone.', dica: 'Bloqueie a tela e espere alguns segundos.' }
+    : { tit: 'Avisos neste computador', desc: 'Lembretes dos seus eventos, mesmo com a aba fechada. O navegador precisa estar aberto', onde: 'neste computador',
+        semNav: 'Este navegador não permite avisos. Use o Chrome, o Edge ou o Firefox atualizados.', dica: 'Troque de aba e espere alguns segundos.' };
   function ehIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
   function instalado() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
   /* o aparelho consegue receber avisos com a tela fechada? */
@@ -20029,26 +19955,28 @@ var NFCalculo = (function () {
   }
   var estado = { ativo: false, permissao: 'default' };
   NowFindEstado();
+  /* só troca o que já se sabe quando a resposta chega: no meio da consulta nada fica "desligado" por engano */
   async function NowFindEstado() {
-    estado.ativo = false;
-    estado.eventos = false;
-    estado.verificado = false;
+    var novo = { ativo: false, eventos: false, verificado: false, permissao: 'default' };
     try {
-      if (!suporte().ok || !tokenAtual()) return estado;
-      var reg = await navigator.serviceWorker.getRegistration();
-      var sub = reg ? await reg.pushManager.getSubscription() : null;
-      estado.permissao = Notification.permission;
-      if (sub && estado.permissao === 'granted') {
-        var r = await api(URL_PUSH, '/estado?endpoint=' + encodeURIComponent(sub.endpoint), 'GET');
-        if (!r.j.ok) return estado;
-        estado.ativo = !!r.j.este_aparelho;
-        estado.eventos = !!(r.j.prefs && Number(r.j.prefs.eventos));
-        estado.cron = Date.parse(r.j.cron_ultima);
+      if (suporte().ok && tokenAtual()) {
+        var reg = await navigator.serviceWorker.getRegistration();
+        var sub = reg ? await reg.pushManager.getSubscription() : null, r = null;
+        novo.permissao = Notification.permission;
+        if (sub && novo.permissao === 'granted') {
+          r = await api(URL_PUSH, '/estado?endpoint=' + encodeURIComponent(sub.endpoint), 'GET');
+          novo.ativo = !!r.j.este_aparelho;
+          novo.eventos = !!(r.j.prefs && Number(r.j.prefs.eventos));
+          novo.cron = Date.parse(r.j.cron_ultima);
+        }
+        novo.verificado = !r || !!r.j.ok;
       }
-      estado.verificado = true;
     } catch (e) {}
+    Object.assign(estado, novo);
+    mostrarValor();
     return estado;
   }
+  function mostrarValor() { C.valor('avisos', !suporte().ok || !estado.verificado ? '' : estado.ativo ? 'Ligadas' : 'Desligadas'); }
 
   var aviso = document.getElementById('avisosEvento');
   var modal = document.getElementById('modalEventoHome');
@@ -20075,242 +20003,223 @@ var NFCalculo = (function () {
       document.getElementById(id).addEventListener('change', atualizarAgenda);
     });
   }
-  function abrir() {
-    if (typeof tokenAtual !== 'function' || !tokenAtual()) return;
-    var fundo = h('div', 'nf-v-modal'), folha = h('div', 'nf-v-folha nf-cel-folha');
-    folha.setAttribute('role', 'dialog'); folha.setAttribute('aria-label', T.titulo);
-    fundo.appendChild(folha); document.body.appendChild(fundo);
-    fundo.style.zIndex = '100070';
-    function fechar() { fundo.remove(); if (aviso && modal) atualizarAgenda(); document.removeEventListener('keydown', tecla, true); }
-    function tecla(e) { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } }
-    document.addEventListener('keydown', tecla, true);
-    fundo.addEventListener('click', function (e) { if (e.target === fundo) fechar(); });
-    folha.appendChild(h('h3', null, T.titulo));
+  function abrir() { C.abrir('avisos'); }
 
-    /* ---------- 1. lembretes com a tela fechada ---------- */
-    var s1 = h('div', 'nf-cel-sec'); s1.setAttribute('data-sec', 'avisos');
-    s1.appendChild(h('h4', null, T.avisosTit));
-    s1.appendChild(h('p', null, T.avisosDesc));
-    if (MOVEL) s1.appendChild(h('p', 'nf-cel-info', ehIOS()
-      ? 'Em Ajustes › Notificações › NowFind, habilite Sons, Banners e Tela Bloqueada. Use entrega imediata.'
-      : 'Nas notificações do NowFind ou do Chrome, escolha Alertar e habilite som, pop-up e tela de bloqueio.'));
-    var status = h('div', 'nf-cel-linha'); s1.appendChild(status);
-    var msg = h('div'); s1.appendChild(msg);
-    var diagBox = h('div'); diagBox.setAttribute('data-sec', 'diagnostico'); s1.appendChild(diagBox);
-    var prefsBox = h('div'); s1.appendChild(prefsBox);
-    folha.appendChild(s1);
-    function mostrar(tipo, texto) { msg.textContent = ''; if (texto) { var d = h('div', tipo === 'erro' ? 'nf-cel-erro' : (tipo === 'ok' ? 'nf-cel-info' : 'nf-cel-aviso'), texto); msg.appendChild(d); } }
-    function botao(txt, cls, fn) { var b = h('button', 'nf-cel-botao ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
-    var sup = suporte();
-    var sub = null, prefs = null;
-    async function atualizarEstado() {
-      status.textContent = '';
-      if (!sup.ok) {
-        var av = sup.motivo === 'ios'
-          ? 'No iPhone e no iPad os avisos só funcionam com o NowFind instalado na tela de início. Abra o NowFind no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra o NowFind por esse ícone e volte aqui.'
-          : T.semNav;
-        status.appendChild(h('span', 'nf-cel-chip nf-off', 'Indisponível neste aparelho'));
-        mostrar('aviso', av); prefsBox.textContent = ''; return;
-      }
-      var reg = null;
-      try { reg = await registro(); sub = await reg.pushManager.getSubscription(); }
-      catch (er) {
-        status.appendChild(h('span', 'nf-cel-chip nf-off', 'Não foi possível preparar os avisos'));
-        mostrar('erro', 'Não consegui preparar o serviço de avisos neste aparelho. Atualize a página e tente de novo. Se continuar, confira se o arquivo sw.js do NowFind está no ar.');
-        prefsBox.textContent = ''; return;
-      }
-      var e = await api(URL_PUSH, '/estado' + (sub ? '?endpoint=' + encodeURIComponent(sub.endpoint) : ''), 'GET');
-      prefs = e.j && e.j.prefs;
-      var ativo = !!(sub && e.j && e.j.este_aparelho && Notification.permission === 'granted');
-      estado.eventos = !!(prefs && Number(prefs.eventos));
-      if (ativo && !estado.eventos) {
-        status.appendChild(h('span','nf-cel-aviso','Os avisos dos eventos pessoais e profissionais estão desligados.'));
-        status.appendChild(botao('Ativar avisos de eventos','nf-prim',async function(){
-          await salvarPref({eventos:true});
-          await atualizarEstado();
-        }));
-      }
-      if (ativo && !(Date.now() - Date.parse(e.j.cron_ultima) < 180000))
-        status.appendChild(h('span','nf-cel-aviso','O servidor não confirmou a verificação nos últimos 3 minutos. Os avisos podem atrasar.'));
-      estado.ativo = ativo; if (window.NFHomeAtualizar) window.NFHomeAtualizar();
-      var chip = h('span', 'nf-cel-chip ' + (ativo ? 'nf-on' : 'nf-off'), ativo ? 'Ativo ' + T.onde : 'Desligado ' + T.onde); chip.setAttribute('data-estado', ativo ? 'ativo' : 'desligado'); status.appendChild(chip);
-      if (e.j && e.j.aparelhos > 0) status.appendChild(h('span', null, e.j.aparelhos + (e.j.aparelhos === 1 ? ' aparelho com avisos' : ' aparelhos com avisos')));
-      if (Notification.permission === 'denied') mostrar('erro', 'As notificações estão bloqueadas para este site. Libere nas configurações do navegador e tente de novo.');
-      var acoes = h('div', 'nf-cel-linha');
-      if (!ativo) { var b1 = botao('Ativar ' + T.onde, 'nf-prim', ativar); b1.setAttribute('data-acao', 'ativar-avisos'); acoes.appendChild(b1); }
-      else {
-        var b2 = botao('Enviar um teste agora', '', testar); b2.setAttribute('data-acao', 'testar-avisos'); acoes.appendChild(b2);
-        var b4 = botao(MOVEL ? 'Testar com a tela bloqueada (em 1 minuto)' : 'Enviar teste em 1 minuto', 'nf-prim', testarDepois); b4.setAttribute('data-acao', 'testar-bloqueado'); acoes.appendChild(b4);
-        var reparar = botao('Renovar avisos neste aparelho', '', function(){ ativar(true); });
-        reparar.setAttribute('data-acao','renovar-avisos'); acoes.appendChild(reparar);
-        var b3 = botao('Desativar ' + T.onde, 'nf-perigo', desativar); b3.setAttribute('data-acao', 'desativar-avisos'); acoes.appendChild(b3);
-      }
-      var bvf = botao('Verificar avisos', '', diagnosticar); bvf.setAttribute('data-acao', 'verificar-avisos'); acoes.appendChild(bvf);
-      status.appendChild(acoes);
-      if (ativo) {
-        var det = document.createElement('details'); det.setAttribute('data-sec', 'ajuda-bloqueio'); det.style.margin = '6px 0 0';
-        var sm = h('summary', null, MOVEL ? 'Não apareceu com a tela bloqueada?' : 'Não apareceu o aviso?'); sm.style.cssText = 'cursor:pointer;font-weight:700;font-size:13px'; det.appendChild(sm);
-        var ajuda = h('div');
-        ajuda.innerHTML = MOVEL
-          ? '<ul><li><b>iPhone:</b> em Ajustes &gt; Notificações &gt; NowFind (o ícone da tela de início), ative "Tela Bloqueada" e "Alertas". Desligue o modo Foco ou Não Perturbe. O NowFind precisa estar instalado na tela de início e o iPhone com iOS 16.4 ou mais novo.</li><li><b>Android:</b> em Configurações &gt; Apps &gt; Chrome (ou NowFind) &gt; Notificações, permita e ative "Mostrar na tela de bloqueio". Em Bateria, deixe o app "Sem restrições" e desligue a economia de bateria agressiva.</li><li>Com o celular no silencioso, o aviso aparece, mas sem som.</li></ul>'
-          : '<ul><li>O navegador precisa estar aberto (pode estar em segundo plano).</li><li>Confira se este site tem permissão de notificações no navegador e se o modo Não Perturbe do sistema está desligado.</li></ul>';
-        det.appendChild(ajuda); status.appendChild(det);
-      }
-      desenharPrefs();
-    }
-    async function ativar(renovar) {
-      mostrar('', '');
-      try {
-        var perm = Notification.permission==='granted'?'granted':await Notification.requestPermission();
-        if (perm !== 'granted') { mostrar('erro','Permita notificações para receber os avisos.'); return atualizarEstado(); }
-        localStorage.removeItem('nf_push_desligado');
-        if (renovar===true) mostrar('aviso','Renovando o registro deste aparelho…');
-        await registrarAparelho(renovar===true);
-        mostrar('ok','Aparelho registrado. Use o teste com a tela bloqueada para conferir.');
-      } catch(e) { mostrar('erro','Não foi possível ativar os avisos. '+e.message); }
-      await atualizarEstado();
-    }
-    async function desativar() {
-      localStorage.setItem('nf_push_desligado','1');
-      try {
-        if(emCurso) await emCurso.catch(function(){});
-        var reg=await registro(), s=await reg.pushManager.getSubscription();
-        if(s){
-          await s.unsubscribe();
-          await api(URL_PUSH,'/cancelar','POST',{endpoint:s.endpoint});
-        }
-        mostrar('ok','Avisos desativados '+T.onde+'.');
-      } catch(e){mostrar('erro','Não foi possível confirmar a desativação. Confira as permissões do aparelho.');}
-      await atualizarEstado();
-    }
-    async function testar() {
-      var r = await api(URL_PUSH, '/testar', 'POST', {endpoint:sub.endpoint});
-      if (!r.j.ok) { mostrar('erro', r.j.erro || 'Não foi possível enviar o teste.'); return; }
-      var det = r.j.detalhes || [];
-      if (!det.length) { mostrar('ok', r.j.enviados ? 'Teste enviado. Em alguns segundos deve aparecer uma notificação. ' + T.dicaTeste : 'O serviço de avisos do aparelho não aceitou o envio agora. Tente ativar de novo.'); return; }
-      msg.textContent = '';
-      det.forEach(function (d) { var e = explicar(d); msg.appendChild(h('div', e.ok ? 'nf-cel-info' : 'nf-cel-erro', e.texto + (e.ok ? ' ' + T.dicaTeste : ''))); });
-      diagnosticar();
-    }
-    function hora(iso) { var d = new Date(iso); return isNaN(d.getTime()) ? '' : ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
-    function nomeServico(host) { host = String(host || ''); if (/apple/.test(host)) return 'A Apple'; if (/google|fcm/.test(host)) return 'O Google'; if (/mozilla/.test(host)) return 'O Firefox'; if (/windows|microsoft|notify/.test(host)) return 'A Microsoft'; return host ? 'O serviço ' + host : 'O serviço de avisos'; }
-    /* traduz a resposta do serviço de avisos (Apple, Google...) para uma frase clara */
-    function explicar(d) {
-      var nome = nomeServico(d.host), st = Number(d.status), mot = d.motivo ? ' (' + String(d.motivo).replace(/[{}"]/g, '').slice(0, 120) + ')' : '';
-      if (st >= 200 && st < 300) return { ok: true, texto: nome + ' aceitou o aviso (código ' + st + '). Se não apareceu, confira as permissões e toque em Renovar avisos neste aparelho.' };
-      if (st === 404 || st === 410) return { ok: false, texto: nome + ' diz que esta inscrição não existe mais (código ' + st + '). Desative e ative os avisos de novo neste aparelho.' };
-      if (st === 401 || st === 403) return { ok: false, texto: nome + ' recusou a assinatura de segurança do NowFind (código ' + st + mot + '). Desative e ative os avisos de novo; se continuar, me mande este texto.' };
-      if (st === 413) return { ok: false, texto: 'O aviso ficou grande demais para o serviço (código 413).' };
-      if (st === 429) return { ok: false, texto: nome + ' limitou os envios por enquanto (código 429). Espere alguns minutos.' };
-      if (st === 0) return { ok: false, texto: 'O servidor do NowFind não conseguiu falar com ' + nome.toLowerCase() + mot + '.' };
-      return { ok: false, texto: nome + ' respondeu com o código ' + st + mot + '.' };
-    }
-    /* passo a passo: onde a cadeia dos avisos quebra */
-    async function diagnosticar() {
-      diagBox.textContent = '';
-      var lista = h('div', 'nf-cel-sec'); lista.style.margin = '10px 0'; lista.appendChild(h('h4', null, 'Verificação dos avisos'));
-      function item(ok, titulo, detalhe) {
-        var d = h('div', 'nf-cel-linha'); d.style.alignItems = 'flex-start'; d.setAttribute('data-diag', ok === true ? 'ok' : (ok === false ? 'atencao' : 'info'));
-        var m = h('span', 'nf-cel-chip ' + (ok === true ? 'nf-on' : (ok === false ? 'nf-off' : '')), ok === true ? 'OK' : (ok === false ? 'Atenção' : 'Info')); m.style.flex = 'none'; d.appendChild(m);
-        var t = h('div'); t.style.flex = '1'; t.appendChild(h('b', null, titulo));
-        if (detalhe) { var x = h('div', null, detalhe); x.style.cssText = 'font-size:12.5px;opacity:.85;line-height:1.45'; t.appendChild(x); }
-        d.appendChild(t); lista.appendChild(d);
-      }
-      diagBox.appendChild(lista);
-      var inst = instalado();
-      if (ehIOS()) item(inst, 'NowFind aberto pelo ícone da tela de início', inst ? 'Sim.' : 'Não. No iPhone os avisos só funcionam com o NowFind aberto pelo ícone da tela de início (Safari > Compartilhar > Adicionar à Tela de Início).');
-      var perm = Notification.permission;
-      item(perm === 'granted', 'Permissão de notificações', perm === 'granted' ? 'Concedida.' : (perm === 'denied' ? 'Negada. No iPhone: Ajustes > Notificações > NowFind. No computador: configurações do site no navegador.' : 'Ainda não concedida. Toque em "Ativar".'));
-      var reg = null; try { reg = await navigator.serviceWorker.getRegistration(); } catch (e) {}
-      if (!reg) item(false, 'Serviço de avisos (sw.js)', 'Não está registrado neste aparelho. Recarregue o NowFind.');
-      else {
-        item(!!reg.active, 'Serviço de avisos (sw.js) ativo', reg.active ? 'Ativo.' : 'Ainda instalando. Espere um pouco e verifique de novo.');
-        if (reg.waiting) item(false, 'Existe uma atualização do sw.js esperando', 'Feche o NowFind por completo (no iPhone, deslize para cima e solte) e abra de novo pelo ícone. Depois verifique outra vez.');
-      }
-      try {
-        var rr = await fetch('/sw.js?v=' + Date.now(), { cache: 'no-store' });
-        var tx = rr.ok ? await rr.text() : '';
-        var tem = /showNotification/.test(tx) && /addEventListener\(\s*['"]push['"]/.test(tx);
-        item(rr.ok ? tem : false, 'O arquivo sw.js publicado tem o bloco de avisos', !rr.ok ? 'Não consegui ler o arquivo /sw.js.' : (tem ? 'Sim.' : 'Não. Cole o bloco de avisos no final do sw.js (passo 3 do pacote) e salve (commit).'));
-      } catch (e) { item(null, 'O arquivo sw.js publicado tem o bloco de avisos', 'Não consegui conferir agora.'); }
-      var sub = null; try { sub = reg ? await reg.pushManager.getSubscription() : null; } catch (e) {}
-      var hostSub = ''; try { hostSub = sub ? new URL(sub.endpoint).host : ''; } catch (e) {}
-      item(!!sub, 'Inscrição de avisos neste aparelho', sub ? 'Sim, pelo serviço ' + nomeServico(hostSub).toLowerCase().replace(/^(a|o) /, '') + '.' : 'Não. Toque em "Ativar".');
-      var e = await api(URL_PUSH, '/estado' + (sub ? '?endpoint=' + encodeURIComponent(sub.endpoint) : ''), 'GET'); var ej = e.j || {};
-      item(!!ej.este_aparelho, 'Este aparelho está registrado no servidor', ej.este_aparelho ? 'Sim.' : 'Não. Desative e ative os avisos de novo.');
-      var idade = ej.cron_ultima ? (Date.now() - new Date(ej.cron_ultima).getTime()) / 60000 : null;
-      item(idade !== null && idade < 3, 'Verificador de cada minuto (gatilho da Cloudflare)', idade === null ? 'Nunca rodou. Falta criar o gatilho: Cloudflare > nowfind-ia > Settings > Triggers > Cron Triggers > Add > * * * * *' : (idade < 3 ? 'Rodando (última vez há ' + Math.max(0, Math.round(idade)) + ' min).' : 'Parou há ' + Math.round(idade) + ' min. Confira o gatilho * * * * * na Cloudflare.'));
-      var ult = ej.ultimos || [];
-      if (!ult.length) item(null, 'Últimos envios do servidor', 'Ainda nenhum. Toque em "Enviar um teste agora".');
-      else ult.slice(0, 3).forEach(function (x) { var ex = explicar({ host: x.host, status: x.status, motivo: x.motivo }); item(ex.ok, 'Envio (' + (x.origem || 'aviso') + ') às ' + hora(x.quando), ex.texto); });
-    }
-    async function testarDepois() {
-      var r = await api(URL_PUSH, '/testar', 'POST', { em_minutos: 1 });
-      if (!r.j.ok) mostrar('erro', r.j.erro || 'Não foi possível agendar o teste.');
-      else mostrar('ok', MOVEL ? 'Agendado! Agora bloqueie o celular e espere até 2 minutos. O aviso deve aparecer na tela de bloqueio.' : 'Agendado! Troque de aba ou minimize o navegador e espere até 2 minutos.');
-    }
-    function linhaPref(rotulo, controle, dica) { var l = h('div', 'nf-cel-linha'); var lb = h('label', null, rotulo); if (dica) { var s = h('small', null, dica); s.style.cssText = 'display:block;font-weight:500;opacity:.7'; lb.appendChild(s); } l.appendChild(lb); l.appendChild(controle); return l; }
-    function sel(opcoes, valor, aoMudar, rotulo) { var s = document.createElement('select'); s.setAttribute('aria-label', rotulo); opcoes.forEach(function (o) { var x = h('option', null, o[1]); x.value = o[0]; s.appendChild(x); }); s.value = valor == null ? '' : String(valor); s.addEventListener('change', function () { aoMudar(s.value); }); return s; }
-    function salvarPref(corpo) { return api(URL_PUSH, '/prefs', 'POST', corpo).then(function (r) { if (!r.j.ok) mostrar('erro', r.j.erro || 'Não foi possível salvar.'); else { prefs = r.j.prefs; mostrar('', ''); } }); }
-    function desenharPrefs() {
-      prefsBox.textContent = ''; if (!prefs) return;
-      var tit = h('h4', null, 'Quando avisar'); tit.style.marginTop = '14px'; prefsBox.appendChild(tit);
-      var ant = [['', 'Não avisar'], ['0', 'Na hora'], ['5', '5 minutos antes'], ['10', '10 minutos antes'], ['15', '15 minutos antes'], ['30', '30 minutos antes'], ['60', '1 hora antes']];
-      var ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = !!prefs.eventos; ck.setAttribute('aria-label', 'Avisar dos meus eventos'); ck.addEventListener('change', function () { salvarPref({ eventos: ck.checked }); });
-      prefsBox.appendChild(linhaPref('Meus eventos (usa o lembrete de cada evento)', ck));
-      prefsBox.appendChild(linhaPref('Evento sem lembrete próprio', sel(ant, prefs.padrao_min, function (v) { salvarPref({ padrao_min: v }); }, 'Evento sem lembrete'), 'Avisar mesmo assim, com esta antecedência'));
-      prefsBox.appendChild(linhaPref('Eventos dos Espaços', sel(ant.map(function (a) { return a[0] === '' ? ['0', 'Não avisar'] : a; }).filter(function (a, i) { return !(a[0] === '0' && a[1] === 'Na hora'); }), prefs.espaco_min, function (v) { salvarPref({ espaco_min: v }); }, 'Eventos dos espaços'), 'Só os que você participa'));
-      var horas = [['', 'Desligado']]; for (var i = 6; i <= 11; i++) horas.push([('0' + i).slice(-2) + ':00', ('0' + i).slice(-2) + ':00']);
-      prefsBox.appendChild(linhaPref('Resumo do dia', sel(horas, prefs.resumo_hora, function (v) { salvarPref({ resumo_hora: v || null, tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo') }); }, 'Resumo do dia'), 'Compromissos, prazos de hoje e atrasadas'));
-    }
-    if (Audio) {
-      var tom = document.createElement('input');
-      tom.type = 'checkbox';
-      tom.checked = habilitado;
-      tom.setAttribute('aria-label','Som com o app aberto');
-      tom.addEventListener('change', function(){
-        habilitado = tom.checked;
-        try { localStorage.setItem('nf_som_agenda', habilitado ? '1' : '0'); } catch(e){}
-        prepararSom();
-        tocar();
-      });
-      s1.insertBefore(linhaPref('Som com o app aberto', tom, 'Ative para ouvir o toque de lembrete neste aparelho.'), status);
-    }
-    atualizarEstado().catch(function(){ mostrar('erro','Não foi possível consultar os avisos. Verifique a conexão.'); });
-
-    /* ---------- 2. agenda no celular ---------- */
-    var s2 = h('div', 'nf-cel-sec'); s2.setAttribute('data-sec', 'agenda');
-    s2.appendChild(h('h4', null, T.agendaTit));
-    s2.appendChild(h('p', null, T.agendaDesc));
-    var feedBox = h('div'); s2.appendChild(feedBox); folha.appendChild(s2);
-    async function pintarFeed(dados) {
-      feedBox.textContent = '';
-      if (!dados.existe) {
-        var g = botao('Criar o link da minha agenda', 'nf-prim', async function () { var r = await api(URL_FEED, '', 'POST', { acao: 'gerar' }); if (r.j.ok) pintarFeed(r.j); }); g.setAttribute('data-acao', 'gerar-link'); feedBox.appendChild(g); return;
-      }
-      var u = dados.url, web = u.replace(/^https:/, 'webcal:');
-      var l = h('div', 'nf-cel-linha'); var inp = document.createElement('input'); inp.type = 'text'; inp.readOnly = true; inp.value = u; inp.className = 'nf-cel-url'; inp.setAttribute('aria-label', 'Link da agenda'); inp.id = 'nfCelUrl'; l.appendChild(inp);
-      var cp = botao('Copiar link', '', function () { try { navigator.clipboard.writeText(u); cp.textContent = 'Copiado!'; setTimeout(function () { cp.textContent = 'Copiar link'; }, 1800); } catch (e) { inp.select(); } }); cp.setAttribute('data-acao', 'copiar-link'); l.appendChild(cp); feedBox.appendChild(l);
-      var l2 = h('div', 'nf-cel-linha');
-      var a1 = h('a', 'nf-cel-botao nf-prim', MOVEL ? 'Adicionar no iPhone (Calendário)' : 'Adicionar no Calendário da Apple'); a1.href = web; a1.setAttribute('data-acao', 'webcal'); l2.appendChild(a1);
-      var a2 = h('a', 'nf-cel-botao', 'Adicionar no Google Agenda'); a2.href = 'https://calendar.google.com/calendar/u/0/r?cid=' + encodeURIComponent(web); a2.target = '_blank'; a2.rel = 'noopener'; a2.setAttribute('data-acao', 'google'); l2.appendChild(a2); feedBox.appendChild(l2);
-      var det = document.createElement('details'); det.style.margin = '8px 0';
-      var sm = h('summary', null, 'Como adicionar passo a passo'); sm.style.cssText = 'cursor:pointer;font-weight:700;font-size:13px'; det.appendChild(sm);
-      var ol = h('div');
-      ol.innerHTML = MOVEL
-        ? '<p><b>iPhone:</b> toque em "Adicionar no iPhone". O Calendário abre e pergunta se você quer assinar: confirme.</p><p><b>Android / Google Agenda:</b> toque em "Adicionar no Google Agenda" (abre no navegador, entre com a sua conta do Google e confirme). Depois o calendário "NowFind" aparece no aplicativo Google Agenda. Se não aparecer, abra o Google Agenda no computador, vá em Outras agendas, "De um URL", e cole o link.</p>'
-        : '<p><b>Google Agenda:</b> clique em "Adicionar no Google Agenda" e confirme com a sua conta. O calendário "NowFind" aparece em Outras agendas.</p><p><b>Calendário da Apple (Mac):</b> clique em "Adicionar no Calendário da Apple" e confirme a assinatura.</p><p><b>Outlook e outros:</b> copie o link e use a opção "Assinar calendário da Internet" ou "Adicionar por URL".</p>';
-      det.appendChild(ol); feedBox.appendChild(det);
-      feedBox.appendChild(h('div', 'nf-cel-info', 'Atenção: o link é secreto, quem tiver o link vê a sua agenda. A agenda no outro aplicativo é só de leitura (eventos criados lá não voltam para o NowFind) e pode demorar de alguns minutos até algumas horas para atualizar, conforme o aplicativo de calendário.'));
-      var l3 = h('div', 'nf-cel-linha');
-      l3.appendChild(botao('Gerar um novo link', '', async function () { if (!confirm('O link atual para de funcionar. Quem assinou precisa adicionar o novo. Continuar?')) return; var r = await api(URL_FEED, '', 'POST', { acao: 'gerar' }); if (r.j.ok) pintarFeed(r.j); }));
-      var bd = botao('Desativar o link', 'nf-perigo', async function () { if (!confirm('Desativar o link da agenda? A agenda deixa de receber os eventos.')) return; var r = await api(URL_FEED, '', 'POST', { acao: 'revogar' }); if (r.j.ok) pintarFeed(r.j); }); bd.setAttribute('data-acao', 'desativar-link'); l3.appendChild(bd);
-      feedBox.appendChild(l3);
-    }
-    api(URL_FEED, '', 'GET').then(function (r) { pintarFeed(r.j && r.j.ok ? r.j : { existe: false }); }).catch(function(){ feedBox.textContent = 'Agenda externa indisponível.'; });
-
-    var ac = h('div', 'nf-v-acoes'); var bf = h('button', 'nf-v-btn nf-v-prim', 'Fechar'); bf.type = 'button'; bf.addEventListener('click', fechar); ac.appendChild(bf); folha.appendChild(ac);
+  /* ---------- página Notificações ---------- */
+  var pagina = document.getElementById('cfgAvisos'), ligar = null, testes, renovar, falas, oQue, diagBox;
+  var prefs = null, campos = null, inscricao = null, ocupado = false;
+  function dizer(tipo, texto) { falas.replaceChildren(); if (texto) falas.appendChild(C.recado(tipo, texto)); }
+  function montarPagina() {
+    if (ligar) return;
+    var b = C.bloco(pagina), ajuda = el('div');
+    ligar = C.chave(T.tit, T.desc, estado.ativo, function (v) { if (v) ativar(); else desativar(); });
+    testes = el('div', 'cfg-junto');
+    testes.append(C.acao('Enviar um teste agora', null, testar), C.acao(MOVEL ? 'Testar com a tela bloqueada' : 'Testar com a aba fechada', 'O aviso chega em até 2 minutos', testarDepois));
+    testes.hidden = true;
+    b.append(ligar, testes);
+    falas = el('div'); oQue = el('div'); diagBox = el('div');
+    pagina.append(falas, oQue);
+    montarCampos();
+    if (Audio) C.bloco(pagina, 'Com o app aberto').appendChild(C.chave('Som do lembrete', 'Toca neste aparelho quando um lembrete aparece na tela', habilitado, function (v) {
+      habilitado = v;
+      try { localStorage.setItem('nf_som_agenda', v ? '1' : '0'); } catch (e) {}
+      prepararSom();
+      tocar();
+    }));
+    renovar = C.acao('Renovar os avisos', 'Refaz o registro deste aparelho', function () { ativar(true); });
+    C.bloco(pagina, 'Não está chegando?').append(C.acao('Verificar os avisos', 'Confere cada etapa e mostra o que falta', diagnosticar), renovar);
+    pagina.appendChild(diagBox);
+    ajuda.innerHTML = MOVEL
+      ? '<p><b>iPhone:</b> em Ajustes › Notificações › NowFind, ligue Sons, Banners e Tela Bloqueada, com entrega imediata. Desligue o modo Foco. O NowFind precisa estar instalado na tela de início e o iPhone, no iOS 16.4 ou mais novo.</p><p><b>Android:</b> em Configurações › Apps › Chrome (ou NowFind) › Notificações, escolha Alertar e ligue som, pop-up e tela de bloqueio. Em Bateria, deixe o app sem restrições.</p><p>Com o celular no silencioso, o aviso aparece sem som.</p>'
+      : '<p>O navegador precisa estar aberto, mesmo que em segundo plano.</p><p>Confira se este site tem permissão de notificações no navegador e se o modo Não Perturbe do computador está desligado.</p>';
+    pagina.appendChild(C.dobra('Ajustes do ' + (MOVEL ? 'celular' : 'computador') + ' que bloqueiam avisos', ajuda));
   }
+  function bloqueado() {
+    return ehIOS() ? 'As notificações estão bloqueadas. No iPhone, abra Ajustes › Notificações › NowFind e permita.'
+      : 'As notificações estão bloqueadas para este site. Toque no ícone ao lado do endereço, abra as permissões e permita as notificações.';
+  }
+  function mostrarEstado(ativo) {
+    ligar.campo.checked = ativo;
+    testes.hidden = renovar.hidden = !ativo;
+    mostrarValor();
+    if (window.NFHomeAtualizar) window.NFHomeAtualizar();
+  }
+  async function atualizarPagina() {
+    montarPagina();
+    var sup = suporte(), falou = !!falas.firstChild;
+    ligar.campo.disabled = !sup.ok || ocupado;
+    if (!sup.ok) {
+      mostrarEstado(false);
+      dizer('nota', sup.motivo === 'ios' ? 'No iPhone e no iPad, os avisos funcionam com o NowFind na tela de início. Abra o NowFind no Safari, toque em Compartilhar, depois em Adicionar à Tela de Início, e volte aqui por esse ícone.' : T.semNav);
+    } else {
+      try { inscricao = await (await registro()).pushManager.getSubscription(); }
+      catch (er) { dizer('erro', 'Não consegui preparar os avisos neste aparelho. Atualize a página e tente de novo.'); return; }
+    }
+    var e;
+    try { e = await api(URL_PUSH, '/estado' + (inscricao ? '?endpoint=' + encodeURIComponent(inscricao.endpoint) : ''), 'GET'); }
+    catch (er) { dizer('erro', 'Sem conexão. Não consegui conferir os avisos.'); return; }
+    if (!e.j.ok) return;
+    prefs = e.j.prefs; preencher(Number(e.j.aparelhos) || 0);
+    if (!sup.ok) return;
+    estado.ativo = !!(inscricao && e.j.este_aparelho && Notification.permission === 'granted');
+    estado.eventos = !!(prefs && Number(prefs.eventos)); estado.cron = Date.parse(e.j.cron_ultima); estado.permissao = Notification.permission; estado.verificado = true;
+    mostrarEstado(estado.ativo);
+    if (Notification.permission === 'denied') dizer('erro', bloqueado());
+    else if (estado.ativo && !falou && !(Date.now() - estado.cron < 180000)) dizer('nota', 'O servidor de avisos está atrasado agora. Os lembretes podem demorar alguns minutos.');
+  }
+  async function trabalhar(fazer) {
+    if (ocupado) return;
+    ocupado = true; ligar.campo.disabled = true;
+    try { await fazer(); } finally { ocupado = false; await atualizarPagina(); }
+  }
+  function ativar(refazer) {
+    return trabalhar(async function () {
+      dizer('', '');
+      try {
+        var perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+        if (perm !== 'granted') return dizer('erro', perm === 'denied' ? bloqueado() : 'Para ligar, permita as notificações quando o aparelho perguntar.');
+        localStorage.removeItem('nf_push_desligado');
+        if (refazer === true) dizer('nota', 'Renovando o registro deste aparelho…');
+        await registrarAparelho(refazer === true);
+        dizer('certo', 'Avisos ligados ' + T.onde + '. Envie um teste para conferir.');
+      } catch (e) { dizer('erro', 'Não consegui ligar os avisos. ' + e.message); }
+    });
+  }
+  function desativar() {
+    return trabalhar(async function () {
+      localStorage.setItem('nf_push_desligado', '1');
+      try {
+        if (emCurso) await emCurso.catch(function () {});
+        var s = await (await registro()).pushManager.getSubscription();
+        if (s) { await s.unsubscribe(); await api(URL_PUSH, '/cancelar', 'POST', { endpoint: s.endpoint }); }
+        dizer('nota', 'Avisos desligados ' + T.onde + '.');
+      } catch (e) { dizer('erro', 'Não consegui confirmar. Confira a conexão e tente de novo.'); }
+    });
+  }
+  async function pedir(corpo) {
+    try { return (await api(URL_PUSH, '/testar', 'POST', corpo)).j; } catch (e) { return { erro: 'Sem conexão. Tente de novo.' }; }
+  }
+  async function testar() {
+    if (!inscricao) return;
+    dizer('nota', 'Enviando…');
+    var r = await pedir({ endpoint: inscricao.endpoint }), det = r.detalhes || [];
+    if (!r.ok) return dizer('erro', r.erro || 'Não consegui enviar o teste.');
+    var ruim = det.map(explicar).filter(function (x) { return !x.ok; })[0];
+    if (ruim || (!det.length && !r.enviados)) dizer('erro', ruim ? ruim.texto : 'O aparelho não aceitou o aviso agora. Toque em Renovar os avisos.');
+    else dizer('certo', 'Teste enviado. ' + T.dica);
+  }
+  async function testarDepois() {
+    var r = await pedir({ em_minutos: 1 });
+    if (!r.ok) dizer('erro', r.erro || 'Não consegui agendar o teste.');
+    else dizer('certo', MOVEL ? 'Agendado. Bloqueie o celular e espere até 2 minutos.' : 'Agendado. Feche ou troque de aba e espere até 2 minutos.');
+  }
+
+  /* o que avisar: vale para a conta, em todos os aparelhos. Nasce apagado e acende quando a resposta chega. */
+  function montarCampos() {
+    var ant = [['', 'Não avisar'], ['0', 'Na hora'], ['5', '5 min antes'], ['10', '10 min antes'], ['15', '15 min antes'], ['30', '30 min antes'], ['60', '1 h antes']];
+    var horas = [['', 'Desligado']]; for (var i = 6; i <= 11; i++) horas.push([('0' + i).slice(-2) + ':00', ('0' + i).slice(-2) + ':00']);
+    campos = {
+      eventos: C.chave('Meus eventos', 'Na antecedência que você escolhe em cada evento', false, function (v) { salvar({ eventos: v }); }),
+      padrao: C.escolha('Eventos sem lembrete', 'Quando o evento não tem antecedência própria', ant, '', function (v) { salvar({ padrao_min: v }); }),
+      espaco: C.escolha('Eventos das equipes', 'Só os de que você participa', [['0', 'Não avisar']].concat(ant.slice(2)), '0', function (v) { salvar({ espaco_min: v }); }),
+      resumo: C.escolha('Resumo do dia', 'Compromissos, prazos de hoje e atrasadas', horas, '', function (v) { salvar({ resumo_hora: v || null, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo' }); })
+    };
+    C.bloco(oQue, 'O que avisar').append(campos.eventos, campos.padrao, campos.espaco, campos.resumo);
+    campos.nota = el('p', 'cfg-nota', 'Vale para todos os seus aparelhos.'); oQue.appendChild(campos.nota);
+    apagar(true);
+  }
+  function apagar(v) { ['eventos', 'padrao', 'espaco', 'resumo'].forEach(function (k) { campos[k].campo.disabled = v; }); }
+  function preencher(aparelhos) {
+    if (!prefs) return;
+    apagar(false);
+    if (aparelhos !== undefined) campos.nota.textContent = 'Vale para todos os seus aparelhos.' + (aparelhos ? ' ' + aparelhos + (aparelhos === 1 ? ' está com os avisos ligados.' : ' estão com os avisos ligados.') : '');
+    function por(campo, v) { campo.campo.value = v == null ? '' : String(v); }
+    campos.eventos.campo.checked = !!Number(prefs.eventos);
+    campos.padrao.campo.disabled = !Number(prefs.eventos);
+    por(campos.padrao, prefs.padrao_min); por(campos.espaco, prefs.espaco_min || 0); por(campos.resumo, prefs.resumo_hora);
+  }
+  async function salvar(corpo) {
+    var r = {};
+    try { r = (await api(URL_PUSH, '/prefs', 'POST', corpo)).j; } catch (e) {}
+    if (r.ok) { prefs = r.prefs; estado.eventos = !!Number(prefs.eventos); }
+    else toast(r.erro || 'Não consegui salvar. Tente de novo.', true);
+    preencher();
+  }
+
+  /* passo a passo: em que ponto o aviso para */
+  function hora(iso) { var d = new Date(iso); return isNaN(d.getTime()) ? '' : ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function explicar(d) {
+    var st = Number(d.status), host = String(d.host || ''), nome = /apple/.test(host) ? 'A Apple' : /google|fcm/.test(host) ? 'O Google' : /mozilla/.test(host) ? 'O Firefox' : /windows|microsoft|notify/.test(host) ? 'A Microsoft' : 'O serviço de avisos';
+    if (st >= 200 && st < 300) return { ok: true, texto: nome + ' recebeu o aviso. Se ele não apareceu, confira as notificações nos ajustes do aparelho.' };
+    if (st === 404 || st === 410 || st === 401 || st === 403) return { ok: false, texto: 'O registro deste aparelho venceu. Toque em Renovar os avisos.' };
+    if (st === 429) return { ok: false, texto: 'Muitos envios seguidos. Espere alguns minutos.' };
+    return { ok: false, texto: nome + ' não recebeu o aviso agora' + (st ? ' (erro ' + st + ')' : '') + '. Tente de novo em alguns minutos.' };
+  }
+  async function diagnosticar() {
+    diagBox.replaceChildren();
+    var lista = C.bloco(diagBox, 'Resultado');
+    function item(ok, titulo, detalhe) {
+      var l = C.linha(titulo, detalhe), m = el('i', 'cfg-sinal ' + (ok ? 'ok' : 'falta'), ok ? '✓' : '!');
+      m.setAttribute('role', 'img'); m.setAttribute('aria-label', ok ? 'Certo' : 'Precisa de atenção');
+      l.insertBefore(m, l.firstChild); lista.appendChild(l);
+    }
+    var sup = suporte();
+    if (ehIOS()) item(instalado(), 'Aberto pela tela de início', instalado() ? 'Sim.' : 'Não. No Safari, toque em Compartilhar, depois em Adicionar à Tela de Início, e abra por esse ícone.');
+    if (!sup.ok) { if (sup.motivo !== 'ios') item(false, 'Navegador', T.semNav); return lista.scrollIntoView({ block: 'nearest' }); }
+    var perm = Notification.permission, reg = null, s = null, ej = {};
+    item(perm === 'granted', 'Permissão do aparelho', perm === 'granted' ? 'Concedida.' : perm === 'denied' ? bloqueado() : 'Ainda não pedida. Ligue os avisos no topo desta página.');
+    try { reg = await navigator.serviceWorker.getRegistration(); s = reg && await reg.pushManager.getSubscription(); } catch (e) {}
+    item(!!(reg && reg.active && !reg.waiting), 'NowFind em segundo plano', reg && reg.active && !reg.waiting ? 'Pronto.' : 'Falta atualizar. Feche o NowFind por completo e abra de novo.');
+    try { ej = (await api(URL_PUSH, '/estado' + (s ? '?endpoint=' + encodeURIComponent(s.endpoint) : ''), 'GET')).j || {}; } catch (e) {}
+    if (!ej.ok) item(false, 'Conexão com o servidor', 'Sem resposta agora. Confira a internet e tente de novo.');
+    else {
+      item(!!(s && ej.este_aparelho), 'Registro deste aparelho', s && ej.este_aparelho ? 'Registrado.' : estado.ativo ? 'Venceu. Toque em Renovar os avisos.' : 'Faltando. Ligue os avisos no topo desta página.');
+      var idade = ej.cron_ultima ? (Date.now() - new Date(ej.cron_ultima).getTime()) / 60000 : null;
+      item(idade !== null && idade < 3, 'Servidor de avisos', idade === null ? 'Sem resposta agora. Os avisos podem atrasar.' : idade < 3 ? 'Funcionando.' : 'Atrasado há ' + Math.round(idade) + ' minutos.');
+      (ej.ultimos || []).slice(0, 2).forEach(function (x) { var ex = explicar(x); item(ex.ok, 'Aviso das ' + hora(x.quando), ex.texto); });
+    }
+    lista.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  C.quando('avisos', atualizarPagina);
+  C.quando('', mostrarValor);
+  document.getElementById('modalConfig').addEventListener('close', function () { if (falas) dizer('', ''); if (diagBox) diagBox.replaceChildren(); if (aviso && modal) atualizarAgenda(); });
+
+  /* ---------- página Agendas: a agenda do NowFind em outro calendário ---------- */
+  var cxFeed = document.getElementById('cfgAgNossa');
+  function mudarFeed(acao, pergunta) {
+    return async function () {
+      if (pergunta && !confirm(pergunta)) return;
+      this.disabled = true;
+      var r = {};
+      try { r = (await api(URL_FEED, '', 'POST', { acao: acao })).j; } catch (e) {}
+      if (!r.ok) { this.disabled = false; return toast(r.erro || 'Não consegui agora. Tente de novo.', true); }
+      pintarFeed(r);
+    };
+  }
+  function pintarFeed(dados) {
+    cxFeed.replaceChildren();
+    var b = C.bloco(cxFeed, 'NowFind no seu calendário', 'Seus eventos, os das equipes e os prazos das tarefas no Google Agenda, no Calendário da Apple ou no Outlook. Só leitura: o que você mudar lá não volta para cá.');
+    if (!dados.existe) { b.appendChild(C.acao('Criar o link da minha agenda', null, mudarFeed('gerar'))); return; }
+    var u = dados.url, web = u.replace(/^https:/, 'webcal:'), passos = el('div');
+    var apple = C.acao(MOVEL ? 'Adicionar no iPhone' : 'Adicionar no Calendário da Apple', null, web); apple.removeAttribute('target');
+    b.append(apple, C.acao('Adicionar no Google Agenda', null, 'https://calendar.google.com/calendar/u/0/r?cid=' + encodeURIComponent(web)),
+      C.acao('Copiar o link', 'Para o Outlook e outros aplicativos', function () { copiar(u); }),
+      C.acao('Trocar o link', 'O atual para de funcionar', mudarFeed('gerar', 'O link atual para de funcionar e quem já usa precisa adicionar o novo. Continuar?')),
+      C.acao('Desativar o link', null, mudarFeed('revogar', 'Desativar o link? O outro calendário deixa de receber os seus eventos.'), 'cfg-perigo'));
+    passos.innerHTML = MOVEL
+      ? '<p><b>iPhone:</b> toque em Adicionar no iPhone e confirme a assinatura do calendário.</p><p><b>Android:</b> toque em Adicionar no Google Agenda e confirme com a sua conta. Se não aparecer, abra o Google Agenda no computador e use Outras agendas › De um URL.</p><p>O outro aplicativo pode levar algumas horas para atualizar. O link é secreto: quem tiver vê a sua agenda.</p>'
+      : '<p><b>Google Agenda:</b> clique em Adicionar no Google Agenda e confirme. O calendário aparece em Outras agendas.</p><p><b>Apple:</b> clique em Adicionar no Calendário da Apple e confirme a assinatura.</p><p><b>Outlook:</b> copie o link e use Adicionar calendário › Assinar da Web.</p><p>O outro aplicativo pode levar algumas horas para atualizar. O link é secreto: quem tiver vê a sua agenda.</p>';
+    cxFeed.appendChild(C.dobra('Como adicionar', passos));
+  }
+  function copiar(texto) {
+    function manual() { prompt('Copie o link:', texto); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(function () { toast('Link copiado.'); }, manual); else manual();
+  }
+  C.quando('agendas', function () {
+    api(URL_FEED, '', 'GET').then(function (r) { pintarFeed(r.j && r.j.ok ? r.j : { existe: false }); })
+      .catch(function () { cxFeed.replaceChildren(C.recado('erro', 'Sem conexão. Não consegui carregar as agendas.')); });
+  });
+
   window.NowFindCelular = { movel: MOVEL, abrir: abrir, tocar: tocar, estado: function () { return estado; }, atualizarEstado: NowFindEstado, suporte: suporte };
 
   /* Mantém a inscrição dos avisos viva sozinha: ao abrir o app (inclusive pelo ícone da
@@ -20361,16 +20270,10 @@ var NFCalculo = (function () {
     try{
       if(!tokenAtual() || localStorage.getItem('nf_push_desligado')) return;
       if(suporte().ok && Notification.permission==='granted' && await sincronizarAvisos(true) && estado.ativo && estado.eventos)return;
-      if(!MOVEL || document.querySelector('.nf-cel-folha'))return;
-      if(document.getElementById('nfConviteAvisos') || document.getElementById('nfAtivarAgenda'))return;
-      var nota=h('div'); nota.id='nfAtivarAgenda';
-      nota.style.cssText='position:fixed;z-index:9501;bottom:calc(82px + env(safe-area-inset-bottom));left:12px;right:12px;margin:auto;max-width:460px;background:#14213c;color:white;padding:14px;border-radius:14px;display:flex;align-items:center;gap:10px;font-size:14px';
-      nota.appendChild(h('span',null,'Confira os avisos para receber lembretes com o app fechado.'));
-      var btn=h('button','nf-cel-botao nf-prim','Configurar'); btn.type='button';
-      btn.onclick=function(){nota.remove();abrir();};nota.appendChild(btn);
-      var x=h('button',null,'×');x.type='button';x.setAttribute('aria-label','Fechar');x.style.cssText='background:transparent;border:0;color:white;font-size:24px';
-      x.onclick=function(){nota.remove();};nota.appendChild(x);document.body.appendChild(nota);
-      setTimeout(function(){nota.remove();},15000);
+      if(!MOVEL || C.aberta())return;
+      if(sessionStorage.getItem('nf_convite_evento')) return;
+      sessionStorage.setItem('nf_convite_evento','1');
+      nfAviso('Ligue os avisos para receber este lembrete com o app fechado.',[['Ligar',abrir],['Agora não',function(){}]],15000);
     }catch(e){}
   };
   window.addEventListener('online',function(){sincronizarAvisos(true);});
@@ -20387,52 +20290,15 @@ var NFCalculo = (function () {
     try {
       if (!tokenAtual() || !instalado() || !suporte().ok || Notification.permission !== 'default') return;
       if (localStorage.getItem('nowfind_convite_avisos') === 'fechado') return;
-      if (document.getElementById('nfConviteAvisos') || document.getElementById('nfAtivarAgenda')) return;
-      var bar = h('div'); bar.id = 'nfConviteAvisos'; bar.setAttribute('role', 'status');
-      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9500;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--n-card,#141D30);color:var(--n-tx,#fff);border:1px solid rgba(59,130,246,.5);box-shadow:0 12px 40px rgba(0,0,0,.45);font-size:13.5px;max-width:560px;margin:0 auto';
-      var t = h('span', null, 'Ative os avisos para receber os lembretes com o app fechado.'); t.style.flex = '1';
-      var ok = h('button', null, 'Ativar'); ok.type = 'button';
-      ok.style.cssText = 'border:0;border-radius:10px;padding:8px 14px;background:#3B82F6;color:#fff;font:inherit;font-weight:800;cursor:pointer';
-      var x = h('button', null, '×'); x.type = 'button'; x.setAttribute('aria-label', 'Fechar');
-      x.style.cssText = 'border:0;background:transparent;color:inherit;font-size:20px;cursor:pointer;opacity:.7';
-      ok.addEventListener('click', async function () {
-        bar.remove();
-        try {
-          var perm = await Notification.requestPermission();
-          if (perm === 'granted') { localStorage.removeItem('nf_push_desligado'); await sincronizarAvisos(true); abrir(); }
-        } catch (e) { abrir(); }
-      });
-      x.addEventListener('click', function () { bar.remove(); try { localStorage.setItem('nowfind_convite_avisos', 'fechado'); } catch (e) {} });
-      bar.appendChild(t); bar.appendChild(ok); bar.appendChild(x); document.body.appendChild(bar);
+      nfAviso('Ligue os avisos para receber os lembretes com o app fechado.', [['Ligar', async function () {
+        try { if (await Notification.requestPermission() === 'granted') { localStorage.removeItem('nf_push_desligado'); await sincronizarAvisos(true); } } catch (e) {}
+        abrir();
+      }], ['Agora não', function () { try { localStorage.setItem('nowfind_convite_avisos', 'fechado'); } catch (e) {} }]], 0);
     } catch (e) {}
   }, 4000);
 
-  /* seção "Celular" dentro das Configurações */
-  (function () {
-    var f = document.querySelector('#modalConfig .folha');
-    if (!f || document.getElementById('cfgCelularSec')) return;
-    var sec = document.createElement('div'); sec.id = 'cfgCelularSec';
-    var rot = document.createElement('label'); rot.textContent = T.secao; sec.appendChild(rot);
-    var b = document.createElement('button'); b.type = 'button'; b.id = 'btnCelularCfg';
-    b.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--borda,#DDDDE8);background:transparent;color:inherit;font:inherit;cursor:pointer';
-    var t = document.createElement('span'); t.style.cssText = 'flex:1;min-width:0';
-    var t1 = document.createElement('b'); t1.style.display = 'block'; t1.textContent = T.item;
-    var t2 = document.createElement('small'); t2.id = 'cfgCelularStatus'; t2.style.cssText = 'display:block;color:inherit;opacity:.75;margin-top:2px;font-size:12.5px'; t2.textContent = T.itemSub;
-    t.appendChild(t1); t.appendChild(t2); b.appendChild(t);
-    var seta = document.createElement('span'); seta.textContent = '›'; seta.style.cssText = 'font-size:22px;opacity:.5'; b.appendChild(seta);
-    b.addEventListener('click', function () { var x = document.getElementById('modalConfig'); if (x) x.classList.add('oculto'); abrir(); });
-    sec.appendChild(b);
-    var ref = f.querySelector('p.dica');
-    if (ref) f.insertBefore(sec, ref); else f.appendChild(sec);
-    function status() {
-      var el = document.getElementById('cfgCelularStatus'); if (!el) return;
-      NowFindEstado().then(function (e) { el.textContent = suporte().ok ? (e.ativo ? T.statusAtivo : T.statusOff) : T.itemSub; });
-    }
-    ['btnConfigHome', 'btnConfigLateral', 'btnConfig'].forEach(function (id) { var x = document.getElementById(id); if (x) x.addEventListener('click', function () { setTimeout(status, 50); }); });
-    status();
-  })();
 })();
-/* ===== AJUSTES 53 - FIM ===== */
+/* ===== AVISOS - FIM ===== */
 
 /* ===== AJUSTES 54 - TELA INICIAL MODERNA (sem o clima) ===== */
 (function () {
@@ -22018,7 +21884,7 @@ var NFCalculo = (function () {
   mostrarBotao();
 })();
 /* ===== AJUSTES 59 - FIM ===== */
-/* ===== AJUSTES 60 - AGENDA DO CELULAR / EXTERNA (SÓ LEITURA) NO CALENDÁRIO ===== */
+/* ===== OUTRAS AGENDAS (SÓ LEITURA) NO CALENDÁRIO ===== */
 (function () {
   if (window.NFAgExt || typeof URL_CONTA === 'undefined' || typeof carregarEventosHome !== 'function') return;
   window.NFAgExt = true;
@@ -22034,7 +21900,6 @@ var NFCalculo = (function () {
     var j = {}; try { j = await r.json(); } catch (e) {}
     return { status: r.status, j: j };
   }
-  function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 
   /* traz os eventos de fora junto com os do NowFind, sempre marcados como somente leitura */
   var base = carregarEventosHome;
@@ -22071,86 +21936,59 @@ var NFCalculo = (function () {
     if (window.NFHomeAtualizar) window.NFHomeAtualizar();
   }
 
-  /* ---------- janela para conectar ---------- */
-  function abrir() {
-    var fundo = h('div', 'nf-v-modal'), folha = h('div', 'nf-v-folha');
-    folha.setAttribute('role', 'dialog'); folha.setAttribute('aria-label', NOME);
-    folha.appendChild(h('h3', null, NOME + ' (só leitura)'));
-    folha.appendChild(h('p', 'nf-dica', 'Mostra no calendário do NowFind os compromissos que você já tem em ' + (MOVEL ? 'outro aplicativo do celular' : 'outra agenda') + ' (Apple, Google, Outlook). Eles não podem ser editados aqui. Nada é enviado de volta.'));
-    var lista = h('div'); folha.appendChild(lista);
-    var passos = h('div', 'nf-dica');
-    passos.innerHTML = '<b>No iPhone (app Calendário):</b> toque em "Calendários", no (i) ao lado do calendário, ative <b>Calendário Público</b>, toque em <b>Compartilhar Link</b> e copie.<br><b>No Google Agenda (computador):</b> Configurações do calendário &gt; <b>Endereço secreto no formato iCal</b>.<br><b>Dica:</b> use um calendário só para isso. Quem tiver o link consegue ler os eventos dele.';
-    folha.appendChild(passos);
-    var nome = document.createElement('input'); nome.type = 'text'; nome.maxLength = 40; nome.placeholder = 'Nome (ex.: Família)';
-    var link = document.createElement('input'); link.type = 'text'; link.placeholder = 'Cole o link (webcal://... ou https://...)';
-    [nome, link].forEach(function (i) { i.style.cssText = 'width:100%;margin:0 0 8px;padding:11px 12px;border-radius:12px;border:1px solid var(--borda,#DDDDE8);background:transparent;color:inherit;font:inherit;font-size:14px'; folha.appendChild(i); });
-    var msg = h('div', 'nf-dica'); folha.appendChild(msg);
-    var ac = h('div', 'nf-v-acoes');
-    var fe = h('button', 'nf-v-btn', 'Fechar'); fe.type = 'button';
-    var ad = h('button', 'nf-v-btn nf-v-prim', 'Conectar'); ad.type = 'button';
-    ac.appendChild(fe); ac.appendChild(ad); folha.appendChild(ac);
-    fundo.appendChild(folha); document.body.appendChild(fundo);
-    function fechar() { fundo.remove(); }
-    fe.onclick = fechar; fundo.addEventListener('click', function (e) { if (e.target === fundo) fechar(); });
-    async function pintar() {
-      lista.textContent = '';
-      var x = await api('/lista', 'GET');
-      (x.j.agendas || []).forEach(function (a) {
-        var l = h('div'); l.style.cssText = 'display:flex;align-items:center;gap:10px;padding:9px 12px;margin:0 0 8px;border-radius:12px;border:1px solid var(--borda,#DDDDE8)';
-        var t = h('div'); t.style.cssText = 'flex:1;min-width:0';
-        var b1 = h('b', null, a.nome); b1.style.display = 'block';
-        var b2 = h('small', null, a.ultimo_erro ? 'Erro: ' + a.ultimo_erro : (a.ultimo_ok_em ? 'Lida com sucesso' : 'Aguardando')); b2.style.cssText = 'opacity:.7;' + (a.ultimo_erro ? 'color:#E5202E;opacity:1' : '');
-        t.appendChild(b1); t.appendChild(b2);
-        var rm = h('button', 'nf-v-btn', 'Remover'); rm.type = 'button';
-        rm.onclick = async function () {
-          if (!confirm('Remover "' + a.nome + '" do NowFind? A agenda original não é afetada.')) return;
-          var removida = await api('/remover', 'POST', { id: a.id });
-          if (!removida.j.ok) { msg.textContent = removida.j.erro || 'Não consegui remover a agenda.'; return; }
-          invalidarCache();
-          await pintar();
-          await recarregar();
-        };
-        l.appendChild(t); l.appendChild(rm); lista.appendChild(l);
-      });
-      if (!(x.j.agendas || []).length) lista.appendChild(h('div', 'nf-dica', 'Nenhuma agenda conectada ainda.'));
+  /* ---------- Configurações › Agendas: compromissos de outro calendário aqui ---------- */
+  var C = NFConfig, caixa = document.getElementById('cfgAgFora'), lista = null, falas;
+  function dizer(tipo, texto) { falas.replaceChildren(); if (texto) falas.appendChild(C.recado(tipo, texto)); }
+  function montar() {
+    if (lista) return;
+    lista = C.bloco(caixa, 'Outras agendas no NowFind'); lista.hidden = true;
+    var f = el('form', 'cfg-bloco cfg-form'), passos = el('div');
+    var nome = campo('Nome', 'Ex.: Família', 40), link = campo('Link da agenda', 'webcal:// ou https://'); link.inputMode = 'url';
+    var ok = C.botao('Conectar agenda', function () {}, 'prim'); ok.type = 'submit';
+    function campo(rotulo, dica, max) {
+      var l = el('label', 'cfg-campo', rotulo), i = el('input'); i.type = 'text'; i.placeholder = dica; i.autocomplete = 'off'; if (max) i.maxLength = max;
+      l.appendChild(i); f.appendChild(l); return i;
     }
-    ad.onclick = async function () {
-      if (!link.value.trim()) { msg.textContent = 'Cole o link da agenda.'; return; }
-      ad.disabled = true; msg.textContent = 'Lendo a agenda...';
-      var x = await api('/adicionar', 'POST', { nome: nome.value, url: link.value });
-      ad.disabled = false;
-      if (!x.j.ok) { msg.textContent = x.j.erro || 'Não consegui conectar.'; return; }
-      msg.textContent = 'Conectada. ' + x.j.proximos60dias + ' compromisso(s) nos próximos 60 dias.';
+    f.appendChild(ok);
+    falas = el('div');
+    caixa.append(f, falas, el('p', 'cfg-nota', 'Só leitura: os compromissos aparecem no seu calendário e continuam sendo editados no aplicativo de origem.'));
+    passos.innerHTML = '<p><b>iPhone, no app Calendário:</b> toque em Calendários, no (i) ao lado do calendário, ligue Calendário Público, toque em Compartilhar Link e copie.</p><p><b>Google Agenda, no computador:</b> em Configurações do calendário, copie o Endereço secreto no formato iCal.</p><p>Prefira um calendário só para isso: quem tiver o link consegue ler os eventos dele.</p>';
+    caixa.appendChild(C.dobra('Onde encontro o link?', passos));
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!link.value.trim()) { dizer('erro', 'Cole o link da agenda.'); return link.focus(); }
+      ok.disabled = true; dizer('nota', 'Lendo a agenda…');
+      var x = {};
+      try { x = (await api('/adicionar', 'POST', { nome: nome.value, url: link.value })).j; } catch (er) {}
+      ok.disabled = false;
+      if (!x.ok) return dizer('erro', x.erro || 'Não consegui conectar. Confira o link e a internet.');
+      var n = Number(x.proximos60dias) || 0;
+      dizer('certo', 'Agenda conectada. ' + (n === 1 ? '1 compromisso' : n + ' compromissos') + ' nos próximos 60 dias.');
       link.value = ''; nome.value = ''; invalidarCache();
       await pintar(); await recarregar();
-    };
-    pintar();
+    });
+  }
+  async function pintar() {
+    var x = {};
+    try { x = (await api('/lista', 'GET')).j; } catch (e) {}
+    var agendas = x.agendas || [];
+    lista.replaceChildren(); lista.hidden = !agendas.length;
+    agendas.forEach(function (a) {
+      var l = C.linha(a.nome, a.ultimo_erro ? 'Não consegui ler: ' + a.ultimo_erro : a.ultimo_ok_em ? 'Funcionando' : 'Aguardando a primeira leitura', C.botao('Remover', async function () {
+        if (!confirm('Remover "' + a.nome + '" do NowFind? A agenda original não muda.')) return;
+        var r = {};
+        try { r = (await api('/remover', 'POST', { id: a.id })).j; } catch (e) {}
+        if (!r.ok) return dizer('erro', r.erro || 'Não consegui remover a agenda.');
+        dizer('nota', 'Agenda removida.'); invalidarCache();
+        await pintar(); await recarregar();
+      }));
+      l.classList.toggle('com-erro', !!a.ultimo_erro); lista.appendChild(l);
+    });
   }
   async function recarregar() { try { await carregarEventosHome(); } catch (e) {} }
-
-  /* ---------- item nas Configurações ---------- */
-  (function () {
-    var f = document.querySelector('#modalConfig .folha');
-    if (!f || document.getElementById('cfgAgExtSec')) return;
-    var sec = document.createElement('div'); sec.id = 'cfgAgExtSec';
-    var rot = document.createElement('label'); rot.textContent = NOME; sec.appendChild(rot);
-    var b = document.createElement('button'); b.type = 'button';
-    b.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--borda,#DDDDE8);background:transparent;color:inherit;font:inherit;cursor:pointer';
-    var t = document.createElement('span'); t.style.cssText = 'flex:1;min-width:0';
-    var t1 = document.createElement('b'); t1.style.display = 'block'; t1.textContent = 'Ver compromissos de outra agenda aqui';
-    var t2 = document.createElement('small'); t2.style.cssText = 'display:block;opacity:.75;margin-top:2px;font-size:12.5px'; t2.textContent = 'Só leitura: Apple, Google ou Outlook por link';
-    t.appendChild(t1); t.appendChild(t2); b.appendChild(t);
-    var seta = document.createElement('span'); seta.textContent = '›'; seta.style.cssText = 'font-size:22px;opacity:.5'; b.appendChild(seta);
-    b.addEventListener('click', function () { var x = document.getElementById('modalConfig'); if (x) x.classList.add('oculto'); abrir(); });
-    sec.appendChild(b);
-    var ref = document.getElementById('cfgCelularSec');
-    if (ref && ref.nextSibling) f.insertBefore(sec, ref.nextSibling);
-    else { var d = f.querySelector('p.dica'); if (d) f.insertBefore(sec, d); else f.appendChild(sec); }
-  })();
-  window.NFAgExtAbrir = abrir;
-
+  C.quando('agendas', function () { montar(); dizer('', ''); pintar(); });
 })();
-/* ===== AJUSTES 60 - FIM ===== */
+/* ===== OUTRAS AGENDAS - FIM ===== */
 
 
 restaurarSessao();
@@ -22309,14 +22147,6 @@ restaurarSessao();
 /* AJUSTES 63 - layout do protótipo: barra superior com busca e blocos do painel */
 (function(){
   var NOMES_TELA = { hoje:'Meu dia', projetos:'Projetos', espaco:'Equipes', ia:'IA', revisao:'Planejar', entrada:'Entrada' };
-  var SVG = 'http://www.w3.org/2000/svg';
-
-  function svgEl(tag, attrs){
-    var n = document.createElementNS(SVG, tag);
-    Object.keys(attrs || {}).forEach(function(k){ n.setAttribute(k, attrs[k]); });
-    return n;
-  }
-  function ehFeita(i){ return i.status === 'realizado' || i.status === 'validado'; }
 
   /* ---------- barra superior ---------- */
   var topo = null, caixaBusca = null, campo = null, sino = null, trilha = null;
@@ -22349,22 +22179,14 @@ restaurarSessao();
 
     sino = el('button', 'nf-sino');
     sino.type = 'button';
-    sino.setAttribute('aria-label', 'Tarefas atrasadas');
-    sino.appendChild(svgIcone());
-    sino.addEventListener('click', function(){
-      if (document.body.classList.contains('home-aberta')){
-        try { abrirAmbientePelaHome('pessoal'); } catch (e) {}
-        setTimeout(function(){ try { trocarTela('hoje'); } catch (e) {} }, 250);
-      } else trocarTela(nfEscopoAmbiente() === 'compartilhado' ? 'espaco' : 'hoje');
-    });
+    sino.setAttribute('aria-haspopup', 'dialog');
+    sino.appendChild(NFConfig.icone('avisos'));
+    sino.addEventListener('click', function(){ NFAvisos.abrir(sino); });
     var tema = $('nfTemaRapido'), config = $('btnConfigHome');
     if (tema) { tema.classList.add('nf-topo-acao','nf-topo-home'); topo.appendChild(tema); }
     if (config) {
       config.classList.add('nf-topo-acao','nf-topo-home');
-      config.replaceChildren(svgEl('svg', {viewBox:'0 0 24 24', fill:'none', stroke:'currentColor','stroke-width':1.7,'aria-hidden':'true'}));
-      var paleta = config.firstChild;
-      paleta.appendChild(svgEl('path',{d:'M12 3a9 9 0 1 0 0 18h1.3a1.7 1.7 0 0 0 1.2-2.9 1.7 1.7 0 0 1 1.2-2.9h2.1c2 0 3.2-1.4 3.2-3.2A9 9 0 0 0 12 3Z'}));
-      [[7,11],[10,7],[15,7],[18,11]].forEach(function(p){paleta.appendChild(svgEl('circle',{cx:p[0],cy:p[1],r:1,fill:'currentColor',stroke:'none'}));});
+      config.replaceChildren(NFConfig.icone('config'));
       topo.appendChild(config);
     }
     topo.appendChild(sino);
@@ -22478,28 +22300,19 @@ restaurarSessao();
     if (compacto) campo.placeholder = 'Buscar…';
     var noProjeto = escopo && projEspAberto && !$('view-espaco').classList.contains('oculto') && !$('espProjeto').classList.contains('oculto');
     topo.querySelector('.nf-topo-nova').hidden = !!noProjeto || (escopo === 'compartilhado' && !equipe);
-    var hoje = homeDataLocalISO(new Date());
-    var tarefas = escopo === 'compartilhado'
-      ? (equipe ? Object.values(projEsp).flatMap(function(p){ return p.dados.ciclo && p.dados.ciclo.estado !== 'ativo' ? [] : p.dados.tarefas || []; }) : [])
-      : nfSoAtivas(dados.itens || []).filter(function(t){ return !escopo || nfItemDoAmbiente(t, escopo); });
-    var atrasadas = tarefas.filter(function(i){
-      return !ehFeita(i) && prazoEhData(i.prazo) && i.prazo < hoje;
-    }).length;
-    if (contagemSino === atrasadas) return;
-    contagemSino = atrasadas;
+    pintarSino();
+  }
+  /* o número é o mesmo em qualquer tela: só o que ainda não foi visto na central */
+  function pintarSino(){
+    if (!sino || !window.NFAvisos) return;
+    var n = NFAvisos.contar();
+    if (contagemSino === n) return;
+    contagemSino = n;
     sino.querySelector('.nf-sino-n')?.remove();
-    if (atrasadas){
-      sino.appendChild(el('span', 'nf-sino-n', String(atrasadas > 9 ? '9+' : atrasadas)));
-      sino.title = atrasadas + (atrasadas === 1 ? ' tarefa atrasada' : ' tarefas atrasadas');
-    } else sino.title = 'Nada atrasado';
+    if (n) sino.appendChild(el('span', 'nf-sino-n', n > 9 ? '9+' : String(n)));
+    sino.title = 'Notificações'; sino.setAttribute('aria-label', n ? 'Notificações, ' + n + (n === 1 ? ' nova' : ' novas') : 'Notificações');
   }
-  function svgIcone(){
-    var s = svgEl('svg', { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
-    s.appendChild(svgEl('path', { d: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9' }));
-    s.appendChild(svgEl('path', { d: 'M13.7 21a2 2 0 0 1-3.4 0' }));
-    return s;
-  }
-
+  window.nfPintarSino = pintarSino;
   var trocarTelaAntes = trocarTela;
   trocarTela = function(nome){
     telaAtual = nome;
@@ -22779,10 +22592,10 @@ restaurarSessao();
     return resultado;
   };
 })();
-/* AJUSTES 66 - "Meu plano" nas Configurações: ver o plano, assinar e cancelar */
+/* Configurações › Assinatura: ver o plano, assinar, cancelar e desistir */
 (function(){
   var NOME = { gratis: 'Grátis', equipe: 'Time', pro: 'Pro' };
-  var caixa = null, estado = null, ocupado = false;
+  var caixa = document.getElementById('cfgPlano'), estado = null, ocupado = false;
 
   function api(caminho, metodo, corpo){
     return fetch(URL_CONTA + caminho, {
@@ -22794,25 +22607,17 @@ restaurarSessao();
   function dinheiro(n){ return 'R$ ' + String(n).replace('.', ','); }
   function dataBR(iso){ var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR'); }
 
-  function montar(){
-    if (caixa) return true;
-    var topo = document.getElementById('cfgMenu');
-    if (!topo) return false;
-    caixa = el('section', 'nf-plano');
-    topo.parentNode.insertBefore(caixa, topo.nextSibling);
-    return true;
-  }
-
   function msg(texto, erro){
     var m = caixa.querySelector('.nf-plano-msg');
-    if (!m){ m = el('p', 'nf-plano-msg'); caixa.appendChild(m); }
+    if (!m){ m = el('p'); caixa.appendChild(m); }
     m.textContent = texto || '';
-    m.className = 'nf-plano-msg' + (erro ? ' erro' : '');
+    m.className = 'cfg-recado nf-plano-msg ' + (erro ? 'erro' : 'certo');
+    m.scrollIntoView({ block: 'nearest' });
   }
 
   function formulario(plano, ciclo, rotulo){
     var f = el('form', 'nf-plano-form');
-    f.appendChild(el('b', null, 'Assinar ' + NOME[plano] + ' · ' + rotulo));
+    f.appendChild(el('b', null, 'Assinar ' + NOME[plano] + ', ' + rotulo));
     var lab = el('label', null, 'Seu CPF (exigido para emitir a cobrança)');
     var inp = el('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.placeholder = '000.000.000-00'; inp.maxLength = 14;
     inp.autocomplete = 'off';
@@ -22855,9 +22660,7 @@ restaurarSessao();
     formas.forEach(function(f, i){
       var bt = el('button', 'nf-plano-btn' + (i ? ' nf-plano-btn2' : ''), formas.length < 2 ? 'Assinar' : i ? 'Por ano: ' + dinheiro(f[1]) : 'Por mês: ' + dinheiro(f[1])); bt.type = 'button';
       bt.addEventListener('click', function(){
-        caixa.innerHTML = '';
-        caixa.appendChild(el('h3', null, 'Meu plano'));
-        caixa.appendChild(formulario(plano, f[0], dinheiro(f[1]) + (f[0] === 'anual' ? ' por ano' : ' por mês')));
+        caixa.replaceChildren(formulario(plano, f[0], dinheiro(f[1]) + (f[0] === 'anual' ? ' por ano' : ' por mês')));
       });
       o.appendChild(bt); if (f[2]) o.appendChild(el('small', null, f[2]));
     });
@@ -22865,76 +22668,66 @@ restaurarSessao();
   }
 
   function desenhar(){
-    if (!caixa) return;
-    caixa.innerHTML = '';
-    caixa.appendChild(el('h3', null, 'Meu plano'));
-    if (!estado){ caixa.appendChild(el('p', 'dica', 'Carregando...')); return; }
+    caixa.replaceChildren();
+    if (!estado){ caixa.appendChild(el('p', 'cfg-nota', 'Carregando…')); return; }
+    var C = NFConfig, st = estado.assinatura && estado.assinatura.status, ate = estado.valido_ate && dataBR(estado.valido_ate);
     var topo = el('div', 'nf-plano-atual');
-    topo.appendChild(el('strong', null, estado.proprietario ? 'Pro · Proprietário' : NOME[estado.plano] || estado.plano));
-    var st = estado.assinatura && estado.assinatura.status;
-    var linha = estado.valido_ate ? ('válido até ' + dataBR(estado.valido_ate)) : (estado.plano === 'gratis' ? 'Tarefas, projetos, agenda e a análise de cada projeto. Sem IA e sem espaços próprios.' : 'sem data de vencimento');
-    if (estado.proprietario) linha = 'Vitalício · Sem cobrança ou renovação';
-    if (st === 'cancelada' && estado.valido_ate) linha += ' · renovação cancelada';
-    if (st === 'aguardando') linha = 'aguardando a confirmação do pagamento';
-    if (st === 'atrasada') linha += ' · pagamento em atraso';
-    topo.appendChild(el('span', null, linha));
+    topo.append(el('strong', null, estado.proprietario ? 'Pro, proprietário' : NOME[estado.plano] || estado.plano), el('span', null,
+      estado.proprietario ? 'Vitalício, sem cobrança.'
+      : st === 'aguardando' ? 'Aguardando a confirmação do pagamento.'
+      : ate ? (st === 'cancelada' ? 'Vale até ' + ate + '. A renovação está cancelada.' : st === 'atrasada' ? 'Vale até ' + ate + '. O pagamento está em atraso.' : st === 'ativa' ? 'Vale até ' + ate + ' e renova sozinho.' : 'Vale até ' + ate + '.')
+      : estado.plano === 'gratis' ? 'Tarefas, projetos, agenda e a análise de cada projeto. Sem IA e sem espaços próprios.' : 'Sem data de vencimento.'));
     caixa.appendChild(topo);
-
-    if (estado.proprietario) {
-      var gestao = el('a','nf-plano-link','Abrir painel de gestão →'); gestao.href = '/gestao/'; caixa.appendChild(gestao);
-      caixa.appendChild(el('p','dica','Espaços e grupos ilimitados, Study completo e Library sem limite de livros. A cota de IA do Pro vale para toda a conta.'));
-      return;
-    }
-    if (estado.plano === 'equipe' || estado.plano === 'pro') {
-      caixa.appendChild(el('p','dica','Study incluído sem custo adicional. Grupos ilimitados e tutor com a cota de IA do plano.'));
-    }
+    if (estado.proprietario) { C.bloco(caixa, null, 'Espaços e grupos ilimitados, Study completo e Library sem limite de livros. A cota de IA do Pro vale para toda a conta.').appendChild(C.acao('Abrir painel de gestão', null, '/gestao/')); return; }
     if (!estado.pagamento_ligado) return;
-    var opcoes = el('div', 'nf-plano-ops');
-    var pm = estado.precos.pro.mensal, pa = estado.precos.pro.anual;
-    if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'Time', ['1 espaço compartilhado, com chat e agenda', 'Reunião do projeto: a decisão vira tarefa', 'O que falta no projeto, com a equipe e com IA', 'Diagnóstico de riscos nos seus projetos', '1 link para quem só acompanha', 'Study: grupos sem limite e tutor de IA', 'Muse conectado às tarefas e ao Study', '30 pedidos de IA por dia'], [['mensal', estado.precos.equipe.mensal]]));
+
+    var opcoes = el('div', 'nf-plano-ops'), pm = estado.precos.pro.mensal, pa = estado.precos.pro.anual;
+    if (estado.plano === 'gratis') opcoes.appendChild(opcao('equipe', 'Time', ['1 espaço compartilhado, com chat e agenda', 'Reunião do projeto: a decisão vira tarefa', 'O que falta no projeto, com a equipe e com IA', 'Diagnóstico de riscos nos seus projetos', '1 link para quem só acompanha', 'Study: grupos sem limite e tutor de IA', 'Muse conectado às tarefas e ao Study', '30 pedidos de IA por dia'], [['mensal', estado.precos.equipe.mensal]]));
     if (estado.plano !== 'pro') opcoes.appendChild(opcao('pro', 'Pro', ['Tudo do Time', 'Espaços compartilhados sem limite', 'Todos os projetos em uma tela', 'Projeto novo a partir de um antigo', 'Até 50 links de acompanhamento', '100 livros no Library', '100 pedidos de IA por dia'], [['mensal', pm], ['anual', pa, pm * 12 > pa ? 'No ano, sai R$ ' + (pm * 12 - pa) + ' mais barato que pagar por mês.' : '']]));
-    if (opcoes.children.length) caixa.appendChild(opcoes);
+    if (opcoes.children.length) caixa.append(el('h3', 'cfg-tit', estado.plano === 'gratis' ? 'Planos' : 'Mudar de plano'), opcoes);
 
-    if (estado.desistir_ate){
-      var ds = el('div', 'nf-plano-desistir');
-      ds.appendChild(el('p', 'dica', 'Você está no prazo de 7 dias para desistir (até ' + dataBR(estado.desistir_ate) + '). Desistindo, devolvemos todo o valor pago e o plano é encerrado na hora.'));
-      var bd = el('button', 'nf-plano-link', 'Desistir e receber o reembolso'); bd.type = 'button';
-      bd.addEventListener('click', function(){
+    var renova = st === 'ativa' || st === 'atrasada';
+    if (renova || estado.desistir_ate){
+      var b = C.bloco(caixa, 'Gerenciar');
+      if (renova) b.appendChild(C.acao('Cancelar a renovação', ate ? 'O plano continua até ' + ate : null, function(){
+        nfConfirmarSaida('Cancelar a renovação?', 'Seu plano continua valendo' + (ate ? ' até ' + ate : ' até o fim do período pago') + ' e não será cobrado de novo.', 'Cancelar a renovação').then(function(m){
+          if (m) enviar('/cancelar-assinatura', { motivo: m.motivo, comentario: m.comentario }, 'Renovação cancelada.', 'Não foi possível cancelar agora.');
+        });
+      }));
+      if (estado.desistir_ate) b.appendChild(C.acao('Desistir e receber o reembolso', 'Até ' + dataBR(estado.desistir_ate) + '. Devolvemos todo o valor pago e o plano termina na hora', function(){
         nfConfirmarSaida('Desistir da assinatura?', 'O valor pago será devolvido pelo mesmo meio de pagamento e o plano volta para o Grátis agora.', 'Desistir e receber o reembolso').then(function(m){
-        if (!m) return;
-        bd.disabled = true; bd.textContent = 'Processando...';
-        api('/desistir', 'POST', { alvo: 'plano', motivo: m.motivo, comentario: m.comentario }).then(function(r){
-          if (r.ok){ carregar(); msg('Pronto. O reembolso foi solicitado ao Asaas. No cartão, o estorno aparece na fatura conforme o banco; no Pix, volta para a conta de origem.'); }
-          else { bd.disabled = false; bd.textContent = 'Desistir e receber o reembolso'; msg(r.erro || 'Não foi possível desistir agora.', true); }
-        }).catch(function(){ bd.disabled = false; bd.textContent = 'Desistir e receber o reembolso'; msg('Sem conexão. Tente de novo.', true); });
+          if (m) enviar('/desistir', { alvo: 'plano', motivo: m.motivo, comentario: m.comentario }, 'Pronto. O reembolso foi pedido ao Asaas. No cartão, o estorno aparece na fatura conforme o banco; no Pix, volta para a conta de origem.', 'Não foi possível desistir agora.');
         });
-      });
-      ds.appendChild(bd);
-      caixa.appendChild(ds);
+      }, 'cfg-perigo'));
+      /* o servidor troca a assinatura na hora: oferecer o Time a quem está no Pro cortaria o período já pago */
+      if (estado.plano === 'pro' && renova) caixa.appendChild(el('p', 'cfg-nota', 'Quer trocar pelo Time? Cancele a renovação e assine o Time quando o Pro terminar.'));
     }
-    if (st === 'ativa' || st === 'atrasada'){
-      var c = el('button', 'nf-plano-link', 'Cancelar renovação'); c.type = 'button';
-      c.addEventListener('click', function(){
-        nfConfirmarSaida('Cancelar a renovação?', 'Seu plano continua valendo até a data acima e não será cobrado de novo.', 'Cancelar renovação').then(function(m){
-          if (!m) return;
-          api('/cancelar-assinatura', 'POST', { motivo: m.motivo, comentario: m.comentario }).then(function(r){
-            if (r.ok){ carregar(); } else msg(r.erro || 'Não foi possível cancelar agora.', true);
-          });
-        });
-      });
-      caixa.appendChild(c);
-    }
-    caixa.appendChild(el('p', 'dica', 'Você paga por cartão, Pix ou boleto, em página segura do Asaas. O NowFind não guarda dados do seu cartão.'));
+    caixa.appendChild(el('p', 'cfg-nota', 'Você paga por cartão, Pix ou boleto, em página segura do Asaas. O NowFind não guarda dados do seu cartão.'));
+  }
+  function enviar(caminho, corpo, certo, errado){
+    if (ocupado) return;
+    ocupado = true; caixa.setAttribute('aria-busy', 'true');
+    api(caminho, 'POST', corpo).then(function(r){
+      if (!r.ok) return msg(r.erro || errado, true);
+      return consultar(true).then(function(){ msg(certo); });
+    }).catch(function(){ msg('Sem conexão. Tente de novo.', true); }).finally(function(){ ocupado = false; caixa.removeAttribute('aria-busy'); });
   }
 
+  /* enquanto a resposta nova não chega, fica na tela a que já se tinha */
   function carregar(){
-    if (!montar()) return;
-    desenhar();
-    api('/assinatura').then(function(r){
-      if (r && r.ok){ estado = r; desenhar(); }
-      else if (caixa) { caixa.textContent = 'Não foi possível carregar a assinatura. Reabra a seção para tentar novamente.'; }
-    }).catch(function(){ if (caixa) caixa.textContent = 'Não foi possível carregar a assinatura. Reabra a seção para tentar novamente.'; });
+    if (caixa.querySelector('.nf-plano-form')) return;
+    desenhar(); consultar(true);
   }
+  function consultar(avisar){
+    function falhou(){ if (avisar && !estado) caixa.replaceChildren(el('p', 'cfg-recado erro', 'Não foi possível carregar a assinatura. Abra esta página de novo para tentar.')); }
+    return api('/assinatura').then(function(r){
+      if (!r || !r.ok) return falhou();
+      estado = r; NFConfig.valor('plano', NOME[r.plano]);
+      if (avisar && !caixa.querySelector('.nf-plano-form')) desenhar();
+    }).catch(falhou);
+  }
+  NFConfig.quando('plano', carregar);
+  NFConfig.quando('', function(){ if (!estado) consultar(); });
 
   if (new URLSearchParams(location.search).get('plano') === 'study') {
     function abrirPlanoStudy(){
@@ -22943,34 +22736,13 @@ restaurarSessao();
       var endereco=new URL(location.href);
       endereco.searchParams.delete('plano');
       history.replaceState(history.state,'',endereco);
-      $('btnConfigHome').click();
-      selecionar('plano');
+      NFConfig.abrir('plano');
     }
     document.addEventListener('nf:tela', abrirPlanoStudy);
     window.addEventListener('load',function(){
       if(new URLSearchParams(location.search).get('plano')==='study') abrirPlanoStudy();
     },{once:true});
   }
-  var menu = document.getElementById('cfgMenu');
-  var folha = menu.parentElement;
-  function selecionar(painel){
-    folha.dataset.painel = painel;
-    folha.scrollTop = 0;
-    Array.from(menu.children).forEach(function(b){
-      b.setAttribute('aria-pressed', String(b.dataset.painel === painel));
-    });
-    if (painel === 'plano') {
-      estado = null;
-      carregar();
-    }
-  }
-  menu.addEventListener('click', function(e){
-    var botao = e.target.closest('button');
-    if (botao && botao.dataset.painel !== folha.dataset.painel) selecionar(botao.dataset.painel);
-  });
-  new MutationObserver(function(){
-    if ($('modalConfig').classList.contains('oculto')) selecionar('visual');
-  }).observe($('modalConfig'), {attributes:true, attributeFilter:['class']});
 })();
 /* AJUSTES 66 - tema NowFind Noite: menu lateral, próximos eventos e cartões de números na tela inicial */
 (function(){
@@ -23048,7 +22820,7 @@ restaurarSessao();
       ['proj', 'Projetos', function(e){ escolher(e.currentTarget, 'projetos'); }],
       ['conhecimento', 'Conhecimento', function(){ document.getElementById('btnAdicionarReferencia').click(); }],
       ['esp', 'Equipes', function(){ entrar('compartilhado'); }],
-      ['cfg', 'Configurações', function(){ var b = document.getElementById('btnConfigHome'); if (b) b.click(); }]
+      ['cfg', 'Configurações', function(){ NFConfig.abrir(); }]
     ];
     itens.forEach(function(it){
       var b = mk('button', 'nn-item' + (it[3] ? ' on' : '')); b.type = 'button';
@@ -23072,6 +22844,9 @@ restaurarSessao();
       menu.insertBefore(item,equipes);
     });
     var u = mk('div', 'nn-user'); u.id = 'nnUser';
+    u.setAttribute('role', 'button'); u.tabIndex = 0; u.setAttribute('aria-label', 'Conta');
+    u.addEventListener('click', function(){ NFConfig.abrir('conta'); });
+    u.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); NFConfig.abrir('conta'); } });
     u.appendChild(mk('span', 'nn-av', 'R'));
     var tx = mk('div'); tx.appendChild(mk('b', null, 'Você')); tx.appendChild(mk('small', null, 'nowfind.dev'));
     u.appendChild(tx);
@@ -23399,99 +23174,54 @@ $('swotProjeto').onclick = function(){
 })();
 /* ===== CARTÕES E PRIORIDADE - FIM ===== */
 /* ===== ROBÔ SOLTO E ARRASTÁVEL =====
-   Arraste o robô para onde quiser; a posição fica guardada neste aparelho.
-   Um toque sem arrastar continua abrindo o assistente. */
+   Fica exatamente onde a pessoa soltar, neste aparelho. O que se guarda é a distância até as bordas mais
+   próximas: girar a tela ou mudar a janela não tira o robô do lugar. Um toque sem arrastar abre o assistente. */
 (function () {
   var fab = document.getElementById('nfFab');
   if (!fab) return;
-  var CHAVE = 'nowfind_robo_posicao', MARGEM = 8;
+  var CHAVE = 'nowfind_robo_lugar', MARGEM = 8, pega = null, arrastou = false;
   fab.style.touchAction = 'none';
-  fab.setAttribute('title', 'Assistente (arraste para mudar de lugar)');
-  function ler() { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { return null; } }
-  function colocar(x, y) {
-    var w = fab.offsetWidth || 52, h = fab.offsetHeight || 52;
-    x = Math.max(MARGEM, Math.min(innerWidth - w - MARGEM, x));
-    y = Math.max(MARGEM, Math.min(innerHeight - h - MARGEM, y));
-    fab.style.setProperty('left', x + 'px', 'important');
-    fab.style.setProperty('top', y + 'px', 'important');
-    fab.style.setProperty('right', 'auto', 'important');
-    fab.style.setProperty('bottom', 'auto', 'important');
-    fab.style.setProperty('position', 'fixed', 'important');
-    return { x: x, y: y };
+  fab.title = 'Assistente (arraste para mudar de lugar)';
+  function por(lado, valor) { fab.style.setProperty(lado, valor, 'important'); }
+  /* o mínimo embaixo (--nf-chao) deixa livre a barra do celular; o min() segura o robô dentro de uma tela menor */
+  function pousar(l) {
+    por(l.h === 'left' ? 'right' : 'left', 'auto'); por(l.v === 'top' ? 'bottom' : 'top', 'auto');
+    por(l.h, 'min(' + l.x + 'px, calc(100vw - ' + (fab.offsetWidth + MARGEM) + 'px))');
+    por(l.v, 'min(max(' + l.y + 'px, ' + (l.v === 'bottom' ? 'var(--nf-chao, 8px)' : 'calc(8px + env(safe-area-inset-top, 0px))') + '), calc(100dvh - ' + (fab.offsetHeight + MARGEM) + 'px))');
   }
-  function aplicar() {
-    var p = ler(); if (!p) return;
-    var x = p.fx * innerWidth;
-    /* no celular o robô fica sempre encostado na borda mais próxima */
-    if (window.matchMedia('(max-width: 899px)').matches) {
-      var w = fab.offsetWidth || 68;
-      x = (x + w / 2) < innerWidth / 2 ? MARGEM : innerWidth - w - MARGEM;
-    }
-    colocar(x, p.fy * innerHeight);
+  function guardar() {
+    var r = fab.getBoundingClientRect(), W = document.documentElement.clientWidth, dir = W - r.right, baixo = innerHeight - r.bottom;
+    var l = { h: r.left <= dir ? 'left' : 'right', x: Math.max(MARGEM, Math.round(Math.min(r.left, dir))), v: r.top <= baixo ? 'top' : 'bottom', y: Math.max(MARGEM, Math.round(Math.min(r.top, baixo))) };
+    try { localStorage.setItem(CHAVE, JSON.stringify(l)); localStorage.removeItem('nowfind_robo_posicao'); } catch (e) {}
+    pousar(l);
   }
-  var ini = null, arrastou = false;
   fab.addEventListener('pointerdown', function (e) {
-    if (e.button !== undefined && e.button !== 0) return;
+    if (e.button) return;
     var r = fab.getBoundingClientRect();
-    ini = { px: e.clientX, py: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
-    arrastou = false;
+    pega = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top }; arrastou = false;
   });
   window.addEventListener('pointermove', function (e) {
-    if (!ini || e.pointerId !== ini.id) return;
-    if (!arrastou && Math.hypot(e.clientX - ini.px, e.clientY - ini.py) < 6) return;
-    if (!arrastou) { arrastou = true; fab.classList.add('nf-arrastando'); try { fab.setPointerCapture(e.pointerId); } catch (x) {} }
-    colocar(e.clientX - ini.dx, e.clientY - ini.dy);
+    if (!pega || e.pointerId !== pega.id) return;
+    if (!arrastou) {
+      if (Math.hypot(e.clientX - pega.x, e.clientY - pega.y) < 8) return;
+      arrastou = true; fab.classList.add('nf-arrastando');
+      try { fab.setPointerCapture(e.pointerId); } catch (x) {}
+    }
+    por('right', 'auto'); por('bottom', 'auto');
+    por('left', Math.max(MARGEM, Math.min(document.documentElement.clientWidth - fab.offsetWidth - MARGEM, e.clientX - pega.dx)) + 'px');
+    por('top', Math.max(MARGEM, Math.min(innerHeight - fab.offsetHeight - MARGEM, e.clientY - pega.dy)) + 'px');
     e.preventDefault();
   }, { passive: false });
   function soltar(e) {
-    if (!ini || (e && e.pointerId !== ini.id)) return;
-    if (arrastou) {
-      var r = fab.getBoundingClientRect();
-      try { localStorage.setItem(CHAVE, JSON.stringify({ fx: r.left / innerWidth, fy: r.top / innerHeight })); } catch (x) {}
-      fab.classList.remove('nf-arrastando');
-    }
-    ini = null;
+    if (!pega || e.pointerId !== pega.id) return;
+    pega = null;
+    if (arrastou) { fab.classList.remove('nf-arrastando'); guardar(); }
   }
   window.addEventListener('pointerup', soltar);
   window.addEventListener('pointercancel', soltar);
-  /* depois de arrastar, o clique que o navegador dispara não abre o assistente */
-  fab.addEventListener('click', function (e) {
-    if (arrastou) { e.stopImmediatePropagation(); e.preventDefault(); arrastou = false; }
-  }, true);
-  /* No celular o robô não pode ficar em cima de botões: depois de alguns segundos parado
-     ele se recolhe na borda mais próxima e mostra só a metade. Um toque abre o assistente normalmente. */
-  var celular = window.matchMedia('(max-width: 899px)');
-  var timerEspia = null;
-  function lado() { var r = fab.getBoundingClientRect(); return (r.left + r.width / 2) < innerWidth / 2 ? 'esq' : 'dir'; }
-  function espiar() {
-    if (!celular.matches || ini) return;
-    fab.classList.remove('nf-espia-esq', 'nf-espia-dir');
-    fab.classList.add('nf-espia-' + lado());
-  }
-  function acordar(depois) {
-    fab.classList.remove('nf-espia-esq', 'nf-espia-dir');
-    clearTimeout(timerEspia);
-    timerEspia = setTimeout(espiar, depois || 3500);
-  }
-  function encostar() {
-    /* ao soltar no celular, gruda na borda mais próxima */
-    if (!celular.matches) return;
-    var r = fab.getBoundingClientRect();
-    var x = lado() === 'esq' ? MARGEM : innerWidth - r.width - MARGEM;
-    var p = colocar(x, r.top);
-    try { localStorage.setItem(CHAVE, JSON.stringify({ fx: p.x / innerWidth, fy: p.y / innerHeight })); } catch (x2) {}
-  }
-  var tocouRobo = false;
-  fab.addEventListener('pointerdown', function () { tocouRobo = true; clearTimeout(timerEspia); }, true);
-  window.addEventListener('pointerup', function () {
-    if (!tocouRobo) return;
-    tocouRobo = false;
-    if (celular.matches) { setTimeout(encostar, 0); acordar(5000); }
-  });
-  acordar(3500);
-  window.addEventListener('resize', aplicar);
-  new MutationObserver(aplicar).observe(fab, { attributes: true, attributeFilter: ['class'] });
-  aplicar();
+  /* o clique que o navegador dispara depois de arrastar não abre o assistente */
+  fab.addEventListener('click', function (e) { if (arrastou) { e.stopImmediatePropagation(); e.preventDefault(); arrastou = false; } }, true);
+  try { var l = JSON.parse(localStorage.getItem(CHAVE)); if (l && l.x >= 0 && l.y >= 0) pousar(l); } catch (e) {}
 })();
 /* ===== ROBÔ ARRASTÁVEL - FIM ===== */
 /* Sem caixa de entrada: tudo que é capturado vira tarefa direto.
@@ -24240,25 +23970,11 @@ function nfCamposMotivo(){
 /* Janela de confirmação com o motivo. Resolve com {motivo, comentario} ou null se a pessoa voltar. */
 function nfConfirmarSaida(titulo, texto, botao){
   return new Promise(function(resolver){
-    var fundo = el('div', 'nf-motivo-fundo');
-    var cx = el('div', 'nf-motivo-janela');
-    cx.setAttribute('role', 'dialog'); cx.setAttribute('aria-modal', 'true'); cx.setAttribute('aria-label', titulo);
-    cx.appendChild(el('h2', null, titulo));
-    cx.appendChild(el('p', null, texto));
-    var campos = nfCamposMotivo();
-    cx.appendChild(campos);
-    var acoes = el('div', 'nf-motivo-acoes');
-    var voltar = el('button', 'nf-motivo-voltar', 'Voltar'); voltar.type = 'button';
-    var ok = el('button', 'nf-motivo-ok', botao); ok.type = 'button';
-    acoes.appendChild(voltar); acoes.appendChild(ok); cx.appendChild(acoes);
-    fundo.appendChild(cx); document.body.appendChild(fundo);
-    ok.focus();
-    function fim(v){ document.removeEventListener('keydown', tecla); if (fundo.parentNode) fundo.parentNode.removeChild(fundo); resolver(v); }
-    function tecla(e){ if (e.key === 'Escape') fim(null); }
-    document.addEventListener('keydown', tecla);
-    voltar.addEventListener('click', function(){ fim(null); });
-    fundo.addEventListener('click', function(e){ if (e.target === fundo) fim(null); });
-    ok.addEventListener('click', function(){ fim(campos.valor()); });
+    var j = nfJanela(titulo), campos = nfCamposMotivo(), pe = el('div', 'nf-jan-pe'), resposta = null;
+    pe.append(nfBotao(botao, 'perigo', function(){ resposta = campos.valor(); j.fechar(); }), nfBotao('Voltar', '', j.fechar));
+    j.corpo.append(el('p', null, texto), campos, pe);
+    j.aoFechar = function(){ resolver(resposta); };
+    j.abrir();
   });
 }
 /* ===== TAREFAS AVULSAS =====
@@ -24753,15 +24469,29 @@ function nfJanela(titulo, classe){
   return r;
 }
 function nfBotao(rotulo, classe, fn){ var b = el('button', 'nf-bt ' + (classe || ''), rotulo); b.type = 'button'; if (fn) b.onclick = fn; return b; }
-/* Aviso no rodapé com ações, como Desfazer. */
+/* ===== AVISOS NO RODAPÉ =====
+   nfAviso tem ações, como Desfazer; toast só informa. Ficam empilhados no mesmo lugar, um não cobre o outro,
+   e aparecem por cima da janela que estiver aberta. */
+function nfOndeAvisar(){ return [].slice.call(document.querySelectorAll('dialog[open]')).pop() || document.body; }
+function nfRecado(id, classe){
+  var c = $('nfRecados'), onde = nfOndeAvisar(), a = $(id);
+  if (!c){ c = el('div', 'nf-recados'); c.id = 'nfRecados'; }
+  if (c.parentNode !== onde) onde.appendChild(c);
+  if (!a){ a = el('div'); a.id = id; c.appendChild(a); }
+  a.className = 'nf-aviso ' + (classe || ''); a.hidden = false;
+  return a;
+}
+/* ao fechar uma janela, o que estava avisando nela volta para a tela */
+document.addEventListener('close', function(e){
+  if (e.target.tagName === 'DIALOG') e.target.querySelectorAll('#nfRecados,#homeLembretes').forEach(function(x){ nfOndeAvisar().appendChild(x); });
+}, true);
 var nfAvisoTempo = null;
-function nfAviso(texto, acoes){
-  var a = document.getElementById('nfAviso'), onde = [].slice.call(document.querySelectorAll('dialog.nf-jan[open]')).pop() || document.body;
-  if (!a){ a = el('div', 'nf-aviso'); a.id = 'nfAviso'; a.setAttribute('role', 'status'); }
-  if (a.parentNode !== onde) onde.appendChild(a); /* com uma janela aberta, o aviso aparece dentro dela */
-  a.replaceChildren(el('span', null, texto)); a.hidden = false;
+/* tempo em milissegundos; 0 fica até a pessoa escolher */
+function nfAviso(texto, acoes, tempo){
+  var a = nfRecado('nfAviso'); a.setAttribute('role', 'status');
+  a.replaceChildren(el('span', null, texto));
   (acoes || []).forEach(function(x){ a.appendChild(nfBotao(x[0], '', function(){ a.hidden = true; x[1](); })); });
-  clearTimeout(nfAvisoTempo); nfAvisoTempo = setTimeout(function(){ a.hidden = true; }, acoes && acoes.length ? 9000 : 4500);
+  clearTimeout(nfAvisoTempo); if (tempo !== 0) nfAvisoTempo = setTimeout(function(){ a.hidden = true; }, tempo || (acoes && acoes.length ? 9000 : 4500));
 }
 
 /* ===== MOVER JUNTO: quem depende de uma tarefa anda com ela, depois de perguntar ===== */
@@ -25003,7 +24733,7 @@ var NFPlano = window.NFPlano = (function(){
     return pedido;
   }
   function tem(p){ return (ORDEM[valor] || 0) >= ORDEM[p]; }
-  function abrirPlanos(){ $('btnConfigHome').click(); document.querySelector('#cfgMenu [data-painel="plano"]').click(); }
+  function abrirPlanos(){ NFConfig.abrir('plano'); }
   /* com o plano certo, segue; sem ele, diz o que é e onde assinar */
   function pedir(p, oque, fn){
     ler().then(function(v){
@@ -25715,19 +25445,24 @@ var NFTodos = window.NFTodos = (function(){
 })();
 /* ===== MENU DO CARTÃO - FIM ===== */
 /* ===== AVISO DE MUDANÇA NOS TERMOS E NA PRIVACIDADE =====
-   A política promete avisar no app quando algo importante muda. Aparece uma vez neste aparelho. */
+   A política promete avisar no app quando algo importante muda. O aviso curto aparece uma vez neste aparelho;
+   na central do sino, a mudança fica até a pessoa abrir. */
 (function(){
-  var VERSAO = '2026-12-27-study', K = 'nowfind_politica';
-  function lida(v){ try { if (v) localStorage.setItem(K, v); return localStorage.getItem(K) || ''; } catch(e){ return VERSAO; } }
-  if (lida() >= VERSAO) return;
+  var VERSAO = '2026-12-27-study', LIDA = 'nowfind_politica', AVISADA = 'nowfind_politica_avisada';
+  function valor(k, v){ try { if (v) localStorage.setItem(k, v); return localStorage.getItem(k) || ''; } catch(e){ return VERSAO; } }
+  if (valor(LIDA) >= VERSAO) return;
+  function ler(){ valor(LIDA, VERSAO); window.open('/privacidade.html#arquivos', '_blank', 'noopener'); if (window.nfPintarSino) nfPintarSino(); }
   /* quem está criando a conta aceita o texto que já está no ar */
-  $('btnAuth').addEventListener('click', function(){ var b = $('blocoAceite'), c = $('inAceite'); if (b && c && !b.classList.contains('oculto') && c.checked) lida(VERSAO); }, true);
+  $('btnAuth').addEventListener('click', function(){ var b = $('blocoAceite'), c = $('inAceite'); if (b && c && !b.classList.contains('oculto') && c.checked) valor(LIDA, VERSAO); }, true);
+  nfFontesDeAviso.push({ itens: function(){
+    return valor(LIDA) >= VERSAO ? [] : [{ grupo: 'NowFind', chave: 'politica|' + VERSAO, conta: true, icone: 'dados', titulo: 'A Política de Privacidade mudou',
+      sub: 'Entraram os arquivos das equipes, o link de acompanhamento, as rodadas com a equipe e a conexão opcional com o Muse, que pode ver também o seu Study', abrir: ler }];
+  } });
   var t = setInterval(function(){
-    if (lida() >= VERSAO){ clearInterval(t); return; }
+    if (valor(LIDA) >= VERSAO || valor(AVISADA) >= VERSAO){ clearInterval(t); return; }
     if (!tokenAtual() || !document.body.classList.contains('home-aberta') || document.querySelector('dialog[open],.modal:not(.oculto)')) return;
-    clearInterval(t); lida(VERSAO);
-    nfAviso('Atualizamos a Política de Privacidade: entraram os arquivos anexados em espaços compartilhados, o link de acompanhamento, as rodadas com a equipe e a conexão opcional com o Muse, que pode ver também o seu Study.', [['Ler', function(){ window.open('/privacidade.html#arquivos', '_blank', 'noopener'); }], ['Entendi', function(){}]]);
-    clearTimeout(nfAvisoTempo); nfAvisoTempo = setTimeout(function(){ $('nfAviso').hidden = true; }, 25000);
+    clearInterval(t); valor(AVISADA, VERSAO);
+    nfAviso('Atualizamos a Política de Privacidade.', [['Ler', ler]], 12000);
   }, 6000);
 })();
 /* ===== AVISO DE MUDANÇA - FIM ===== */
@@ -26154,86 +25889,184 @@ var NFArquivos = window.NFArquivos = (function(){
 })();
 /* ===== TAREFA COMPLETA - FIM ===== */
 /* ===== CONECTAR O MUSE =====
-   Em Configurações > Conta, nos planos Time e Pro. A pessoa leva um pedido pronto para o Muse, ele abre a tela "Permitir"
+   Configurações › Muse, nos planos Time e Pro. A pessoa leva um pedido pronto para o Muse, ele abre a tela "Permitir"
    (nowfind.dev/conectar) e pronto: não há chave nem senha para copiar. Aqui ela vê o que o Muse fez e desliga. */
 (function(){
   if (typeof URL_CONTA === 'undefined') return;
-  var menu = document.getElementById('cfgMenu');
-  if (!menu) return;
-  var folha = menu.parentElement, caixa = null;
+  var C = NFConfig, caixa = document.getElementById('cfgMuse'), estado = null;
 
   function api(caminho, corpo){
     return fetch(URL_CONTA + '/conexoes-ia' + caminho, {
       method: corpo ? 'POST' : 'GET',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokenAtual() },
       body: corpo ? JSON.stringify(corpo) : undefined
-    }).then(function(r){ return r.json(); }).catch(function(){ return { ok: false, erro: 'Sem conexão com o servidor. Tente de novo.' }; });
+    }).then(function(r){ return r.json(); }).catch(function(){ return { ok: false, erro: 'Sem conexão. Tente de novo.' }; });
   }
   function quando(iso){ return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(', ', ' às '); }
-  function copiar(texto, botao){
-    var antes = botao.textContent;
-    function feito(){ botao.textContent = 'Copiado. Agora cole no Muse'; setTimeout(function(){ botao.textContent = antes; }, 4000); }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(feito, function(){ prompt('Copie o pedido:', texto); });
-    else prompt('Copie o pedido:', texto);
+  function copiar(){
+    var t = estado.pedido;
+    function manual(){ prompt('Copie o pedido:', t); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast('Copiado. Agora cole no chat do Muse.'); }, manual); else manual();
   }
+  function passo(n, texto, sub, controle){ var l = C.linha(texto, sub, controle); l.insertBefore(el('i', 'cfg-passo', String(n)), l.firstChild); return l; }
 
-  function convite(estado){
-    var ja = estado.conexoes.length > 0, passos = el('ol', 'nf-ia-passos');
-    var b = el('button', ja ? 'nf-ia-btn2 largo' : 'nf-ia-btn', ja ? 'Copiar pedido para conectar de novo' : 'Copiar pedido para o Muse'); b.type = 'button';
-    b.addEventListener('click', function(){ copiar(estado.pedido, b); });
-    caixa.appendChild(b);
-    if (ja) return;
-    var li = el('li', null, 'Cole no chat do Muse e envie. '), abrir = el('a', null, 'Abrir muse.ai');
-    abrir.href = 'https://muse.ai'; abrir.target = '_blank'; abrir.rel = 'noopener'; li.appendChild(abrir);
-    passos.append(li, el('li', null, 'Quando o NowFind abrir, toque em Permitir.'));
-    caixa.appendChild(passos);
-  }
+  function desenhar(){
+    caixa.replaceChildren();
+    if (!estado) return caixa.appendChild(el('p', 'cfg-nota', 'Carregando…'));
+    if (!estado.ok || !estado.pedido) return caixa.appendChild(C.recado('erro', estado.erro || 'Não consegui carregar. Tente de novo.'));
+    var ja = estado.conexoes[0];
+    caixa.appendChild(el('p', 'cfg-texto', 'O Muse, a IA da Meta, passa a ver e criar suas tarefas, seus projetos e as provas e anotações do seu Study. Ele não apaga nada e não vê sua senha.'));
 
-  function desenhar(estado){
-    caixa.innerHTML = '';
-    caixa.appendChild(el('h3', null, 'Conectar o Muse'));
-    caixa.appendChild(el('p', 'nf-ia-txt', 'O Muse, a IA da Meta, passa a ver e criar suas tarefas, seus projetos e as provas e anotações do seu Study. Sem senha e sem chave: você só toca em Permitir.'));
-    if (!estado.ok || !estado.pedido){ caixa.appendChild(el('p', 'nf-ia-msg erro', estado.erro || 'Não consegui carregar. Tente de novo.')); return; }
     /* desconectar fica sempre à mão, mesmo depois que o plano acaba */
-    estado.conexoes.forEach(function(c){
-      var l = el('div', 'nf-ia-item'), t = el('div'), r = el('button', 'nf-ia-btn2 perigo', 'Desconectar'); r.type = 'button';
-      t.append(el('b', null, c.nome + ' conectado'), el('span', null, c.ultimo_uso ? 'Usou em ' + quando(c.ultimo_uso) : 'Ainda não usou'));
-      if (!c.study && estado.liberado) t.appendChild(el('span', null, 'Ainda não vê o Study. Desconecte e conecte de novo para incluir.'));
-      r.addEventListener('click', function(){
-        if (!confirm('Desconectar o ' + c.nome + '? Ele deixa de ver e mexer no seu NowFind.')) return;
-        r.disabled = true;
-        api('/revogar', { id: c.id }).then(function(j){ if (!j.ok) alert(j.erro || 'Não consegui desconectar.'); carregar(); });
-      });
-      l.append(t, r); caixa.appendChild(l);
-    });
+    if (ja) C.bloco(caixa).append(
+      C.linha('Conectado', !ja.study && estado.liberado ? 'Ainda não vê o Study. Desconecte e conecte de novo para incluir' : ja.ultimo_uso ? 'Usou em ' + quando(ja.ultimo_uso) : 'Ainda não usou', el('i', 'cfg-ponto')),
+      C.acao('Desconectar', null, function(){
+        var b = this;
+        if (!confirm('Desconectar o Muse? Ele deixa de ver e mexer no seu NowFind.')) return;
+        b.disabled = true;
+        api('/revogar', { id: ja.id }).then(function(j){ toast(j.ok ? 'Muse desconectado.' : j.erro || 'Não consegui desconectar.', !j.ok); carregar(); });
+      }, 'cfg-perigo'));
 
-    if (estado.liberado) convite(estado); else {
-      var vp = el('button', 'nf-ia-btn', 'Ver os planos'); vp.type = 'button';
-      vp.addEventListener('click', function(){ menu.querySelector('[data-painel="plano"]').click(); });
-      caixa.append(el('p', 'nf-ia-msg', 'Disponível nos planos Time e Pro.'), vp);
+    if (!estado.liberado) {
+      C.bloco(caixa, null, 'A conexão faz parte dos planos Time e Pro.').appendChild(C.acao('Ver os planos', null, function(){ C.ir('plano'); }));
+    } else if (!ja) {
+      var abrir = el('a', 'cfg-bt', 'Abrir'); abrir.href = 'https://muse.ai'; abrir.target = '_blank'; abrir.rel = 'noopener'; abrir.setAttribute('aria-label', 'Abrir muse.ai');
+      C.bloco(caixa, 'Como conectar').append(
+        passo(1, 'Copie o pedido', null, C.botao('Copiar', copiar, 'prim')),
+        passo(2, 'Cole no chat do Muse e envie', null, abrir),
+        passo(3, 'Toque em Permitir', 'O NowFind abre sozinho nessa tela'));
+    } else {
+      C.bloco(caixa, 'Experimente pedir ao Muse').append(C.linha('“O que está atrasado no meu NowFind?”'), C.linha('“Cria o projeto Reforma com as tarefas medir, orçar e pintar”'), C.linha('“Marca a P2 de Física para 10/02 às 8h30”'));
     }
 
-    var log = estado.log;
-    if (log.length){
-      var det = el('details', 'nf-ia-log');
-      det.appendChild(el('summary', null, 'O que o Muse fez'));
-      log.slice(0, 10).forEach(function(a){ det.appendChild(el('p', null, quando(a.criado_em) + ' · ' + (a.detalhe || a.acao))); });
-      caixa.appendChild(det);
+    if (estado.log.length){
+      var b = C.bloco(caixa, 'O que o Muse fez');
+      estado.log.slice(0, 10).forEach(function(a){ b.appendChild(C.linha(a.detalhe || a.acao, quando(a.criado_em))); });
     }
   }
-
   function carregar(){
-    if (!tokenAtual()) return;
-    if (!caixa){ caixa = el('section', 'nf-ia'); folha.appendChild(caixa); }
-    api('').then(desenhar);
+    return api('').then(function(j){
+      if (!j.conexoes) j.ok = false;
+      if (j.ok || !estado || !estado.ok) estado = j;
+      if (j.ok) C.valor('muse', j.conexoes.length ? 'Conectado' : '');
+      if (C.aberta('muse')) desenhar();
+    });
   }
-  menu.addEventListener('click', function(e){
-    var b = e.target.closest('button');
-    if (b && b.dataset.painel === 'conta') carregar();
-  });
-  /* voltou do Muse com o cartão aberto: mostra a conexão nova */
-  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible' && caixa && caixa.offsetParent) carregar(); });
+  C.quando('muse', function(){ desenhar(); carregar(); });
+  C.quando('', function(){ if (!estado) carregar(); });
+  /* voltou do Muse com a página aberta: mostra a conexão nova */
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible' && C.aberta('muse')) carregar(); });
 })();
+/* ===== CENTRAL DE NOTIFICAÇÕES (o sino) =====
+   Junta num lugar só o que pede atenção. Cada parte do app entrega os seus itens em nfFontesDeAviso.
+   O número do sino conta só o que a pessoa ainda não viu: abrir a central marca tudo como visto. */
+var NFAvisos = window.NFAvisos = (function(){
+  var GRUPOS = ['Convites', 'Atrasadas', 'Hoje', 'Próximos dias', 'Mensagens', 'NowFind'], POR_GRUPO = 5;
+  var janela = null, novos = {}, inteiros = {};
+  function chave(){ return 'nowfind_avisos_vistos_' + (usuario ? usuario.id : ''); }
+  function vistos(){ try { return JSON.parse(localStorage.getItem(chave())) || {}; } catch(e){ return {}; } }
+  function juntar(){
+    var l = [];
+    if (usuario) nfFontesDeAviso.forEach(function(f){ l = l.concat(f.itens()); });
+    return l.sort(function(a, b){ return (a.ordem || 0) - (b.ordem || 0); });
+  }
+  function contar(){ var v = vistos(); return juntar().filter(function(i){ return i.conta && !v[i.chave]; }).length; }
+  function marcarVistos(itens){
+    var v = {};
+    itens.forEach(function(i){ if (i.conta) v[i.chave] = 1; });
+    try { localStorage.setItem(chave(), JSON.stringify(v)); } catch(e){}
+    if (window.nfPintarSino) nfPintarSino();
+  }
+
+  function linha(i){
+    var l = el('div', 'nf-nt-i' + (novos[i.chave] ? ' nova' : '') + (i.grupo === 'Atrasadas' ? ' tarde' : '')), ab = el('button', 'nf-nt-ab'), tx = el('span');
+    ab.type = 'button'; tx.append(el('b', null, i.titulo || 'Sem título'), el('small', null, i.sub)); ab.appendChild(tx);
+    if (i.concluir){
+      var c = el('button', 'nf-nt-ok'); c.type = 'button'; c.setAttribute('aria-label', 'Concluir: ' + i.titulo);
+      c.addEventListener('click', function(){ i.concluir(); desenhar(); nfAviso('Tarefa concluída.', [['Desfazer', function(){ i.desfazer(); if (janela) desenhar(); }]]); });
+      l.appendChild(c);
+    } else { var ic = el('span', 'nf-nt-ic'); ic.appendChild(NFConfig.icone(i.icone)); l.appendChild(ic); }
+    l.appendChild(ab);
+    if (i.abrir) ab.addEventListener('click', function(){ janela.close(); i.abrir(); }); else ab.disabled = true;
+    if (novos[i.chave]){ var p = el('i', 'nf-nt-novo'); p.setAttribute('role', 'img'); p.setAttribute('aria-label', 'Nova'); l.appendChild(p); }
+    if (i.botoes){
+      var g = el('div', 'nf-nt-bts');
+      i.botoes.forEach(function(b, n){ g.appendChild(nfBotao(b[0], n ? '' : 'prim', async function(){ g.querySelectorAll('button').forEach(function(x){ x.disabled = true; }); await b[1](); if (janela) desenhar(); })); });
+      l.appendChild(g);
+    }
+    return l;
+  }
+  function desenhar(){
+    var corpo = janela.querySelector('.nf-nt-corpo'), itens = juntar(), v = vistos(), topo = corpo.scrollTop;
+    itens.forEach(function(i){ if (i.conta && !v[i.chave]) novos[i.chave] = 1; });
+    corpo.replaceChildren();
+    GRUPOS.forEach(function(g){
+      var l = itens.filter(function(i){ return i.grupo === g; }); if (!l.length) return;
+      var s = el('section'), t = el('h3', null, g); if (l.length > 1) t.appendChild(el('span', null, String(l.length))); s.appendChild(t);
+      l.slice(0, inteiros[g] ? l.length : POR_GRUPO).forEach(function(i){ s.appendChild(linha(i)); });
+      if (l.length > POR_GRUPO && !inteiros[g]){ var m = el('button', 'nf-nt-mais', 'Ver mais ' + (l.length - POR_GRUPO)); m.type = 'button'; m.addEventListener('click', function(){ inteiros[g] = true; desenhar(); }); s.appendChild(m); }
+      corpo.appendChild(s);
+    });
+    if (!itens.length){ var z = el('div', 'nf-nt-vazio'); z.append(NFConfig.icone('avisos'), el('b', null, 'Tudo em dia'), el('p', null, 'Prazos, compromissos, convites e mensagens aparecem aqui.')); corpo.appendChild(z); }
+    corpo.scrollTop = topo;
+    marcarVistos(itens);
+  }
+
+  function abrir(sino){
+    if (janela || !usuario) return;
+    var d = janela = el('dialog', 'nf-nt'), topo = el('div', 'nf-nt-topo'), t = el('h2', null, 'Notificações'), r = sino.getBoundingClientRect(), cel = window.NowFindCelular, pe;
+    novos = {}; inteiros = {};
+    d.setAttribute('aria-labelledby', 'nfNtTitulo'); t.id = 'nfNtTitulo'; t.tabIndex = -1;
+    function ic(nome, rotulo, f){ var b = el('button', 'nf-nt-bt'); b.type = 'button'; b.dataset.acao = nome; b.setAttribute('aria-label', rotulo); b.title = rotulo; b.appendChild(NFConfig.icone(nome)); b.addEventListener('click', f); return b; }
+    topo.append(t, ic('config', 'Configurar notificações', function(){ d.close(); NFConfig.abrir('avisos'); }), ic('fechar', 'Fechar', function(){ d.close(); }));
+    d.append(topo, el('div', 'nf-nt-corpo'));
+    if (cel && cel.suporte().ok && cel.estado().verificado && !cel.estado().ativo){
+      pe = el('div', 'nf-nt-pe'); pe.append(el('span', null, 'Receba os lembretes com o app fechado'), nfBotao('Ligar', '', function(){ d.close(); NFConfig.abrir('avisos'); })); d.appendChild(pe);
+    }
+    /* no computador, a central abre embaixo do sino */
+    d.style.setProperty('--x', Math.max(12, Math.round(document.documentElement.clientWidth - r.right)) + 'px'); d.style.setProperty('--y', Math.round(r.bottom + 8) + 'px');
+    d.addEventListener('click', function(e){ if (e.target === d) d.close(); });
+    d.addEventListener('close', function(){ janela = null; d.remove(); if (sino.isConnected) sino.focus({ preventScroll: true }); });
+    document.body.appendChild(d); d.showModal(); t.focus({ preventScroll: true });
+    desenhar();
+    Promise.all(nfFontesDeAviso.map(function(f){ return f.atualizar && f.atualizar(); })).then(function(){ if (janela === d) desenhar(); }, function(){});
+  }
+
+  /* ---------- as tarefas ---------- */
+  function atraso(prazo, hoje){
+    var n = Math.round((Date.parse(hoje) - Date.parse(prazo)) / 86400000);
+    return n < 1 ? 'Vence hoje' : n === 1 ? 'Venceu ontem' : 'Venceu há ' + n + ' dias';
+  }
+  nfFontesDeAviso.push({ itens: function(){
+    var hoje = homeDataLocalISO(new Date()), l = [];
+    function por(t, onde, mais){
+      if (t.status === 'realizado' || t.status === 'validado' || !prazoEhData(t.prazo) || t.prazo > hoje) return;
+      var tarde = t.prazo < hoje;
+      l.push(Object.assign({
+        grupo: tarde ? 'Atrasadas' : 'Hoje', chave: 'tarefa|' + t.id + '|' + t.prazo, conta: tarde, titulo: t.texto,
+        sub: [atraso(t.prazo, hoje)].concat(onde).filter(Boolean).join(', '), icone: 'agendas',
+        /* urgentes primeiro, depois as que venceram há menos tempo; as de hoje vêm depois dos compromissos */
+        ordem: tarde ? (t.urgente ? 0 : 1e9) + (Date.parse(hoje) - Date.parse(t.prazo)) / 1000 : 9e15
+      }, mais));
+    }
+    nfSoAtivas(dados.itens || []).forEach(function(t){
+      var p = t.projetoId ? acharProjeto(t.projetoId) : null, antes = t.status;
+      por(t, [p ? p.nome : (t.tipo === 'profissional' ? 'Profissional' : 'Pessoal')], {
+        abrir: function(){ abrirCaptura(t.id); }, concluir: function(){ mover(t.id, 'realizado'); }, desfazer: function(){ mover(t.id, antes); }
+      });
+    });
+    /* dentro de uma equipe, também o que está atrasado nela */
+    if (nfEscopoAmbiente() === 'compartilhado' && !espNaHub && espacoSelecionado()) Object.keys(projEsp).forEach(function(pid){
+      var p = projEsp[pid].dados; if (p.ciclo && p.ciclo.estado !== 'ativo') return;
+      (p.tarefas || []).forEach(function(t){ por(t, [nomeProj(pid, p), espacoSelecionado().nome], { abrir: function(){ abrirTarefaEsp(t.id, pid); } }); });
+    });
+    return l;
+  } });
+
+  return { abrir: abrir, contar: contar, aberta: function(){ return !!janela; } };
+})();
+if (window.nfPintarSino) nfPintarSino();
+/* ===== CENTRAL DE NOTIFICAÇÕES - FIM ===== */
 /* AJUSTES 64 - o app terminou de montar a primeira tela: tira a tela de espera */
 (function(){
   function liberar(){ document.documentElement.classList.add('nf-pronto'); }

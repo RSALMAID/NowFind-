@@ -227,7 +227,7 @@
     convitesRecebidos.forEach(function (c) {
       var linha = el('div', 'nf-convite');
       var txt = el('div', 'nf-convite-txt');
-      txt.appendChild(el('small', null, 'CONVITE'));
+      txt.appendChild(el('small', null, 'Convite'));
       var tipo = c.espaco_tipo === 'projeto' ? 'o projeto' : 'o espaço';
       var quem = c.de_nome ? String(c.de_nome).trim().split(' ')[0] : 'Alguém';
       txt.appendChild(document.createTextNode(quem + ' convidou você para ' + tipo + ' '));
@@ -262,7 +262,7 @@
         b.className = 'nf-convite-bolha';
         cartao.insertBefore(b, cartao.querySelector('.home-amb-seta'));
       }
-      b.textContent = '✉ ' + n;
+      b.textContent = n === 1 ? '1 convite' : n + ' convites';
       b.title = n + ' convite(s) aguardando resposta';
     } else if (b) {
       b.parentNode.removeChild(b);
@@ -280,14 +280,22 @@
         convitesRecebidos = lista;
         desenharConvites();
         marcarConvitesNaHome();
+        if (window.nfPintarSino) nfPintarSino();
       }
       if (convitesVistos !== null && lista.length > antes && typeof toast === 'function') {
-        toast('✉ Você recebeu um convite para "' + lista[0].espaco_nome + '".', false);
+        toast('Você recebeu um convite para “' + lista[0].espaco_nome + '”.');
       }
       convitesVistos = lista.length;
     } catch (e) {}
   }
 
+  nfFontesDeAviso.push({ atualizar: carregarConvites, itens: function () {
+    return convitesRecebidos.map(function (c) {
+      return { grupo: 'Convites', chave: 'convite|' + c.id, conta: true, icone: 'conta', titulo: c.espaco_nome,
+        sub: (c.de_nome ? String(c.de_nome).trim().split(' ')[0] : 'Alguém') + ' convidou você para ' + (c.espaco_tipo === 'projeto' ? 'este projeto' : 'esta equipe'),
+        botoes: [['Aceitar', function () { return responderConvite(c, true); }], ['Recusar', function () { return responderConvite(c, false); }]] };
+    });
+  } });
   nfAgendarConsulta(carregarConvites, 600000, function(){
     return !!usuario && (!nfEscopoAmbiente() ||
       (ambiente === 'compartilhado' && !$('view-espaco').classList.contains('oculto') && espNaHub));

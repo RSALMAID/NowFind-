@@ -160,7 +160,7 @@ async function enviarParaNuvem(){
   if (syncOcupado){ syncDeNovo = true; return; }
   syncOcupado = true;
   try {
-    statusSync('☁️ Salvando...');
+    statusSync('Salvando…');
     for (var tentativa = 0; tentativa < 4; tentativa++){
       var versaoEnviada = versaoLocal;
       var r = await fetch(URL_DADOS, {
@@ -183,7 +183,7 @@ async function enviarParaNuvem(){
         } else {
           syncDeNovo = true;
         }
-        statusSync('☁️ Sincronizado');
+        statusSync('Tudo salvo na sua conta');
         return;
       }
       /* outro aparelho salvou antes: junta os dois e tenta de novo */
@@ -192,16 +192,16 @@ async function enviarParaNuvem(){
         continue;
       }
       if (r.status === 401){
-        statusSync('⚠️ Sessão expirada. Entre novamente.');
+        statusSync('Sessão expirada. Entre novamente.');
         return;
       }
-      statusSync('⚠️ Não sincronizado: ' + (j.erro || ('erro ' + r.status)));
+      statusSync('Não sincronizado: ' + (j.erro || ('erro ' + r.status)));
       return;
     }
-    statusSync('⚠️ Não sincronizado. Nova tentativa em instantes.');
+    statusSync('Não sincronizado. Nova tentativa em instantes.');
     syncDeNovo = true;
   } catch(e){
-    statusSync('⚠️ Sem conexão. Salvo neste aparelho.');
+    statusSync('Sem conexão. Salvo neste aparelho.');
   } finally {
     syncOcupado = false;
     if (syncDeNovo){
@@ -246,8 +246,8 @@ async function sincronizarAoAbrir(){
     if (!r.ok || !j.ok){
       statusSync(
         r.status === 401
-          ? '⚠️ Sessão expirada. Entre novamente.'
-          : '⚠️ Não sincronizado'
+          ? 'Sessão expirada. Entre novamente.'
+          : 'Não sincronizado'
       );
       return;
     }
@@ -258,22 +258,22 @@ async function sincronizarAoAbrir(){
       if (LISTAS_SYNC.some(nome => (dados[nome] || []).length)){
         enviarDepois = true;
       } else {
-        statusSync('☁️ Nada para sincronizar ainda');
+        statusSync('Nada para sincronizar ainda');
       }
       return;
     }
     /* a nuvem não mudou desde a última vez */
     if (j.atualizado_em === localStorage.getItem(chaveBase())){
       if (pendente) enviarDepois = true;
-      else statusSync('☁️ Sincronizado');
+      else statusSync('Tudo salvo na sua conta');
       return;
     }
     /* a nuvem mudou: sem alteração local, recebe; com alteração local, junta */
     receberDaNuvem(j.conteudo, j.atualizado_em, pendente);
     if (pendente) enviarDepois = true;
-    else statusSync('☁️ Sincronizado');
+    else statusSync('Tudo salvo na sua conta');
   } catch(e){
-    statusSync('⚠️ Sem conexão. Usando dados deste aparelho.');
+    statusSync('Sem conexão. Usando os dados deste aparelho.');
   } finally {
     syncOcupado = false;
     if (enviarDepois || syncDeNovo){

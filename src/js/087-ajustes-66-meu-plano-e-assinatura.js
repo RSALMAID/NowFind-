@@ -1,7 +1,7 @@
-/* AJUSTES 66 - "Meu plano" nas Configurações: ver o plano, assinar e cancelar */
+/* Configurações › Assinatura: ver o plano, assinar, cancelar e desistir */
 (function(){
   var NOME = { gratis: 'Grátis', equipe: 'Time', pro: 'Pro' };
-  var caixa = null, estado = null, ocupado = false;
+  var caixa = document.getElementById('cfgPlano'), estado = null, ocupado = false;
 
   function api(caminho, metodo, corpo){
     return fetch(URL_CONTA + caminho, {
@@ -13,25 +13,17 @@
   function dinheiro(n){ return 'R$ ' + String(n).replace('.', ','); }
   function dataBR(iso){ var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR'); }
 
-  function montar(){
-    if (caixa) return true;
-    var topo = document.getElementById('cfgMenu');
-    if (!topo) return false;
-    caixa = el('section', 'nf-plano');
-    topo.parentNode.insertBefore(caixa, topo.nextSibling);
-    return true;
-  }
-
   function msg(texto, erro){
     var m = caixa.querySelector('.nf-plano-msg');
-    if (!m){ m = el('p', 'nf-plano-msg'); caixa.appendChild(m); }
+    if (!m){ m = el('p'); caixa.appendChild(m); }
     m.textContent = texto || '';
-    m.className = 'nf-plano-msg' + (erro ? ' erro' : '');
+    m.className = 'cfg-recado nf-plano-msg ' + (erro ? 'erro' : 'certo');
+    m.scrollIntoView({ block: 'nearest' });
   }
 
   function formulario(plano, ciclo, rotulo){
     var f = el('form', 'nf-plano-form');
-    f.appendChild(el('b', null, 'Assinar ' + NOME[plano] + ' · ' + rotulo));
+    f.appendChild(el('b', null, 'Assinar ' + NOME[plano] + ', ' + rotulo));
     var lab = el('label', null, 'Seu CPF (exigido para emitir a cobrança)');
     var inp = el('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.placeholder = '000.000.000-00'; inp.maxLength = 14;
     inp.autocomplete = 'off';
@@ -74,9 +66,7 @@
     formas.forEach(function(f, i){
       var bt = el('button', 'nf-plano-btn' + (i ? ' nf-plano-btn2' : ''), formas.length < 2 ? 'Assinar' : i ? 'Por ano: ' + dinheiro(f[1]) : 'Por mês: ' + dinheiro(f[1])); bt.type = 'button';
       bt.addEventListener('click', function(){
-        caixa.innerHTML = '';
-        caixa.appendChild(el('h3', null, 'Meu plano'));
-        caixa.appendChild(formulario(plano, f[0], dinheiro(f[1]) + (f[0] === 'anual' ? ' por ano' : ' por mês')));
+        caixa.replaceChildren(formulario(plano, f[0], dinheiro(f[1]) + (f[0] === 'anual' ? ' por ano' : ' por mês')));
       });
       o.appendChild(bt); if (f[2]) o.appendChild(el('small', null, f[2]));
     });
@@ -84,76 +74,66 @@
   }
 
   function desenhar(){
-    if (!caixa) return;
-    caixa.innerHTML = '';
-    caixa.appendChild(el('h3', null, 'Meu plano'));
-    if (!estado){ caixa.appendChild(el('p', 'dica', 'Carregando...')); return; }
+    caixa.replaceChildren();
+    if (!estado){ caixa.appendChild(el('p', 'cfg-nota', 'Carregando…')); return; }
+    var C = NFConfig, st = estado.assinatura && estado.assinatura.status, ate = estado.valido_ate && dataBR(estado.valido_ate);
     var topo = el('div', 'nf-plano-atual');
-    topo.appendChild(el('strong', null, estado.proprietario ? 'Pro · Proprietário' : NOME[estado.plano] || estado.plano));
-    var st = estado.assinatura && estado.assinatura.status;
-    var linha = estado.valido_ate ? ('válido até ' + dataBR(estado.valido_ate)) : (estado.plano === 'gratis' ? 'Tarefas, projetos, agenda e a análise de cada projeto. Sem IA e sem espaços próprios.' : 'sem data de vencimento');
-    if (estado.proprietario) linha = 'Vitalício · Sem cobrança ou renovação';
-    if (st === 'cancelada' && estado.valido_ate) linha += ' · renovação cancelada';
-    if (st === 'aguardando') linha = 'aguardando a confirmação do pagamento';
-    if (st === 'atrasada') linha += ' · pagamento em atraso';
-    topo.appendChild(el('span', null, linha));
+    topo.append(el('strong', null, estado.proprietario ? 'Pro, proprietário' : NOME[estado.plano] || estado.plano), el('span', null,
+      estado.proprietario ? 'Vitalício, sem cobrança.'
+      : st === 'aguardando' ? 'Aguardando a confirmação do pagamento.'
+      : ate ? (st === 'cancelada' ? 'Vale até ' + ate + '. A renovação está cancelada.' : st === 'atrasada' ? 'Vale até ' + ate + '. O pagamento está em atraso.' : st === 'ativa' ? 'Vale até ' + ate + ' e renova sozinho.' : 'Vale até ' + ate + '.')
+      : estado.plano === 'gratis' ? 'Tarefas, projetos, agenda e a análise de cada projeto. Sem IA e sem espaços próprios.' : 'Sem data de vencimento.'));
     caixa.appendChild(topo);
-
-    if (estado.proprietario) {
-      var gestao = el('a','nf-plano-link','Abrir painel de gestão →'); gestao.href = '/gestao/'; caixa.appendChild(gestao);
-      caixa.appendChild(el('p','dica','Espaços e grupos ilimitados, Study completo e Library sem limite de livros. A cota de IA do Pro vale para toda a conta.'));
-      return;
-    }
-    if (estado.plano === 'equipe' || estado.plano === 'pro') {
-      caixa.appendChild(el('p','dica','Study incluído sem custo adicional. Grupos ilimitados e tutor com a cota de IA do plano.'));
-    }
+    if (estado.proprietario) { C.bloco(caixa, null, 'Espaços e grupos ilimitados, Study completo e Library sem limite de livros. A cota de IA do Pro vale para toda a conta.').appendChild(C.acao('Abrir painel de gestão', null, '/gestao/')); return; }
     if (!estado.pagamento_ligado) return;
-    var opcoes = el('div', 'nf-plano-ops');
-    var pm = estado.precos.pro.mensal, pa = estado.precos.pro.anual;
-    if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'Time', ['1 espaço compartilhado, com chat e agenda', 'Reunião do projeto: a decisão vira tarefa', 'O que falta no projeto, com a equipe e com IA', 'Diagnóstico de riscos nos seus projetos', '1 link para quem só acompanha', 'Study: grupos sem limite e tutor de IA', 'Muse conectado às tarefas e ao Study', '30 pedidos de IA por dia'], [['mensal', estado.precos.equipe.mensal]]));
+
+    var opcoes = el('div', 'nf-plano-ops'), pm = estado.precos.pro.mensal, pa = estado.precos.pro.anual;
+    if (estado.plano === 'gratis') opcoes.appendChild(opcao('equipe', 'Time', ['1 espaço compartilhado, com chat e agenda', 'Reunião do projeto: a decisão vira tarefa', 'O que falta no projeto, com a equipe e com IA', 'Diagnóstico de riscos nos seus projetos', '1 link para quem só acompanha', 'Study: grupos sem limite e tutor de IA', 'Muse conectado às tarefas e ao Study', '30 pedidos de IA por dia'], [['mensal', estado.precos.equipe.mensal]]));
     if (estado.plano !== 'pro') opcoes.appendChild(opcao('pro', 'Pro', ['Tudo do Time', 'Espaços compartilhados sem limite', 'Todos os projetos em uma tela', 'Projeto novo a partir de um antigo', 'Até 50 links de acompanhamento', '100 livros no Library', '100 pedidos de IA por dia'], [['mensal', pm], ['anual', pa, pm * 12 > pa ? 'No ano, sai R$ ' + (pm * 12 - pa) + ' mais barato que pagar por mês.' : '']]));
-    if (opcoes.children.length) caixa.appendChild(opcoes);
+    if (opcoes.children.length) caixa.append(el('h3', 'cfg-tit', estado.plano === 'gratis' ? 'Planos' : 'Mudar de plano'), opcoes);
 
-    if (estado.desistir_ate){
-      var ds = el('div', 'nf-plano-desistir');
-      ds.appendChild(el('p', 'dica', 'Você está no prazo de 7 dias para desistir (até ' + dataBR(estado.desistir_ate) + '). Desistindo, devolvemos todo o valor pago e o plano é encerrado na hora.'));
-      var bd = el('button', 'nf-plano-link', 'Desistir e receber o reembolso'); bd.type = 'button';
-      bd.addEventListener('click', function(){
+    var renova = st === 'ativa' || st === 'atrasada';
+    if (renova || estado.desistir_ate){
+      var b = C.bloco(caixa, 'Gerenciar');
+      if (renova) b.appendChild(C.acao('Cancelar a renovação', ate ? 'O plano continua até ' + ate : null, function(){
+        nfConfirmarSaida('Cancelar a renovação?', 'Seu plano continua valendo' + (ate ? ' até ' + ate : ' até o fim do período pago') + ' e não será cobrado de novo.', 'Cancelar a renovação').then(function(m){
+          if (m) enviar('/cancelar-assinatura', { motivo: m.motivo, comentario: m.comentario }, 'Renovação cancelada.', 'Não foi possível cancelar agora.');
+        });
+      }));
+      if (estado.desistir_ate) b.appendChild(C.acao('Desistir e receber o reembolso', 'Até ' + dataBR(estado.desistir_ate) + '. Devolvemos todo o valor pago e o plano termina na hora', function(){
         nfConfirmarSaida('Desistir da assinatura?', 'O valor pago será devolvido pelo mesmo meio de pagamento e o plano volta para o Grátis agora.', 'Desistir e receber o reembolso').then(function(m){
-        if (!m) return;
-        bd.disabled = true; bd.textContent = 'Processando...';
-        api('/desistir', 'POST', { alvo: 'plano', motivo: m.motivo, comentario: m.comentario }).then(function(r){
-          if (r.ok){ carregar(); msg('Pronto. O reembolso foi solicitado ao Asaas. No cartão, o estorno aparece na fatura conforme o banco; no Pix, volta para a conta de origem.'); }
-          else { bd.disabled = false; bd.textContent = 'Desistir e receber o reembolso'; msg(r.erro || 'Não foi possível desistir agora.', true); }
-        }).catch(function(){ bd.disabled = false; bd.textContent = 'Desistir e receber o reembolso'; msg('Sem conexão. Tente de novo.', true); });
+          if (m) enviar('/desistir', { alvo: 'plano', motivo: m.motivo, comentario: m.comentario }, 'Pronto. O reembolso foi pedido ao Asaas. No cartão, o estorno aparece na fatura conforme o banco; no Pix, volta para a conta de origem.', 'Não foi possível desistir agora.');
         });
-      });
-      ds.appendChild(bd);
-      caixa.appendChild(ds);
+      }, 'cfg-perigo'));
+      /* o servidor troca a assinatura na hora: oferecer o Time a quem está no Pro cortaria o período já pago */
+      if (estado.plano === 'pro' && renova) caixa.appendChild(el('p', 'cfg-nota', 'Quer trocar pelo Time? Cancele a renovação e assine o Time quando o Pro terminar.'));
     }
-    if (st === 'ativa' || st === 'atrasada'){
-      var c = el('button', 'nf-plano-link', 'Cancelar renovação'); c.type = 'button';
-      c.addEventListener('click', function(){
-        nfConfirmarSaida('Cancelar a renovação?', 'Seu plano continua valendo até a data acima e não será cobrado de novo.', 'Cancelar renovação').then(function(m){
-          if (!m) return;
-          api('/cancelar-assinatura', 'POST', { motivo: m.motivo, comentario: m.comentario }).then(function(r){
-            if (r.ok){ carregar(); } else msg(r.erro || 'Não foi possível cancelar agora.', true);
-          });
-        });
-      });
-      caixa.appendChild(c);
-    }
-    caixa.appendChild(el('p', 'dica', 'Você paga por cartão, Pix ou boleto, em página segura do Asaas. O NowFind não guarda dados do seu cartão.'));
+    caixa.appendChild(el('p', 'cfg-nota', 'Você paga por cartão, Pix ou boleto, em página segura do Asaas. O NowFind não guarda dados do seu cartão.'));
+  }
+  function enviar(caminho, corpo, certo, errado){
+    if (ocupado) return;
+    ocupado = true; caixa.setAttribute('aria-busy', 'true');
+    api(caminho, 'POST', corpo).then(function(r){
+      if (!r.ok) return msg(r.erro || errado, true);
+      return consultar(true).then(function(){ msg(certo); });
+    }).catch(function(){ msg('Sem conexão. Tente de novo.', true); }).finally(function(){ ocupado = false; caixa.removeAttribute('aria-busy'); });
   }
 
+  /* enquanto a resposta nova não chega, fica na tela a que já se tinha */
   function carregar(){
-    if (!montar()) return;
-    desenhar();
-    api('/assinatura').then(function(r){
-      if (r && r.ok){ estado = r; desenhar(); }
-      else if (caixa) { caixa.textContent = 'Não foi possível carregar a assinatura. Reabra a seção para tentar novamente.'; }
-    }).catch(function(){ if (caixa) caixa.textContent = 'Não foi possível carregar a assinatura. Reabra a seção para tentar novamente.'; });
+    if (caixa.querySelector('.nf-plano-form')) return;
+    desenhar(); consultar(true);
   }
+  function consultar(avisar){
+    function falhou(){ if (avisar && !estado) caixa.replaceChildren(el('p', 'cfg-recado erro', 'Não foi possível carregar a assinatura. Abra esta página de novo para tentar.')); }
+    return api('/assinatura').then(function(r){
+      if (!r || !r.ok) return falhou();
+      estado = r; NFConfig.valor('plano', NOME[r.plano]);
+      if (avisar && !caixa.querySelector('.nf-plano-form')) desenhar();
+    }).catch(falhou);
+  }
+  NFConfig.quando('plano', carregar);
+  NFConfig.quando('', function(){ if (!estado) consultar(); });
 
   if (new URLSearchParams(location.search).get('plano') === 'study') {
     function abrirPlanoStudy(){
@@ -162,32 +142,11 @@
       var endereco=new URL(location.href);
       endereco.searchParams.delete('plano');
       history.replaceState(history.state,'',endereco);
-      $('btnConfigHome').click();
-      selecionar('plano');
+      NFConfig.abrir('plano');
     }
     document.addEventListener('nf:tela', abrirPlanoStudy);
     window.addEventListener('load',function(){
       if(new URLSearchParams(location.search).get('plano')==='study') abrirPlanoStudy();
     },{once:true});
   }
-  var menu = document.getElementById('cfgMenu');
-  var folha = menu.parentElement;
-  function selecionar(painel){
-    folha.dataset.painel = painel;
-    folha.scrollTop = 0;
-    Array.from(menu.children).forEach(function(b){
-      b.setAttribute('aria-pressed', String(b.dataset.painel === painel));
-    });
-    if (painel === 'plano') {
-      estado = null;
-      carregar();
-    }
-  }
-  menu.addEventListener('click', function(e){
-    var botao = e.target.closest('button');
-    if (botao && botao.dataset.painel !== folha.dataset.painel) selecionar(botao.dataset.painel);
-  });
-  new MutationObserver(function(){
-    if ($('modalConfig').classList.contains('oculto')) selecionar('visual');
-  }).observe($('modalConfig'), {attributes:true, attributeFilter:['class']});
 })();

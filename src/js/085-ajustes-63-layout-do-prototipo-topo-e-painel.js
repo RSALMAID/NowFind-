@@ -1,14 +1,6 @@
 /* AJUSTES 63 - layout do protótipo: barra superior com busca e blocos do painel */
 (function(){
   var NOMES_TELA = { hoje:'Meu dia', projetos:'Projetos', espaco:'Equipes', ia:'IA', revisao:'Planejar', entrada:'Entrada' };
-  var SVG = 'http://www.w3.org/2000/svg';
-
-  function svgEl(tag, attrs){
-    var n = document.createElementNS(SVG, tag);
-    Object.keys(attrs || {}).forEach(function(k){ n.setAttribute(k, attrs[k]); });
-    return n;
-  }
-  function ehFeita(i){ return i.status === 'realizado' || i.status === 'validado'; }
 
   /* ---------- barra superior ---------- */
   var topo = null, caixaBusca = null, campo = null, sino = null, trilha = null;
@@ -41,22 +33,14 @@
 
     sino = el('button', 'nf-sino');
     sino.type = 'button';
-    sino.setAttribute('aria-label', 'Tarefas atrasadas');
-    sino.appendChild(svgIcone());
-    sino.addEventListener('click', function(){
-      if (document.body.classList.contains('home-aberta')){
-        try { abrirAmbientePelaHome('pessoal'); } catch (e) {}
-        setTimeout(function(){ try { trocarTela('hoje'); } catch (e) {} }, 250);
-      } else trocarTela(nfEscopoAmbiente() === 'compartilhado' ? 'espaco' : 'hoje');
-    });
+    sino.setAttribute('aria-haspopup', 'dialog');
+    sino.appendChild(NFConfig.icone('avisos'));
+    sino.addEventListener('click', function(){ NFAvisos.abrir(sino); });
     var tema = $('nfTemaRapido'), config = $('btnConfigHome');
     if (tema) { tema.classList.add('nf-topo-acao','nf-topo-home'); topo.appendChild(tema); }
     if (config) {
       config.classList.add('nf-topo-acao','nf-topo-home');
-      config.replaceChildren(svgEl('svg', {viewBox:'0 0 24 24', fill:'none', stroke:'currentColor','stroke-width':1.7,'aria-hidden':'true'}));
-      var paleta = config.firstChild;
-      paleta.appendChild(svgEl('path',{d:'M12 3a9 9 0 1 0 0 18h1.3a1.7 1.7 0 0 0 1.2-2.9 1.7 1.7 0 0 1 1.2-2.9h2.1c2 0 3.2-1.4 3.2-3.2A9 9 0 0 0 12 3Z'}));
-      [[7,11],[10,7],[15,7],[18,11]].forEach(function(p){paleta.appendChild(svgEl('circle',{cx:p[0],cy:p[1],r:1,fill:'currentColor',stroke:'none'}));});
+      config.replaceChildren(NFConfig.icone('config'));
       topo.appendChild(config);
     }
     topo.appendChild(sino);
@@ -170,28 +154,19 @@
     if (compacto) campo.placeholder = 'Buscar…';
     var noProjeto = escopo && projEspAberto && !$('view-espaco').classList.contains('oculto') && !$('espProjeto').classList.contains('oculto');
     topo.querySelector('.nf-topo-nova').hidden = !!noProjeto || (escopo === 'compartilhado' && !equipe);
-    var hoje = homeDataLocalISO(new Date());
-    var tarefas = escopo === 'compartilhado'
-      ? (equipe ? Object.values(projEsp).flatMap(function(p){ return p.dados.ciclo && p.dados.ciclo.estado !== 'ativo' ? [] : p.dados.tarefas || []; }) : [])
-      : nfSoAtivas(dados.itens || []).filter(function(t){ return !escopo || nfItemDoAmbiente(t, escopo); });
-    var atrasadas = tarefas.filter(function(i){
-      return !ehFeita(i) && prazoEhData(i.prazo) && i.prazo < hoje;
-    }).length;
-    if (contagemSino === atrasadas) return;
-    contagemSino = atrasadas;
+    pintarSino();
+  }
+  /* o número é o mesmo em qualquer tela: só o que ainda não foi visto na central */
+  function pintarSino(){
+    if (!sino || !window.NFAvisos) return;
+    var n = NFAvisos.contar();
+    if (contagemSino === n) return;
+    contagemSino = n;
     sino.querySelector('.nf-sino-n')?.remove();
-    if (atrasadas){
-      sino.appendChild(el('span', 'nf-sino-n', String(atrasadas > 9 ? '9+' : atrasadas)));
-      sino.title = atrasadas + (atrasadas === 1 ? ' tarefa atrasada' : ' tarefas atrasadas');
-    } else sino.title = 'Nada atrasado';
+    if (n) sino.appendChild(el('span', 'nf-sino-n', n > 9 ? '9+' : String(n)));
+    sino.title = 'Notificações'; sino.setAttribute('aria-label', n ? 'Notificações, ' + n + (n === 1 ? ' nova' : ' novas') : 'Notificações');
   }
-  function svgIcone(){
-    var s = svgEl('svg', { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
-    s.appendChild(svgEl('path', { d: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9' }));
-    s.appendChild(svgEl('path', { d: 'M13.7 21a2 2 0 0 1-3.4 0' }));
-    return s;
-  }
-
+  window.nfPintarSino = pintarSino;
   var trocarTelaAntes = trocarTela;
   trocarTela = function(nome){
     telaAtual = nome;

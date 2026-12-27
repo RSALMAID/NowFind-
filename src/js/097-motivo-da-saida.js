@@ -36,24 +36,10 @@ function nfCamposMotivo(){
 /* Janela de confirmação com o motivo. Resolve com {motivo, comentario} ou null se a pessoa voltar. */
 function nfConfirmarSaida(titulo, texto, botao){
   return new Promise(function(resolver){
-    var fundo = el('div', 'nf-motivo-fundo');
-    var cx = el('div', 'nf-motivo-janela');
-    cx.setAttribute('role', 'dialog'); cx.setAttribute('aria-modal', 'true'); cx.setAttribute('aria-label', titulo);
-    cx.appendChild(el('h2', null, titulo));
-    cx.appendChild(el('p', null, texto));
-    var campos = nfCamposMotivo();
-    cx.appendChild(campos);
-    var acoes = el('div', 'nf-motivo-acoes');
-    var voltar = el('button', 'nf-motivo-voltar', 'Voltar'); voltar.type = 'button';
-    var ok = el('button', 'nf-motivo-ok', botao); ok.type = 'button';
-    acoes.appendChild(voltar); acoes.appendChild(ok); cx.appendChild(acoes);
-    fundo.appendChild(cx); document.body.appendChild(fundo);
-    ok.focus();
-    function fim(v){ document.removeEventListener('keydown', tecla); if (fundo.parentNode) fundo.parentNode.removeChild(fundo); resolver(v); }
-    function tecla(e){ if (e.key === 'Escape') fim(null); }
-    document.addEventListener('keydown', tecla);
-    voltar.addEventListener('click', function(){ fim(null); });
-    fundo.addEventListener('click', function(e){ if (e.target === fundo) fim(null); });
-    ok.addEventListener('click', function(){ fim(campos.valor()); });
+    var j = nfJanela(titulo), campos = nfCamposMotivo(), pe = el('div', 'nf-jan-pe'), resposta = null;
+    pe.append(nfBotao(botao, 'perigo', function(){ resposta = campos.valor(); j.fechar(); }), nfBotao('Voltar', '', j.fechar));
+    j.corpo.append(el('p', null, texto), campos, pe);
+    j.aoFechar = function(){ resolver(resposta); };
+    j.abrir();
   });
 }

@@ -1,33 +1,8 @@
-/* ===== AJUSTES 53 - CELULAR: LEMBRETES COM A TELA FECHADA E AGENDA NO CELULAR ===== */
+/* ===== AVISOS COM O APP FECHADO E A AGENDA EM OUTRO CALENDÁRIO =====
+   Desenha Configurações › Notificações e a primeira parte de Configurações › Agendas. */
 (function () {
-  if (window.NowFindCelular || typeof URL_CONTA === 'undefined' || !window.NFV) return;
-  var U = NFV.u, h = U.h;
-  var estilo = document.createElement('style');
-  estilo.id = 'nfEstiloCelular';
-  estilo.textContent = [
-    '.nf-cel-folha{width:min(720px,96vw);max-width:96vw;max-height:92vh;overflow:auto}',
-    '.nf-cel-sec{margin:0 0 16px;padding:16px;border:1px solid var(--borda,#E2E5F0);border-radius:18px;background:var(--card,#fff)}',
-    '.nf-cel-sec h4{margin:0 0 4px;font-size:15px}',
-    '.nf-cel-sec p{margin:0 0 10px;font-size:13px;opacity:.8;line-height:1.5}',
-    '.nf-cel-folha small{color:inherit}',
-    '.nf-cel-linha{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}',
-    '.nf-cel-linha>label{flex:1;min-width:180px;font-size:13px;font-weight:700;margin:0;width:auto}',
-    '.nf-cel-linha select,.nf-cel-linha input[type=text]{padding:8px 10px;border-radius:10px;border:1px solid var(--borda,#DDDDE8);background:transparent;color:inherit;font:inherit;font-size:13px;min-width:150px}',
-    '.nf-cel-linha select option{color:#14172B;background:#fff}',
-    '.nf-cel-url{flex:1;min-width:220px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px}',
-    '.nf-cel-botao{display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:12px;border:1px solid var(--borda,#DDDDE8);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none}',
-    '.nf-cel-botao.nf-prim{border:none;background:var(--grad-acento,var(--azul,#2F5BFF));color:var(--on-acento,#fff)}',
-    '.nf-cel-botao.nf-perigo{color:#E5202E;border-color:rgba(229,32,46,.5)}',
-    '.nf-cel-botao:disabled{opacity:.5;cursor:default}',
-    '.nf-cel-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(127,127,127,.18)}',
-    '.nf-cel-chip.nf-on{background:#1B8F5A;color:#fff}.nf-cel-chip.nf-off{background:#E0A800;color:#1B1F3A}',
-    '.nf-cel-aviso{margin:8px 0;padding:10px 12px;border-radius:12px;border-left:4px solid #FFB300;background:rgba(255,179,0,.14);font-size:13px;line-height:1.5}',
-    '.nf-cel-erro{margin:8px 0;padding:10px 12px;border-radius:12px;border-left:4px solid #E5202E;background:rgba(229,32,46,.12);font-size:13px}',
-    '.nf-cel-info{margin:8px 0;padding:10px 12px;border-radius:12px;border-left:4px solid var(--azul,#2F5BFF);background:rgba(47,91,255,.1);font-size:13px;line-height:1.5}',
-    '.nf-cel-folha ol,.nf-cel-folha ul{margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55}'
-  ].join('\n');
-  document.head.appendChild(estilo);
-
+  if (window.NowFindCelular || typeof URL_CONTA === 'undefined') return;
+  var C = NFConfig;
   var URL_PUSH = URL_CONTA + '/push', URL_FEED = URL_CONTA + '/agenda/feed';
   async function api(base, caminho, metodo, corpo) {
     var r = await fetch(base + caminho, { method: metodo || 'GET', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokenAtual() }, body: corpo ? JSON.stringify(corpo) : undefined });
@@ -35,19 +10,13 @@
     try { j = await r.json(); } catch (e) {}
     return { status: r.status, j: j };
   }
-  /* no computador os textos falam de "computador" e "outros aplicativos"; só no celular aparece "celular" */
+  /* no computador os textos falam de computador; no celular, de celular */
   var MOVEL = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || !!(window.matchMedia && window.matchMedia('(max-width:760px)').matches);
   var T = MOVEL
-    ? { secao: 'Celular', item: 'Lembretes e agenda no celular', itemSub: 'Avisos com a tela fechada e a agenda no aplicativo de calendário', titulo: 'Lembretes e agenda no celular',
-        avisosTit: 'Lembretes com a tela fechada', avisosDesc: 'O NowFind avisa no celular na hora dos seus eventos, mesmo com o aplicativo fechado e a tela apagada.',
-        onde: 'neste aparelho', statusAtivo: 'Avisos com a tela fechada: ativos neste aparelho', statusOff: 'Avisos com a tela fechada: desligados neste aparelho',
-        agendaTit: 'Agenda no celular', agendaDesc: 'Mostra os seus eventos, os dos espaços de que você participa e os prazos das tarefas direto no aplicativo de calendário do celular, com os alarmes. O celular passa a avisar sozinho, mesmo sem o NowFind.',
-        semNav: 'Este navegador não permite avisos com a tela fechada. Use o Chrome (Android) ou o Safari com o app instalado na tela de início (iPhone).', dicaTeste: 'Dica: bloqueie a tela e espere.', tipoLeitura: 'o celular' }
-    : { secao: 'Lembretes e agenda', item: 'Lembretes e agenda externa', itemSub: 'Avisos do NowFind neste computador e a agenda no Google Agenda, Apple ou Outlook', titulo: 'Lembretes e agenda externa',
-        avisosTit: 'Lembretes neste computador', avisosDesc: 'O NowFind avisa neste computador na hora dos seus eventos, mesmo com a aba fechada (o navegador precisa estar aberto).',
-        onde: 'neste computador', statusAtivo: 'Avisos neste computador: ativos', statusOff: 'Avisos neste computador: desligados',
-        agendaTit: 'Agenda em outros aplicativos', agendaDesc: 'Mostra os seus eventos, os dos espaços de que você participa e os prazos das tarefas no Google Agenda, no Calendário da Apple ou no Outlook, com os alarmes.',
-        semNav: 'Este navegador não permite avisos fora do aplicativo. Use o Chrome, o Edge ou o Firefox atualizados.', dicaTeste: 'Dica: troque de aba e espere.', tipoLeitura: 'o aplicativo de calendário' };
+    ? { tit: 'Avisos neste celular', desc: 'Lembretes dos seus eventos, mesmo com o app fechado e a tela apagada', onde: 'neste celular',
+        semNav: 'Este navegador não permite avisos com a tela fechada. Use o Chrome no Android, ou o NowFind instalado na tela de início no iPhone.', dica: 'Bloqueie a tela e espere alguns segundos.' }
+    : { tit: 'Avisos neste computador', desc: 'Lembretes dos seus eventos, mesmo com a aba fechada. O navegador precisa estar aberto', onde: 'neste computador',
+        semNav: 'Este navegador não permite avisos. Use o Chrome, o Edge ou o Firefox atualizados.', dica: 'Troque de aba e espere alguns segundos.' };
   function ehIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
   function instalado() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
   /* o aparelho consegue receber avisos com a tela fechada? */
@@ -98,26 +67,28 @@
   }
   var estado = { ativo: false, permissao: 'default' };
   NowFindEstado();
+  /* só troca o que já se sabe quando a resposta chega: no meio da consulta nada fica "desligado" por engano */
   async function NowFindEstado() {
-    estado.ativo = false;
-    estado.eventos = false;
-    estado.verificado = false;
+    var novo = { ativo: false, eventos: false, verificado: false, permissao: 'default' };
     try {
-      if (!suporte().ok || !tokenAtual()) return estado;
-      var reg = await navigator.serviceWorker.getRegistration();
-      var sub = reg ? await reg.pushManager.getSubscription() : null;
-      estado.permissao = Notification.permission;
-      if (sub && estado.permissao === 'granted') {
-        var r = await api(URL_PUSH, '/estado?endpoint=' + encodeURIComponent(sub.endpoint), 'GET');
-        if (!r.j.ok) return estado;
-        estado.ativo = !!r.j.este_aparelho;
-        estado.eventos = !!(r.j.prefs && Number(r.j.prefs.eventos));
-        estado.cron = Date.parse(r.j.cron_ultima);
+      if (suporte().ok && tokenAtual()) {
+        var reg = await navigator.serviceWorker.getRegistration();
+        var sub = reg ? await reg.pushManager.getSubscription() : null, r = null;
+        novo.permissao = Notification.permission;
+        if (sub && novo.permissao === 'granted') {
+          r = await api(URL_PUSH, '/estado?endpoint=' + encodeURIComponent(sub.endpoint), 'GET');
+          novo.ativo = !!r.j.este_aparelho;
+          novo.eventos = !!(r.j.prefs && Number(r.j.prefs.eventos));
+          novo.cron = Date.parse(r.j.cron_ultima);
+        }
+        novo.verificado = !r || !!r.j.ok;
       }
-      estado.verificado = true;
     } catch (e) {}
+    Object.assign(estado, novo);
+    mostrarValor();
     return estado;
   }
+  function mostrarValor() { C.valor('avisos', !suporte().ok || !estado.verificado ? '' : estado.ativo ? 'Ligadas' : 'Desligadas'); }
 
   var aviso = document.getElementById('avisosEvento');
   var modal = document.getElementById('modalEventoHome');
@@ -144,242 +115,223 @@
       document.getElementById(id).addEventListener('change', atualizarAgenda);
     });
   }
-  function abrir() {
-    if (typeof tokenAtual !== 'function' || !tokenAtual()) return;
-    var fundo = h('div', 'nf-v-modal'), folha = h('div', 'nf-v-folha nf-cel-folha');
-    folha.setAttribute('role', 'dialog'); folha.setAttribute('aria-label', T.titulo);
-    fundo.appendChild(folha); document.body.appendChild(fundo);
-    fundo.style.zIndex = '100070';
-    function fechar() { fundo.remove(); if (aviso && modal) atualizarAgenda(); document.removeEventListener('keydown', tecla, true); }
-    function tecla(e) { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } }
-    document.addEventListener('keydown', tecla, true);
-    fundo.addEventListener('click', function (e) { if (e.target === fundo) fechar(); });
-    folha.appendChild(h('h3', null, T.titulo));
+  function abrir() { C.abrir('avisos'); }
 
-    /* ---------- 1. lembretes com a tela fechada ---------- */
-    var s1 = h('div', 'nf-cel-sec'); s1.setAttribute('data-sec', 'avisos');
-    s1.appendChild(h('h4', null, T.avisosTit));
-    s1.appendChild(h('p', null, T.avisosDesc));
-    if (MOVEL) s1.appendChild(h('p', 'nf-cel-info', ehIOS()
-      ? 'Em Ajustes › Notificações › NowFind, habilite Sons, Banners e Tela Bloqueada. Use entrega imediata.'
-      : 'Nas notificações do NowFind ou do Chrome, escolha Alertar e habilite som, pop-up e tela de bloqueio.'));
-    var status = h('div', 'nf-cel-linha'); s1.appendChild(status);
-    var msg = h('div'); s1.appendChild(msg);
-    var diagBox = h('div'); diagBox.setAttribute('data-sec', 'diagnostico'); s1.appendChild(diagBox);
-    var prefsBox = h('div'); s1.appendChild(prefsBox);
-    folha.appendChild(s1);
-    function mostrar(tipo, texto) { msg.textContent = ''; if (texto) { var d = h('div', tipo === 'erro' ? 'nf-cel-erro' : (tipo === 'ok' ? 'nf-cel-info' : 'nf-cel-aviso'), texto); msg.appendChild(d); } }
-    function botao(txt, cls, fn) { var b = h('button', 'nf-cel-botao ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
-    var sup = suporte();
-    var sub = null, prefs = null;
-    async function atualizarEstado() {
-      status.textContent = '';
-      if (!sup.ok) {
-        var av = sup.motivo === 'ios'
-          ? 'No iPhone e no iPad os avisos só funcionam com o NowFind instalado na tela de início. Abra o NowFind no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra o NowFind por esse ícone e volte aqui.'
-          : T.semNav;
-        status.appendChild(h('span', 'nf-cel-chip nf-off', 'Indisponível neste aparelho'));
-        mostrar('aviso', av); prefsBox.textContent = ''; return;
-      }
-      var reg = null;
-      try { reg = await registro(); sub = await reg.pushManager.getSubscription(); }
-      catch (er) {
-        status.appendChild(h('span', 'nf-cel-chip nf-off', 'Não foi possível preparar os avisos'));
-        mostrar('erro', 'Não consegui preparar o serviço de avisos neste aparelho. Atualize a página e tente de novo. Se continuar, confira se o arquivo sw.js do NowFind está no ar.');
-        prefsBox.textContent = ''; return;
-      }
-      var e = await api(URL_PUSH, '/estado' + (sub ? '?endpoint=' + encodeURIComponent(sub.endpoint) : ''), 'GET');
-      prefs = e.j && e.j.prefs;
-      var ativo = !!(sub && e.j && e.j.este_aparelho && Notification.permission === 'granted');
-      estado.eventos = !!(prefs && Number(prefs.eventos));
-      if (ativo && !estado.eventos) {
-        status.appendChild(h('span','nf-cel-aviso','Os avisos dos eventos pessoais e profissionais estão desligados.'));
-        status.appendChild(botao('Ativar avisos de eventos','nf-prim',async function(){
-          await salvarPref({eventos:true});
-          await atualizarEstado();
-        }));
-      }
-      if (ativo && !(Date.now() - Date.parse(e.j.cron_ultima) < 180000))
-        status.appendChild(h('span','nf-cel-aviso','O servidor não confirmou a verificação nos últimos 3 minutos. Os avisos podem atrasar.'));
-      estado.ativo = ativo; if (window.NFHomeAtualizar) window.NFHomeAtualizar();
-      var chip = h('span', 'nf-cel-chip ' + (ativo ? 'nf-on' : 'nf-off'), ativo ? 'Ativo ' + T.onde : 'Desligado ' + T.onde); chip.setAttribute('data-estado', ativo ? 'ativo' : 'desligado'); status.appendChild(chip);
-      if (e.j && e.j.aparelhos > 0) status.appendChild(h('span', null, e.j.aparelhos + (e.j.aparelhos === 1 ? ' aparelho com avisos' : ' aparelhos com avisos')));
-      if (Notification.permission === 'denied') mostrar('erro', 'As notificações estão bloqueadas para este site. Libere nas configurações do navegador e tente de novo.');
-      var acoes = h('div', 'nf-cel-linha');
-      if (!ativo) { var b1 = botao('Ativar ' + T.onde, 'nf-prim', ativar); b1.setAttribute('data-acao', 'ativar-avisos'); acoes.appendChild(b1); }
-      else {
-        var b2 = botao('Enviar um teste agora', '', testar); b2.setAttribute('data-acao', 'testar-avisos'); acoes.appendChild(b2);
-        var b4 = botao(MOVEL ? 'Testar com a tela bloqueada (em 1 minuto)' : 'Enviar teste em 1 minuto', 'nf-prim', testarDepois); b4.setAttribute('data-acao', 'testar-bloqueado'); acoes.appendChild(b4);
-        var reparar = botao('Renovar avisos neste aparelho', '', function(){ ativar(true); });
-        reparar.setAttribute('data-acao','renovar-avisos'); acoes.appendChild(reparar);
-        var b3 = botao('Desativar ' + T.onde, 'nf-perigo', desativar); b3.setAttribute('data-acao', 'desativar-avisos'); acoes.appendChild(b3);
-      }
-      var bvf = botao('Verificar avisos', '', diagnosticar); bvf.setAttribute('data-acao', 'verificar-avisos'); acoes.appendChild(bvf);
-      status.appendChild(acoes);
-      if (ativo) {
-        var det = document.createElement('details'); det.setAttribute('data-sec', 'ajuda-bloqueio'); det.style.margin = '6px 0 0';
-        var sm = h('summary', null, MOVEL ? 'Não apareceu com a tela bloqueada?' : 'Não apareceu o aviso?'); sm.style.cssText = 'cursor:pointer;font-weight:700;font-size:13px'; det.appendChild(sm);
-        var ajuda = h('div');
-        ajuda.innerHTML = MOVEL
-          ? '<ul><li><b>iPhone:</b> em Ajustes &gt; Notificações &gt; NowFind (o ícone da tela de início), ative "Tela Bloqueada" e "Alertas". Desligue o modo Foco ou Não Perturbe. O NowFind precisa estar instalado na tela de início e o iPhone com iOS 16.4 ou mais novo.</li><li><b>Android:</b> em Configurações &gt; Apps &gt; Chrome (ou NowFind) &gt; Notificações, permita e ative "Mostrar na tela de bloqueio". Em Bateria, deixe o app "Sem restrições" e desligue a economia de bateria agressiva.</li><li>Com o celular no silencioso, o aviso aparece, mas sem som.</li></ul>'
-          : '<ul><li>O navegador precisa estar aberto (pode estar em segundo plano).</li><li>Confira se este site tem permissão de notificações no navegador e se o modo Não Perturbe do sistema está desligado.</li></ul>';
-        det.appendChild(ajuda); status.appendChild(det);
-      }
-      desenharPrefs();
-    }
-    async function ativar(renovar) {
-      mostrar('', '');
-      try {
-        var perm = Notification.permission==='granted'?'granted':await Notification.requestPermission();
-        if (perm !== 'granted') { mostrar('erro','Permita notificações para receber os avisos.'); return atualizarEstado(); }
-        localStorage.removeItem('nf_push_desligado');
-        if (renovar===true) mostrar('aviso','Renovando o registro deste aparelho…');
-        await registrarAparelho(renovar===true);
-        mostrar('ok','Aparelho registrado. Use o teste com a tela bloqueada para conferir.');
-      } catch(e) { mostrar('erro','Não foi possível ativar os avisos. '+e.message); }
-      await atualizarEstado();
-    }
-    async function desativar() {
-      localStorage.setItem('nf_push_desligado','1');
-      try {
-        if(emCurso) await emCurso.catch(function(){});
-        var reg=await registro(), s=await reg.pushManager.getSubscription();
-        if(s){
-          await s.unsubscribe();
-          await api(URL_PUSH,'/cancelar','POST',{endpoint:s.endpoint});
-        }
-        mostrar('ok','Avisos desativados '+T.onde+'.');
-      } catch(e){mostrar('erro','Não foi possível confirmar a desativação. Confira as permissões do aparelho.');}
-      await atualizarEstado();
-    }
-    async function testar() {
-      var r = await api(URL_PUSH, '/testar', 'POST', {endpoint:sub.endpoint});
-      if (!r.j.ok) { mostrar('erro', r.j.erro || 'Não foi possível enviar o teste.'); return; }
-      var det = r.j.detalhes || [];
-      if (!det.length) { mostrar('ok', r.j.enviados ? 'Teste enviado. Em alguns segundos deve aparecer uma notificação. ' + T.dicaTeste : 'O serviço de avisos do aparelho não aceitou o envio agora. Tente ativar de novo.'); return; }
-      msg.textContent = '';
-      det.forEach(function (d) { var e = explicar(d); msg.appendChild(h('div', e.ok ? 'nf-cel-info' : 'nf-cel-erro', e.texto + (e.ok ? ' ' + T.dicaTeste : ''))); });
-      diagnosticar();
-    }
-    function hora(iso) { var d = new Date(iso); return isNaN(d.getTime()) ? '' : ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
-    function nomeServico(host) { host = String(host || ''); if (/apple/.test(host)) return 'A Apple'; if (/google|fcm/.test(host)) return 'O Google'; if (/mozilla/.test(host)) return 'O Firefox'; if (/windows|microsoft|notify/.test(host)) return 'A Microsoft'; return host ? 'O serviço ' + host : 'O serviço de avisos'; }
-    /* traduz a resposta do serviço de avisos (Apple, Google...) para uma frase clara */
-    function explicar(d) {
-      var nome = nomeServico(d.host), st = Number(d.status), mot = d.motivo ? ' (' + String(d.motivo).replace(/[{}"]/g, '').slice(0, 120) + ')' : '';
-      if (st >= 200 && st < 300) return { ok: true, texto: nome + ' aceitou o aviso (código ' + st + '). Se não apareceu, confira as permissões e toque em Renovar avisos neste aparelho.' };
-      if (st === 404 || st === 410) return { ok: false, texto: nome + ' diz que esta inscrição não existe mais (código ' + st + '). Desative e ative os avisos de novo neste aparelho.' };
-      if (st === 401 || st === 403) return { ok: false, texto: nome + ' recusou a assinatura de segurança do NowFind (código ' + st + mot + '). Desative e ative os avisos de novo; se continuar, me mande este texto.' };
-      if (st === 413) return { ok: false, texto: 'O aviso ficou grande demais para o serviço (código 413).' };
-      if (st === 429) return { ok: false, texto: nome + ' limitou os envios por enquanto (código 429). Espere alguns minutos.' };
-      if (st === 0) return { ok: false, texto: 'O servidor do NowFind não conseguiu falar com ' + nome.toLowerCase() + mot + '.' };
-      return { ok: false, texto: nome + ' respondeu com o código ' + st + mot + '.' };
-    }
-    /* passo a passo: onde a cadeia dos avisos quebra */
-    async function diagnosticar() {
-      diagBox.textContent = '';
-      var lista = h('div', 'nf-cel-sec'); lista.style.margin = '10px 0'; lista.appendChild(h('h4', null, 'Verificação dos avisos'));
-      function item(ok, titulo, detalhe) {
-        var d = h('div', 'nf-cel-linha'); d.style.alignItems = 'flex-start'; d.setAttribute('data-diag', ok === true ? 'ok' : (ok === false ? 'atencao' : 'info'));
-        var m = h('span', 'nf-cel-chip ' + (ok === true ? 'nf-on' : (ok === false ? 'nf-off' : '')), ok === true ? 'OK' : (ok === false ? 'Atenção' : 'Info')); m.style.flex = 'none'; d.appendChild(m);
-        var t = h('div'); t.style.flex = '1'; t.appendChild(h('b', null, titulo));
-        if (detalhe) { var x = h('div', null, detalhe); x.style.cssText = 'font-size:12.5px;opacity:.85;line-height:1.45'; t.appendChild(x); }
-        d.appendChild(t); lista.appendChild(d);
-      }
-      diagBox.appendChild(lista);
-      var inst = instalado();
-      if (ehIOS()) item(inst, 'NowFind aberto pelo ícone da tela de início', inst ? 'Sim.' : 'Não. No iPhone os avisos só funcionam com o NowFind aberto pelo ícone da tela de início (Safari > Compartilhar > Adicionar à Tela de Início).');
-      var perm = Notification.permission;
-      item(perm === 'granted', 'Permissão de notificações', perm === 'granted' ? 'Concedida.' : (perm === 'denied' ? 'Negada. No iPhone: Ajustes > Notificações > NowFind. No computador: configurações do site no navegador.' : 'Ainda não concedida. Toque em "Ativar".'));
-      var reg = null; try { reg = await navigator.serviceWorker.getRegistration(); } catch (e) {}
-      if (!reg) item(false, 'Serviço de avisos (sw.js)', 'Não está registrado neste aparelho. Recarregue o NowFind.');
-      else {
-        item(!!reg.active, 'Serviço de avisos (sw.js) ativo', reg.active ? 'Ativo.' : 'Ainda instalando. Espere um pouco e verifique de novo.');
-        if (reg.waiting) item(false, 'Existe uma atualização do sw.js esperando', 'Feche o NowFind por completo (no iPhone, deslize para cima e solte) e abra de novo pelo ícone. Depois verifique outra vez.');
-      }
-      try {
-        var rr = await fetch('/sw.js?v=' + Date.now(), { cache: 'no-store' });
-        var tx = rr.ok ? await rr.text() : '';
-        var tem = /showNotification/.test(tx) && /addEventListener\(\s*['"]push['"]/.test(tx);
-        item(rr.ok ? tem : false, 'O arquivo sw.js publicado tem o bloco de avisos', !rr.ok ? 'Não consegui ler o arquivo /sw.js.' : (tem ? 'Sim.' : 'Não. Cole o bloco de avisos no final do sw.js (passo 3 do pacote) e salve (commit).'));
-      } catch (e) { item(null, 'O arquivo sw.js publicado tem o bloco de avisos', 'Não consegui conferir agora.'); }
-      var sub = null; try { sub = reg ? await reg.pushManager.getSubscription() : null; } catch (e) {}
-      var hostSub = ''; try { hostSub = sub ? new URL(sub.endpoint).host : ''; } catch (e) {}
-      item(!!sub, 'Inscrição de avisos neste aparelho', sub ? 'Sim, pelo serviço ' + nomeServico(hostSub).toLowerCase().replace(/^(a|o) /, '') + '.' : 'Não. Toque em "Ativar".');
-      var e = await api(URL_PUSH, '/estado' + (sub ? '?endpoint=' + encodeURIComponent(sub.endpoint) : ''), 'GET'); var ej = e.j || {};
-      item(!!ej.este_aparelho, 'Este aparelho está registrado no servidor', ej.este_aparelho ? 'Sim.' : 'Não. Desative e ative os avisos de novo.');
-      var idade = ej.cron_ultima ? (Date.now() - new Date(ej.cron_ultima).getTime()) / 60000 : null;
-      item(idade !== null && idade < 3, 'Verificador de cada minuto (gatilho da Cloudflare)', idade === null ? 'Nunca rodou. Falta criar o gatilho: Cloudflare > nowfind-ia > Settings > Triggers > Cron Triggers > Add > * * * * *' : (idade < 3 ? 'Rodando (última vez há ' + Math.max(0, Math.round(idade)) + ' min).' : 'Parou há ' + Math.round(idade) + ' min. Confira o gatilho * * * * * na Cloudflare.'));
-      var ult = ej.ultimos || [];
-      if (!ult.length) item(null, 'Últimos envios do servidor', 'Ainda nenhum. Toque em "Enviar um teste agora".');
-      else ult.slice(0, 3).forEach(function (x) { var ex = explicar({ host: x.host, status: x.status, motivo: x.motivo }); item(ex.ok, 'Envio (' + (x.origem || 'aviso') + ') às ' + hora(x.quando), ex.texto); });
-    }
-    async function testarDepois() {
-      var r = await api(URL_PUSH, '/testar', 'POST', { em_minutos: 1 });
-      if (!r.j.ok) mostrar('erro', r.j.erro || 'Não foi possível agendar o teste.');
-      else mostrar('ok', MOVEL ? 'Agendado! Agora bloqueie o celular e espere até 2 minutos. O aviso deve aparecer na tela de bloqueio.' : 'Agendado! Troque de aba ou minimize o navegador e espere até 2 minutos.');
-    }
-    function linhaPref(rotulo, controle, dica) { var l = h('div', 'nf-cel-linha'); var lb = h('label', null, rotulo); if (dica) { var s = h('small', null, dica); s.style.cssText = 'display:block;font-weight:500;opacity:.7'; lb.appendChild(s); } l.appendChild(lb); l.appendChild(controle); return l; }
-    function sel(opcoes, valor, aoMudar, rotulo) { var s = document.createElement('select'); s.setAttribute('aria-label', rotulo); opcoes.forEach(function (o) { var x = h('option', null, o[1]); x.value = o[0]; s.appendChild(x); }); s.value = valor == null ? '' : String(valor); s.addEventListener('change', function () { aoMudar(s.value); }); return s; }
-    function salvarPref(corpo) { return api(URL_PUSH, '/prefs', 'POST', corpo).then(function (r) { if (!r.j.ok) mostrar('erro', r.j.erro || 'Não foi possível salvar.'); else { prefs = r.j.prefs; mostrar('', ''); } }); }
-    function desenharPrefs() {
-      prefsBox.textContent = ''; if (!prefs) return;
-      var tit = h('h4', null, 'Quando avisar'); tit.style.marginTop = '14px'; prefsBox.appendChild(tit);
-      var ant = [['', 'Não avisar'], ['0', 'Na hora'], ['5', '5 minutos antes'], ['10', '10 minutos antes'], ['15', '15 minutos antes'], ['30', '30 minutos antes'], ['60', '1 hora antes']];
-      var ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = !!prefs.eventos; ck.setAttribute('aria-label', 'Avisar dos meus eventos'); ck.addEventListener('change', function () { salvarPref({ eventos: ck.checked }); });
-      prefsBox.appendChild(linhaPref('Meus eventos (usa o lembrete de cada evento)', ck));
-      prefsBox.appendChild(linhaPref('Evento sem lembrete próprio', sel(ant, prefs.padrao_min, function (v) { salvarPref({ padrao_min: v }); }, 'Evento sem lembrete'), 'Avisar mesmo assim, com esta antecedência'));
-      prefsBox.appendChild(linhaPref('Eventos dos Espaços', sel(ant.map(function (a) { return a[0] === '' ? ['0', 'Não avisar'] : a; }).filter(function (a, i) { return !(a[0] === '0' && a[1] === 'Na hora'); }), prefs.espaco_min, function (v) { salvarPref({ espaco_min: v }); }, 'Eventos dos espaços'), 'Só os que você participa'));
-      var horas = [['', 'Desligado']]; for (var i = 6; i <= 11; i++) horas.push([('0' + i).slice(-2) + ':00', ('0' + i).slice(-2) + ':00']);
-      prefsBox.appendChild(linhaPref('Resumo do dia', sel(horas, prefs.resumo_hora, function (v) { salvarPref({ resumo_hora: v || null, tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo') }); }, 'Resumo do dia'), 'Compromissos, prazos de hoje e atrasadas'));
-    }
-    if (Audio) {
-      var tom = document.createElement('input');
-      tom.type = 'checkbox';
-      tom.checked = habilitado;
-      tom.setAttribute('aria-label','Som com o app aberto');
-      tom.addEventListener('change', function(){
-        habilitado = tom.checked;
-        try { localStorage.setItem('nf_som_agenda', habilitado ? '1' : '0'); } catch(e){}
-        prepararSom();
-        tocar();
-      });
-      s1.insertBefore(linhaPref('Som com o app aberto', tom, 'Ative para ouvir o toque de lembrete neste aparelho.'), status);
-    }
-    atualizarEstado().catch(function(){ mostrar('erro','Não foi possível consultar os avisos. Verifique a conexão.'); });
-
-    /* ---------- 2. agenda no celular ---------- */
-    var s2 = h('div', 'nf-cel-sec'); s2.setAttribute('data-sec', 'agenda');
-    s2.appendChild(h('h4', null, T.agendaTit));
-    s2.appendChild(h('p', null, T.agendaDesc));
-    var feedBox = h('div'); s2.appendChild(feedBox); folha.appendChild(s2);
-    async function pintarFeed(dados) {
-      feedBox.textContent = '';
-      if (!dados.existe) {
-        var g = botao('Criar o link da minha agenda', 'nf-prim', async function () { var r = await api(URL_FEED, '', 'POST', { acao: 'gerar' }); if (r.j.ok) pintarFeed(r.j); }); g.setAttribute('data-acao', 'gerar-link'); feedBox.appendChild(g); return;
-      }
-      var u = dados.url, web = u.replace(/^https:/, 'webcal:');
-      var l = h('div', 'nf-cel-linha'); var inp = document.createElement('input'); inp.type = 'text'; inp.readOnly = true; inp.value = u; inp.className = 'nf-cel-url'; inp.setAttribute('aria-label', 'Link da agenda'); inp.id = 'nfCelUrl'; l.appendChild(inp);
-      var cp = botao('Copiar link', '', function () { try { navigator.clipboard.writeText(u); cp.textContent = 'Copiado!'; setTimeout(function () { cp.textContent = 'Copiar link'; }, 1800); } catch (e) { inp.select(); } }); cp.setAttribute('data-acao', 'copiar-link'); l.appendChild(cp); feedBox.appendChild(l);
-      var l2 = h('div', 'nf-cel-linha');
-      var a1 = h('a', 'nf-cel-botao nf-prim', MOVEL ? 'Adicionar no iPhone (Calendário)' : 'Adicionar no Calendário da Apple'); a1.href = web; a1.setAttribute('data-acao', 'webcal'); l2.appendChild(a1);
-      var a2 = h('a', 'nf-cel-botao', 'Adicionar no Google Agenda'); a2.href = 'https://calendar.google.com/calendar/u/0/r?cid=' + encodeURIComponent(web); a2.target = '_blank'; a2.rel = 'noopener'; a2.setAttribute('data-acao', 'google'); l2.appendChild(a2); feedBox.appendChild(l2);
-      var det = document.createElement('details'); det.style.margin = '8px 0';
-      var sm = h('summary', null, 'Como adicionar passo a passo'); sm.style.cssText = 'cursor:pointer;font-weight:700;font-size:13px'; det.appendChild(sm);
-      var ol = h('div');
-      ol.innerHTML = MOVEL
-        ? '<p><b>iPhone:</b> toque em "Adicionar no iPhone". O Calendário abre e pergunta se você quer assinar: confirme.</p><p><b>Android / Google Agenda:</b> toque em "Adicionar no Google Agenda" (abre no navegador, entre com a sua conta do Google e confirme). Depois o calendário "NowFind" aparece no aplicativo Google Agenda. Se não aparecer, abra o Google Agenda no computador, vá em Outras agendas, "De um URL", e cole o link.</p>'
-        : '<p><b>Google Agenda:</b> clique em "Adicionar no Google Agenda" e confirme com a sua conta. O calendário "NowFind" aparece em Outras agendas.</p><p><b>Calendário da Apple (Mac):</b> clique em "Adicionar no Calendário da Apple" e confirme a assinatura.</p><p><b>Outlook e outros:</b> copie o link e use a opção "Assinar calendário da Internet" ou "Adicionar por URL".</p>';
-      det.appendChild(ol); feedBox.appendChild(det);
-      feedBox.appendChild(h('div', 'nf-cel-info', 'Atenção: o link é secreto, quem tiver o link vê a sua agenda. A agenda no outro aplicativo é só de leitura (eventos criados lá não voltam para o NowFind) e pode demorar de alguns minutos até algumas horas para atualizar, conforme o aplicativo de calendário.'));
-      var l3 = h('div', 'nf-cel-linha');
-      l3.appendChild(botao('Gerar um novo link', '', async function () { if (!confirm('O link atual para de funcionar. Quem assinou precisa adicionar o novo. Continuar?')) return; var r = await api(URL_FEED, '', 'POST', { acao: 'gerar' }); if (r.j.ok) pintarFeed(r.j); }));
-      var bd = botao('Desativar o link', 'nf-perigo', async function () { if (!confirm('Desativar o link da agenda? A agenda deixa de receber os eventos.')) return; var r = await api(URL_FEED, '', 'POST', { acao: 'revogar' }); if (r.j.ok) pintarFeed(r.j); }); bd.setAttribute('data-acao', 'desativar-link'); l3.appendChild(bd);
-      feedBox.appendChild(l3);
-    }
-    api(URL_FEED, '', 'GET').then(function (r) { pintarFeed(r.j && r.j.ok ? r.j : { existe: false }); }).catch(function(){ feedBox.textContent = 'Agenda externa indisponível.'; });
-
-    var ac = h('div', 'nf-v-acoes'); var bf = h('button', 'nf-v-btn nf-v-prim', 'Fechar'); bf.type = 'button'; bf.addEventListener('click', fechar); ac.appendChild(bf); folha.appendChild(ac);
+  /* ---------- página Notificações ---------- */
+  var pagina = document.getElementById('cfgAvisos'), ligar = null, testes, renovar, falas, oQue, diagBox;
+  var prefs = null, campos = null, inscricao = null, ocupado = false;
+  function dizer(tipo, texto) { falas.replaceChildren(); if (texto) falas.appendChild(C.recado(tipo, texto)); }
+  function montarPagina() {
+    if (ligar) return;
+    var b = C.bloco(pagina), ajuda = el('div');
+    ligar = C.chave(T.tit, T.desc, estado.ativo, function (v) { if (v) ativar(); else desativar(); });
+    testes = el('div', 'cfg-junto');
+    testes.append(C.acao('Enviar um teste agora', null, testar), C.acao(MOVEL ? 'Testar com a tela bloqueada' : 'Testar com a aba fechada', 'O aviso chega em até 2 minutos', testarDepois));
+    testes.hidden = true;
+    b.append(ligar, testes);
+    falas = el('div'); oQue = el('div'); diagBox = el('div');
+    pagina.append(falas, oQue);
+    montarCampos();
+    if (Audio) C.bloco(pagina, 'Com o app aberto').appendChild(C.chave('Som do lembrete', 'Toca neste aparelho quando um lembrete aparece na tela', habilitado, function (v) {
+      habilitado = v;
+      try { localStorage.setItem('nf_som_agenda', v ? '1' : '0'); } catch (e) {}
+      prepararSom();
+      tocar();
+    }));
+    renovar = C.acao('Renovar os avisos', 'Refaz o registro deste aparelho', function () { ativar(true); });
+    C.bloco(pagina, 'Não está chegando?').append(C.acao('Verificar os avisos', 'Confere cada etapa e mostra o que falta', diagnosticar), renovar);
+    pagina.appendChild(diagBox);
+    ajuda.innerHTML = MOVEL
+      ? '<p><b>iPhone:</b> em Ajustes › Notificações › NowFind, ligue Sons, Banners e Tela Bloqueada, com entrega imediata. Desligue o modo Foco. O NowFind precisa estar instalado na tela de início e o iPhone, no iOS 16.4 ou mais novo.</p><p><b>Android:</b> em Configurações › Apps › Chrome (ou NowFind) › Notificações, escolha Alertar e ligue som, pop-up e tela de bloqueio. Em Bateria, deixe o app sem restrições.</p><p>Com o celular no silencioso, o aviso aparece sem som.</p>'
+      : '<p>O navegador precisa estar aberto, mesmo que em segundo plano.</p><p>Confira se este site tem permissão de notificações no navegador e se o modo Não Perturbe do computador está desligado.</p>';
+    pagina.appendChild(C.dobra('Ajustes do ' + (MOVEL ? 'celular' : 'computador') + ' que bloqueiam avisos', ajuda));
   }
+  function bloqueado() {
+    return ehIOS() ? 'As notificações estão bloqueadas. No iPhone, abra Ajustes › Notificações › NowFind e permita.'
+      : 'As notificações estão bloqueadas para este site. Toque no ícone ao lado do endereço, abra as permissões e permita as notificações.';
+  }
+  function mostrarEstado(ativo) {
+    ligar.campo.checked = ativo;
+    testes.hidden = renovar.hidden = !ativo;
+    mostrarValor();
+    if (window.NFHomeAtualizar) window.NFHomeAtualizar();
+  }
+  async function atualizarPagina() {
+    montarPagina();
+    var sup = suporte(), falou = !!falas.firstChild;
+    ligar.campo.disabled = !sup.ok || ocupado;
+    if (!sup.ok) {
+      mostrarEstado(false);
+      dizer('nota', sup.motivo === 'ios' ? 'No iPhone e no iPad, os avisos funcionam com o NowFind na tela de início. Abra o NowFind no Safari, toque em Compartilhar, depois em Adicionar à Tela de Início, e volte aqui por esse ícone.' : T.semNav);
+    } else {
+      try { inscricao = await (await registro()).pushManager.getSubscription(); }
+      catch (er) { dizer('erro', 'Não consegui preparar os avisos neste aparelho. Atualize a página e tente de novo.'); return; }
+    }
+    var e;
+    try { e = await api(URL_PUSH, '/estado' + (inscricao ? '?endpoint=' + encodeURIComponent(inscricao.endpoint) : ''), 'GET'); }
+    catch (er) { dizer('erro', 'Sem conexão. Não consegui conferir os avisos.'); return; }
+    if (!e.j.ok) return;
+    prefs = e.j.prefs; preencher(Number(e.j.aparelhos) || 0);
+    if (!sup.ok) return;
+    estado.ativo = !!(inscricao && e.j.este_aparelho && Notification.permission === 'granted');
+    estado.eventos = !!(prefs && Number(prefs.eventos)); estado.cron = Date.parse(e.j.cron_ultima); estado.permissao = Notification.permission; estado.verificado = true;
+    mostrarEstado(estado.ativo);
+    if (Notification.permission === 'denied') dizer('erro', bloqueado());
+    else if (estado.ativo && !falou && !(Date.now() - estado.cron < 180000)) dizer('nota', 'O servidor de avisos está atrasado agora. Os lembretes podem demorar alguns minutos.');
+  }
+  async function trabalhar(fazer) {
+    if (ocupado) return;
+    ocupado = true; ligar.campo.disabled = true;
+    try { await fazer(); } finally { ocupado = false; await atualizarPagina(); }
+  }
+  function ativar(refazer) {
+    return trabalhar(async function () {
+      dizer('', '');
+      try {
+        var perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+        if (perm !== 'granted') return dizer('erro', perm === 'denied' ? bloqueado() : 'Para ligar, permita as notificações quando o aparelho perguntar.');
+        localStorage.removeItem('nf_push_desligado');
+        if (refazer === true) dizer('nota', 'Renovando o registro deste aparelho…');
+        await registrarAparelho(refazer === true);
+        dizer('certo', 'Avisos ligados ' + T.onde + '. Envie um teste para conferir.');
+      } catch (e) { dizer('erro', 'Não consegui ligar os avisos. ' + e.message); }
+    });
+  }
+  function desativar() {
+    return trabalhar(async function () {
+      localStorage.setItem('nf_push_desligado', '1');
+      try {
+        if (emCurso) await emCurso.catch(function () {});
+        var s = await (await registro()).pushManager.getSubscription();
+        if (s) { await s.unsubscribe(); await api(URL_PUSH, '/cancelar', 'POST', { endpoint: s.endpoint }); }
+        dizer('nota', 'Avisos desligados ' + T.onde + '.');
+      } catch (e) { dizer('erro', 'Não consegui confirmar. Confira a conexão e tente de novo.'); }
+    });
+  }
+  async function pedir(corpo) {
+    try { return (await api(URL_PUSH, '/testar', 'POST', corpo)).j; } catch (e) { return { erro: 'Sem conexão. Tente de novo.' }; }
+  }
+  async function testar() {
+    if (!inscricao) return;
+    dizer('nota', 'Enviando…');
+    var r = await pedir({ endpoint: inscricao.endpoint }), det = r.detalhes || [];
+    if (!r.ok) return dizer('erro', r.erro || 'Não consegui enviar o teste.');
+    var ruim = det.map(explicar).filter(function (x) { return !x.ok; })[0];
+    if (ruim || (!det.length && !r.enviados)) dizer('erro', ruim ? ruim.texto : 'O aparelho não aceitou o aviso agora. Toque em Renovar os avisos.');
+    else dizer('certo', 'Teste enviado. ' + T.dica);
+  }
+  async function testarDepois() {
+    var r = await pedir({ em_minutos: 1 });
+    if (!r.ok) dizer('erro', r.erro || 'Não consegui agendar o teste.');
+    else dizer('certo', MOVEL ? 'Agendado. Bloqueie o celular e espere até 2 minutos.' : 'Agendado. Feche ou troque de aba e espere até 2 minutos.');
+  }
+
+  /* o que avisar: vale para a conta, em todos os aparelhos. Nasce apagado e acende quando a resposta chega. */
+  function montarCampos() {
+    var ant = [['', 'Não avisar'], ['0', 'Na hora'], ['5', '5 min antes'], ['10', '10 min antes'], ['15', '15 min antes'], ['30', '30 min antes'], ['60', '1 h antes']];
+    var horas = [['', 'Desligado']]; for (var i = 6; i <= 11; i++) horas.push([('0' + i).slice(-2) + ':00', ('0' + i).slice(-2) + ':00']);
+    campos = {
+      eventos: C.chave('Meus eventos', 'Na antecedência que você escolhe em cada evento', false, function (v) { salvar({ eventos: v }); }),
+      padrao: C.escolha('Eventos sem lembrete', 'Quando o evento não tem antecedência própria', ant, '', function (v) { salvar({ padrao_min: v }); }),
+      espaco: C.escolha('Eventos das equipes', 'Só os de que você participa', [['0', 'Não avisar']].concat(ant.slice(2)), '0', function (v) { salvar({ espaco_min: v }); }),
+      resumo: C.escolha('Resumo do dia', 'Compromissos, prazos de hoje e atrasadas', horas, '', function (v) { salvar({ resumo_hora: v || null, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo' }); })
+    };
+    C.bloco(oQue, 'O que avisar').append(campos.eventos, campos.padrao, campos.espaco, campos.resumo);
+    campos.nota = el('p', 'cfg-nota', 'Vale para todos os seus aparelhos.'); oQue.appendChild(campos.nota);
+    apagar(true);
+  }
+  function apagar(v) { ['eventos', 'padrao', 'espaco', 'resumo'].forEach(function (k) { campos[k].campo.disabled = v; }); }
+  function preencher(aparelhos) {
+    if (!prefs) return;
+    apagar(false);
+    if (aparelhos !== undefined) campos.nota.textContent = 'Vale para todos os seus aparelhos.' + (aparelhos ? ' ' + aparelhos + (aparelhos === 1 ? ' está com os avisos ligados.' : ' estão com os avisos ligados.') : '');
+    function por(campo, v) { campo.campo.value = v == null ? '' : String(v); }
+    campos.eventos.campo.checked = !!Number(prefs.eventos);
+    campos.padrao.campo.disabled = !Number(prefs.eventos);
+    por(campos.padrao, prefs.padrao_min); por(campos.espaco, prefs.espaco_min || 0); por(campos.resumo, prefs.resumo_hora);
+  }
+  async function salvar(corpo) {
+    var r = {};
+    try { r = (await api(URL_PUSH, '/prefs', 'POST', corpo)).j; } catch (e) {}
+    if (r.ok) { prefs = r.prefs; estado.eventos = !!Number(prefs.eventos); }
+    else toast(r.erro || 'Não consegui salvar. Tente de novo.', true);
+    preencher();
+  }
+
+  /* passo a passo: em que ponto o aviso para */
+  function hora(iso) { var d = new Date(iso); return isNaN(d.getTime()) ? '' : ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function explicar(d) {
+    var st = Number(d.status), host = String(d.host || ''), nome = /apple/.test(host) ? 'A Apple' : /google|fcm/.test(host) ? 'O Google' : /mozilla/.test(host) ? 'O Firefox' : /windows|microsoft|notify/.test(host) ? 'A Microsoft' : 'O serviço de avisos';
+    if (st >= 200 && st < 300) return { ok: true, texto: nome + ' recebeu o aviso. Se ele não apareceu, confira as notificações nos ajustes do aparelho.' };
+    if (st === 404 || st === 410 || st === 401 || st === 403) return { ok: false, texto: 'O registro deste aparelho venceu. Toque em Renovar os avisos.' };
+    if (st === 429) return { ok: false, texto: 'Muitos envios seguidos. Espere alguns minutos.' };
+    return { ok: false, texto: nome + ' não recebeu o aviso agora' + (st ? ' (erro ' + st + ')' : '') + '. Tente de novo em alguns minutos.' };
+  }
+  async function diagnosticar() {
+    diagBox.replaceChildren();
+    var lista = C.bloco(diagBox, 'Resultado');
+    function item(ok, titulo, detalhe) {
+      var l = C.linha(titulo, detalhe), m = el('i', 'cfg-sinal ' + (ok ? 'ok' : 'falta'), ok ? '✓' : '!');
+      m.setAttribute('role', 'img'); m.setAttribute('aria-label', ok ? 'Certo' : 'Precisa de atenção');
+      l.insertBefore(m, l.firstChild); lista.appendChild(l);
+    }
+    var sup = suporte();
+    if (ehIOS()) item(instalado(), 'Aberto pela tela de início', instalado() ? 'Sim.' : 'Não. No Safari, toque em Compartilhar, depois em Adicionar à Tela de Início, e abra por esse ícone.');
+    if (!sup.ok) { if (sup.motivo !== 'ios') item(false, 'Navegador', T.semNav); return lista.scrollIntoView({ block: 'nearest' }); }
+    var perm = Notification.permission, reg = null, s = null, ej = {};
+    item(perm === 'granted', 'Permissão do aparelho', perm === 'granted' ? 'Concedida.' : perm === 'denied' ? bloqueado() : 'Ainda não pedida. Ligue os avisos no topo desta página.');
+    try { reg = await navigator.serviceWorker.getRegistration(); s = reg && await reg.pushManager.getSubscription(); } catch (e) {}
+    item(!!(reg && reg.active && !reg.waiting), 'NowFind em segundo plano', reg && reg.active && !reg.waiting ? 'Pronto.' : 'Falta atualizar. Feche o NowFind por completo e abra de novo.');
+    try { ej = (await api(URL_PUSH, '/estado' + (s ? '?endpoint=' + encodeURIComponent(s.endpoint) : ''), 'GET')).j || {}; } catch (e) {}
+    if (!ej.ok) item(false, 'Conexão com o servidor', 'Sem resposta agora. Confira a internet e tente de novo.');
+    else {
+      item(!!(s && ej.este_aparelho), 'Registro deste aparelho', s && ej.este_aparelho ? 'Registrado.' : estado.ativo ? 'Venceu. Toque em Renovar os avisos.' : 'Faltando. Ligue os avisos no topo desta página.');
+      var idade = ej.cron_ultima ? (Date.now() - new Date(ej.cron_ultima).getTime()) / 60000 : null;
+      item(idade !== null && idade < 3, 'Servidor de avisos', idade === null ? 'Sem resposta agora. Os avisos podem atrasar.' : idade < 3 ? 'Funcionando.' : 'Atrasado há ' + Math.round(idade) + ' minutos.');
+      (ej.ultimos || []).slice(0, 2).forEach(function (x) { var ex = explicar(x); item(ex.ok, 'Aviso das ' + hora(x.quando), ex.texto); });
+    }
+    lista.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  C.quando('avisos', atualizarPagina);
+  C.quando('', mostrarValor);
+  document.getElementById('modalConfig').addEventListener('close', function () { if (falas) dizer('', ''); if (diagBox) diagBox.replaceChildren(); if (aviso && modal) atualizarAgenda(); });
+
+  /* ---------- página Agendas: a agenda do NowFind em outro calendário ---------- */
+  var cxFeed = document.getElementById('cfgAgNossa');
+  function mudarFeed(acao, pergunta) {
+    return async function () {
+      if (pergunta && !confirm(pergunta)) return;
+      this.disabled = true;
+      var r = {};
+      try { r = (await api(URL_FEED, '', 'POST', { acao: acao })).j; } catch (e) {}
+      if (!r.ok) { this.disabled = false; return toast(r.erro || 'Não consegui agora. Tente de novo.', true); }
+      pintarFeed(r);
+    };
+  }
+  function pintarFeed(dados) {
+    cxFeed.replaceChildren();
+    var b = C.bloco(cxFeed, 'NowFind no seu calendário', 'Seus eventos, os das equipes e os prazos das tarefas no Google Agenda, no Calendário da Apple ou no Outlook. Só leitura: o que você mudar lá não volta para cá.');
+    if (!dados.existe) { b.appendChild(C.acao('Criar o link da minha agenda', null, mudarFeed('gerar'))); return; }
+    var u = dados.url, web = u.replace(/^https:/, 'webcal:'), passos = el('div');
+    var apple = C.acao(MOVEL ? 'Adicionar no iPhone' : 'Adicionar no Calendário da Apple', null, web); apple.removeAttribute('target');
+    b.append(apple, C.acao('Adicionar no Google Agenda', null, 'https://calendar.google.com/calendar/u/0/r?cid=' + encodeURIComponent(web)),
+      C.acao('Copiar o link', 'Para o Outlook e outros aplicativos', function () { copiar(u); }),
+      C.acao('Trocar o link', 'O atual para de funcionar', mudarFeed('gerar', 'O link atual para de funcionar e quem já usa precisa adicionar o novo. Continuar?')),
+      C.acao('Desativar o link', null, mudarFeed('revogar', 'Desativar o link? O outro calendário deixa de receber os seus eventos.'), 'cfg-perigo'));
+    passos.innerHTML = MOVEL
+      ? '<p><b>iPhone:</b> toque em Adicionar no iPhone e confirme a assinatura do calendário.</p><p><b>Android:</b> toque em Adicionar no Google Agenda e confirme com a sua conta. Se não aparecer, abra o Google Agenda no computador e use Outras agendas › De um URL.</p><p>O outro aplicativo pode levar algumas horas para atualizar. O link é secreto: quem tiver vê a sua agenda.</p>'
+      : '<p><b>Google Agenda:</b> clique em Adicionar no Google Agenda e confirme. O calendário aparece em Outras agendas.</p><p><b>Apple:</b> clique em Adicionar no Calendário da Apple e confirme a assinatura.</p><p><b>Outlook:</b> copie o link e use Adicionar calendário › Assinar da Web.</p><p>O outro aplicativo pode levar algumas horas para atualizar. O link é secreto: quem tiver vê a sua agenda.</p>';
+    cxFeed.appendChild(C.dobra('Como adicionar', passos));
+  }
+  function copiar(texto) {
+    function manual() { prompt('Copie o link:', texto); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(function () { toast('Link copiado.'); }, manual); else manual();
+  }
+  C.quando('agendas', function () {
+    api(URL_FEED, '', 'GET').then(function (r) { pintarFeed(r.j && r.j.ok ? r.j : { existe: false }); })
+      .catch(function () { cxFeed.replaceChildren(C.recado('erro', 'Sem conexão. Não consegui carregar as agendas.')); });
+  });
+
   window.NowFindCelular = { movel: MOVEL, abrir: abrir, tocar: tocar, estado: function () { return estado; }, atualizarEstado: NowFindEstado, suporte: suporte };
 
   /* Mantém a inscrição dos avisos viva sozinha: ao abrir o app (inclusive pelo ícone da
@@ -430,16 +382,10 @@
     try{
       if(!tokenAtual() || localStorage.getItem('nf_push_desligado')) return;
       if(suporte().ok && Notification.permission==='granted' && await sincronizarAvisos(true) && estado.ativo && estado.eventos)return;
-      if(!MOVEL || document.querySelector('.nf-cel-folha'))return;
-      if(document.getElementById('nfConviteAvisos') || document.getElementById('nfAtivarAgenda'))return;
-      var nota=h('div'); nota.id='nfAtivarAgenda';
-      nota.style.cssText='position:fixed;z-index:9501;bottom:calc(82px + env(safe-area-inset-bottom));left:12px;right:12px;margin:auto;max-width:460px;background:#14213c;color:white;padding:14px;border-radius:14px;display:flex;align-items:center;gap:10px;font-size:14px';
-      nota.appendChild(h('span',null,'Confira os avisos para receber lembretes com o app fechado.'));
-      var btn=h('button','nf-cel-botao nf-prim','Configurar'); btn.type='button';
-      btn.onclick=function(){nota.remove();abrir();};nota.appendChild(btn);
-      var x=h('button',null,'×');x.type='button';x.setAttribute('aria-label','Fechar');x.style.cssText='background:transparent;border:0;color:white;font-size:24px';
-      x.onclick=function(){nota.remove();};nota.appendChild(x);document.body.appendChild(nota);
-      setTimeout(function(){nota.remove();},15000);
+      if(!MOVEL || C.aberta())return;
+      if(sessionStorage.getItem('nf_convite_evento')) return;
+      sessionStorage.setItem('nf_convite_evento','1');
+      nfAviso('Ligue os avisos para receber este lembrete com o app fechado.',[['Ligar',abrir],['Agora não',function(){}]],15000);
     }catch(e){}
   };
   window.addEventListener('online',function(){sincronizarAvisos(true);});
@@ -456,50 +402,13 @@
     try {
       if (!tokenAtual() || !instalado() || !suporte().ok || Notification.permission !== 'default') return;
       if (localStorage.getItem('nowfind_convite_avisos') === 'fechado') return;
-      if (document.getElementById('nfConviteAvisos') || document.getElementById('nfAtivarAgenda')) return;
-      var bar = h('div'); bar.id = 'nfConviteAvisos'; bar.setAttribute('role', 'status');
-      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9500;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--n-card,#141D30);color:var(--n-tx,#fff);border:1px solid rgba(59,130,246,.5);box-shadow:0 12px 40px rgba(0,0,0,.45);font-size:13.5px;max-width:560px;margin:0 auto';
-      var t = h('span', null, 'Ative os avisos para receber os lembretes com o app fechado.'); t.style.flex = '1';
-      var ok = h('button', null, 'Ativar'); ok.type = 'button';
-      ok.style.cssText = 'border:0;border-radius:10px;padding:8px 14px;background:#3B82F6;color:#fff;font:inherit;font-weight:800;cursor:pointer';
-      var x = h('button', null, '×'); x.type = 'button'; x.setAttribute('aria-label', 'Fechar');
-      x.style.cssText = 'border:0;background:transparent;color:inherit;font-size:20px;cursor:pointer;opacity:.7';
-      ok.addEventListener('click', async function () {
-        bar.remove();
-        try {
-          var perm = await Notification.requestPermission();
-          if (perm === 'granted') { localStorage.removeItem('nf_push_desligado'); await sincronizarAvisos(true); abrir(); }
-        } catch (e) { abrir(); }
-      });
-      x.addEventListener('click', function () { bar.remove(); try { localStorage.setItem('nowfind_convite_avisos', 'fechado'); } catch (e) {} });
-      bar.appendChild(t); bar.appendChild(ok); bar.appendChild(x); document.body.appendChild(bar);
+      nfAviso('Ligue os avisos para receber os lembretes com o app fechado.', [['Ligar', async function () {
+        try { if (await Notification.requestPermission() === 'granted') { localStorage.removeItem('nf_push_desligado'); await sincronizarAvisos(true); } } catch (e) {}
+        abrir();
+      }], ['Agora não', function () { try { localStorage.setItem('nowfind_convite_avisos', 'fechado'); } catch (e) {} }]], 0);
     } catch (e) {}
   }, 4000);
 
-  /* seção "Celular" dentro das Configurações */
-  (function () {
-    var f = document.querySelector('#modalConfig .folha');
-    if (!f || document.getElementById('cfgCelularSec')) return;
-    var sec = document.createElement('div'); sec.id = 'cfgCelularSec';
-    var rot = document.createElement('label'); rot.textContent = T.secao; sec.appendChild(rot);
-    var b = document.createElement('button'); b.type = 'button'; b.id = 'btnCelularCfg';
-    b.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--borda,#DDDDE8);background:transparent;color:inherit;font:inherit;cursor:pointer';
-    var t = document.createElement('span'); t.style.cssText = 'flex:1;min-width:0';
-    var t1 = document.createElement('b'); t1.style.display = 'block'; t1.textContent = T.item;
-    var t2 = document.createElement('small'); t2.id = 'cfgCelularStatus'; t2.style.cssText = 'display:block;color:inherit;opacity:.75;margin-top:2px;font-size:12.5px'; t2.textContent = T.itemSub;
-    t.appendChild(t1); t.appendChild(t2); b.appendChild(t);
-    var seta = document.createElement('span'); seta.textContent = '›'; seta.style.cssText = 'font-size:22px;opacity:.5'; b.appendChild(seta);
-    b.addEventListener('click', function () { var x = document.getElementById('modalConfig'); if (x) x.classList.add('oculto'); abrir(); });
-    sec.appendChild(b);
-    var ref = f.querySelector('p.dica');
-    if (ref) f.insertBefore(sec, ref); else f.appendChild(sec);
-    function status() {
-      var el = document.getElementById('cfgCelularStatus'); if (!el) return;
-      NowFindEstado().then(function (e) { el.textContent = suporte().ok ? (e.ativo ? T.statusAtivo : T.statusOff) : T.itemSub; });
-    }
-    ['btnConfigHome', 'btnConfigLateral', 'btnConfig'].forEach(function (id) { var x = document.getElementById(id); if (x) x.addEventListener('click', function () { setTimeout(status, 50); }); });
-    status();
-  })();
 })();
-/* ===== AJUSTES 53 - FIM ===== */
+/* ===== AVISOS - FIM ===== */
 

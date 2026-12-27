@@ -1,6 +1,6 @@
 # Pagamento com Asaas
 
-Fluxo: Configurações > Meu plano > Assinar > página de pagamento do Asaas (cartão, Pix ou boleto) > o Asaas avisa o Worker (`/api/conta/webhook-asaas`) > o plano muda sozinho.
+Fluxo: Configurações > Assinatura > Assinar > página de pagamento do Asaas (cartão, Pix ou boleto) > o Asaas avisa o Worker (`/api/conta/webhook-asaas`) > o plano muda sozinho.
 
 - O plano vale até `usuarios.plano_ate`. Cada pagamento confirmado soma 34 dias (mensal) ou 368 dias (anual). Passou da data, volta ao Grátis.
 - Contas sem `plano_ate` (testadores) não vencem.

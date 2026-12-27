@@ -39,11 +39,6 @@ dialog::backdrop{background:#07142699}
  body[class] #app .nf-topo :is(.nf-topo-acao,.nf-sino,.nf-topo-nova,#btnConfigHome,#nfTemaRapido){height:42px!important;align-items:center;justify-content:center;margin-block:0!important}
 }
 body.fundo-personalizado[class] #app.app,body.fundo-personalizado[class] #app>main{background:var(--nf-fundo)!important}
-#modalConfig .cfg-sec{padding-block:14px}
-#modalConfig .cfg-sec>label{display:block;margin:18px 0 8px;font-weight:600}
-#modalConfig .cfg-cores{grid-template-columns:repeat(auto-fit,minmax(83px,1fr));gap:8px}
-#modalConfig .cfg-cores button{min-height:52px;font-size:12px}
-#modalConfig #arquivoNotas{margin:12px 0}
 #espProjeto .pv-acoes button[hidden]{display:none!important}
 .swot-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px;margin:16px 0}
 .swot-grade section{background:var(--n-bg);border-radius:12px;padding:14px;border-top:3px solid #22966a}
@@ -56,7 +51,6 @@ body.fundo-personalizado[class] #app.app,body.fundo-personalizado[class] #app>ma
 @media(min-width:900px){
  body.home-aberta #nnMenu button[data-nav=cfg]{display:none!important}
 }
-#cfgFundo button[data-v=neutro].sel{outline:2px solid currentColor;outline-offset:-2px}
 #caderno,#matrizSwot{margin:auto} .nf-dialog-head button{flex:none;cursor:pointer}
 #view-home .home-coluna-lateral > .home-grade-secundaria {
   order:5;

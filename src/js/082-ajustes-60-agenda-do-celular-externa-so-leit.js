@@ -1,4 +1,4 @@
-/* ===== AJUSTES 60 - AGENDA DO CELULAR / EXTERNA (SÓ LEITURA) NO CALENDÁRIO ===== */
+/* ===== OUTRAS AGENDAS (SÓ LEITURA) NO CALENDÁRIO ===== */
 (function () {
   if (window.NFAgExt || typeof URL_CONTA === 'undefined' || typeof carregarEventosHome !== 'function') return;
   window.NFAgExt = true;
@@ -14,7 +14,6 @@
     var j = {}; try { j = await r.json(); } catch (e) {}
     return { status: r.status, j: j };
   }
-  function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 
   /* traz os eventos de fora junto com os do NowFind, sempre marcados como somente leitura */
   var base = carregarEventosHome;
@@ -51,86 +50,59 @@
     if (window.NFHomeAtualizar) window.NFHomeAtualizar();
   }
 
-  /* ---------- janela para conectar ---------- */
-  function abrir() {
-    var fundo = h('div', 'nf-v-modal'), folha = h('div', 'nf-v-folha');
-    folha.setAttribute('role', 'dialog'); folha.setAttribute('aria-label', NOME);
-    folha.appendChild(h('h3', null, NOME + ' (só leitura)'));
-    folha.appendChild(h('p', 'nf-dica', 'Mostra no calendário do NowFind os compromissos que você já tem em ' + (MOVEL ? 'outro aplicativo do celular' : 'outra agenda') + ' (Apple, Google, Outlook). Eles não podem ser editados aqui. Nada é enviado de volta.'));
-    var lista = h('div'); folha.appendChild(lista);
-    var passos = h('div', 'nf-dica');
-    passos.innerHTML = '<b>No iPhone (app Calendário):</b> toque em "Calendários", no (i) ao lado do calendário, ative <b>Calendário Público</b>, toque em <b>Compartilhar Link</b> e copie.<br><b>No Google Agenda (computador):</b> Configurações do calendário &gt; <b>Endereço secreto no formato iCal</b>.<br><b>Dica:</b> use um calendário só para isso. Quem tiver o link consegue ler os eventos dele.';
-    folha.appendChild(passos);
-    var nome = document.createElement('input'); nome.type = 'text'; nome.maxLength = 40; nome.placeholder = 'Nome (ex.: Família)';
-    var link = document.createElement('input'); link.type = 'text'; link.placeholder = 'Cole o link (webcal://... ou https://...)';
-    [nome, link].forEach(function (i) { i.style.cssText = 'width:100%;margin:0 0 8px;padding:11px 12px;border-radius:12px;border:1px solid var(--borda,#DDDDE8);background:transparent;color:inherit;font:inherit;font-size:14px'; folha.appendChild(i); });
-    var msg = h('div', 'nf-dica'); folha.appendChild(msg);
-    var ac = h('div', 'nf-v-acoes');
-    var fe = h('button', 'nf-v-btn', 'Fechar'); fe.type = 'button';
-    var ad = h('button', 'nf-v-btn nf-v-prim', 'Conectar'); ad.type = 'button';
-    ac.appendChild(fe); ac.appendChild(ad); folha.appendChild(ac);
-    fundo.appendChild(folha); document.body.appendChild(fundo);
-    function fechar() { fundo.remove(); }
-    fe.onclick = fechar; fundo.addEventListener('click', function (e) { if (e.target === fundo) fechar(); });
-    async function pintar() {
-      lista.textContent = '';
-      var x = await api('/lista', 'GET');
-      (x.j.agendas || []).forEach(function (a) {
-        var l = h('div'); l.style.cssText = 'display:flex;align-items:center;gap:10px;padding:9px 12px;margin:0 0 8px;border-radius:12px;border:1px solid var(--borda,#DDDDE8)';
-        var t = h('div'); t.style.cssText = 'flex:1;min-width:0';
-        var b1 = h('b', null, a.nome); b1.style.display = 'block';
-        var b2 = h('small', null, a.ultimo_erro ? 'Erro: ' + a.ultimo_erro : (a.ultimo_ok_em ? 'Lida com sucesso' : 'Aguardando')); b2.style.cssText = 'opacity:.7;' + (a.ultimo_erro ? 'color:#E5202E;opacity:1' : '');
-        t.appendChild(b1); t.appendChild(b2);
-        var rm = h('button', 'nf-v-btn', 'Remover'); rm.type = 'button';
-        rm.onclick = async function () {
-          if (!confirm('Remover "' + a.nome + '" do NowFind? A agenda original não é afetada.')) return;
-          var removida = await api('/remover', 'POST', { id: a.id });
-          if (!removida.j.ok) { msg.textContent = removida.j.erro || 'Não consegui remover a agenda.'; return; }
-          invalidarCache();
-          await pintar();
-          await recarregar();
-        };
-        l.appendChild(t); l.appendChild(rm); lista.appendChild(l);
-      });
-      if (!(x.j.agendas || []).length) lista.appendChild(h('div', 'nf-dica', 'Nenhuma agenda conectada ainda.'));
+  /* ---------- Configurações › Agendas: compromissos de outro calendário aqui ---------- */
+  var C = NFConfig, caixa = document.getElementById('cfgAgFora'), lista = null, falas;
+  function dizer(tipo, texto) { falas.replaceChildren(); if (texto) falas.appendChild(C.recado(tipo, texto)); }
+  function montar() {
+    if (lista) return;
+    lista = C.bloco(caixa, 'Outras agendas no NowFind'); lista.hidden = true;
+    var f = el('form', 'cfg-bloco cfg-form'), passos = el('div');
+    var nome = campo('Nome', 'Ex.: Família', 40), link = campo('Link da agenda', 'webcal:// ou https://'); link.inputMode = 'url';
+    var ok = C.botao('Conectar agenda', function () {}, 'prim'); ok.type = 'submit';
+    function campo(rotulo, dica, max) {
+      var l = el('label', 'cfg-campo', rotulo), i = el('input'); i.type = 'text'; i.placeholder = dica; i.autocomplete = 'off'; if (max) i.maxLength = max;
+      l.appendChild(i); f.appendChild(l); return i;
     }
-    ad.onclick = async function () {
-      if (!link.value.trim()) { msg.textContent = 'Cole o link da agenda.'; return; }
-      ad.disabled = true; msg.textContent = 'Lendo a agenda...';
-      var x = await api('/adicionar', 'POST', { nome: nome.value, url: link.value });
-      ad.disabled = false;
-      if (!x.j.ok) { msg.textContent = x.j.erro || 'Não consegui conectar.'; return; }
-      msg.textContent = 'Conectada. ' + x.j.proximos60dias + ' compromisso(s) nos próximos 60 dias.';
+    f.appendChild(ok);
+    falas = el('div');
+    caixa.append(f, falas, el('p', 'cfg-nota', 'Só leitura: os compromissos aparecem no seu calendário e continuam sendo editados no aplicativo de origem.'));
+    passos.innerHTML = '<p><b>iPhone, no app Calendário:</b> toque em Calendários, no (i) ao lado do calendário, ligue Calendário Público, toque em Compartilhar Link e copie.</p><p><b>Google Agenda, no computador:</b> em Configurações do calendário, copie o Endereço secreto no formato iCal.</p><p>Prefira um calendário só para isso: quem tiver o link consegue ler os eventos dele.</p>';
+    caixa.appendChild(C.dobra('Onde encontro o link?', passos));
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!link.value.trim()) { dizer('erro', 'Cole o link da agenda.'); return link.focus(); }
+      ok.disabled = true; dizer('nota', 'Lendo a agenda…');
+      var x = {};
+      try { x = (await api('/adicionar', 'POST', { nome: nome.value, url: link.value })).j; } catch (er) {}
+      ok.disabled = false;
+      if (!x.ok) return dizer('erro', x.erro || 'Não consegui conectar. Confira o link e a internet.');
+      var n = Number(x.proximos60dias) || 0;
+      dizer('certo', 'Agenda conectada. ' + (n === 1 ? '1 compromisso' : n + ' compromissos') + ' nos próximos 60 dias.');
       link.value = ''; nome.value = ''; invalidarCache();
       await pintar(); await recarregar();
-    };
-    pintar();
+    });
+  }
+  async function pintar() {
+    var x = {};
+    try { x = (await api('/lista', 'GET')).j; } catch (e) {}
+    var agendas = x.agendas || [];
+    lista.replaceChildren(); lista.hidden = !agendas.length;
+    agendas.forEach(function (a) {
+      var l = C.linha(a.nome, a.ultimo_erro ? 'Não consegui ler: ' + a.ultimo_erro : a.ultimo_ok_em ? 'Funcionando' : 'Aguardando a primeira leitura', C.botao('Remover', async function () {
+        if (!confirm('Remover "' + a.nome + '" do NowFind? A agenda original não muda.')) return;
+        var r = {};
+        try { r = (await api('/remover', 'POST', { id: a.id })).j; } catch (e) {}
+        if (!r.ok) return dizer('erro', r.erro || 'Não consegui remover a agenda.');
+        dizer('nota', 'Agenda removida.'); invalidarCache();
+        await pintar(); await recarregar();
+      }));
+      l.classList.toggle('com-erro', !!a.ultimo_erro); lista.appendChild(l);
+    });
   }
   async function recarregar() { try { await carregarEventosHome(); } catch (e) {} }
-
-  /* ---------- item nas Configurações ---------- */
-  (function () {
-    var f = document.querySelector('#modalConfig .folha');
-    if (!f || document.getElementById('cfgAgExtSec')) return;
-    var sec = document.createElement('div'); sec.id = 'cfgAgExtSec';
-    var rot = document.createElement('label'); rot.textContent = NOME; sec.appendChild(rot);
-    var b = document.createElement('button'); b.type = 'button';
-    b.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--borda,#DDDDE8);background:transparent;color:inherit;font:inherit;cursor:pointer';
-    var t = document.createElement('span'); t.style.cssText = 'flex:1;min-width:0';
-    var t1 = document.createElement('b'); t1.style.display = 'block'; t1.textContent = 'Ver compromissos de outra agenda aqui';
-    var t2 = document.createElement('small'); t2.style.cssText = 'display:block;opacity:.75;margin-top:2px;font-size:12.5px'; t2.textContent = 'Só leitura: Apple, Google ou Outlook por link';
-    t.appendChild(t1); t.appendChild(t2); b.appendChild(t);
-    var seta = document.createElement('span'); seta.textContent = '›'; seta.style.cssText = 'font-size:22px;opacity:.5'; b.appendChild(seta);
-    b.addEventListener('click', function () { var x = document.getElementById('modalConfig'); if (x) x.classList.add('oculto'); abrir(); });
-    sec.appendChild(b);
-    var ref = document.getElementById('cfgCelularSec');
-    if (ref && ref.nextSibling) f.insertBefore(sec, ref.nextSibling);
-    else { var d = f.querySelector('p.dica'); if (d) f.insertBefore(sec, d); else f.appendChild(sec); }
-  })();
-  window.NFAgExtAbrir = abrir;
-
+  C.quando('agendas', function () { montar(); dizer('', ''); pintar(); });
 })();
-/* ===== AJUSTES 60 - FIM ===== */
+/* ===== OUTRAS AGENDAS - FIM ===== */
 
 
 restaurarSessao();

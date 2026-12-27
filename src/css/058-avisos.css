@@ -1,0 +1,107 @@
+/* ===== AVISOS: recados no rodapé, lembretes e a central do sino ===== */
+
+/* recados: empilhados num lugar só, um não cobre o outro */
+.nf-recados{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:100060;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:min(560px,calc(100vw - 24px));pointer-events:none}
+.nf-recados>.nf-aviso{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;max-width:100%;padding:13px 18px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:#171C2F;color:#fff;font-size:15px;font-weight:500;line-height:1.4;box-shadow:0 14px 40px rgba(0,0,0,.35);pointer-events:auto}
+.nf-recados>.nf-aviso[hidden]{display:none}
+.nf-recados>.nf-aviso:has(button){padding:8px 10px 8px 18px}
+.nf-recados>.nf-aviso span{flex:1 1 auto;padding:5px 0}
+.nf-recados>.nf-aviso.erro{border-color:rgba(255,120,120,.5);background:#3A1720}
+.nf-recados button.nf-bt{min-height:40px;margin:0;padding:0 12px;border:0;background:transparent;color:#AFC0FF;font-size:15px;font-weight:650}
+.nf-recados button.nf-bt:hover{background:rgba(255,255,255,.1)}
+body:has(.modal:not(.oculto),.nf-v-modal)>.nf-recados #nfAviso{display:none}
+@media (max-width:760px){body>.nf-recados{bottom:calc(88px + env(safe-area-inset-bottom,0px));width:calc(100vw - 24px)}body>.nf-recados>.nf-aviso{width:100%}}
+
+/* lembretes: no celular entram por cima, como os do aparelho; no computador, embaixo da barra */
+.home-lembretes{position:fixed;z-index:100061;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.home-lembrete{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;padding:12px 6px 6px 26px;border:1px solid var(--n-borda);border-radius:16px;background:var(--n-card);color:var(--n-tx);box-shadow:0 14px 40px rgba(3,8,22,.32);line-height:1.35;pointer-events:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;animation:lembreteEntrar .22s ease-out}
+.home-lembrete::before{content:"";position:absolute;left:12px;top:14px;bottom:14px;width:4px;border-radius:2px;background:var(--evento-pessoal,var(--azul))}
+.home-lembrete.profissional::before{background:var(--evento-profissional,var(--azul))}
+.home-lembrete:nth-child(n+3){display:none}
+@media (max-width:699px){.home-lembrete:nth-child(n+2){display:none}}
+.home-lembrete-tx{min-width:0;padding-top:2px}
+.home-lembrete-tx>*{display:block;overflow-wrap:anywhere}
+.home-lembrete-tx b{font-size:16px;font-weight:650}
+.home-lembrete-tx span{margin-top:2px;font-size:14px;color:var(--n-mut)}
+.home-lembrete button{min-height:40px;margin:0;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--azul-tx,var(--azul));font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.home-lembrete button:hover{background:color-mix(in srgb,var(--n-tx) 7%,transparent)}
+.home-lembrete .home-lembrete-x{display:grid;place-items:center;width:40px;padding:0;color:var(--n-mut)}
+.home-lembrete-x .nf-ico{width:18px;height:18px}
+.home-lembrete-acoes{grid-column:1/-1;display:flex;gap:4px;margin:4px 0 0 -12px}
+.home-lembrete-mais{align-self:center;margin:0;padding:5px 12px;border:1px solid var(--n-borda);border-radius:99px;background:var(--n-card);color:var(--n-mut);font-size:13px;box-shadow:0 6px 18px rgba(3,8,22,.2)}
+@keyframes lembreteEntrar{from{opacity:0;transform:translateY(-14px)}}
+@media (min-width:700px){.home-lembretes{top:76px;left:auto;right:20px;width:360px}}
+@media (prefers-reduced-motion:reduce){.home-lembrete{animation:none}}
+
+/* central: tela inteira no celular; no computador, abre embaixo do sino */
+.nf-nt{--lin:color-mix(in srgb,var(--n-tx) 12%,transparent);--toque:color-mix(in srgb,var(--n-tx) 7%,transparent);width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:var(--n-bg);color:var(--n-tx);font-size:16px;line-height:1.35;text-align:left}
+.nf-nt[open]{display:flex;flex-direction:column}
+.nf-nt::backdrop{background:transparent}
+.nf-nt :is(h2,h3,p){margin:0;color:inherit;font-family:inherit;letter-spacing:-.01em}
+.nf-nt h2:focus{outline:0}
+.nf-nt button{font:inherit;color:inherit;cursor:pointer}
+.nf-nt button:focus-visible{outline:2px solid var(--azul);outline-offset:-2px}
+.nf-nt-topo{flex:none;display:flex;align-items:center;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 8px 20px}
+.nf-nt-topo h2{flex:1;font-size:22px;font-weight:700}
+.nf-nt-bt{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent}
+.nf-nt-bt:hover{background:var(--toque)}
+.nf-nt-corpo{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px max(16px,calc((100% - 640px)/2)) 24px}
+.nf-nt section{margin:0 0 20px;overflow:hidden;border-radius:14px;background:var(--n-card)}
+.nf-nt h3{display:flex;gap:8px;padding:13px 16px 5px;font-size:14px;font-weight:600}
+.nf-nt h3 span{font-weight:400;color:var(--n-mut)}
+.nf-nt-i{position:relative;display:flex;flex-wrap:wrap;align-items:center;min-height:62px;padding:4px 14px 4px 6px}
+.nf-nt-i+.nf-nt-i::before{content:"";position:absolute;top:0;left:52px;right:0;height:1px;background:var(--lin)}
+.nf-nt-ic,.nf-nt-ok{flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;background:transparent;color:var(--n-mut)}
+.nf-nt-ok::before{content:"";width:22px;height:22px;border:2px solid var(--n-mut);border-radius:50%;box-sizing:border-box}
+.nf-nt-ok:hover::before{border-color:var(--azul-tx,var(--azul));background:var(--azul-tx,var(--azul));box-shadow:inset 0 0 0 4px var(--n-card)}
+.nf-nt .nf-nt-ab{flex:1;min-width:0;min-height:50px;margin:0;padding:6px 0;border:0;background:transparent;text-align:left}
+.nf-nt-ab:disabled{cursor:default}
+.nf-nt-ab b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:16px;font-weight:550;overflow-wrap:anywhere}
+.nf-nt-ab small{display:block;margin-top:2px;font-size:13.5px;line-height:1.4;color:var(--n-mut);overflow-wrap:anywhere}
+.nf-nt-i.tarde small{color:var(--nf-tarde)}
+.nf-nt-novo{flex:none;width:9px;height:9px;margin-left:12px;border-radius:50%;background:var(--azul-tx,var(--azul))}
+.nf-nt-bts{flex:1 1 100%;display:flex;gap:8px;padding:2px 0 10px 46px}
+.nf-nt .nf-nt-bts .nf-bt{min-height:40px;padding:0 16px;border:1px solid var(--lin);border-radius:10px;font-size:15px;font-weight:600}
+.nf-nt .nf-nt-bts .nf-bt.prim{border-color:transparent;background:var(--azul);color:var(--on-acento,#fff)}
+.nf-nt .nf-nt-mais{width:100%;min-height:48px;border:0;border-top:1px solid var(--lin);background:transparent;color:var(--azul-tx,var(--azul));font-size:15px;font-weight:600}
+.nf-nt-vazio{display:grid;justify-items:center;gap:6px;padding:72px 24px;text-align:center;color:var(--n-mut)}
+.nf-nt-vazio .nf-ico{width:40px;height:40px;margin-bottom:8px;stroke-width:1.4}
+.nf-nt-vazio b{font-size:17px;color:var(--n-tx)}
+.nf-nt-vazio p{max-width:30ch;font-size:15px}
+.nf-nt-pe{flex:none;display:flex;align-items:center;gap:12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px)) 20px;border-top:1px solid var(--lin);background:var(--n-card);font-size:14.5px}
+.nf-nt-pe span{flex:1}
+.nf-nt .nf-nt-pe .nf-bt{min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--azul-tx,var(--azul));font-weight:650}
+@media (max-width:799px) and (prefers-reduced-motion:no-preference){.nf-nt[open]{animation:cfgSobe .2s ease-out}}
+@media (min-width:800px){
+  .nf-nt{position:fixed;inset:var(--y) var(--x) auto auto;width:400px;height:auto;max-height:min(660px,calc(100dvh - var(--y) - 16px));border:1px solid var(--lin);border-radius:16px;background:var(--n-card);box-shadow:0 24px 70px rgba(3,8,22,.36);font-size:15px}
+  .nf-nt-topo{padding:12px 10px 6px 20px}
+  .nf-nt-topo h2{font-size:18px}
+  .nf-nt-bt{width:38px;height:38px}
+  .nf-nt-bt[data-acao=fechar]{display:none}
+  .nf-nt-corpo{padding:0 8px 8px}
+  .nf-nt section{margin:0;border-radius:0;background:none}
+  .nf-nt section+section{margin-top:6px;border-top:1px solid var(--lin)}
+  .nf-nt h3{padding:12px 12px 4px}
+  .nf-nt-i{min-height:54px;padding:2px 12px 2px 2px;border-radius:10px}
+  .nf-nt-i:has(.nf-nt-ab:not(:disabled)):hover{background:var(--toque)}
+  .nf-nt-i+.nf-nt-i::before{display:none}
+  .nf-nt-ab b{font-size:15px}.nf-nt-ab small{font-size:13px}
+  .nf-nt-vazio{padding:44px 24px 52px}
+}
+
+/* sino e engrenagem do topo: o mesmo botão em qualquer tela */
+#app>header .nf-topo-acao{position:relative;display:grid;place-items:center;width:42px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--n-tx);cursor:pointer}
+body[class] .nf-sino .nf-sino-n{display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#D92D43;color:#fff;font-size:11px;font-weight:700;line-height:1}
+
+/* robô: do tamanho certo para o dedo e sempre acima da barra do celular */
+@media (max-width:899px){
+  body[class] #nfFab{width:64px!important;height:64px!important}
+  body:not(.home-aberta){--nf-chao:calc(80px + env(safe-area-inset-bottom,0px))}
+  /* de saída, robô e nota rápida ficam lado a lado numa linha só, para cobrir o mínimo da página */
+  body.home-aberta #nfFab{right:70px!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}
+  body:not(.home-aberta) #nfAtalhosNotas{right:86px}
+  body.home-aberta #view-home{padding-bottom:64px}
+  body:has(#app :is(input:not([type=checkbox]),textarea,[contenteditable=true]):focus) #nfFab{visibility:hidden}
+}
+body:has(dialog[open]) #nfFab{display:none!important}
+/* ===== AVISOS - FIM ===== */

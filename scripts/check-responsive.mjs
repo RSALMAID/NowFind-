@@ -63,7 +63,7 @@ async function checkPublicAccount(browser, width) {
     for (const doc of ['termos','privacidade','excluir-conta']) {
       await page.goto(origin+'/'+doc+'.html');
       const body = await page.locator('body').innerText();
-      assert.match(body,/aba Conta|Configurações > Conta >/);
+      assert.match(body,/Configurações > Privacidade e dados|toque em Privacidade e dados/);
       assert.doesNotMatch(body,/preencher em contato|COLOQUE/);
       assert.ok(await page.locator('a[href^="mailto:"]').count());
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
@@ -93,6 +93,69 @@ async function geometry(page, selector) {
   });
 }
 
+/* Configurações: no celular a lista abre primeiro e cada página volta para ela; no computador as duas ficam lado a lado. */
+async function irConfig(page, painel) {
+  const voltar = page.locator('#modalConfig [data-cfg=voltar]');
+  if (await voltar.isVisible()) await voltar.click();
+  await page.locator('#cfgMenu [data-painel="'+painel+'"]').click();
+  await page.locator('#modalConfig .cfg-p[data-p="'+painel+'"]').waitFor();
+}
+async function abrirConfig(page, botao, painel) {
+  await page.locator(botao).click();
+  await page.getByRole('dialog',{name:'Configurações',exact:true}).waitFor();
+  if (page.viewportSize().width < 800) assert.ok(await page.locator('#modalConfig .cfg-corpo').isHidden(), 'No celular, Configurações começa pela lista');
+  await irConfig(page, painel);
+}
+async function verificarConfig(page) {
+  const largura = page.viewportSize().width, janela = await geometry(page,'#modalConfig');
+  assert.ok(janela.left >= -1 && janela.right <= largura + 1);
+  for (const painel of ['conta','visual','avisos','agendas','plano','muse','dados']) {
+    await irConfig(page, painel);
+    assert.ok(await page.locator('#modalConfig .cfg-rola').evaluate(e => e.scrollWidth <= e.clientWidth), 'Sobra na lateral em ' + painel);
+  }
+  assert.equal(await page.getByRole('switch',{name:'Meus eventos'}).count(), 0); // só a página aberta fica ao alcance
+  if (largura < 800) {
+    await page.keyboard.press('Escape'); /* o mesmo caminho do gesto de voltar do Android */
+    assert.ok(await page.locator('#cfgMenu').isVisible() && await page.locator('#modalConfig .cfg-corpo').isHidden());
+  }
+  await page.keyboard.press('Escape');
+  await page.locator('#modalConfig').waitFor({state:'hidden'});
+}
+/* sino: junta o que pede atenção, zera o número ao abrir e resolve a tarefa ali mesmo */
+async function verificarSino(page) {
+  const sino = page.locator('.nf-sino');
+  await sino.locator('.nf-sino-n').waitFor();
+  await sino.click();
+  const central = page.getByRole('dialog',{name:'Notificações',exact:true});
+  await central.getByRole('heading',{name:'Convites',exact:true}).waitFor();
+  await central.getByText('Pessoa convidou você para esta equipe').waitFor();
+  assert.equal(await sino.locator('.nf-sino-n').count(), 0);
+  const caixa = await central.boundingBox(), {width,height} = page.viewportSize();
+  assert.ok(caixa.x >= -1 && caixa.x + caixa.width <= width + 1 && caixa.y >= -1 && caixa.y + caixa.height <= height + 1);
+  const feito = central.getByRole('button',{name:/^Concluir: /}).first(), nome = await feito.getAttribute('aria-label');
+  await feito.click();
+  assert.equal(await central.getByRole('button',{name:nome,exact:true}).count(), 0);
+  await central.getByRole('button',{name:'Desfazer'}).click();
+  await central.getByRole('button',{name:nome,exact:true}).waitFor();
+  await central.getByRole('button',{name:'Configurar notificações'}).click();
+  await page.locator('#cfgAvisos').getByRole('switch',{name:/^Avisos neste/}).waitFor();
+  await page.locator('#btnFecharConfig').click();
+}
+/* robô: fica onde a pessoa solta, sem grudar na borda nem se esconder, também depois de um tempo e de recarregar */
+async function verificarRobo(page) {
+  const antes = await page.locator('#nfFab').boundingBox();
+  await page.mouse.move(antes.x + antes.width / 2, antes.y + antes.height / 2);
+  await page.mouse.down(); await page.mouse.move(150, 300, {steps:6}); await page.mouse.up();
+  const solto = await page.locator('#nfFab').boundingBox();
+  assert.ok(Math.abs(solto.x + solto.width / 2 - 150) < 3 && Math.abs(solto.y + solto.height / 2 - 300) < 3);
+  await page.waitForTimeout(5600);
+  assert.deepEqual(await page.locator('#nfFab').boundingBox(), solto);
+  await page.reload(); await page.locator('#nfFab').waitFor();
+  assert.deepEqual(await page.locator('#nfFab').boundingBox(), solto);
+  await page.evaluate(() => localStorage.removeItem('nowfind_robo_lugar'));
+  await page.reload(); await page.locator('#nfHomeIndicadores .nf-home-kpi').nth(2).waitFor();
+}
+
 async function verificarProjeto(page, equipe) {
   const abas = page.locator('#abasProj');
   assert.equal(await abas.locator('button[disabled]').count(),0);
@@ -114,6 +177,7 @@ async function verificarProjeto(page, equipe) {
 }
 
 async function checkWidth(page, width, theme) {
+  await page.route('**/api/conta/espacos/convites', route => route.fulfill({json:{ok:true,convites:[{id:'convite-demo',espaco_nome:'Equipe fictícia',espaco_tipo:'espaco',de_nome:'Pessoa Convidada'}]}}));
   await page.goto(origin);
   await page.locator('#view-home').waitFor({state:'visible'});
   const themeButton = page.locator('#nfTemaRapido');
@@ -182,7 +246,12 @@ async function checkWidth(page, width, theme) {
   assert.notEqual(coresEvento.texto, coresEvento.fundo);
   await page.locator('#nnMenu .nn-item.on').waitFor({state:'attached'});
   const fundoAntes = await geometry(page, '#app');
+  await verificarSino(page);
+  await page.unroute('**/api/conta/espacos/convites');
+  if (width === 390 && theme === 'noite') await verificarRobo(page);
   await page.locator('#btnConfigHome').click();
+  await verificarConfig(page);
+  await abrirConfig(page, '#btnConfigHome', 'visual');
   await page.locator('#cfgAcento button[data-v="ac_vermelho"]').click();
   const cores = await page.evaluate(() => {
     const amostra = document.createElement('div');
@@ -219,10 +288,10 @@ async function checkWidth(page, width, theme) {
   await page.route('**/api/conta/assinatura', route => route.fulfill({json:{
     ok:true, plano:'equipe', pagamento_ligado:true, precos:{pro:{mensal:40,anual:350}}
   }}));
-  await page.locator('#cfgMenu [data-painel="plano"]').click();
-  await page.locator('.nf-plano-atual').waitFor();
+  await irConfig(page, 'plano');
+  await page.locator('.nf-plano-atual').getByText('Time').waitFor();
   assert.ok(await page.locator('#cfgVisual').isHidden());
-  await page.locator('#cfgMenu [data-painel="visual"]').click();
+  await irConfig(page, 'dados');
   assert.ok(await page.locator('.nf-plano').isHidden());
   await page.locator('#arquivoNotas').click();
   assert.equal(await page.locator('#homeNotaTitulo').inputValue(),'Bloco de notas de demonstração');
@@ -267,18 +336,17 @@ async function checkWidth(page, width, theme) {
       const agendas = conectada ? [{id:'demo', nome:'Agenda fictícia'}] : [];
       return route.fulfill({json:{ok:true,agendas,proximos60dias:0}});
     });
-    await page.locator('#btnConfigHome').click();
-    await page.locator('#cfgMenu [data-painel="conta"]').click();
-    await page.locator('#cfgAgExtSec button').click();
-    const externa = page.getByRole('dialog',{name:'Agenda externa',exact:true});
-    await externa.getByPlaceholder('Nome (ex.: Família)').fill('Agenda fictícia');
-    await externa.getByPlaceholder(/^Cole o link/).fill('https://calendar.example.invalid/demo.ics');
-    await externa.getByRole('button',{name:'Conectar',exact:true}).click();
-    await externa.getByText('Agenda fictícia', {exact:true}).waitFor();
+    await abrirConfig(page, '#btnConfigHome', 'agendas');
+    const externa = page.locator('#cfgAgFora');
+    await externa.getByLabel('Nome').fill('Agenda fictícia');
+    await externa.getByLabel('Link da agenda').fill('https://calendar.example.invalid/demo.ics');
+    await externa.getByRole('button',{name:'Conectar agenda',exact:true}).click();
+    await externa.getByText(/^Agenda fictícia/).waitFor();
     page.once('dialog', prompt => prompt.accept());
     await externa.getByRole('button',{name:'Remover',exact:true}).click();
-    await externa.getByText('Nenhuma agenda conectada ainda.').waitFor();
-    await externa.getByRole('button',{name:'Fechar',exact:true}).click();
+    await externa.getByText('Agenda removida.').waitFor();
+    assert.equal(await externa.getByText(/^Agenda fictícia/).count(), 0);
+    await page.locator('#btnFecharConfig').click();
   }
 
   if (width === 1440) {
@@ -553,10 +621,9 @@ async function checkWidth(page, width, theme) {
       ['rgb(220, 38, 38)','rgb(22, 163, 74)']);
     await page.locator('#btnNovoEventoHome').evaluate(b=>b.click());
     await page.locator('#avisosEvento').click();
-    await page.locator('.nf-cel-folha [data-sec=avisos]').waitFor();
-    await page.getByRole('checkbox',{name:'Som com o app aberto'}).check();
+    await page.locator('#cfgAvisos').getByRole('switch',{name:'Som do lembrete'}).check();
     assert.equal(await page.evaluate(()=>localStorage.getItem('nf_som_agenda')),'1');
-    await page.locator('.nf-cel-folha').getByRole('button',{name:'Fechar',exact:true}).click();
+    await page.locator('#btnFecharConfig').click();
     await page.locator('#eventoHomeLembrete').selectOption('');
     assert.equal(await page.locator('#avisosEvento').isVisible(),false);
     await page.locator('#eventoHomeLembrete').selectOption('0');
