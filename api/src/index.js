@@ -13,6 +13,7 @@ import {garantirArquivos, apagarArquivos, rotasArquivos} from "./arquivos.js";
 import {library, capacidade, confirmarLibrary} from "./library.js";
 import {GEMMA, GPT, LLAMA, WHISPER, modeloConversa, executarIA} from "./ia.js";
 import {rotaMcp} from "./muse.js";
+import {areaDeEstudos} from "./muse-estudos.js";
 import {rotasPermissao, rotasConexoes, apagarConexoes, desligarConexoes, limparConexoes, garantirConexoes} from "./permissao.js";
 // @ts-nocheck
 /* ===== LEMBRETES COM A TELA FECHADA (push) E AGENDA NO CELULAR (.ics): funções ===== */
@@ -5136,11 +5137,7 @@ return json({
         if (!nome) return json({ ok: false, erro: "Dê um nome." }, 400);
         /* área pessoal do NowFind Estudos: uma por pessoa, sem convidados */
         if (tipo === "estudo_pessoal") {
-          const ja = await env.DB.prepare(
-            "SELECT e.id AS id, e.nome AS nome, e.dono_id AS dono_id, e.tipo AS tipo FROM espacos e " +
-            "WHERE e.dono_id = ? AND e.tipo = 'estudo_pessoal' LIMIT 1"
-          ).bind(u.id).first();
-          if (ja) return json({ ok: true, espaco: { id: ja.id, nome: ja.nome, dono_id: ja.dono_id, papel: "dono", tipo: ja.tipo } });
+          return json({ ok: true, espaco: { ...(await areaDeEstudos(env.DB, u.id, nome)), papel: "dono" } });
         }
         /* grupos de estudo: no plano Grátis, 1 grupo próprio; nos pagos, sem limite */
         if (tipo === "estudo") {
@@ -5155,7 +5152,7 @@ return json({
           } catch (e) { return json({ok:false,erro:"Não foi possível conferir o limite de grupos."},503); }
         }
         /* limite de compartilhados por plano: Grátis 0, Equipe 1, Pro ilimitado */
-        if (tipo !== "estudo" && tipo !== "estudo_pessoal") try {
+        if (tipo !== "estudo") try {
           const plano = (await nfPlanoDe(env, u.id)) || "pro";
           if (plano === "gratis") {
             return json({ ok: false, erro: "Espaços compartilhados fazem parte dos planos Time e Pro." }, 403);

@@ -15,7 +15,9 @@ const APPS = {
     ]
   }
 };
-const ESCOPO = 'tarefas';
+/* o que a tela "Permitir" mostra hoje. Conexões de antes do Study ficam só com 'tarefas' até a pessoa permitir de novo. */
+const ESCOPO = 'tarefas estudos';
+export const planoLibera = plano => plano === 'equipe' || plano === 'pro';
 const MINUTO = 60000, DIA = 86400000;
 const VALE_CODIGO = 5 * MINUTO;
 const VALE_ACESSO = 8 * 60 * MINUTO;
@@ -34,7 +36,7 @@ const prontos = new WeakSet();
 export async function garantirConexoes(db) {
   if (prontos.has(db)) return;
   await db.batch([
-    'CREATE TABLE IF NOT EXISTS conexoes_ia (id TEXT PRIMARY KEY, usuario_id TEXT NOT NULL, nome TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, criado_em TEXT NOT NULL, ultimo_uso TEXT, revogado_em TEXT)',
+    'CREATE TABLE IF NOT EXISTS conexoes_ia (id TEXT PRIMARY KEY, usuario_id TEXT NOT NULL, nome TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, criado_em TEXT NOT NULL, ultimo_uso TEXT, revogado_em TEXT, escopo TEXT)',
     'CREATE INDEX IF NOT EXISTS conexoes_ia_usuario ON conexoes_ia(usuario_id)',
     'CREATE TABLE IF NOT EXISTS conexoes_ia_log (id INTEGER PRIMARY KEY AUTOINCREMENT, conexao_id TEXT NOT NULL, usuario_id TEXT NOT NULL, acao TEXT NOT NULL, detalhe TEXT, criado_em TEXT NOT NULL)',
     'CREATE INDEX IF NOT EXISTS conexoes_ia_log_usuario ON conexoes_ia_log(usuario_id, criado_em)',
@@ -44,6 +46,8 @@ export async function garantirConexoes(db) {
     'CREATE TABLE IF NOT EXISTS conexoes_ia_cota (usuario_id TEXT PRIMARY KEY, dia TEXT NOT NULL, n INTEGER NOT NULL, minuto TEXT NOT NULL, nm INTEGER NOT NULL)',
     'DROP TABLE IF EXISTS conexoes_ia_uso' /* contador antigo, trocado por conexoes_ia_cota */
   ].map(sql => db.prepare(sql)));
+  const colunas = (await db.prepare("PRAGMA table_info('conexoes_ia')").all()).results || [];
+  if (!colunas.some(c => c.name === 'escopo')) await db.prepare('ALTER TABLE conexoes_ia ADD COLUMN escopo TEXT').run().catch(e => { if (!/duplicate/i.test(String(e && e.message))) throw e; });
   prontos.add(db);
 }
 
@@ -86,11 +90,13 @@ export async function conexaoDoToken(db, token) {
   if (!nova && !/^nf_[0-9a-f]{48}$/.test(token)) return null; /* nem chega ao banco */
   await garantirConexoes(db);
   const resumo = await sha256(token);
-  return nova
-    ? await db.prepare("SELECT c.id, c.usuario_id, c.ultimo_uso FROM conexoes_ia_tokens t JOIN conexoes_ia c ON c.id = t.conexao_id WHERE t.token_hash = ? AND t.tipo = 'acesso' AND t.expira_em > ? AND c.revogado_em IS NULL").bind(resumo, new Date().toISOString()).first()
+  const c = nova
+    ? await db.prepare("SELECT c.id, c.usuario_id, c.ultimo_uso, c.escopo FROM conexoes_ia_tokens t JOIN conexoes_ia c ON c.id = t.conexao_id WHERE t.token_hash = ? AND t.tipo = 'acesso' AND t.expira_em > ? AND c.revogado_em IS NULL").bind(resumo, new Date().toISOString()).first()
     /* chaves geradas antes da tela "Permitir": valem até a pessoa desconectar ou permitir de novo */
-    : await db.prepare('SELECT id, usuario_id, ultimo_uso FROM conexoes_ia WHERE token_hash = ? AND revogado_em IS NULL').bind(resumo).first();
+    : await db.prepare('SELECT id, usuario_id, ultimo_uso, escopo FROM conexoes_ia WHERE token_hash = ? AND revogado_em IS NULL').bind(resumo).first();
+  return c ? { ...c, study: veStudy(c.escopo) } : null;
 }
+const veStudy = escopo => String(escopo || '').split(' ').includes('estudos');
 
 /* ---------- conferência do pedido de permissão ---------- */
 const lerPedido = o => Object.fromEntries(CAMPOS.filter(k => o[k] != null && o[k] !== '').map(k => [k, String(o[k]).slice(0, 4096)]));
@@ -113,15 +119,25 @@ function conferir(p, origem) {
 }
 
 /* ---------- telas do NowFind: ver, permitir e desconectar ---------- */
+/* o que a pessoa cola no chat do Muse. O app e o Study mostram este mesmo texto. */
+const pedidoParaIA = origem => [
+  'Crie um conector personalizado (Custom Connector):',
+  'Nome: NowFind',
+  'Transporte: remote streamable HTTP (servidor MCP)',
+  'URL: ' + origem + '/mcp',
+  'Auth: OAuth',
+  'Não precisa de chave: abra a tela do NowFind para eu permitir. Depois, liste meus projetos e minhas próximas provas para testar.'
+].join('\n');
+
 export async function rotasConexoes({ env, u, request, url, json, planoDe }) {
   const db = env.DB, rota = url.pathname.slice('/api/conta/conexoes-ia'.length), agora = new Date().toISOString();
   await garantirConexoes(db);
 
   if (request.method === 'GET' && rota === '') {
     const plano = await planoDe(env, u.id);
-    const conexoes = (await db.prepare("SELECT id, nome, criado_em, ultimo_uso, token_hash NOT LIKE 'permissao:%' AS chave FROM conexoes_ia WHERE usuario_id = ? AND revogado_em IS NULL ORDER BY criado_em DESC").bind(u.id).all()).results || [];
+    const conexoes = (await db.prepare("SELECT id, nome, criado_em, ultimo_uso, escopo, token_hash NOT LIKE 'permissao:%' AS chave FROM conexoes_ia WHERE usuario_id = ? AND revogado_em IS NULL ORDER BY criado_em DESC").bind(u.id).all()).results || [];
     const log = (await db.prepare('SELECT acao, detalhe, criado_em FROM conexoes_ia_log WHERE usuario_id = ? ORDER BY criado_em DESC LIMIT 20').bind(u.id).all()).results || [];
-    return json({ ok: true, liberado: plano === 'pro', endereco: url.origin + '/mcp', conexoes: conexoes.map(c => ({ ...c, chave: !!c.chave })), log });
+    return json({ ok: true, liberado: planoLibera(plano), pedido: pedidoParaIA(url.origin), conexoes: conexoes.map(({ escopo, ...c }) => ({ ...c, chave: !!c.chave, study: veStudy(escopo) })), log });
   }
   if (request.method !== 'POST') return json({ ok: false, erro: 'Rota não encontrada.' }, 404);
   const b = await request.json().catch(() => null) || {};
@@ -129,9 +145,9 @@ export async function rotasConexoes({ env, u, request, url, json, planoDe }) {
   if (rota === '/pedido' || rota === '/permitir') {
     const p = lerPedido(b), c = conferir(p, url.origin);
     if (!c.id) return json({ ok: false, invalido: true, erro: 'Este pedido de conexão não é válido. Volte ao Muse e comece de novo.' }, 400);
-    const liberado = (await planoDe(env, u.id)) === 'pro';
+    const liberado = planoLibera(await planoDe(env, u.id));
     if (rota === '/pedido') return json({ ok: true, app: c.nome, conta: { nome: u.nome, email: u.email }, liberado, cancelar: c.voltar({ error: 'access_denied' }) });
-    if (!liberado) return json({ ok: false, erro: 'A conexão com o ' + c.nome + ' faz parte do plano Pro.' }, 403);
+    if (!liberado) return json({ ok: false, erro: 'A conexão com o ' + c.nome + ' faz parte dos planos Time e Pro.' }, 403);
     const codigo = 'nfk_' + aleatorio(24);
     await db.prepare('INSERT INTO conexoes_ia_codigos (codigo_hash, usuario_id, app, retorno, desafio, expira_em) VALUES (?, ?, ?, ?, ?, ?)').bind(await sha256(codigo), u.id, c.id, p.redirect_uri, p.code_challenge, emBreve(VALE_CODIGO)).run();
     return json({ ok: true, destino: c.voltar({ code: codigo }) });
@@ -157,7 +173,7 @@ export async function rotasPermissao(request, url, env) {
   const rota = url.pathname.replace(/\/+$/, ''), origem = url.origin;
   if (request.method === 'GET') {
     if (rota === '/.well-known/oauth-protected-resource' || rota === '/.well-known/oauth-protected-resource/mcp') {
-      return responder({ resource: origem + '/mcp', resource_name: 'NowFind', authorization_servers: [origem], scopes_supported: [ESCOPO], bearer_methods_supported: ['header'] });
+      return responder({ resource: origem + '/mcp', resource_name: 'NowFind', authorization_servers: [origem], scopes_supported: ESCOPO.split(' '), bearer_methods_supported: ['header'] });
     }
     if (rota === '/.well-known/oauth-authorization-server' || rota === '/.well-known/oauth-authorization-server/mcp') {
       return responder({
@@ -171,7 +187,7 @@ export async function rotasPermissao(request, url, env) {
         code_challenge_methods_supported: ['S256'],
         token_endpoint_auth_methods_supported: ['none'],
         revocation_endpoint_auth_methods_supported: ['none'],
-        scopes_supported: [ESCOPO]
+        scopes_supported: ESCOPO.split(' ')
       });
     }
     if (rota === '/oauth/authorize') {
@@ -213,12 +229,12 @@ async function lerFormulario(request) {
   return Object.fromEntries(new URLSearchParams(texto));
 }
 
-async function novoPar(db, conexaoId, app) {
+async function novoPar(db, conexaoId, app, escopo) {
   const acesso = 'nfa_' + aleatorio(24), renovar = 'nfr_' + aleatorio(24);
   const gravar = async (token, tipo, vale) => db.prepare('INSERT INTO conexoes_ia_tokens (token_hash, conexao_id, tipo, app, expira_em) VALUES (?, ?, ?, ?, ?)').bind(await sha256(token), conexaoId, tipo, app, emBreve(vale));
   return {
     passos: [await gravar(acesso, 'acesso', VALE_ACESSO), await gravar(renovar, 'renovar', VALE_RENOVAR)],
-    resposta: { access_token: acesso, token_type: 'Bearer', expires_in: VALE_ACESSO / 1000, refresh_token: renovar, scope: ESCOPO }
+    resposta: { access_token: acesso, token_type: 'Bearer', expires_in: VALE_ACESSO / 1000, refresh_token: renovar, scope: escopo }
   };
 }
 const derrubar = (db, id) => db.prepare('UPDATE conexoes_ia SET revogado_em = ? WHERE id = ? AND revogado_em IS NULL').bind(new Date().toISOString(), id).run();
@@ -240,11 +256,11 @@ async function trocar(request, db) {
     const usado = await db.prepare('UPDATE conexoes_ia_codigos SET usado_em = ? WHERE codigo_hash = ? AND usado_em IS NULL').bind(agora, resumo).run();
     if (!usado.meta || !usado.meta.changes) return recusar('invalid_grant'); /* vale uma vez só */
     const id = 'cx' + aleatorio(8);
-    const nome = APPS[c.app].nome, par = await novoPar(db, id, c.app);
+    const nome = APPS[c.app].nome, par = await novoPar(db, id, c.app, ESCOPO);
     await db.batch([
       /* uma conexão por aplicativo: a nova desliga a anterior, inclusive a que usava chave */
       db.prepare('UPDATE conexoes_ia SET revogado_em = ? WHERE usuario_id = ? AND nome = ? AND revogado_em IS NULL').bind(agora, c.usuario_id, nome),
-      db.prepare('INSERT INTO conexoes_ia (id, usuario_id, nome, token_hash, criado_em) VALUES (?, ?, ?, ?, ?)').bind(id, c.usuario_id, nome, 'permissao:' + id, agora),
+      db.prepare('INSERT INTO conexoes_ia (id, usuario_id, nome, token_hash, criado_em, escopo) VALUES (?, ?, ?, ?, ?, ?)').bind(id, c.usuario_id, nome, 'permissao:' + id, agora, ESCOPO),
       ...par.passos
     ]);
     return responder(par.resposta);
@@ -254,10 +270,10 @@ async function trocar(request, db) {
     if (!/^nfr_[0-9a-f]{48}$/.test(f.refresh_token || '')) return recusar('invalid_grant');
     await garantirConexoes(db);
     const resumo = await sha256(f.refresh_token);
-    const t = await db.prepare("SELECT t.app, t.expira_em, t.trocado_em, c.id FROM conexoes_ia_tokens t JOIN conexoes_ia c ON c.id = t.conexao_id WHERE t.token_hash = ? AND t.tipo = 'renovar' AND c.revogado_em IS NULL").bind(resumo).first();
+    const t = await db.prepare("SELECT t.app, t.expira_em, t.trocado_em, c.id, c.escopo FROM conexoes_ia_tokens t JOIN conexoes_ia c ON c.id = t.conexao_id WHERE t.token_hash = ? AND t.tipo = 'renovar' AND c.revogado_em IS NULL").bind(resumo).first();
     if (!t || (cliente && t.app !== cliente) || t.expira_em <= agora) return recusar('invalid_grant');
     if (t.trocado_em && Date.parse(agora) - Date.parse(t.trocado_em) > TOLERANCIA) { await derrubar(db, t.id); return recusar('invalid_grant'); }
-    const par = await novoPar(db, t.id, t.app);
+    const par = await novoPar(db, t.id, t.app, t.escopo || 'tarefas');
     await db.batch([
       db.prepare('UPDATE conexoes_ia_tokens SET trocado_em = COALESCE(trocado_em, ?) WHERE token_hash = ?').bind(agora, resumo),
       ...par.passos

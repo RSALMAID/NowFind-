@@ -14,8 +14,10 @@ function base(){
     CREATE TABLE dados_usuario(usuario_id TEXT PRIMARY KEY,conteudo,atualizado_em);
     CREATE TABLE redefinicoes_senha(token_hash TEXT PRIMARY KEY,usuario_id,expira_em);
     CREATE TABLE tentativas_login(chave TEXT PRIMARY KEY,falhas INTEGER,desde);
-    INSERT INTO usuarios VALUES('ana','Ana','ana@example.invalid','pro',NULL,'x','y'),('bia','Bia','bia@example.invalid','gratis',NULL,'x','y');
-    INSERT INTO sessoes VALUES('sa','ana','2099-01-01'),('sb','bia','2099-01-01');`);
+    CREATE TABLE espacos(id TEXT PRIMARY KEY,nome TEXT,dono_id TEXT,criado_em TEXT,tipo TEXT);CREATE TABLE membros(espaco_id TEXT,usuario_id TEXT,papel TEXT,criado_em TEXT,PRIMARY KEY(espaco_id,usuario_id));
+    CREATE TABLE projetos_espaco(id TEXT,espaco_id TEXT,conteudo TEXT,versao INTEGER,atualizado_em TEXT,PRIMARY KEY(espaco_id,id));
+    INSERT INTO usuarios VALUES('ana','Ana','ana@example.invalid','pro',NULL,'x','y'),('bia','Bia','bia@example.invalid','gratis',NULL,'x','y'),('caio','Caio','caio@example.invalid','equipe',NULL,'x','y');
+    INSERT INTO sessoes VALUES('sa','ana','2099-01-01'),('sb','bia','2099-01-01'),('sc','caio','2099-01-01');`);
   const dados={itens:[
     {id:'t1',texto:'Pagar conta',tipo:'pessoal',projetoId:'p1',status:'afazer',prazo:'2020-01-01'},
     {id:'t2',texto:'Relatório',tipo:'profissional',projetoId:null,status:'realizado',prazo:null},
@@ -76,12 +78,13 @@ test('Permissão: o Muse descobre sozinho como pedir e só ele recebe o código'
   assert.equal((await conta('invalida','/pedido',p)).s,401);
 });
 
-test('Permissão: a pessoa vê o que está permitindo, e só o Pro permite', async()=>{
+test('Permissão: a pessoa vê o que está permitindo, e só Time e Pro permitem', async()=>{
   const {pedido,conta,um}=base(), {p}=pedido();
   const v=await conta('sa','/pedido',p);
   assert.equal(v.app,'Muse'); assert.equal(v.conta.email,'ana@example.invalid'); assert.equal(v.liberado,true);
   const c=new URL(v.cancelar); assert.equal(c.searchParams.get('error'),'access_denied'); assert.equal(c.searchParams.get('state'),'e&s=1');
-  assert.equal((await conta('sb','/pedido',p)).liberado,false);
+  assert.equal((await conta('sc','/pedido',p)).liberado,true); assert.equal((await conta('sc','')).liberado,true); // Time
+  assert.equal((await conta('sb','/pedido',p)).liberado,false); assert.equal((await conta('sb','')).liberado,false);
   assert.equal((await conta('sb','/permitir',p)).s,403);
   assert.equal((await conta('sa','/permitir',{...p,redirect_uri:'https://malvado.example/cb'})).s,400);
   assert.equal((await conta('sa','/permitir',{...p,code_challenge:['a']})).s,400);
@@ -165,7 +168,7 @@ test('Ferramentas: vê, cria e conclui só o que é da própria pessoa', async()
   assert.equal(ini.j.result.protocolVersion,'2025-06-18'); assert.ok(ini.j.result.capabilities.tools);
   assert.equal((await mcp(k,'notifications/initialized',null,true)).s,202);
   const nomes=(await mcp(k,'tools/list')).j.result.tools.map(t=>t.name);
-  assert.deepEqual(nomes,['list_tasks','create_task','complete_task','create_project','list_projects']);
+  assert.deepEqual(nomes,['list_tasks','create_task','complete_task','create_project','list_projects','list_subjects','create_subject','list_exams','create_exam','search_materials','read_material','create_note']);
   assert.ok(!nomes.some(x=>/delete|remove|exclu/.test(x)));
 
   const at=await usar(k,'list_tasks',{filtro:'atrasadas'}); // a do projeto pausado não entra, como no app
@@ -187,7 +190,8 @@ test('Ferramentas: vê, cria e conclui só o que é da própria pessoa', async()
 
   const l=await conta('sa',''); assert.deepEqual(l.log.map(x=>x.acao).sort(),['complete_task','create_task']); assert.ok(l.conexoes[0].ultimo_uso);
   sql.exec("UPDATE usuarios SET plano='gratis' WHERE id='ana'"); // plano venceu: a conexão fica, as ferramentas param
-  const p=await usar(k,'list_tasks'); assert.equal(p.erro,true); assert.match(p.texto,/plano Pro/);
+  const p=await usar(k,'list_tasks'); assert.equal(p.erro,true); assert.match(p.texto,/planos Time e Pro/);
+  sql.exec("UPDATE usuarios SET plano='equipe' WHERE id='ana'"); assert.equal((await usar(k,'list_tasks')).erro,false);
 });
 
 test('Ferramentas: cria projeto sem duplicar e sem deixar marcação entrar na tela', async()=>{
@@ -211,6 +215,70 @@ test('Ferramentas: várias criações ao mesmo tempo, nenhuma se perde', async()
   assert.equal(r.filter(x=>x.erro).length,0);
   const d=ler('ana'); assert.equal(d.itens.filter(i=>/^Junto/.test(i.texto)).length,11); assert.equal(d.projetos.filter(p=>p.nome==='Festa').length,1);
   assert.equal(new Set(d.itens.map(i=>i.id)).size,d.itens.length);
+});
+
+test('Study: do plano Time, cria matéria, prova e anotação sem duplicar, mesmo tudo junto', async()=>{
+  const {sql,entrar,usar,um,conta}=base(), {access_token:k,scope}=await entrar('sc'); assert.equal(scope,'tarefas estudos');
+  const vazio=await usar(k,'list_subjects'); assert.equal(vazio.erro,false); assert.equal(vazio.total,0); assert.equal((await usar(k,'search_materials',{busca:'x'})).total,0);
+  assert.equal(um('SELECT COUNT(*) n FROM espacos').n,0); // só olhar não cria nada
+  const sem=await usar(k,'create_exam',{materia:'Biologia',data:'2099-01-10'}); assert.equal(sem.erro,true); assert.match(sem.texto,/create_subject/);
+  const m=await Promise.all(['Biologia','BIOLOGIA','biologia','Física','fisica'].map(nome=>usar(k,'create_subject',{nome})));
+  assert.equal(m.filter(x=>x.erro).length,0); assert.equal(m.filter(x=>x.criada).length,2);
+  assert.equal(um("SELECT COUNT(*) n FROM espacos WHERE dono_id='caio' AND tipo='estudo_pessoal'").n,1); assert.equal(um("SELECT papel FROM membros WHERE usuario_id='caio'").papel,'dono');
+  const p=await Promise.all([1,2,3,4,1].map(i=>usar(k,'create_exam',{materia:'biologia',data:'2099-01-1'+i,hora:'08:30',titulo:'P'+i,conteudo:'Cap. '+i})));
+  assert.equal(p.filter(x=>x.erro).length,0); assert.equal(p.filter(x=>x.marcada).length,4);
+  for(const [mau,erro] of [[{data:'10/01/2099'},/AAAA-MM-DD/],[{data:'2099-01-10',hora:'8h'},/HH:MM/],[{data:'2099-01-10',tipo:'festa'},/Tipo inválido/]]) assert.match((await usar(k,'create_exam',{materia:'biologia',...mau})).texto,erro);
+  await usar(k,'create_exam',{materia:'fis',data:'2020-05-05',tipo:'trabalho'});
+  const prox=await usar(k,'list_exams'); assert.equal(prox.total,4); assert.deepEqual(prox.provas.map(x=>x.titulo),['P1','P2','P3','P4']); assert.equal(prox.provas[0].materia,'Biologia'); assert.equal(prox.provas[0].hora,'08:30');
+  assert.deepEqual((await usar(k,'list_exams',{filtro:'passadas'})).provas.map(x=>x.materia),['Física']);
+  const n=await Promise.all(Array.from({length:8},(_,i)=>usar(k,'create_note',{materia:'Biologia',titulo:'Resumo '+i,texto:'Linha 1\nLinha "2" '+i})));
+  assert.equal(n.filter(x=>x.erro).length,0);
+  const l=await usar(k,'list_subjects'); assert.deepEqual(l.materias.map(x=>[x.nome,x.materiais,x.proxima_prova&&x.proxima_prova.titulo]),[['Biologia',8,'P1'],['Física',0,null]]);
+  // no formato que o Study lê e mescla entre aparelhos
+  const bloco=JSON.parse(um("SELECT conteudo FROM projetos_espaco WHERE id LIKE 'k_%'").conteudo); const it=bloco.itens[0];
+  assert.deepEqual(Object.keys(it).sort(),['arquivo','atualizadoEm','autor','criadoEm','id','texto','tipo','titulo','url']); assert.match(it.texto,/^Linha 1\nLinha "2"/); assert.deepEqual(bloco.excluidos,{});
+  assert.equal(um("SELECT versao FROM projetos_espaco WHERE id LIKE 'k_%'").versao,9); // cada gravação muda a versão: o Study aberto percebe
+  const meta=JSON.parse(um("SELECT conteudo FROM projetos_espaco WHERE id='meta'").conteudo); assert.equal(meta.provas.length,5); assert.deepEqual(meta.postits,[]); assert.ok(meta.materias.every(x=>x.cor&&x.criadoEm&&x.atualizadoEm));
+  assert.match((await conta('sc','')).log.map(x=>x.detalhe).join('|'),/Study: marcou P\d de Biologia para 1\d\/01\/2099/);
+  sql.exec("UPDATE projetos_espaco SET conteudo=json_set(conteudo,'$.itens[0].texto',printf('%.*c',1699900,'a')) WHERE id LIKE 'k_%'");
+  assert.match((await usar(k,'create_note',{materia:'Biologia',titulo:'A mais',texto:'b'.repeat(500)})).texto,/limite de dados do Study/);
+});
+
+test('Study: procura e lê só os materiais da própria pessoa, sem abrir os grupos', async()=>{
+  const {sql,entrar,usar}=base(), grava=sql.prepare('INSERT INTO projetos_espaco VALUES(?,?,?,1,\'2026-01-01\')');
+  sql.exec(`INSERT INTO espacos VALUES('eA','Meus estudos','ana','2026-01-01','estudo_pessoal'),('eB','Meus estudos','bia','2026-01-01','estudo_pessoal'),('eG','Turma','ana','2026-01-01','estudo');
+    INSERT INTO membros VALUES('eA','ana','dono',''),('eB','bia','dono',''),('eG','ana','dono',''),('eG','bia','membro','')`);
+  const longo='Introdução. '+'x '.repeat(9000)+'A FOTOSSÍNTESE usa luz para produzir glicose.'+' y'.repeat(9000);
+  grava.run('meta','eA',JSON.stringify({materias:[{id:'m1',nome:'Biologia'},{id:'m2',nome:'História'}],provas:[]}));
+  grava.run('k_m1','eA',JSON.stringify({itens:[{id:'i1',tipo:'arquivo',titulo:'Capítulo 3',texto:longo,criadoEm:'2026-01-01'},{id:'i2',tipo:'nota',titulo:'Célula',texto:'Membrana e núcleo',criadoEm:'2026-02-01'}]}));
+  grava.run('k_m2','eA',JSON.stringify({itens:[{id:'i3',tipo:'link',titulo:'Vídeo',url:'https://example.invalid/v',criadoEm:'2026-03-01'}]}));
+  grava.run('k_z','eB',JSON.stringify({itens:[{id:'b1',titulo:'Da Bia',texto:'fotossintese da Bia'}]}));
+  grava.run('k_g','eG',JSON.stringify({itens:[{id:'g1',titulo:'Do grupo',texto:'fotossíntese do grupo'}]}));
+  const {access_token:k}=await entrar('sa');
+  const r=await usar(k,'search_materials',{busca:'fotossintese GLICOSE'}); assert.deepEqual(r.materiais.map(x=>x.id),['i1']);
+  assert.match(r.materiais[0].trecho,/FOTOSSÍNTESE usa luz/); assert.ok(r.materiais[0].trecho.length<=360); assert.equal(r.materiais[0].materia,'Biologia'); assert.equal(r.materiais[0].tamanho,longo.length);
+  assert.deepEqual((await usar(k,'search_materials',{busca:'celula'})).materiais.map(x=>x.id),['i2']); // pelo título
+  assert.deepEqual((await usar(k,'search_materials')).materiais.map(x=>x.id),['i3','i2','i1']); assert.deepEqual((await usar(k,'search_materials',{materia:'historia'})).materiais.map(x=>x.url),['https://example.invalid/v']);
+  assert.match((await usar(k,'search_materials',{busca:"'; DROP TABLE espacos;--"})).aviso,/Nada encontrado/); assert.match((await usar(k,'search_materials',{busca:'50%'})).aviso,/Nada/);
+  const a=await usar(k,'read_material',{id:'i1'}); assert.equal(a.texto.length,15000); assert.equal(a.continua_em,15000);
+  let tudo=a.texto, de=a.continua_em; while(de){ const x=await usar(k,'read_material',{id:'i1',inicio:de}); tudo+=x.texto; de=x.continua_em; } assert.equal(tudo,longo);
+  for(const id of ['b1','g1','nada']) assert.equal((await usar(k,'read_material',{id})).erro,true,id);
+});
+
+test('Study: quem conectou antes precisa permitir de novo', async()=>{
+  const {sql,entrar,usar,conta,trocar}=base(), t=await entrar('sa'), k=t.access_token;
+  sql.exec('UPDATE conexoes_ia SET escopo=NULL'); // como ficam as conexões que já existiam
+  const r=await usar(k,'list_exams'); assert.equal(r.erro,true); assert.match(r.texto,/conectar de novo/);
+  assert.equal((await usar(k,'list_tasks')).erro,false); assert.equal((await conta('sa','')).conexoes[0].study,false);
+  assert.equal((await trocar({grant_type:'refresh_token',refresh_token:t.refresh_token})).scope,'tarefas'); // renovar não amplia
+  const n=await entrar('sa'); assert.equal((await usar(n.access_token,'list_exams')).erro,false); assert.equal((await conta('sa','')).conexoes[0].study,true);
+  assert.match((await conta('sa','')).pedido,/https:\/\/t\.invalid\/mcp/);
+});
+
+test('Banco que já existia ganha a coluna nova sem perder conexão', async()=>{
+  const {sql,conta}=base();
+  sql.exec("CREATE TABLE conexoes_ia(id TEXT PRIMARY KEY,usuario_id TEXT NOT NULL,nome TEXT NOT NULL,token_hash TEXT NOT NULL UNIQUE,criado_em TEXT NOT NULL,ultimo_uso TEXT,revogado_em TEXT);INSERT INTO conexoes_ia VALUES('c','ana','Muse','permissao:c','2026-12-27',NULL,NULL)");
+  const l=await conta('sa',''); assert.deepEqual(l.conexoes.map(c=>[c.id,c.study,c.chave]),[['c',false,false]]);
 });
 
 test('Custo: teto por minuto e por dia, e no limite nada mais é gravado', async()=>{
