@@ -462,7 +462,11 @@ svg.i{stroke-width:2}
 .tarefa-ap{display:flex;gap:12px;align-items:center;min-height:48px;padding:6px 0;border-top:1px solid var(--div)}
 .tarefa-ap:first-child{border-top:0}
 .tarefa-ap label{display:flex;gap:12px;align-items:center;flex:1;min-height:44px;cursor:pointer;overflow-wrap:anywhere}
-.tarefa-ap input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--tl)}
+.tarefa-ap input[type=checkbox]{appearance:none;-webkit-appearance:none;display:grid;place-items:center;width:24px;height:24px;margin:0;padding:0;flex:none;border:2px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:8px;background:none;cursor:pointer}
+.tarefa-ap input[type=checkbox]::after{content:"";width:6px;height:11px;margin-top:-3px;border:solid #06231F;border-width:0 2.6px 2.6px 0;transform:rotate(45deg);opacity:0}
+.tarefa-ap input[type=checkbox]:checked{background:var(--tl);border-color:var(--tl)}
+.tarefa-ap input[type=checkbox]:checked::after{opacity:1}
+.tarefa-ap input[type=checkbox]:focus-visible{outline:3px solid var(--tl);outline-offset:2px}
 .tarefa-ap small{display:block;color:var(--mut);font-size:13px}
 .tarefa-ap .feito{text-decoration:line-through;color:var(--mut)}
 .tarefa-ap .in{width:auto;flex:none;padding:6px 8px;font-size:14px}

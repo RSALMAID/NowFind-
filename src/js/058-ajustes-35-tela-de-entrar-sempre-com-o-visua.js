@@ -4,13 +4,14 @@
   var s = document.createElement('style');
   s.id = 'nfEstiloAuth';
   s.textContent = [
-    '#auth{--azul:#153A4C;--azul2:#00638E;--on-acento:#fff;',
-    '--grad-acento:linear-gradient(135deg,#153A4C,#00638E);',
-    '--tx:#153A4C;--texto:#494949;--card:#fff;--borda:#DDDDE8;--linha:#E7E7EE;color:#153A4C}',
-    '#auth .cartao,#auth .cartao h2,#auth .cartao label{color:#0C1230}',
-    '#auth .cartao p,#auth .cartao .troca{color:#48507A}',
-    '#auth .cartao input{background:#fff;color:#0C1230;border-color:#CDD4F2}',
-    '#auth .cartao input::placeholder{color:#6B7396;opacity:1}'
+    '#auth{--azul:#0E1529;--azul2:#4F5FFF;--on-acento:#06121F;',
+    '--grad-acento:linear-gradient(135deg,#22D3EE,#22D3EE);',
+    '--tx:#F2F5FF;--texto:#F2F5FF;--card:#0E1529;--borda:rgba(152,170,235,.32);--linha:rgba(152,170,235,.17);color:#F2F5FF}',
+    '#auth .cartao,#auth .cartao h2{color:#F2F5FF}',
+    '#auth .cartao label{color:#DCE3F8}',
+    '#auth .cartao p:not(.auth-logo),#auth .cartao .troca{color:#A8B2D1}',
+    '#auth .cartao input:not([type=checkbox]){background:#080D1C;color:#F2F5FF;border-color:rgba(152,170,235,.32)}',
+    '#auth .cartao input::placeholder{color:#7F8CB3;opacity:1}'
   ].join('\n');
   document.head.appendChild(s);
 })();
