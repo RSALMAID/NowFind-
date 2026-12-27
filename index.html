@@ -21,353 +21,296 @@
 <meta property="og:url" content="https://nowfind.dev/">
 <meta property="og:title" content="NowFind: tarefas, livros e estudos no lugar">
 <meta property="og:description" content="Tira da cabeça, põe no lugar. Organize tarefas, projetos, livros e estudos com uma conta grátis. NowFind Time por R$ 15/mês, Pro por R$ 40/mês ou R$ 350/ano, e Library sem limite por R$ 90, pagos uma vez só.">
-<meta property="og:image" content="https://nowfind.dev/og-entrada.jpg">
+<meta property="og:image" content="https://nowfind.dev/og-nowfind.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Robô do NowFind ao lado da frase: Tira da cabeça. Põe no lugar.">
+<meta property="og:image:alt" content="Tira da cabeça. Põe no lugar. Ao lado, a tela inicial do NowFind no computador.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="NowFind: tarefas, livros e estudos no lugar">
 <meta name="twitter:description" content="Tira da cabeça, põe no lugar. Organize tarefas, projetos, livros e estudos com uma conta grátis. NowFind Time por R$ 15/mês, Pro por R$ 40/mês ou R$ 350/ano, e Library sem limite por R$ 90, pagos uma vez só.">
-<meta name="twitter:image" content="https://nowfind.dev/og-entrada.jpg">
+<meta name="twitter:image" content="https://nowfind.dev/og-nowfind.jpg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NowFind">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://nowfind.dev/#site","name":"NowFind","url":"https://nowfind.dev/","inLanguage":"pt-BR"},{"@type":"Organization","@id":"https://nowfind.dev/#org","name":"NowFind","url":"https://nowfind.dev/","logo":"https://nowfind.dev/icon-512.png"},{"@type":"SoftwareApplication","name":"NowFind","url":"https://nowfind.dev/","applicationCategory":"BusinessApplication","operatingSystem":"Web, Android, iOS, Windows, macOS","description":"Tarefas, projetos e agenda em um só lugar.","offers":[{"@type":"Offer","name":"Grátis","price":"0","priceCurrency":"BRL"},{"@type":"Offer","name":"Time mensal","price":"15","priceCurrency":"BRL"},{"@type":"Offer","name":"Pro mensal","price":"40","priceCurrency":"BRL"},{"@type":"Offer","name":"Pro anual","price":"350","priceCurrency":"BRL"}],"publisher":{"@id":"https://nowfind.dev/#org"}},{"@type":"SoftwareApplication","name":"NowFind Library","url":"https://nowfind.dev/library/","applicationCategory":"LifestyleApplication","operatingSystem":"Web, Android, iOS","description":"Sua biblioteca pessoal: escaneie o código de barras do livro e organize sua leitura.","offers":[{"@type":"Offer","name":"Até 50 livros","price":"0","priceCurrency":"BRL"},{"@type":"Offer","name":"Ilimitado em pagamento único","price":"90","priceCurrency":"BRL"}],"publisher":{"@id":"https://nowfind.dev/#org"}},{"@type":"SoftwareApplication","name":"NowFind Study","url":"https://nowfind.dev/study/","applicationCategory":"EducationalApplication","operatingSystem":"Web, Android, iOS","description":"Matérias com conhecimento anexado, pesquisa, agenda de provas e estudo em grupo.","offers":[{"@type":"Offer","name":"Área pessoal e 1 grupo","price":"0","priceCurrency":"BRL"}],"publisher":{"@id":"https://nowfind.dev/#org"}}]}</script>
 <script>(function(){var t=0;try{t=localStorage.getItem("nowfind_token")}catch(e){}(t?["inter-regular.woff"]:["nf-display.woff2","nf-digitos.woff2"]).forEach(function(f){var l=document.createElement("link");l.rel="preload";l.as="font";l.type=t?"font/woff":"font/woff2";l.crossOrigin="";l.href="/assets/fonts/"+f;document.head.appendChild(l)})})()</script>
 <style>html{background:#EFEFEF}html.nf-logado[data-nf-tema="noite"]{background:#0f172a}html.nf-logado:not(.nf-pronto) body>*{visibility:hidden}html.nf-logado:not(.nf-pronto)::after{content:"";position:fixed;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;background:url(/assets/brand/nowfind-logo.svg) center/contain no-repeat;animation:nfpulso 1.1s ease-in-out infinite}@keyframes nfpulso{0%,100%{opacity:.35}50%{opacity:1}}@media(prefers-reduced-motion:reduce){html.nf-logado:not(.nf-pronto)::after{animation:none}}</style>
-<link rel="stylesheet" href="/app.css?v=913d0bd4">
+<link rel="stylesheet" href="/app.css?v=0c24d368">
 </head>
 <body>
 <script>try{var nfSite=/[?&]site(=|&|$)/.test(location.search);if(nfSite)document.documentElement.classList.add("nf-land","nf-site");if(!localStorage.getItem("nowfind_token")&&!/[?&](redefinir|entrar)=/.test(location.search)&&location.hash!=="#entrar")document.documentElement.classList.add("nf-land");if(localStorage.getItem("nowfind_token")&&!nfSite){document.documentElement.classList.add("nf-logado");document.documentElement.dataset.nfTema=localStorage.getItem("nowfind_tema_visivel")||"noite";}setTimeout(function(){document.documentElement.classList.add("nf-pronto")},6000)}catch(e){document.documentElement.classList.add("nf-pronto")}try{if(document.documentElement.classList.contains("nf-land"))document.querySelector("meta[name=theme-color]").content="#2636E8"}catch(e){}</script>
 <!-- PÁGINA DE VENDAS (aparece antes do login) -->
 <div id="landing">
-  <div class="en-topo" role="banner">
-    <div class="en-largo en-topo-in">
-      <a class="en-marca" href="/" aria-label="NowFind, início"><img src="/assets/brand/nowfind-app-icon.svg" alt="" width="38" height="38"><span>Now<b>Find</b></span></a>
-      <div class="en-menu" role="navigation" aria-label="Seções">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="si-sino" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+    <symbol id="si-linha" viewBox="0 0 24 24"><path d="M4 6h9M8 12h10M12 18h8"/><path d="M4 3v18" opacity=".5"/></symbol>
+    <symbol id="si-equipe" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></symbol>
+    <symbol id="si-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+    <symbol id="si-agenda" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/></symbol>
+    <symbol id="si-prova" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M16 2.5v4M8 2.5v4M3 10h18M9 15l2 2 4-4"/></symbol>
+    <symbol id="si-cartas" viewBox="0 0 24 24"><rect x="7" y="3" width="14" height="13" rx="2.5"/><path d="M17 20H5.5A2.5 2.5 0 0 1 3 17.5V8"/><path d="M11 8h6M11 11.5h4"/></symbol>
+    <symbol id="si-lista" viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+    <symbol id="si-nota" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="si-ia" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+    <symbol id="si-tutor" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 11.5h7M8.5 8.5h4"/></symbol>
+    <symbol id="si-camera" viewBox="0 0 24 24"><path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16"/><path d="M7.5 8v8M11 8v8M13.5 8v8M16.5 8v8"/></symbol>
+    <symbol id="si-meta" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/></symbol>
+    <symbol id="si-planilha" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M3 15h18M9 4v16"/></symbol>
+    <symbol id="si-livro" viewBox="0 0 24 24"><path d="M2 4.5h6a4 4 0 0 1 4 4V20a3 3 0 0 0-3-3H2z"/><path d="M22 4.5h-6a4 4 0 0 0-4 4V20a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="si-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  </svg>
+
+  <div class="s-topo" role="banner">
+    <div class="s-largo s-topo-in">
+      <a class="s-marca" href="/" aria-label="NowFind, início"><img src="/assets/brand/nowfind-app-icon.svg" alt="" width="36" height="36"><span>Now<b>Find</b></span></a>
+      <div class="s-menu" role="navigation" aria-label="Seções">
         <a href="#tarefas">NowFind</a>
-        <a href="#library">Library</a>
         <a href="#study">Study</a>
+        <a href="#library">Library</a>
         <a href="#planos">Planos</a>
       </div>
-      <div class="en-topo-ac">
-        <button type="button" class="en-link" data-lp="entrar">Entrar</button>
-        <button type="button" class="en-bt en-bt-p" data-lp="cadastro">Criar conta<span class="en-so-pc">&nbsp;grátis</span></button>
+      <div class="s-topo-ac">
+        <button type="button" class="s-bt s-bt-q" data-lp="entrar">Entrar</button>
+        <button type="button" class="s-bt" data-lp="cadastro">Criar conta<span class="s-so-pc">&nbsp;grátis</span></button>
       </div>
     </div>
   </div>
 
   <div role="main">
-    <!-- ABERTURA: a pessoa escreve, o robô acha o lugar -->
-    <section class="en-hero" id="enHero">
-      <div class="en-largo en-hero-in">
-        <div class="en-hero-a">
-          <h1 class="en-lema"><span class="en-sr">Tira da cabeça. Põe no lugar.</span><span class="en-l1" aria-hidden="true"><i style="--r:-16deg;--y:.13em;--x:-.05em">T</i><i style="--r:12deg;--y:-.12em">i</i><i style="--r:-9deg;--y:.1em">r</i><i style="--r:18deg;--y:-.08em">a</i> <i style="--r:-14deg;--y:-.14em">d</i><i style="--r:10deg;--y:.12em">a</i> <i style="--r:15deg;--y:-.1em">c</i><i style="--r:-12deg;--y:.14em">a</i><i style="--r:8deg;--y:-.13em">b</i><i style="--r:-17deg;--y:.09em">e</i><i style="--r:13deg;--y:-.11em">ç</i><i style="--r:-10deg;--y:.13em">a</i><i style="--r:0deg;--y:-.3em">.</i></span><span class="en-l2" aria-hidden="true">Põe no lugar.</span></h1>
-          <p class="en-sub">Tarefas, livros e estudos em três apps, com uma conta grátis. <span class="en-so-gr">Escreva uma coisa do seu dia e veja onde ela entra.</span></p>
+    <!-- ABERTURA -->
+    <section class="s-hero" id="enHero">
+      <div class="s-largo">
+        <h1>Tira da cabeça. <span>Põe no lugar.</span></h1>
+        <p class="s-sub">Tarefas, projetos, estudos e livros em três apps, com uma conta só.</p>
+        <div class="s-ac">
+          <button type="button" class="s-bt s-bt-g" data-lp="cadastro">Criar conta grátis</button>
+          <a class="s-bt s-bt-g s-bt-q" href="#experimente">Experimentar agora</a>
         </div>
-        <div class="en-hero-b">
-          <form class="en-pedido" id="enPedido" autocomplete="off">
-            <label class="en-sr" for="enTexto">Escreva uma coisa do seu dia</label>
+        <p class="s-mini">Grátis e sem cartão. No celular e no computador.</p>
+      </div>
+      <div class="s-palco">
+        <div class="s-3d"><img src="/assets/site/pc-hoje.webp" width="2200" height="1375" alt="Tela inicial do NowFind no computador, com o dia organizado em hoje, amanhã e esta semana" decoding="async" loading="lazy"></div>
+        <div class="s-trio">
+          <div class="s-fone s-atras s-esq"><img src="/assets/site/cel-study.webp" width="900" height="1948" alt="Painel do Study no celular: o que estudar hoje e as próximas provas" decoding="async"></div>
+          <div class="s-fone s-atras s-dir"><img src="/assets/site/cel-library.webp" width="900" height="1948" alt="Biblioteca do Library no celular, com as capas dos livros" decoding="async"></div>
+          <div class="s-fone s-frente"><img src="/assets/site/cel-inicio.webp" width="900" height="1948" alt="Tela inicial do NowFind no celular" decoding="async"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OS TRÊS APPS -->
+    <section class="s-apps" aria-label="Os três apps">
+      <ul class="s-largo">
+        <li><img src="/assets/brand/nowfind-app-icon.svg" alt="" width="44" height="44"><div><h2>NowFind</h2><p>O dia, a agenda e os projetos, sozinho ou em equipe.</p><a href="#tarefas">Ver o NowFind</a></div></li>
+        <li><img src="/assets/brand/nowfind-study-logo.svg" alt="" width="44" height="44"><div><h2>Study</h2><p>Matérias, cartões de revisão, provas, notas e faltas.</p><a href="#study">Ver o Study</a></div></li>
+        <li><img src="/assets/brand/nowfind-library-logo.svg" alt="" width="44" height="44"><div><h2>Library</h2><p>Seus livros na estante, pela câmera do celular.</p><a href="#library">Ver o Library</a></div></li>
+      </ul>
+    </section>
+
+    <!-- EXPERIMENTE -->
+    <section class="s-cena" id="experimente">
+      <div class="s-largo s-exp">
+        <div class="s-cab">
+          <h2>Escreva como vem na cabeça.</h2>
+          <p>O NowFind lê o dia, a hora e o assunto e já sabe onde guardar. Teste com uma coisa sua.</p>
+        </div>
+        <div class="s-exp-cx">
+          <form class="s-pedido" id="enPedido" autocomplete="off">
+            <label class="s-sr" for="enTexto">Escreva uma coisa do seu dia</label>
             <input id="enTexto" type="text" maxlength="80" enterkeyhint="go" placeholder="dentista sexta 9:30">
-            <button type="submit">Pôr no lugar</button>
+            <button type="submit" class="s-bt">Pôr no lugar</button>
           </form>
-          <div class="en-ex" id="enEx" role="group" aria-label="Exemplos para testar">
+          <div class="s-ex" id="enEx" role="group" aria-label="Exemplos para testar">
             <button type="button">dentista sexta 9:30</button>
-            <button type="button">ler Dom Casmurro</button>
             <button type="button">prova de física dia 20</button>
-            <button type="button" class="en-pausa" id="enPausa" aria-label="Parar os exemplos automáticos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+            <button type="button">ler Dom Casmurro</button>
+            <button type="button">comprar café amanhã</button>
           </div>
-          <div class="en-ac">
-            <button type="button" class="en-bt en-bt-g" id="enCta" data-lp="cadastro">Criar conta grátis</button>
-            <small>Sem cartão. O que você escreve aqui fica no seu aparelho até você criar a conta e salvar.</small>
+          <div class="s-res" id="enRes" role="status">
+            <img class="s-res-robo" id="enRobo" src="/assets/brand/robo-parado.svg?v=3d" alt="" width="84" height="84" loading="lazy">
+            <p id="enFala">Oi! Escreva aí em cima que eu acho o lugar.</p>
+            <div class="s-guardado" id="enGuardado" hidden><img id="enOndeLogo" src="/assets/brand/nowfind-app-icon.svg" alt="" width="40" height="40"><div><b id="enOndeTit"></b><span id="enOndeSub"></span></div><button type="button" class="s-bt" id="enCta" data-lp="cadastro">Criar conta e guardar</button></div>
           </div>
-        </div>
-        <div class="en-palco" id="enPalco">
-          <div class="en-fone" id="enFone" data-app="nowfind" aria-hidden="true"><div class="en-visor">
-            <div class="en-tela en-t-nowfind" data-app="nowfind">
-              <div class="en-tt-topo"><img src="/assets/brand/nowfind-app-icon.svg" alt="" width="22" height="22"><b>NowFind</b><i>A</i></div>
-              <div class="en-tt-tit"><b id="enNfTit">Linha do dia</b><span id="enNfData">hoje</span></div>
-              <ul class="en-tt-lista" id="enNfLista">
-                <li><time>07:00</time><span><b>Academia</b><small>Pessoal</small></span></li>
-                <li><time>11:00</time><span><b>Reunião com a Aurora</b><small>Profissional</small></span></li>
-                <li><time>14:00</time><span><b>Alinhamento do site</b><small>Profissional</small></span></li>
-                <li><time>19:00</time><span><b>Jantar com a Júlia</b><small>Pessoal</small></span></li>
-              </ul>
-            </div>
-            <div class="en-tela en-t-library" data-app="library">
-              <div class="en-tt-topo"><img src="/assets/brand/nowfind-library-logo.svg" alt="" width="22" height="22"><b>NowFind <em>Library</em></b></div>
-              <div class="en-tt-tit"><b>Minha biblioteca</b><span id="enLibNum">6 livros</span></div>
-              <div class="en-tt-capas" id="enLibCapas"></div>
-            </div>
-            <div class="en-tela en-t-study" data-app="study">
-              <div class="en-tt-topo"><img src="/assets/brand/nowfind-study-logo.svg" alt="" width="22" height="22"><b>NowFind <em>Study</em></b></div>
-              <div class="en-tt-tit"><b id="enStTit">Agenda de provas</b></div>
-              <ul class="en-tt-provas" id="enStLista"></ul>
-            </div>
-          </div></div>
-          <div class="en-fala" id="enFala"><p id="enFalaTx">Oi! Escreve aí que eu acho o lugar.</p></div>
-          <button type="button" class="en-robo" id="enRobo" data-pose="parado" aria-label="Robô do NowFind: toque para ver um exemplo">
-            <img class="en-p-parado" src="/assets/brand/robo-parado.svg?v=3d" alt="" width="430" height="430">
-            <img class="en-p-pensando" src="/assets/brand/robo-pensando.svg?v=3d" alt="" width="430" height="430">
-            <img class="en-p-encontrei" src="/assets/brand/robo-encontrei.svg?v=3d" alt="" width="430" height="430">
-            <i class="en-peito" aria-hidden="true"></i>
-          </button>
         </div>
       </div>
     </section>
 
     <!-- NOWFIND -->
-    <section class="en-cena en-nowfind" id="tarefas">
-      <div class="en-largo">
-        <div class="en-dupla">
-          <div class="en-cab">
-            <h2>O que era mesmo para hoje?</h2>
-            <p>Solto na cabeça, tudo parece urgente. No NowFind, tarefa tem prazo e prioridade, compromisso tem dia e hora, e a tela inicial mostra o que é para hoje.</p>
-            <div class="en-guia">
-              <img class="en-mini" src="/assets/brand/robo-parado.svg?v=3d" alt="" width="150" height="150" loading="lazy">
-              <div><p class="en-balao" id="enMesaFala" role="status">Que bagunça. Posso arrumar?</p>
-              <button type="button" class="en-bt" id="enArruma" aria-pressed="false">Arrumar</button></div>
-            </div>
-          </div>
-          <div class="en-mesa" id="enMesa">
-            <div class="en-grupo" data-g="hoje"><h3>Hoje</h3><ul>
-              <li class="en-tag"><button type="button" class="en-ok" aria-pressed="false" aria-label="Concluir: Fechar orçamento"></button><b>Fechar orçamento</b><em>Urgente</em></li>
-              <li><button type="button" class="en-ok" aria-pressed="false" aria-label="Concluir: Pagar a conta de luz"></button><b>Pagar a conta de luz</b></li>
-              <li class="en-hora"><time>14:00</time><b>Alinhamento do site</b></li>
-              <li class="en-extra-pc"><button type="button" class="en-ok" aria-pressed="false" aria-label="Concluir: Comprar café"></button><b>Comprar café</b></li>
-            </ul></div>
-            <div class="en-grupo" data-g="amanha"><h3>Amanhã</h3><ul>
-              <li class="en-hora"><time>10:00</time><b>Reunião com a Aurora</b></li>
-              <li><button type="button" class="en-ok" aria-pressed="false" aria-label="Concluir: Aprovar as cores do ícone"></button><b>Aprovar as cores do ícone</b></li>
-              <li class="en-extra-pc"><button type="button" class="en-ok" aria-pressed="false" aria-label="Concluir: Ligar para a Júlia"></button><b>Ligar para a Júlia</b></li>
-            </ul></div>
-            <div class="en-grupo" data-g="semana"><h3>Esta semana</h3><ul>
-              <li class="en-hora"><time>9:30</time><b>Dentista, sexta</b></li>
-              <li><button type="button" class="en-ok" aria-pressed="false" aria-label="Concluir: Presente da Júlia"></button><b>Presente da Júlia</b></li>
-              <li><button type="button" class="en-ok" aria-pressed="false" aria-label="Concluir: Gravar o vídeo"></button><b>Gravar o vídeo</b></li>
-              <li class="en-extra-pc"><button type="button" class="en-ok" aria-pressed="false" aria-label="Concluir: Trocar o filtro"></button><b>Trocar o filtro</b></li>
-            </ul></div>
-          </div>
+    <section class="s-cena" id="tarefas">
+      <div class="s-largo">
+        <div class="s-cab s-meio">
+          <h2>Abra e já saiba o que fazer hoje.</h2>
+          <p>Tarefa tem prazo e prioridade, compromisso tem dia e hora, e cada projeto mostra se está andando.</p>
         </div>
-      </div>
-    </section>
-
-    <!-- PROJETO: a pessoa muda uma tarefa de etapa e o cartão acompanha -->
-    <section class="en-cena en-projeto" id="projetos">
-      <div class="en-largo">
-        <div class="en-pj-topo">
-          <div class="en-cab">
-            <h2>Esse projeto está andando?</h2>
-            <p>Mude uma tarefa de etapa. O cartão do projeto mostra na hora quanto já foi, o que vem agora e o que venceu.</p>
-            <div class="en-guia">
-              <img class="en-mini" id="enPjRobo" src="/assets/brand/robo-parado.svg?v=3d" alt="" width="150" height="150" loading="lazy">
-              <div><p class="en-balao" id="enPjFala" role="status">Toque em uma tarefa e ela anda.</p></div>
-            </div>
-          </div>
-          <div class="en-pj-lado">
-            <div class="en-pj" id="enPj"></div>
-            <div class="en-pj-cores" id="enPjCores" role="group" aria-label="Cor do projeto"></div>
-          </div>
+        <div class="s-abas" role="tablist" aria-label="Telas do NowFind" id="enAbas">
+          <button type="button" role="tab" id="enAba0" aria-controls="enTela" aria-selected="true" data-t="hoje" data-leg="Compromissos e tarefas de hoje, de amanhã e do resto da semana." data-alt="Tela inicial do NowFind: compromissos e tarefas de hoje, de amanhã e da semana, com as prioridades ao lado">Hoje</button>
+          <button type="button" role="tab" id="enAba1" aria-controls="enTela" aria-selected="false" tabindex=-1 data-t="calendario" data-leg="Compromissos, prazos dos projetos e as provas do Study no mesmo mês." data-alt="Calendário do NowFind em janeiro, com compromissos, prazos de projetos e uma prova">Calendário</button>
+          <button type="button" role="tab" id="enAba2" aria-controls="enTela" aria-selected="false" tabindex=-1 data-t="quadro" data-leg="Cada projeto com as suas etapas. Arraste a tarefa e ele anda." data-alt="Quadro de um projeto com as colunas A fazer, Em andamento, Aguardando e Realizado">Quadro</button>
+          <button type="button" role="tab" id="enAba3" aria-controls="enTela" aria-selected="false" tabindex=-1 data-t="analise" data-leg="O NowFind diz se o projeto está em dia e o que o plano ainda não mostra." data-alt="Análise de um projeto: em dia, com 4 de 10 tarefas prontas, e o que falta no plano">Análise</button>
         </div>
-        <div class="en-quadro" id="enQuadro"></div>
-      </div>
-    </section>
-
-    <!-- GRAVAÇÕES -->
-    <section class="en-cena en-gravacoes" id="gravacoes">
-      <div class="en-largo">
-        <div class="en-cab"><h2>Agora, no app de verdade.</h2></div>
-        <div class="en-rec" id="enRec">
-          <div class="en-rec-abas" role="tablist" aria-label="Gravações do NowFind">
-            <button type="button" role="tab" id="enAba0" aria-controls="enRecTela" aria-selected="true" data-v="anotar"><b>Anotar</b><span>Escreva do seu jeito, uma coisa por linha. Com dia ou hora, ela já cai em hoje, amanhã ou esta semana.</span></button>
-            <button type="button" role="tab" id="enAba1" aria-controls="enRecTela" aria-selected="false" tabindex="-1" data-v="agenda"><b>Agendar</b><span>Escreva "Dentista sexta 9:30" e o compromisso cai no dia certo.</span></button>
-            <button type="button" role="tab" id="enAba2" aria-controls="enRecTela" aria-selected="false" tabindex="-1" data-v="projeto"><b>Tocar projetos</b><span>Cada um com a sua cor. O quadro, a linha do tempo e uma análise que diz como está e o que falta.</span></button>
-          </div>
-          <div class="en-rec-tela" id="enRecTela" role="tabpanel" aria-labelledby="enAba0">
-            <div class="en-janela"><video id="enRecVideo" muted playsinline preload="none"></video></div>
-            <div class="en-legenda"><p class="en-nota">Gravações do app funcionando, com dados fictícios.</p><button type="button" class="en-play" aria-label="Pausar a gravação"><svg class="en-i-pausa" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="en-i-toca" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button></div>
-          </div>
+        <div class="s-tela" id="enTela" role="tabpanel" aria-labelledby="enAba0">
+          <p class="s-leg" id="enLeg">Compromissos e tarefas de hoje, de amanhã e do resto da semana.</p>
+          <picture class="s-janela"><source media="(max-width:759px)" srcset="/assets/site/cel-hoje.webp" width="900" height="1948"><img src="/assets/site/pc-hoje.webp" width="2200" height="1375" alt="Tela inicial do NowFind: compromissos e tarefas de hoje, de amanhã e da semana, com as prioridades ao lado" loading="lazy" decoding="async"></picture>
         </div>
-
-        <div class="en-fecho">
-          <ul class="en-mais">
-            <li>Lembretes dos compromissos no celular e no computador, depois de ativar os avisos</li>
-            <li>Notas rápidas que viram tarefa com um toque</li>
-            <li>Cada projeto diz como está, o que falta e se ficou parado</li>
-            <li>Espaços de equipe com chat e agenda, nos planos Time e Pro</li>
-            <li>Assistente de IA que cria tarefas e compromissos quando você pede, nos planos Time e Pro</li>
-          </ul>
-          <button type="button" class="en-bt en-bt-g" data-lp="cadastro">Começar no NowFind</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- LIBRARY -->
-    <section class="en-cena en-library" id="library">
-      <div class="en-largo en-lib-in">
-        <div class="en-cab">
-          <h2>Será que eu já tenho esse livro?</h2>
-          <p>Aponte a câmera para o código de barras. O Library procura capa, autor e páginas, você confere e guarda na estante. Se o livro já é seu, ele avisa.</p>
-        </div>
-        <div class="en-fone en-fone-v">
-          <div class="en-visor"><video data-cel="cel-library" muted playsinline loop preload="none" aria-label="Gravação do NowFind Library: o livro é escaneado, entra na estante e, na segunda vez, o app avisa que ele já está na biblioteca"></video></div>
-          <button type="button" class="en-play" aria-label="Pausar a gravação"><svg class="en-i-pausa" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="en-i-toca" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button>
-        </div>
-        <div class="en-estante" id="enEstante">
-          <div class="en-livros" id="enLivros"></div>
-          <img class="en-mini en-na-estante" id="enLibRobo" src="/assets/brand/robo-parado.svg?v=3d" alt="" width="150" height="150" loading="lazy">
-          <div class="en-prateleira"><p id="enEtiqueta" role="status">Sua estante. Puxe um livro.</p></div>
-          <div class="en-loja" id="enLoja" role="group" aria-label="Livros da livraria, para escanear"></div>
-          <div class="en-prateleira en-balcao"><p>Na livraria. Toque para escanear.</p></div>
-        </div>
-        <div class="en-fecho">
-          <ul class="en-mais">
-            <li>Meta de leitura do ano, com o ritmo para chegar lá</li>
-            <li>Lendo, lido, na estante ou quero comprar</li>
-            <li>Sua lista em Excel quando quiser</li>
-            <li>Até 50 livros grátis. Sem limite por R$&nbsp;90, pagos uma vez só</li>
-          </ul>
-          <a class="en-bt en-bt-g" href="/library/#criar-conta" data-app="library">Começar no Library</a>
-        </div>
+        <ul class="s-lista">
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-sino"/></svg><div><h3>Lembretes que chegam</h3><p>No celular e no computador, mesmo com o app fechado.</p></div></li>
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-linha"/></svg><div><h3>Linha do tempo</h3><p>Ligue uma tarefa na outra e veja o que um atraso empurra.</p></div></li>
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-agenda"/></svg><div><h3>Junto da sua outra agenda</h3><p>Veja aqui a do Google, da Apple ou do Outlook, e leve a do NowFind para lá.</p></div></li>
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-prova"/></svg><div><h3>Provas no calendário</h3><p>O que você marca no Study aparece junto dos compromissos.</p></div></li>
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-equipe"/></svg><div><h3>Espaço da equipe <em>Time e Pro</em></h3><p>Chat, agenda e reunião em que a decisão já vira tarefa.</p></div></li>
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-link"/></svg><div><h3>Link para acompanhar <em>Time e Pro</em></h3><p>O cliente vê como o projeto está, sem criar conta.</p></div></li>
+        </ul>
       </div>
     </section>
 
     <!-- STUDY -->
-    <section class="en-cena en-study" id="study">
-      <div class="en-largo en-st-in">
-        <div class="en-cab">
-          <h2>Onde foi que eu anotei isso?</h2>
-          <p>Escreva resumos ou traga PDFs e fotos do caderno. O Study lê no seu aparelho e guarda o texto por matéria. A pesquisa acha o trecho na hora, só no que é seu.</p>
-        </div>
-        <div class="en-caderno" id="enCaderno">
-          <form class="en-busca" id="enBusca" role="search" autocomplete="off">
-            <label for="enBuscaTx">Pesquise neste caderno de exemplo, ou na sua folha</label>
-            <input id="enBuscaTx" type="search" maxlength="40" enterkeyhint="search" placeholder="segunda lei">
-          </form>
-          <div class="en-ex en-ex-escuro" id="enBuscaEx" role="group" aria-label="Exemplos de pesquisa">
-            <button type="button">segunda lei</button><button type="button">parábola</button><button type="button">mitose</button><button type="button">energia</button>
+    <section class="s-cena" id="study" style="--app:#FACC15">
+      <div class="s-largo">
+        <div class="s-duas">
+          <div class="s-cab">
+            <h2>Estude para lembrar na hora da prova.</h2>
+            <p>Guarde anotações, PDFs e fotos do caderno. O Study faz as perguntas, divide o que cai pelos dias e avisa quando a prova está perto.</p>
+            <div class="s-cartao" id="enCartao" aria-live="polite"></div>
           </div>
-          <p class="en-conta" id="enConta" role="status"></p>
-          <div class="en-folhas" id="enFolhas">
-            <article class="en-sua" data-m="Sua folha"><h3>Sua folha</h3><p id="enSua" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Escreva a sua anotação" spellcheck="false" data-ph="Escreva aqui uma anotação sua. Depois pesquise por uma palavra dela."></p></article>
-            <article data-m="Física"><h3>Leis de Newton</h3><p>Um corpo parado continua parado se a força resultante for zero. Segunda lei: a força resultante é a massa vezes a aceleração. Terceira lei: toda ação tem reação igual e contrária.</p></article>
-            <article data-m="Física"><h3>Trabalho e energia</h3><p>Trabalho é força vezes deslocamento. A energia cinética cresce com o quadrado da velocidade: dobrou a velocidade, a energia fica quatro vezes maior.</p></article>
-            <article data-m="Matemática"><h3>Função do 2º grau</h3><p>O gráfico é uma parábola. Se o a é positivo, a parábola abre para cima e o vértice é o ponto mais baixo.</p></article>
-            <article data-m="Biologia"><h3>Divisão celular</h3><p>Na mitose, uma célula gera duas iguais. Na meiose, gera quatro com metade dos cromossomos. A mitose gasta energia que vem da mitocôndria.</p></article>
+          <div class="s-par">
+            <div class="s-fone "><img src="/assets/site/cel-study.webp" width="900" height="1948" alt="Painel do Study: cartões para revisar e assuntos de hoje" loading=lazy decoding="async"></div>
+            <div class="s-fone "><img src="/assets/site/cel-study-notas.webp" width="900" height="1948" alt="Notas e faltas de Biologia: média 7,8 e quanto falta tirar para passar" loading=lazy decoding="async"></div>
+            <div class="s-push" role="img" aria-label="Exemplo de aviso no celular: P2 de Biologia é amanhã, às 8h30, na sala 4"><img src="/assets/brand/nowfind-study-logo.svg" alt="" width="38" height="38"><div><b>P2 · Biologia é amanhã</b><span>Às 08:30 · Sala 4. Dê uma última revisada.</span></div></div>
           </div>
         </div>
-        <div class="en-fone en-fone-v">
-          <div class="en-visor"><video data-cel="cel-study" muted playsinline loop preload="none" aria-label="Gravação do NowFind Study: pesquisar segunda lei de Newton, achar o trecho grifado e abrir a agenda de provas"></video></div>
-          <button type="button" class="en-play" aria-label="Pausar a gravação"><svg class="en-i-pausa" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="en-i-toca" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button>
+        <ul class="s-lista">
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-cartas"/></svg><div><h3>Cartões que voltam na hora certa</h3><p>O que você erra volta amanhã. O que acerta demora cada vez mais.</p></div></li>
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-lista"/></svg><div><h3>Plano até a prova</h3><p>O que cai vira uma lista por dia, e a véspera fica livre para revisar.</p></div></li>
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-sino"/></svg><div><h3>Aviso de prova</h3><p>7 dias, 3 dias e 1 dia antes, mesmo com o app fechado.</p></div></li>
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-nota"/></svg><div><h3>Notas e faltas</h3><p>Quanto falta tirar para passar e quantas aulas ainda dá para perder.</p></div></li>
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-ia"/></svg><div><h3>Perguntas criadas com IA <em>3 grátis</em></h3><p>A partir do seu material. Todo dia no Time e no Pro.</p></div></li>
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-tutor"/></svg><div><h3>Tutor que conversa <em>Time e Pro</em></h3><p>Explica de novo, mais fácil, e mostra de qual anotação tirou.</p></div></li>
+        </ul>
+        <div class="s-fim"><a class="s-bt s-bt-g" href="/study/#criar-conta" data-app="study">Começar no Study</a></div>
+      </div>
+    </section>
+
+    <!-- LIBRARY -->
+    <section class="s-cena" id="library">
+      <div class="s-largo">
+        <div class="s-cab s-meio">
+          <h2>Aponte a câmera e o livro entra na estante.</h2>
+          <p>Capa, autor e páginas aparecem sozinhos pelo código de barras. E se o livro já é seu, o Library avisa antes de você comprar outro.</p>
         </div>
-        <div class="en-fecho">
-          <ul class="en-mais">
-            <li>Agenda de provas com contagem de dias</li>
-            <li>Timer de foco e meta de horas por semana</li>
-            <li>Grupos para dividir material: 1 grátis, ilimitados no Time e no Pro</li>
-            <li>Tutor de IA que responde com base no seu material, nos planos Time e Pro</li>
-          </ul>
-          <a class="en-bt en-bt-g" href="/study/#criar-conta" data-app="study">Começar no Study</a>
+        <div class="s-dupla">
+          <div class="s-janela"><img src="/assets/site/pc-library.webp" width="2200" height="1375" alt="Início do Library no computador: leituras em andamento, meta do ano e livros recentes" loading="lazy" decoding="async"></div>
+          <div class="s-fone "><img src="/assets/site/cel-library.webp" width="900" height="1948" alt="Estante do Library no celular, com capas e situação de cada livro" loading=lazy decoding="async"></div>
+        </div>
+        <ul class="s-lista s-quatro">
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-camera"/></svg><div><h3>Escanear</h3><p>Ou buscar por título, autor e ISBN.</p></div></li>
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-meta"/></svg><div><h3>Meta do ano</h3><p>Com o ritmo que falta para chegar lá.</p></div></li>
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-planilha"/></svg><div><h3>Lista em Excel</h3><p>Baixe tudo quando quiser.</p></div></li>
+            <li><svg class="s-ic" aria-hidden="true"><use href="#si-livro"/></svg><div><h3>50 livros grátis</h3><p>Sem limite por R$&nbsp;90, pagos uma vez só.</p></div></li>
+        </ul>
+        <div class="s-fim"><a class="s-bt s-bt-g" href="/library/#criar-conta" data-app="library">Começar no Library</a></div>
+      </div>
+    </section>
+
+    <!-- MUSE -->
+    <section class="s-cena" id="muse">
+      <div class="s-largo s-duas s-muse">
+        <div class="s-cab">
+          <h2>Ou só peça, pelo Muse.</h2>
+          <p>Conecte o Muse, a IA da Meta, e ele cria tarefas, abre projetos, marca provas e tira dúvidas com as suas anotações. Você toca em Permitir, sem senha e sem chave, e desliga quando quiser.</p>
+          <p class="s-mini">Nos planos Time e Pro. O NowFind também tem um assistente próprio, que cria tarefas e compromissos quando você pede.</p>
+        </div>
+        <div class="s-chat" role="img" aria-label="Exemplo de conversa: a pessoa pede ao Muse para criar um projeto com duas tarefas e pergunta quais provas tem; o Muse cria e responde">
+          <p class="s-eu">Cria o projeto Reforma da cozinha com as tarefas medir a bancada e comprar o piso até sexta</p>
+          <div class="s-ele"><p>Pronto. Criei o projeto no seu NowFind:</p><ul><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg>Medir a bancada</li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg>Comprar o piso <span>até sexta</span></li></ul></div>
+          <p class="s-eu">Quais provas eu tenho este mês?</p>
+          <div class="s-ele"><p>Duas no Study: P2 de Biologia no dia 17, às 8h30, e Física no dia 21, às 10h.</p></div>
         </div>
       </div>
     </section>
 
     <!-- CORES -->
-    <section class="en-cena en-cores" id="cores">
-      <div class="en-largo en-cores-in">
-        <div class="en-cab">
-          <h2>Dia ou noite, com a sua cor.</h2>
-          <p>São 18 cores de destaque e 20 fundos para combinar. Toque em uma e veja o NowFind de verdade com ela.</p>
-          <div class="en-paleta">
-            <div class="en-modo" role="group" aria-label="Tema"><button type="button" data-modo="dia" aria-pressed="true">Dia</button><button type="button" data-modo="noite" aria-pressed="false">Noite</button></div>
-            <div class="en-tintas" id="enTintas" role="group" aria-label="Combinação de cores"></div>
-          </div>
+    <section class="s-cena" id="cores">
+      <div class="s-largo s-duas s-cores">
+        <div class="s-cab">
+          <h2>Do seu jeito, de dia ou de noite.</h2>
+          <p>São 18 cores de destaque e 20 fundos. Toque em uma e veja o NowFind com ela.</p>
+          <div class="s-modo" role="group" aria-label="Tema"><button type="button" data-modo="dia" aria-pressed="false">Dia</button><button type="button" data-modo="noite" aria-pressed="true">Noite</button></div>
+          <div class="s-tintas" id="enTintas" role="group" aria-label="Combinação de cores"></div>
         </div>
-        <div class="en-amostra" id="enAmostra"></div>
+        <div class="s-amostra" id="enAmostra"></div>
       </div>
     </section>
 
     <!-- NO CELULAR -->
-    <section class="en-cena en-celular" id="celular">
-      <div class="en-largo en-cel-in">
-        <div class="en-cab">
+    <section class="s-cena" id="celular">
+      <div class="s-largo s-duas">
+        <div class="s-cab">
           <h2>Na tela de início, sem loja de aplicativos.</h2>
-          <p>Instale direto do navegador. O NowFind ganha ícone próprio, abre sem a barra do navegador e pode mandar lembretes.</p>
-          <div class="en-modo" role="group" aria-label="Seu celular" id="enSo"><button type="button" data-so="ios" aria-pressed="true">iPhone e iPad</button><button type="button" data-so="android" aria-pressed="false">Android</button></div>
-          <button type="button" class="en-bt en-bt-g" id="enInstalar" hidden>Instalar agora</button>
-          <ol class="en-passos" data-so="ios"><li><span>Abra <b>nowfind.dev</b> no Safari</span></li><li><span>Toque em <b>Compartilhar</b>. Nas versões novas, ele fica no menu da barra de endereço</span></li><li><span>Escolha <b>Adicionar à Tela de Início</b>. Se aparecer a opção de abrir como app, deixe ligada, e toque em <b>Adicionar</b></span></li></ol>
-          <ol class="en-passos" data-so="android" hidden><li><span>Abra <b>nowfind.dev</b> no Chrome</span></li><li><span>Toque no menu <b>⋮</b>, ao lado do endereço</span></li><li><span>Toque em <b>Instalar e criar atalho</b> e depois em <b>Instalar</b></span></li></ol>
-          <p class="en-nota" id="enSoNota"></p>
+          <p>Instale direto do navegador. Abre em tela cheia, com ícone próprio e lembretes.</p>
         </div>
-        <div class="en-fone en-fone-inst" role="img" aria-label="Ilustração: o ícone do NowFind entra na tela de início do celular e abre o app">
-          <div class="en-visor" aria-hidden="true">
-            <div class="en-inicio">
-              <i style="--c:#64748B"></i><i style="--c:#0EA5E9"></i><i style="--c:#22C55E"></i><i style="--c:#F97316"></i><i style="--c:#A855F7"></i><i style="--c:#EF4444"></i><i style="--c:#EAB308"></i><i style="--c:#14B8A6"></i>
-              <b><img src="/icon-192.png" alt="" width="60" height="60" loading="lazy"><small>NowFind</small></b>
-            </div>
-            <video id="enInstV" muted playsinline preload="none"></video>
-          </div>
+        <div class="s-inst">
+          <div class="s-modo" role="group" aria-label="Seu celular" id="enSo"><button type="button" data-so="ios" aria-pressed="true">iPhone e iPad</button><button type="button" data-so="android" aria-pressed="false">Android</button></div>
+          <button type="button" class="s-bt s-bt-g" id="enInstalar" hidden>Instalar agora</button>
+          <ol class="s-passos" data-so="ios"><li><span>Abra <b>nowfind.dev</b> no Safari</span></li><li><span>Toque em <b>Compartilhar</b>. Nas versões novas, ele fica no menu da barra de endereço</span></li><li><span>Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b></span></li></ol>
+          <ol class="s-passos" data-so="android" hidden><li><span>Abra <b>nowfind.dev</b> no Chrome</span></li><li><span>Toque no menu <b>⋮</b>, ao lado do endereço</span></li><li><span>Toque em <b>Instalar e criar atalho</b> e depois em <b>Instalar</b></span></li></ol>
+          <p class="s-mini" id="enSoNota"></p>
         </div>
       </div>
     </section>
 
     <!-- PLANOS -->
-    <section class="en-cena en-planos" id="planos">
-      <div class="en-largo">
-        <div class="en-cab">
-          <h2>Grátis para usar. Pague só para ir além.</h2>
-          <p>Uma conta vale para os três apps. Para começar, não pede cartão.</p>
+    <section class="s-cena" id="planos">
+      <div class="s-largo">
+        <div class="s-cab s-meio">
+          <h2>Comece grátis. Pague só se precisar de mais.</h2>
+          <p>Uma conta vale para os três apps. Quem você convida não paga.</p>
         </div>
-        <form class="en-monte" id="enMonte">
-          <fieldset><legend>Vai dividir projetos?</legend><div class="en-modo"><label><input type="radio" name="enGente" value="0" checked><span>Só eu</span></label><label><input type="radio" name="enGente" value="1"><span>1 equipe</span></label><label><input type="radio" name="enGente" value="2"><span>Mais de 1</span></label></div></fieldset>
-          <fieldset><legend>Quer a ajuda da IA?</legend><div class="en-modo"><label><input type="radio" name="enIa" value="0" checked><span>Não</span></label><label><input type="radio" name="enIa" value="1"><span>Sim</span></label><label><input type="radio" name="enIa" value="2"><span>O dia todo</span></label></div></fieldset>
-          <div class="en-regua"><label for="enQuantos">Quantos livros você tem? <output id="enQuantosN" for="enQuantos">30</output></label><input id="enQuantos" type="range" min="0" max="300" step="10" value="30"></div>
-          <p class="en-serve" id="enServe" role="status">O Grátis resolve para você.</p>
-        </form>
-        <div class="en-tabela">
-          <article data-p="gratis" class="en-certo"><h3>Grátis</h3><p class="en-preco"><b>R$&nbsp;0</b><span>sem prazo para acabar</span></p>
-            <dl><div><dt>NowFind</dt><dd>Tarefas, projetos, agenda e a análise de cada projeto</dd></div><div><dt>Library</dt><dd>Até 50 livros</dd></div><div><dt>Study</dt><dd>Matérias, cartões de revisão, plano e aviso de prova, notas, faltas e 1 grupo</dd></div><div><dt>IA</dt><dd>3 amostras de perguntas no Study</dd></div></dl></article>
-          <article data-p="time"><h3>Time</h3><p class="en-preco"><b>R$&nbsp;15</b><span>por mês</span></p>
-            <dl><div><dt>NowFind</dt><dd>Tudo do Grátis, mais 1 espaço com chat e agenda, reunião do projeto, diagnóstico de riscos e 1 link para quem só acompanha</dd></div><div><dt>Library</dt><dd>Até 50 livros</dd></div><div><dt>Study</dt><dd>Perguntas criadas com IA, tutor e grupos ilimitados</dd></div><div><dt>IA</dt><dd>Até 30 pedidos por dia, somando os apps, e o seu Muse conectado</dd></div></dl></article>
-          <article data-p="pro"><h3>Pro</h3><p class="en-preco"><b>R$&nbsp;40</b><span>por mês, ou R$&nbsp;350 por ano</span></p>
-            <dl><div><dt>NowFind</dt><dd>Tudo do Time, mais espaços sem limite, todos os projetos em uma tela, projeto novo a partir de um antigo e até 50 links</dd></div><div><dt>Library</dt><dd>Até 100 livros</dd></div><div><dt>Study</dt><dd>Perguntas criadas com IA, tutor e grupos ilimitados</dd></div><div><dt>IA</dt><dd>Até 100 pedidos por dia, somando os apps, e o seu Muse conectado</dd></div></dl></article>
+        <div class="s-planos">
+          <article class="s-destaque"><h3>Grátis</h3><p class="s-preco"><b>R$&nbsp;0</b><span>sem prazo para acabar</span></p>
+            <button type="button" class="s-bt" data-lp="cadastro">Criar conta grátis</button>
+            <ul><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>Tarefas, projetos, agenda e a análise de cada projeto</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>Lembretes no celular e no computador</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>Study com cartões, simulado, plano, aviso de prova, notas e faltas</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>3 criações de perguntas com IA no Study</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>1 grupo de estudo</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>Library com até 50 livros</span></li></ul></article>
+          <article class=""><h3>Time</h3><p class="s-preco"><b>R$&nbsp;15</b><span>por mês</span></p>
+            <button type="button" class="s-bt s-bt-q" data-lp="cadastro">Começar com o Time</button>
+            <ul><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>Tudo do Grátis</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>1 espaço de equipe com chat e agenda</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>Reunião do projeto e diagnóstico de riscos</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>1 link para quem só acompanha</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>Study com perguntas de IA, tutor e grupos sem limite</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>30 pedidos de IA por dia, somando os apps, e o seu Muse conectado</span></li></ul></article>
+          <article class=""><h3>Pro</h3><p class="s-preco"><b>R$&nbsp;40</b><span>por mês, ou R$&nbsp;350 por ano</span></p>
+            <button type="button" class="s-bt s-bt-q" data-lp="cadastro">Começar com o Pro</button>
+            <ul><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>Tudo do Time</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>Espaços de equipe sem limite</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>Todos os projetos em uma tela</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>Projeto novo a partir de um antigo</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>Até 50 links de acompanhamento</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>100 pedidos de IA por dia, somando os apps</span></li><li><svg class="s-ic" aria-hidden="true"><use href="#si-ok"/></svg><span>Library com até 100 livros</span></li></ul></article>
         </div>
-        <div class="en-extra"><p id="enSemLimite"><b>Livros sem limite no Library: R$&nbsp;90</b><span>Pagamento único, sem mensalidade. Vale com qualquer plano.</span></p>
-          <button type="button" class="en-bt en-bt-g" data-lp="cadastro">Criar conta grátis</button></div>
+        <p class="s-extra"><b>Livros sem limite no Library por R$&nbsp;90.</b> Pagamento único, sem mensalidade, com qualquer plano.</p>
       </div>
     </section>
 
     <!-- DÚVIDAS -->
-    <section class="en-cena en-duvidas" id="duvidas">
-      <div class="en-largo en-duv-in">
+    <section class="s-cena" id="duvidas">
+      <div class="s-largo s-duv">
         <h2>Antes de começar</h2>
-        <div class="en-faq">
-          <details><summary>É grátis mesmo?</summary><p>Sim. O plano Grátis não tem prazo e não pede cartão. Ele inclui tarefas, projetos, agenda e a análise de cada projeto no NowFind, até 50 livros no Library e o Study com cartões de revisão, plano de estudo, aviso de prova, notas, faltas e 1 grupo. Criar espaços compartilhados e usar a IA faz parte dos planos Time e Pro. Quem é convidado para um espaço participa de graça.</p></details>
+        <div class="s-faq">
+          <details><summary>É grátis mesmo?</summary><p>Sim. O plano Grátis não tem prazo e não pede cartão. Criar espaços de equipe e usar a IA todos os dias faz parte dos planos Time e Pro. Quem é convidado para um espaço participa de graça.</p></details>
           <details><summary>Funciona no iPhone e no Android?</summary><p>Sim, pelo navegador, e dá para instalar na tela de início sem loja de aplicativos. No iPhone, os lembretes precisam do iOS 16.4 ou mais novo. No computador, use qualquer navegador atual.</p></details>
           <details><summary>Posso cancelar quando quiser?</summary><p>Pode. O plano segue até o fim do período pago. Nos primeiros 7 dias você pode desistir com devolução integral, direto em Configurações &gt; Assinatura.</p></details>
           <details><summary>O que vocês fazem com os meus dados?</summary><p>Usamos só para o app funcionar e sincronizar entre aparelhos. Quando você usa a IA, o texto do pedido é processado para gerar a resposta. Não vendemos, não usamos para anúncios e não usamos para treinar modelos de IA próprios. Você pode exportar tudo ou excluir a conta quando quiser. Detalhes na <a href="/privacidade.html">Política de Privacidade</a>.</p></details>
-          <details><summary>O que é real nesta página?</summary><p>Os vídeos são gravações dos apps funcionando, e as telas de cada combinação de cores são fotos do NowFind, tudo com dados fictícios. O campo de escrever, o celular do topo, a mesa, o quadro do projeto, a estante com a livraria e o caderno são demonstrações que rodam no seu navegador. Nada do que você escreve ou muda nelas é enviado; o texto do primeiro campo só vai para a sua conta se você criar uma e salvar. A tela de início do celular é uma ilustração.</p></details>
+          <details><summary>As telas desta página são do app?</summary><p>Sim, são fotos dos três apps funcionando, com dados fictícios. A conversa com o Muse e o aviso de prova são exemplos. O campo de escrever e os cartões do Study rodam no seu navegador: nada do que você escreve neles é enviado, e o texto só vai para a sua conta se você criar uma e salvar.</p></details>
         </div>
       </div>
     </section>
 
     <!-- FINAL -->
-    <section class="en-final" id="en-final">
-      <div class="en-largo en-final-in">
-        <div><h2>Encontre o caminho. Faça acontecer.</h2>
-        <button type="button" class="en-bt en-bt-g" data-lp="cadastro" id="enCtaFim">Criar conta grátis</button></div>
-        <div class="en-final-robo"><p class="en-balao en-balao-pe" id="enPlacar" hidden></p><img class="en-robo-final" src="/assets/brand/robo-encontrei.svg?v=3d" alt="" width="380" height="380" loading="lazy"></div>
+    <section class="s-final" id="en-final">
+      <div class="s-largo">
+        <img src="/assets/brand/robo-encontrei.svg?v=3d" alt="" width="104" height="104" loading="lazy">
+        <h2>Encontre o caminho. Faça acontecer.</h2>
+        <button type="button" class="s-bt s-bt-g" data-lp="cadastro" id="enCtaFim">Criar conta grátis</button>
       </div>
     </section>
   </div>
 
-  <div class="en-rodape" role="contentinfo">
-    <div class="en-largo en-rodape-in">
-      <div><a class="en-marca" href="/" aria-label="NowFind, início"><img src="/assets/brand/nowfind-app-icon.svg" alt="" width="34" height="34"><span>Now<b>Find</b></span></a>
+  <div class="s-rodape" role="contentinfo">
+    <div class="s-largo s-rodape-in">
+      <div><a class="s-marca" href="/" aria-label="NowFind, início"><img src="/assets/brand/nowfind-app-icon.svg" alt="" width="32" height="32"><span>Now<b>Find</b></span></a>
         <p id="lpResp">Encontre o caminho. Faça acontecer.</p></div>
-      <div class="en-legal" role="navigation" aria-label="Informações legais">
-        <a href="/library/">NowFind Library</a>
+      <div class="s-legal" role="navigation" aria-label="Informações legais">
         <a href="/study/">NowFind Study</a>
+        <a href="/library/">NowFind Library</a>
         <a href="/privacidade.html">Privacidade</a>
         <a href="/termos.html">Termos de uso</a>
         <a href="/excluir-conta.html">Excluir conta</a>
@@ -375,7 +318,6 @@
     </div>
   </div>
 </div>
-
 
 <!-- LOGIN / CADASTRO -->
 <section id="auth" class="auth">
@@ -388,7 +330,7 @@
     </div>
   </div>
  <div class="cartao">
-  <img class="auth-moldura" src="/assets/brand/nowfind-wordmark.svg" width="1000" height="368" alt="NowFind - Encontre o caminho. Faça acontecer.">
+  <p class="auth-logo"><img src="/assets/brand/nowfind-app-icon.svg" alt="" width="40" height="40"><span>Now<b>Find</b></span></p>
   <h2 id="authTitulo">Entrar</h2>
   <p id="authDesc">Acesse seu espaço pessoal.</p>
 
@@ -1722,6 +1664,6 @@
 </dialog>
 <script src="/contato.js"></script>
 <script defer src="/ver-senha.js?v=1"></script>
-<script src="/app.js?v=913d0bd4"></script>
+<script src="/app.js?v=0c24d368"></script>
 </body>
 </html>
