@@ -1,7 +1,8 @@
 /* NowFind Study - service worker: abre o app mesmo sem internet. */
-var CACHE = 'nowfind-study-v5';
+var CACHE = 'nowfind-study-v6';
 var CASCA = [
   '/study/',
+  '/study/calculos.js?v=1',
   '/study/manifest.webmanifest',
   '/assets/brand/nowfind-study-logo.svg',
   '/study/icon-192.png',
@@ -36,7 +37,7 @@ self.addEventListener('fetch', function (e) {
     }).catch(function () { return caches.match('/study/'); }));
     return;
   }
-  if (CASCA.indexOf(url.pathname) >= 0) {
+  if (CASCA.indexOf(url.pathname + url.search) >= 0) {
     e.respondWith(caches.match(req).then(function (emCache) {
       var rede = fetch(req).then(function (res) {
         if (res && res.ok) { var copia = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copia); }); }

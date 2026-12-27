@@ -15865,7 +15865,7 @@ var NFCalculo = (function () {
       cor: proj ? corProjeto(proj.projeto_id) : COR_PRINCIPAL,
       rotulo: proj ? rotuloProj('', proj.projeto_nome, proj.ambiente) : '',
       local: ev.local || '', descricao: ev.descricao || '', participantes: [], convite: ev.convite || null,
-      editavel: !ev.convite, projetoId: proj ? proj.projeto_id : '', projetoNome: proj ? proj.projeto_nome : '',
+      editavel: !ev.convite && !ev.somenteLeitura, projetoId: proj ? proj.projeto_id : '', projetoNome: proj ? proj.projeto_nome : '',
       ambiente: proj ? proj.ambiente : (ev.tipo === 'profissional' ? 'profissional' : 'pessoal'), tipo: ev.tipo, bruto: ev
     };
   }
@@ -15909,6 +15909,7 @@ var NFCalculo = (function () {
         (c.dados.recebidos || []).forEach(function (ev) { if (!lista.some(function (x) { return x.id === ev.id; })) lista.push(ev); });
       }
     } catch (e) {}
+    if (tipo !== 'profissional' && window.NFStudy) try { lista = lista.concat(await NFStudy.provas(ini, fim)); } catch (e) {}
     return lista.map(function (ev) { return dePessoal(ev, vinc[ev.id]); }).filter(Boolean);
   }
   async function eventosDeTodosOsEspacos(ini, fim) {
@@ -17268,6 +17269,7 @@ var NFCalculo = (function () {
   }
   NFV.destinosDoEvento = destinosDoEvento;
   function abrirEventoPrincipal(E) {
+    if (E.bruto && E.bruto.somenteLeitura) return abrirEditarEventoHome(E.id, E.bruto);
     destinosDoCalendario().then(function (destinos) {
       NFV.abrirModalEvento({ evento: E, destinos: destinosDoEvento(destinos, E), destinoId: E.origem === 'espaco' ? E.fonteId : E.fonteId, aoSalvar: function () { principalCal.recarregar(); if (typeof carregarEventosHome === 'function') carregarEventosHome(); } });
     });
@@ -17454,7 +17456,7 @@ var NFCalculo = (function () {
       var forte = item.querySelector('.agenda-evento-info strong');
       if (forte) forte.textContent = evento._proj.rotulo + ' · ' + evento.titulo;
     }
-    if (evento._agenda) {
+    if (evento._agenda || evento.somenteLeitura) {
       var lix = item.querySelector('.nf-ev-lixeira');
       if (lix) lix.remove();
       item.classList.remove('nf-com-lixeira');
@@ -21885,6 +21887,61 @@ var NFCalculo = (function () {
   mostrarBotao();
 })();
 /* ===== AJUSTES 59 - FIM ===== */
+/* ===== PROVAS DO STUDY NA AGENDA (SÓ LEITURA) =====
+   Aparecem no calendário da tela inicial e na página Calendário. Quem muda a prova é o Study. */
+(function () {
+  if (typeof URL_CONTA === 'undefined' || typeof carregarEventosHome !== 'function') return;
+  var guardadas = {};
+  async function provas(ini, fim) {
+    var sessao = tokenAtual(); if (!sessao) return [];
+    var qs = '?inicio=' + homeDataLocalISO(ini) + '&fim=' + homeDataLocalISO(fim), g = guardadas[sessao + qs];
+    if (!g || Date.now() - g.quando > 120000) {
+      var r = await fetch(URL_CONTA + '/estudo/provas' + qs, { headers: { 'Authorization': 'Bearer ' + sessao } }), j = await r.json();
+      if (!j.ok || tokenAtual() !== sessao) return [];
+      g = { quando: Date.now(), lista: j.provas || [] };
+      if (Object.keys(guardadas).length > 12) guardadas = {};
+      guardadas[sessao + qs] = g;
+    }
+    return g.lista.map(function (p) {
+      var i = new Date(p.data + 'T' + (p.hora || '00:00') + ':00');
+      return { id: 'prova:' + p.id, titulo: p.nome, tipo: 'pessoal', inicio: i.toISOString(), fim: new Date(i.getTime() + (p.hora ? 3600000 : 86399000)).toISOString(), dia_inteiro: p.hora ? 0 : 1, local: p.local,
+        descricao: 'Vem da agenda de provas do Study' + (p.grupo ? ', do grupo ' + p.grupo : '') + '.', lembrete_minutos: null, repeticao: 'nenhuma', repeticao_config: null, somenteLeitura: true, link: '/study/#provas' };
+    });
+  }
+  window.NFStudy = { provas: provas };
+
+  var base = carregarEventosHome;
+  carregarEventosHome = async function () {
+    var r = await base.apply(this, arguments);
+    try {
+      var mes = homeMesExibido.getTime(), sessao = tokenAtual(), periodo = homeIntervaloGrade(homeMesExibido), tem = {};
+      if (homeFiltroCalendario === 'profissional') return r;
+      var lista = await provas(periodo.inicio, periodo.fim);
+      if (tokenAtual() !== sessao || homeMesExibido.getTime() !== mes) return r;
+      homeEventos.forEach(function (e) { tem[e.id] = 1; });
+      lista = lista.filter(function (e) { return !tem[e.id]; });
+      if (!lista.length) return r;
+      homeEventos = homeEventos.concat(lista);
+      renderizarCalendarioHome();
+      renderizarAgendaHome();
+      if (window.NFHomeAtualizar) window.NFHomeAtualizar();
+    } catch (e) {}
+    return r;
+  };
+
+  /* o que vem de fora abre só para ler, com o caminho para mudar na origem */
+  var editar = abrirEditarEventoHome;
+  abrirEditarEventoHome = function (id, evento) {
+    var ev = evento || eventoHomePorId(id);
+    if (!ev || !ev.somenteLeitura) return editar.apply(this, arguments);
+    var j = nfJanela(ev.titulo || 'Evento'), i = new Date(ev.inicio), pe = el('div', 'nf-jan-pe');
+    j.corpo.append(el('p', null, i.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) + (Number(ev.dia_inteiro) ? '' : ', às ' + homeFormatarHora(ev.inicio)) + (ev.local ? ' · ' + ev.local : '')), el('p', null, ev.descricao || ''));
+    if (ev.link) pe.appendChild(nfBotao('Abrir no Study', 'prim', function () { location.href = ev.link; }));
+    pe.appendChild(nfBotao('Fechar', '', j.fechar));
+    j.corpo.appendChild(pe); j.abrir();
+  };
+})();
+/* ===== PROVAS DO STUDY - FIM ===== */
 /* ===== OUTRAS AGENDAS (SÓ LEITURA) NO CALENDÁRIO ===== */
 (function () {
   if (window.NFAgExt || typeof URL_CONTA === 'undefined' || typeof carregarEventosHome !== 'function') return;
@@ -22683,7 +22740,7 @@ restaurarSessao();
     if (!estado.pagamento_ligado) return;
 
     var opcoes = el('div', 'nf-plano-ops'), pm = estado.precos.pro.mensal, pa = estado.precos.pro.anual;
-    if (estado.plano === 'gratis') opcoes.appendChild(opcao('equipe', 'Time', ['1 espaço compartilhado, com chat e agenda', 'Reunião do projeto: a decisão vira tarefa', 'O que falta no projeto, com a equipe e com IA', 'Diagnóstico de riscos nos seus projetos', '1 link para quem só acompanha', 'Study: grupos sem limite e tutor de IA', 'Muse conectado às tarefas e ao Study', '30 pedidos de IA por dia'], [['mensal', estado.precos.equipe.mensal]]));
+    if (estado.plano === 'gratis') opcoes.appendChild(opcao('equipe', 'Time', ['1 espaço compartilhado, com chat e agenda', 'Reunião do projeto: a decisão vira tarefa', 'O que falta no projeto, com a equipe e com IA', 'Diagnóstico de riscos nos seus projetos', '1 link para quem só acompanha', 'Study: perguntas criadas com IA, tutor e grupos sem limite', 'Muse conectado às tarefas e ao Study', '30 pedidos de IA por dia'], [['mensal', estado.precos.equipe.mensal]]));
     if (estado.plano !== 'pro') opcoes.appendChild(opcao('pro', 'Pro', ['Tudo do Time', 'Espaços compartilhados sem limite', 'Todos os projetos em uma tela', 'Projeto novo a partir de um antigo', 'Até 50 links de acompanhamento', '100 livros no Library', '100 pedidos de IA por dia'], [['mensal', pm], ['anual', pa, pm * 12 > pa ? 'No ano, sai R$ ' + (pm * 12 - pa) + ' mais barato que pagar por mês.' : '']]));
     if (opcoes.children.length) caixa.append(el('h3', 'cfg-tit', estado.plano === 'gratis' ? 'Planos' : 'Mudar de plano'), opcoes);
 
@@ -25449,7 +25506,7 @@ var NFTodos = window.NFTodos = (function(){
    A política promete avisar no app quando algo importante muda. O aviso curto aparece uma vez neste aparelho;
    na central do sino, a mudança fica até a pessoa abrir. */
 (function(){
-  var VERSAO = '2026-12-27-study', LIDA = 'nowfind_politica', AVISADA = 'nowfind_politica_avisada';
+  var VERSAO = '2026-12-27-aprender', LIDA = 'nowfind_politica', AVISADA = 'nowfind_politica_avisada';
   function valor(k, v){ try { if (v) localStorage.setItem(k, v); return localStorage.getItem(k) || ''; } catch(e){ return VERSAO; } }
   if (valor(LIDA) >= VERSAO) return;
   function ler(){ valor(LIDA, VERSAO); window.open('/privacidade.html#arquivos', '_blank', 'noopener'); if (window.nfPintarSino) nfPintarSino(); }

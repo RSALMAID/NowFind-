@@ -44,6 +44,16 @@ test('o push dispara um aviso e o toque abre a tela inicial mesmo com payload le
   assert.deepEqual(abertos, ['/']);
 });
 
+test('aviso de prova abre a agenda do Study ou leva até ela a janela já aberta', async () => {
+  const fechado = executar([{url:'https://nowfind.dev/', focus: async () => assert.fail('não é o Study')}]), clique = {notification:{data:{url:'/study/#provas'}, close() {}}};
+  await fechado.sinal('notificationclick', clique);
+  assert.deepEqual(fechado.abertos, ['/study/#provas']);
+  const recebido = []; let focada = false;
+  const aberto = executar([{url:'https://nowfind.dev/study/#painel', focus: async () => { focada = true; }, postMessage: m => recebido.push({...m})}]);
+  await aberto.sinal('notificationclick', clique);
+  assert.ok(focada); assert.deepEqual(aberto.abertos, []); assert.deepEqual(recebido, [{tipo:'nf-ir', url:'/study/#provas'}]);
+});
+
 test('payload vazio usa texto neutro e o toque foca a janela existente do app', async () => {
   let focada = false;
   const {sinal, avisos, abertos} = executar([
