@@ -80,14 +80,23 @@ function lerPeriodos(vendas, assinaturas) {
   return periodos;
 }
 
-// Só o cadastro (nome, e-mail e plano). Nunca o conteúdo que a pessoa guarda.
+// A origem é informada pelo app no cadastro. Logins posteriores não a alteram.
+export async function garantirOrigens(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS origens_cadastro (
+    usuario_id TEXT PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+    app TEXT NOT NULL CHECK (app IN ('nowfind','library','study'))
+  )`).run();
+}
+
+// Só dados cadastrais. Nunca o conteúdo que a pessoa guarda.
 export async function donos(env, titular) {
   const agora = new Date().toISOString();
-  const r = (await env.DB.prepare(`SELECT u.nome, u.email,
+  await garantirOrigens(env.DB);
+  const r = (await env.DB.prepare(`SELECT u.nome, u.email, o.app origem,
     CASE WHEN u.plano IN ('equipe','pro') AND (u.plano_ate IS NULL OR julianday(u.plano_ate)>julianday(?)) THEN u.plano ELSE 'gratis' END plano,
     CASE WHEN u.plano_ate IS NOT NULL AND EXISTS(SELECT 1 FROM pagamentos_asaas p WHERE p.usuario_id=u.id) THEN 1 ELSE 0 END pagou
-    FROM usuarios u WHERE u.id<>? ORDER BY u.criado_em DESC LIMIT 1000`).bind(agora,titular).all()).results || [];
-  return r.map(x=>({nome:x.nome,email:x.email,plano:x.plano,situacao:x.plano==='gratis'?'gratis':x.pagou?'pagando':'teste'}));
+    FROM usuarios u LEFT JOIN origens_cadastro o ON o.usuario_id=u.id WHERE u.id<>? ORDER BY u.criado_em DESC LIMIT 1000`).bind(agora,titular).all()).results || [];
+  return r.map(x=>({nome:x.nome,email:x.email,origem:x.origem,plano:x.plano,situacao:x.plano==='gratis'?'gratis':x.pagou?'pagando':'teste'}));
 }
 
 export async function gestao(env, titular, asaas, agora=Date.now()) {
