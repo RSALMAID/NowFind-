@@ -115,7 +115,7 @@ export async function gestao(env, titular, asaas, agora=Date.now()) {
     q('SELECT id, usuario_id uid, recebido_em em FROM pagamentos_asaas WHERE usuario_id<>?',titular),
     q(`SELECT mes, modelo, usuario_id=? dono, SUM(chamadas) chamadas, SUM(falhas) falhas, SUM(sem_medicao) lacunas,
       SUM(nanos_usd) nanos, SUM(entrada+saida) tokens FROM consumo_ia GROUP BY 1,2,3`,titular),
-    q('SELECT substr(dia,1,7) mes, usuario_id=? dono, COUNT(DISTINCT usuario_id) pessoas, SUM(usos) pedidos FROM uso_ia GROUP BY 1,2',titular),
+    q('SELECT substr(dia,1,7) mes, usuario_id=? dono, COUNT(DISTINCT usuario_id) pessoas, SUM(usos) pedidos FROM uso_ia WHERE usos>0 AND dia NOT LIKE \'amostra%\' GROUP BY 1,2',titular),
     q(`SELECT strftime('%Y-%m',criado_em,'-3 hours') mes, tipo, motivo, desde, COUNT(*) n FROM movimentos
       WHERE tipo IN ('cancelou','desistiu','library_desistiu','estorno','excluiu_conta') GROUP BY 1,2,3,4`),
     q(`SELECT strftime('%Y-%m',criado_em,'-3 hours') mes, motivo, comentario texto, criado_em em FROM movimentos

@@ -70,7 +70,7 @@
       cor: proj ? corProjeto(proj.projeto_id) : COR_PRINCIPAL,
       rotulo: proj ? rotuloProj('', proj.projeto_nome, proj.ambiente) : '',
       local: ev.local || '', descricao: ev.descricao || '', participantes: [], convite: ev.convite || null,
-      editavel: !ev.convite, projetoId: proj ? proj.projeto_id : '', projetoNome: proj ? proj.projeto_nome : '',
+      editavel: !ev.convite && !ev.somenteLeitura, projetoId: proj ? proj.projeto_id : '', projetoNome: proj ? proj.projeto_nome : '',
       ambiente: proj ? proj.ambiente : (ev.tipo === 'profissional' ? 'profissional' : 'pessoal'), tipo: ev.tipo, bruto: ev
     };
   }
@@ -114,6 +114,7 @@
         (c.dados.recebidos || []).forEach(function (ev) { if (!lista.some(function (x) { return x.id === ev.id; })) lista.push(ev); });
       }
     } catch (e) {}
+    if (tipo !== 'profissional' && window.NFStudy) try { lista = lista.concat(await NFStudy.provas(ini, fim)); } catch (e) {}
     return lista.map(function (ev) { return dePessoal(ev, vinc[ev.id]); }).filter(Boolean);
   }
   async function eventosDeTodosOsEspacos(ini, fim) {
@@ -1473,6 +1474,7 @@
   }
   NFV.destinosDoEvento = destinosDoEvento;
   function abrirEventoPrincipal(E) {
+    if (E.bruto && E.bruto.somenteLeitura) return abrirEditarEventoHome(E.id, E.bruto);
     destinosDoCalendario().then(function (destinos) {
       NFV.abrirModalEvento({ evento: E, destinos: destinosDoEvento(destinos, E), destinoId: E.origem === 'espaco' ? E.fonteId : E.fonteId, aoSalvar: function () { principalCal.recarregar(); if (typeof carregarEventosHome === 'function') carregarEventosHome(); } });
     });
@@ -1659,7 +1661,7 @@
       var forte = item.querySelector('.agenda-evento-info strong');
       if (forte) forte.textContent = evento._proj.rotulo + ' · ' + evento.titulo;
     }
-    if (evento._agenda) {
+    if (evento._agenda || evento.somenteLeitura) {
       var lix = item.querySelector('.nf-ev-lixeira');
       if (lix) lix.remove();
       item.classList.remove('nf-com-lixeira');

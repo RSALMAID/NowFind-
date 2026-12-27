@@ -9,6 +9,8 @@ Este documento é um guia prático, não é parecer jurídico nem contábil.
 | Tarefas, projetos, notas, agenda, sincronização | sim | sim | sim |
 | Exportar dados e excluir conta | sim (sempre, por lei) | sim | sim |
 | Assistente de IA | não | limitada (sugestão: 30 pedidos/dia) | ampliada (sugestão: 100 pedidos/dia, com áudio e arquivos) |
+| Study: cartões de revisão, simulado, plano e aviso de prova, notas e faltas (27/12/2026) | sim | sim | sim |
+| Study: perguntas e lista de assuntos criadas com IA, tutor que conversa | 3 amostras de perguntas por conta, no total | na cota diária | na cota diária |
 | Espaços compartilhados | não | 1 equipe | equipes ilimitadas |
 | Lembretes no celular e agenda externa | a definir | sim | sim |
 | Linha do tempo e diagnóstico completos, anexos no chat | não | não | sim |

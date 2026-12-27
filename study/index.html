@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NowFind Study: matérias, provas e estudo em grupo</title>
-<meta name="description" content="Organize matérias e provas e crie 1 grupo grátis. Time e Pro incluem grupos ilimitados e tutor com a cota de IA do NowFind.">
+<meta name="description" content="Cartões de revisão, plano e aviso de prova, notas e faltas, grátis. Time e Pro incluem perguntas criadas com IA, tutor e grupos ilimitados.">
 <meta name="theme-color" content="#0C1222">
 <link rel="canonical" href="https://nowfind.dev/study/">
 <meta property="og:site_name" content="NowFind">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nowfind.dev/study/">
 <meta property="og:title" content="NowFind Study: tudo o que você estuda, num lugar só">
-<meta property="og:description" content="Organize matérias e provas e crie 1 grupo grátis. Time e Pro incluem grupos ilimitados e tutor com a cota de IA do NowFind.">
+<meta property="og:description" content="Cartões de revisão, plano e aviso de prova, notas e faltas, grátis. Time e Pro incluem perguntas criadas com IA, tutor e grupos ilimitados.">
 <meta property="og:image" content="https://nowfind.dev/og-nowfind.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -428,6 +428,81 @@ svg.i{stroke-width:2}
 
 @media (max-width:820px){.card{padding:16px}}
 
+/* ---------- aprender: revisão, simulado, plano e notas ---------- */
+.linhas{display:grid;gap:10px}
+.linha-ap{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card)}
+.card .linha-ap{background:transparent}
+.linha-ap>div:first-child,.linha-ap .cresce{flex:1 1 170px}
+.linha-ap b{display:block;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.linha-ap small{color:var(--mut);font-size:13px}
+.linha-ap .bt{min-height:44px}
+.topo-ap{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.topo-ap>div{flex:1 1 240px}
+.topo-ap b{display:block;font-size:24px;letter-spacing:-.02em;line-height:1.2}
+.topo-ap p,.nota-ap{margin:4px 0 0;color:var(--mut);font-size:14px}
+.sessao{max-width:720px;margin:0 auto}
+.sessao-cab{display:flex;gap:12px;align-items:center;margin-bottom:14px;font-size:14px;color:var(--mut)}
+.sessao-cab .barra-p{flex:1;height:8px;border-radius:8px;background:var(--soft);overflow:hidden}
+.sessao-cab .barra-p i{display:block;height:100%;border-radius:8px;background:var(--tl);transition:width .25s}
+.sessao-cab .bt-ic{width:44px;height:44px}
+.pergunta{min-height:220px;display:flex;flex-direction:column;gap:14px}
+.pergunta h2{font-size:21px!important;line-height:1.4;margin:0;display:block;font-weight:700;overflow-wrap:anywhere;outline:0}
+.pergunta .chip{align-self:flex-start}
+.resposta{border-top:1px solid var(--line);padding-top:14px;font-size:17px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.resposta small{display:block;margin-top:8px;font-size:14px;color:var(--mut)}
+.bts-ap{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+.bts-ap.um{grid-template-columns:1fr}
+.bts-ap .bt{min-height:52px;font-size:16px;white-space:normal}
+.opcoes{display:grid;gap:10px}
+.opcoes button{display:flex;gap:12px;align-items:center;justify-content:space-between;text-align:left;min-height:52px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font-size:15.5px;overflow-wrap:anywhere}
+.opcoes button:disabled{cursor:default}
+.opcoes button em{font-style:normal;font-weight:700;font-size:13px;flex:none}
+.opcoes .certa{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.opcoes .errada{border-color:var(--perigo);background:color-mix(in srgb,var(--perigo) 14%,transparent)}
+.tarefa-ap{display:flex;gap:12px;align-items:center;min-height:48px;padding:6px 0;border-top:1px solid var(--div)}
+.tarefa-ap:first-child{border-top:0}
+.tarefa-ap label{display:flex;gap:12px;align-items:center;flex:1;min-height:44px;cursor:pointer;overflow-wrap:anywhere}
+.tarefa-ap input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--tl)}
+.tarefa-ap small{display:block;color:var(--mut);font-size:13px}
+.tarefa-ap .feito{text-decoration:line-through;color:var(--mut)}
+.tarefa-ap .in{width:auto;flex:none;padding:6px 8px;font-size:14px}
+.tarefa-ap .tira{width:44px;height:44px;border:0;background:transparent;color:var(--mut);display:grid;place-items:center;border-radius:10px;flex:none}
+.tarefa-ap .tira svg.i{width:17px;height:17px}
+.atraso{color:#B45309}:root[data-tema=escuro] .atraso{color:#FFCF85}
+.notas-t{display:grid;gap:8px}
+.notas-l{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px 84px;gap:8px;align-items:center}
+.notas-l .in{padding:8px 6px;text-align:center;font-size:16px}
+.notas-cab{font-size:12.5px;font-weight:700;color:var(--mut);text-align:center}
+.notas-cab span:first-child{text-align:left}
+.notas-l small{display:block;color:var(--mut);font-size:12.5px}
+.conta{display:flex;align-items:center;gap:10px}
+.conta .bt-ic{width:46px;height:46px;font-size:22px}
+.conta b{font-size:26px;min-width:44px;text-align:center}
+.campos3{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.erro-ap{color:var(--perigo);font-size:14px;margin:0 0 12px}:root[data-tema=escuro] .erro-ap{color:#FFB1B1}
+.convite-av{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.convite-av span{flex:1 1 220px;font-size:14.5px}
+.conversa{display:grid;gap:14px;white-space:normal!important}
+.conversa .eu-disse{justify-self:end;max-width:85%;background:var(--soft);border-radius:14px 14px 4px 14px;padding:9px 13px;overflow-wrap:anywhere}
+.conversa .tx{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.conversa .atalhos{display:flex;gap:8px;flex-wrap:wrap}
+.conversa .atalhos button{min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:6px 14px;font-size:14px}
+.conversa form{display:flex;gap:8px}
+.conversa form .in{font-size:16px}
+.escolher-ia{display:grid;gap:4px;max-height:46vh;overflow:auto;margin-bottom:12px}
+.escolher-ia label{display:flex;gap:12px;padding:10px 4px;border-top:1px solid var(--div);cursor:pointer}
+.escolher-ia label:first-child{border-top:0}
+.escolher-ia input{width:22px;height:22px;flex:none;accent-color:var(--tl);margin-top:2px}
+.escolher-ia small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
+.toast{width:max-content;max-width:min(92vw,520px)}
+:root[data-tema=escuro] .toast{background:#E8EDF6;color:#0D1321}:root[data-tema=escuro] .toast button{color:#1D4ED8}
+.em-sessao .fab,.em-sessao #ideias{display:none}
+.seg-mat{overflow-x:auto;max-width:100%}
+.seg-mat button{min-height:44px;white-space:nowrap}
+@media (max-width:820px){.baixo{grid-template-columns:repeat(5,1fr)!important}.baixo a{font-size:11px!important}}
+@media (max-width:380px){.seg-mat .seg button{padding:6px 8px;font-size:13px}}
+@media (max-width:600px){.notas-l{grid-template-columns:minmax(0,1fr) 62px 58px 52px;gap:6px}.pergunta h2{font-size:19px!important}.linha-ap .bt:not(.bt-ic,.bt-txt),.jan-ac .bt{flex:1 1 auto}.jan-ac .bt{margin-right:0!important}.seg-mat .seg{width:100%}.seg-mat .seg button{flex:1}}
+
 /* ===== IPHONE: nada passa da largura da tela =====
    No Safari, colunas "1fr" crescem até caber o conteúdo (sequência de 14 dias,
    mapa de consistência, anel de foco) e a página inteira ficava mais larga que o celular. */
@@ -484,6 +559,7 @@ html,body{max-width:100%;overflow-x:hidden}
   <symbol id="i-livro" viewBox="0 0 24 24"><path d="M2 4.5h6a4 4 0 0 1 4 4V20a3 3 0 0 0-3-3H2z"/><path d="M22 4.5h-6a4 4 0 0 0-4 4V20a3 3 0 0 1 3-3h7z"/></symbol>
   <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></symbol>
+  <symbol id="i-cartas" viewBox="0 0 24 24"><rect x="7" y="3" width="14" height="13" rx="2"/><path d="M17 20H5a2 2 0 0 1-2-2V8"/><path d="M11 8h6M11 11.5h4"/></symbol>
   <symbol id="i-saber" viewBox="0 0 24 24"><path d="M2 8l10-5 10 5-10 5z"/><path d="M6 10v5c3 2.5 9 2.5 12 0v-5"/></symbol>
 </svg>
 
@@ -494,7 +570,7 @@ html,body{max-width:100%;overflow-x:hidden}
     <div>
       <h1>Tudo o que você estuda, num lugar só.</h1>
       <p>Guarde o conhecimento de cada matéria, pesquise e encontre a resposta, anote ideias em post-its e nunca perca a data de uma prova. Sozinho ou em grupo.</p>
-      <ul><li><b>1</b>Mesma conta do NowFind</li><li><b>2</b>Área pessoal e 1 grupo grátis</li><li><b>3</b>Grupos ilimitados e tutor com IA no Time e no Pro</li></ul>
+      <ul><li><b>1</b>Mesma conta do NowFind</li><li><b>2</b>Grátis: cartões de revisão, plano e aviso de prova, notas e faltas</li><li><b>3</b>Time e Pro: perguntas criadas com IA, tutor e grupos ilimitados</li></ul>
     </div>
     <svg class="arte-svg" viewBox="0 0 420 200" aria-hidden="true"><rect x="30" y="40" width="200" height="140" rx="14" fill="#1A2540"/><rect x="50" y="62" width="120" height="10" rx="5" fill="#3B82F6"/><rect x="50" y="84" width="160" height="7" rx="3.5" fill="#2E3B5C"/><rect x="50" y="100" width="140" height="7" rx="3.5" fill="#2E3B5C"/><rect x="50" y="116" width="150" height="7" rx="3.5" fill="#2E3B5C"/><rect x="50" y="140" width="70" height="22" rx="8" fill="#FACC15"/><g transform="rotate(-6 320 90)"><rect x="250" y="30" width="130" height="120" rx="6" fill="#FFD84D"/><rect x="266" y="56" width="90" height="7" rx="3.5" fill="#B08A10"/><rect x="266" y="74" width="70" height="7" rx="3.5" fill="#B08A10"/></g><g transform="rotate(5 330 160)"><rect x="280" y="120" width="110" height="70" rx="6" fill="#FF9EC2"/><rect x="294" y="140" width="70" height="7" rx="3.5" fill="#A8456B"/></g></svg>
   </div>
@@ -541,7 +617,8 @@ html,body{max-width:100%;overflow-x:hidden}
       <a href="#painel" data-aba="painel"><svg class="i"><use href="#i-painel"/></svg>Painel</a>
       <a href="#materias" data-aba="materias"><svg class="i"><use href="#i-materias"/></svg>Matérias<span class="cont" id="contMat">0</span></a>
       <a href="#provas" data-aba="provas"><svg class="i"><use href="#i-provas"/></svg>Agenda de provas<span class="cont" id="contProvas">0</span></a>
-      <a href="#pesquisa" data-aba="pesquisa"><svg class="i"><use href="#i-busca"/></svg>Pesquisa</a>
+      <a href="#revisar" data-aba="revisar"><svg class="i"><use href="#i-cartas"/></svg>Revisar<span class="cont" id="contRev">0</span></a>
+      <a href="#pesquisa" data-aba="pesquisa"><svg class="i"><use href="#i-busca"/></svg>Pesquisa e tutor</a>
       <a href="#biblioteca" data-aba="biblioteca"><svg class="i"><use href="#i-livro"/></svg>Biblioteca<span class="cont" id="contBib">0</span></a>
     </nav>
     <div class="lado-pe">
@@ -579,6 +656,7 @@ html,body{max-width:100%;overflow-x:hidden}
       <!-- PAINEL -->
       <section class="vista" id="v-painel">
         <div id="convitesPainel"></div>
+        <div class="card" id="estudarHoje" style="margin-bottom:20px" hidden></div>
         <div class="grade4">
           <div class="card kpi" style="--k:var(--tl)"><small><svg class="i"><use href="#i-provas"/></svg>Próxima prova</small><b id="kProx">—</b><span id="kProxTx">Nenhuma marcada</span></div>
           <div class="card kpi" style="--k:var(--am)"><small><svg class="i"><use href="#i-relogio"/></svg>Foco na semana</small><b id="kFoco">0 min</b><span id="kFocoTx">use o cronômetro do topo</span><i class="anel" id="kFocoAnel" style="--p:0" data-v="0%"></i></div>
@@ -615,6 +693,10 @@ html,body{max-width:100%;overflow-x:hidden}
       <!-- UMA MATÉRIA -->
       <section class="vista" id="v-materia" hidden>
         <div class="cab-mat" id="cabMat"></div>
+        <div class="provas-top seg-mat"><div class="seg" id="segMat" role="group" aria-label="Mostrar"></div></div>
+        <div id="matCartoes" hidden></div>
+        <div id="matNotas" hidden></div>
+        <div id="matMateriais">
         <div class="card anexar">
           <div class="tipos" role="group" aria-label="Tipo de conhecimento">
             <button type="button" data-tipo="nota" aria-pressed="true"><svg class="i"><use href="#i-nota"/></svg>Anotação</button>
@@ -632,10 +714,15 @@ html,body{max-width:100%;overflow-x:hidden}
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="bt bt-esc" id="anSalvar" type="button"><svg class="i"><use href="#i-mais"/></svg>Guardar conhecimento</button><small id="anInfo" style="color:var(--mut)"></small></div>
         </div>
         <div class="itens" id="itensMat"></div>
+        </div>
       </section>
+
+      <!-- REVISAR -->
+      <section class="vista" id="v-revisar" hidden><div id="revisar"></div></section>
 
       <!-- PROVAS -->
       <section class="vista" id="v-provas" hidden>
+        <div class="card convite-av" id="conviteAvisos" hidden></div>
         <div class="provas-top">
           <button class="bt bt-esc" type="button" id="novaProva"><svg class="i"><use href="#i-mais"/></svg>Nova prova</button>
           <div class="seg" role="group" aria-label="Mostrar"><button type="button" data-filtro="prox" aria-pressed="true">Próximas</button><button type="button" data-filtro="pass" aria-pressed="false">Já feitas</button></div>
@@ -692,6 +779,7 @@ html,body{max-width:100%;overflow-x:hidden}
             <hr class="linha-sep">
             <p style="margin:0;color:var(--mut);font-size:14px">Os arquivos que você anexa são lidos no seu aparelho e só o texto é guardado na sua conta. <a href="/privacidade.html#study" target="_blank" rel="noopener">Privacidade</a></p>
           </div>
+          <div class="card" id="studyAvisos"></div>
           <div class="card" id="studyMuse" hidden></div>
         </div>
       </section>
@@ -715,6 +803,7 @@ html,body{max-width:100%;overflow-x:hidden}
     <a href="#painel" data-aba="painel"><svg class="i"><use href="#i-painel"/></svg>Painel</a>
     <a href="#materias" data-aba="materias"><svg class="i"><use href="#i-materias"/></svg>Matérias</a>
     <a href="#provas" data-aba="provas"><svg class="i"><use href="#i-provas"/></svg>Provas</a>
+    <a href="#revisar" data-aba="revisar"><svg class="i"><use href="#i-cartas"/></svg>Revisar</a>
     <a href="#pesquisa" data-aba="pesquisa"><svg class="i"><use href="#i-busca"/></svg>Pesquisa</a>
   </nav>
 
@@ -729,6 +818,7 @@ html,body{max-width:100%;overflow-x:hidden}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script defer src="/ver-senha.js?v=1"></script>
+<script src="/study/calculos.js?v=1"></script>
 <script>
 'use strict';
 (function () {
@@ -738,6 +828,7 @@ const CORES = ['#3B6FF5','#16A34A','#E11D48','#F59E0B','#7C3AED','#0891B2','#EA5
 const CORES_POSTIT = ['#FFE27A','#FFB3CF','#B5EBC4','#B3D8FF','#D9C6FF','#FFCFA3'];
 const TIPOS_PROVA = {prova: 'Prova', trabalho: 'Trabalho', simulado: 'Simulado', apresentacao: 'Apresentação', recuperacao: 'Recuperação'};
 const LIMITE_LINHA = 1700000;
+const C = window.EstudoCalc;
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -776,11 +867,11 @@ const kv = (() => {
 /* ---------- estado ---------- */
 let usuario = null, amb = 'pessoal', pessoalId = null, grupos = [], grupoId = null, servidorPronto = null;
 let D = vazio(), R = {}; // D = dados do ambiente atual; R = controle de versão por bloco
-let aba = 'painel', materiaAberta = null, tipoAnexo = 'nota', filtroProvas = 'prox', calRef = new Date(), filtroBusca = '';
+let aba = 'painel', abaMat = 'materiais', materiaAberta = null, tipoAnexo = 'nota', filtroProvas = 'prox', calRef = new Date(), filtroBusca = '';
 let syncOcupado = false, syncDeNovo = false, syncTimer = null, salvarTimer = null, pollTimer = null, estadoSync = 'ok';
 let convitesEstudo = [], membrosGrupo = [], ultimaTentativa = 0;
 
-function vazio() { return {meta: {materias: [], provas: [], postits: [], excluidos: {}}, k: {}}; }
+function vazio() { return {meta: {materias: [], provas: [], postits: [], excluidos: {}}, k: {}, c: {}, r: {c: {}, a: {}}}; }
 const chaveCache = () => 'est:' + usuario.id + ':' + (amb === 'pessoal' ? 'pessoal' : 'g:' + grupoId);
 const espacoAtual = () => amb === 'pessoal' ? pessoalId : grupoId;
 const materias = () => D.meta.materias.filter(m => !m.removida).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
@@ -817,6 +908,22 @@ function mesclarK(loc, rem) {
 }
 const normMeta = m => ({materias: (m && m.materias) || [], provas: (m && m.provas) || [], postits: (m && m.postits) || [], excluidos: (m && m.excluidos) || {}});
 const normK = k => ({itens: (k && k.itens) || [], excluidos: (k && k.excluidos) || {}});
+const normC = c => ({cartoes: (c && c.cartoes) || [], excluidos: (c && c.excluidos) || {}});
+const normR = r => ({c: (r && r.c) || {}, a: (r && r.a) || {}});
+const doCache = d => ({meta: normMeta(d.meta), k: d.k || {}, c: d.c || {}, r: normR(d.r)});
+/* Cada ambiente é guardado em blocos: "meta" (matérias, provas, post-its), "k_"+matéria (materiais), "c_"+matéria (cartões)
+   e "r_"+pessoa (progresso: revisões e assuntos feitos). No grupo, cada um só recebe o próprio progresso. */
+const meuR = () => 'r_' + usuario.id;
+const conheceBloco = b => b === 'meta' || b === meuR() || /^[kc]_/.test(b);
+const lerBloco = b => b === 'meta' ? D.meta : b === meuR() ? D.r : b[0] === 'c' ? (D.c[b.slice(2)] || normC()) : (D.k[b.slice(2)] || normK());
+function porBloco(b, x) { if (b === 'meta') D.meta = x; else if (b === meuR()) D.r = x; else D[b[0]][b.slice(2)] = x; }
+const normBloco = (b, x) => b === 'meta' ? normMeta(x) : b === meuR() ? normR(x) : b[0] === 'c' ? normC(x) : normK(x);
+function mesclarBloco(b, loc, rem) {
+  if (b === 'meta') return mesclarMeta(loc, rem);
+  if (b === meuR()) { const m = (x, y) => { const o = Object.assign({}, y); Object.entries(x).forEach(([k, v]) => { if (!o[k] || String(v.at) >= String(o[k].at)) o[k] = v; }); return o; }; return {c: m(loc.c, rem.c), a: m(loc.a, rem.a)}; }
+  if (b[0] === 'c') { const exc = mesclarExc(loc.excluidos, rem.excluidos); return {cartoes: mesclarLista(loc.cartoes, rem.cartoes, exc), excluidos: exc}; }
+  return mesclarK(loc, rem);
+}
 
 /* ---------- conta ---------- */
 const token = () => { try { return localStorage.getItem('nowfind_token'); } catch (e) { return null; } };
@@ -839,8 +946,8 @@ async function atualizarPlanoStudy(){
     const nivel=j.plano==='equipe'?'Time':j.plano==='pro'?'Pro':'Grátis';
     $('#studyNivel').textContent='NowFind '+nivel+(j.proprietario?' · Proprietário':'');
     $('#studyBeneficios').textContent=pago
-      ? 'Study incluído no seu plano. Crie grupos sem limite e use o tutor com a cota de IA da conta.'
-      : 'Área pessoal, pesquisa nos materiais e um grupo de estudo gratuito.'+(j.pagamento_ligado?' O Time e o Pro incluem grupos ilimitados e tutor com IA.':'');
+      ? 'Study incluído no seu plano: perguntas criadas com IA, tutor e plano de estudo com a cota de IA da conta, e grupos sem limite.'
+      : 'Grátis: materiais, cartões de revisão, plano e aviso de prova, notas, faltas e um grupo. Você tem 3 amostras de perguntas criadas com IA.'+(j.pagamento_ligado?' O Time e o Pro incluem perguntas com IA todo dia, tutor e grupos ilimitados.':'');
     $('#studyAssinar').hidden=!j.pagamento_ligado;
     $('#studyAssinar').textContent=pago?'Gerenciar assinatura':'Ver planos do NowFind';
     $('#studyPlano').hidden=false;
@@ -920,9 +1027,8 @@ async function sincronizar() {
       let c = null; try { c = JSON.parse(p.conteudo); } catch (e) { return; }
       const ctl = R[p.id] || {versao: 0};
       if (ctl.versao === p.versao && !ctl.sujo) return;
-      if (p.id === 'meta') { D.meta = ctl.sujo ? mesclarMeta(D.meta, normMeta(c)) : normMeta(c); }
-      else if (p.id.indexOf('k_') === 0) { const id = p.id.slice(2); D.k[id] = ctl.sujo ? mesclarK(D.k[id] || normK(), normK(c)) : normK(c); }
-      else return;
+      if (!conheceBloco(p.id)) return;
+      porBloco(p.id, ctl.sujo ? mesclarBloco(p.id, lerBloco(p.id), normBloco(p.id, c)) : normBloco(p.id, c));
       R[p.id] = {versao: p.versao, sujo: ctl.sujo};
       mudouTela = true;
     });
@@ -930,15 +1036,13 @@ async function sincronizar() {
     for (const bloco of Object.keys(R)) {
       if (!R[bloco].sujo) continue;
       for (let tent = 0; tent < 3; tent++) {
-        const dados = bloco === 'meta' ? D.meta : (D.k[bloco.slice(2)] || normK());
-        const conteudo = JSON.stringify(dados);
+        const conteudo = JSON.stringify(lerBloco(bloco));
         if (conteudo.length > LIMITE_LINHA) { grande = true; break; }
         const s = await chamar('/espacos/projetos', {espaco_id: esp, projeto_id: bloco, conteudo, versao: R[bloco].versao || 0});
         if (s.j.ok) { R[bloco] = {versao: s.j.versao, sujo: false}; break; }
         if (s.j.conflito) {
           let c = null; try { c = JSON.parse(s.j.conteudo || 'null'); } catch (e) {}
-          if (bloco === 'meta') D.meta = mesclarMeta(D.meta, normMeta(c));
-          else D.k[bloco.slice(2)] = mesclarK(D.k[bloco.slice(2)] || normK(), normK(c));
+          porBloco(bloco, mesclarBloco(bloco, lerBloco(bloco), normBloco(bloco, c)));
           R[bloco].versao = s.j.versao || 0; mudouTela = true; continue;
         }
         throw new Error(s.j.erro || 'falha');
@@ -967,10 +1071,10 @@ async function abrirAmbiente(novo, gid) {
   try { localStorage.setItem('nowfind_estudos_amb', JSON.stringify({amb, grupoId})); } catch (e) {}
   $$('.amb button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.amb === amb)));
   montarSelGrupo();
-  D = vazio(); R = {};
+  D = vazio(); R = {}; sessao = null;
   if (amb === 'grupo' && !grupoId) { render(); irPara('grupo'); return; }
   const c = await kv.get(chaveCache());
-  if (c && c.D) { D = {meta: normMeta(c.D.meta), k: c.D.k || {}}; R = c.R || {}; }
+  if (c && c.D) { D = doCache(c.D); R = c.R || {}; }
   render();
   if (amb === 'grupo') carregarMembros();
   sincronizar();
@@ -990,12 +1094,14 @@ async function carregarMembros() {
 }
 
 /* ---------- navegação ---------- */
-const TITULOS = {painel: 'Painel', materias: 'Matérias', materia: 'Matéria', provas: 'Agenda de provas', pesquisa: 'Pesquisa', biblioteca: 'Biblioteca', ajustes: 'Configurações', grupo: 'Grupos de estudo'};
+const TITULOS = {painel: 'Painel', materias: 'Matérias', materia: 'Matéria', provas: 'Agenda de provas', revisar: 'Revisar', pesquisa: 'Pesquisa e tutor', biblioteca: 'Biblioteca', ajustes: 'Configurações', grupo: 'Grupos de estudo'};
 function irPara(a, extra) { location.hash = a + (extra ? '/' + extra : ''); }
 function lerHash() {
   const h = (location.hash || '#painel').slice(1).split('/');
   aba = TITULOS[h[0]] ? h[0] : 'painel';
+  if (aba !== 'revisar') document.body.classList.remove('em-sessao');
   materiaAberta = aba === 'materia' ? decodeURIComponent(h[1] || '') : null;
+  abaMat = ['cartoes', 'notas'].includes(h[2]) ? h[2] : 'materiais';
   if (aba === 'materia' && !matPorId(materiaAberta)) { aba = 'materias'; }
   $$('.vista').forEach(v => { v.hidden = v.id !== 'v-' + aba; });
   $$('[data-aba]').forEach(a => { const at = a.dataset.aba === aba || (aba === 'materia' && a.dataset.aba === 'materias'); if (at) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -1027,12 +1133,14 @@ function render() {
   if (aba === 'materias') renderMaterias();
   if (aba === 'materia') renderMateria();
   if (aba === 'provas') renderProvas();
+  if (aba === 'revisar') renderRevisar();
   if (aba === 'pesquisa') renderFiltros();
   if (aba === 'biblioteca') renderBib();
   $('#contBib').textContent = todosItens().length;
+  $('#contRev').textContent = cartoesHoje().length;
   renderSino();
   if (aba === 'grupo') renderGrupo();
-  if (aba === 'ajustes') { atualizarPlanoStudy(); atualizarMuse(); $('#ajNome').textContent = usuario.nome || ''; $('#ajEmail').textContent = usuario.email || ''; }
+  if (aba === 'ajustes') { atualizarPlanoStudy(); atualizarMuse(); renderAvisosProva(); $('#ajNome').textContent = usuario.nome || ''; $('#ajEmail').textContent = usuario.email || ''; }
   renderPostits();
 }
 
@@ -1054,7 +1162,8 @@ function htmlProva(p, compacta) {
     (p.hora ? '<span>' + icone('relogio', 'style="width:14px;height:14px;vertical-align:-2px"') + ' ' + esc(p.hora) + '</span>' : '') +
     (!compacta && p.local ? '<span>' + icone('local', 'style="width:14px;height:14px;vertical-align:-2px"') + ' ' + esc(p.local) + '</span>' : '') +
     (diasAte(p.data) < 0 && p.nota ? '<span><b>Nota: ' + esc(p.nota) + '</b></span>' : '') +
-    '</div>' + (!compacta && p.conteudo ? '<div class="det" style="margin-top:6px;color:var(--ink)">' + esc(p.conteudo) + '</div>' : '') + '</div>' +
+    '</div>' + (!compacta && p.conteudo ? '<div class="det" style="margin-top:6px;color:var(--ink)">' + esc(p.conteudo) + '</div>' : '') +
+    (!compacta && diasAte(p.data) >= 0 ? '<button class="bt bt-bor" type="button" style="margin-top:10px;min-height:44px" data-ap="plano" data-id="' + esc(p.id) + '">' + ((p.assuntos || []).length ? 'Plano: ' + p.assuntos.filter(feito).length + ' de ' + p.assuntos.length + (p.assuntos.length === 1 ? ' feito' : ' feitos') : 'Montar plano de estudo') + '</button>' : '') + '</div>' +
     '<span class="falta ' + faltaClasse(p.data) + '">' + faltaTx(p.data) + '</span></div>';
 }
 function renderPainel() {
@@ -1073,7 +1182,7 @@ function renderPainel() {
   const seq = sequencia(atv);
   $('#kSeq').textContent = seq + (seq === 1 ? ' dia' : ' dias');
   $('#kSeqTx').textContent = seq ? 'estudando seguidos' : 'estude hoje para começar';
-  renderSemana(prox); renderHeat(atv);
+  renderSemana(prox); renderHeat(atv); renderEstudarHoje();
   $('#painelProvas').innerHTML = prox.length ? prox.slice(0, 5).map(p => htmlProva(p, true)).join('') + '<button class="bt bt-txt" type="button" style="margin-top:8px" data-ir="provas">Ver agenda completa</button>' :
     '<div class="vazio">Nenhuma prova na agenda.<br><button class="bt bt-txt" type="button" data-acao="nova-prova">Marcar uma prova</button></div>';
   const ms = materias();
@@ -1102,6 +1211,7 @@ function diasAtivos() {
   todosItens().forEach(i => marca(i.criadoEm));
   D.meta.provas.forEach(p => marca(p.criadoEm));
   D.meta.postits.forEach(p => marca(p.criadoEm));
+  Object.values(D.r.c).concat(Object.values(D.r.a)).forEach(p => marca(p.at));
   return m;
 }
 function minutosSemana() { const a = lerAtv(); let t = 0; for (let i = 0; i < 7; i++) t += a[isoLocal(Date.now() - i * 864e5)] || 0; return t; }
@@ -1170,7 +1280,7 @@ function renderMaterias() {
   const prox = provas().filter(p => diasAte(p.data) >= 0);
   $('#listaMats').innerHTML = materias().map(m => {
     const n = itensDe(m.id).length, pr = prox.find(p => p.materiaId === m.id);
-    return '<a class="mat" style="--cor:' + esc(m.cor) + '" href="#materia/' + encodeURIComponent(m.id) + '"><h3>' + esc(m.nome) + '</h3><div class="meta"><span>' + icone('saber', 'style="width:15px;height:15px;vertical-align:-3px"') + ' ' + n + (n === 1 ? ' conhecimento' : ' conhecimentos') + '</span>' + (pr ? '<span class="falta ' + faltaClasse(pr.data) + '" style="padding:1px 8px;font-size:12px">' + (TIPOS_PROVA[pr.tipo] || 'Prova') + ' ' + faltaTx(pr.data).toLowerCase() + '</span>' : '') + '</div></a>';
+    return '<a class="mat" style="--cor:' + esc(m.cor) + '" href="#materia/' + encodeURIComponent(m.id) + '"><h3>' + esc(m.nome) + '</h3><div class="meta"><span>' + icone('saber', 'style="width:15px;height:15px;vertical-align:-3px"') + ' ' + n + (n === 1 ? ' conhecimento' : ' conhecimentos') + '</span>' + (pr ? '<span class="falta ' + faltaClasse(pr.data) + '" style="padding:1px 8px;font-size:12px">' + (TIPOS_PROVA[pr.tipo] || 'Prova') + ' ' + faltaTx(pr.data).toLowerCase() + '</span>' : '') + mediaTx(m) + '</div></a>';
   }).join('') + '<button type="button" class="mat mat-nova" data-acao="nova-materia">' + icone('mais') + ' Nova matéria</button>';
 }
 const ROTULO_TIPO = {nota: 'Anotação', arquivo: 'Arquivo', foto: 'Foto', link: 'Link'};
@@ -1179,15 +1289,16 @@ function renderMateria() {
   const m = matPorId(materiaAberta); if (!m) return;
   const pr = provas().filter(p => p.materiaId === m.id && diasAte(p.data) >= 0)[0];
   $('#cabMat').style.setProperty('--cor', m.cor);
-  $('#cabMat').innerHTML = '<a class="bt bt-ic" href="#materias" aria-label="Voltar para matérias">' + icone('voltar') + '</a><span class="bola">' + esc(iniciais(m.nome).slice(0, 1)) + '</span><div><h2>' + esc(m.nome) + '</h2><div style="color:var(--mut);font-size:13.5px">' + itensDe(m.id).length + ' conhecimentos guardados' + (pr ? ' · ' + (TIPOS_PROVA[pr.tipo] || 'Prova') + ' ' + faltaTx(pr.data).toLowerCase() : '') + '</div></div>' +
+  $('#cabMat').innerHTML = '<a class="bt bt-ic" href="#materias" aria-label="Voltar para matérias">' + icone('voltar') + '</a><span class="bola">' + esc(iniciais(m.nome).slice(0, 1)) + '</span><div><h2>' + esc(m.nome) + '</h2><div style="color:var(--mut);font-size:13.5px">' + itensDe(m.id).length + (itensDe(m.id).length === 1 ? ' conhecimento guardado' : ' conhecimentos guardados') + (pr ? ' · ' + (TIPOS_PROVA[pr.tipo] || 'Prova') + ' ' + faltaTx(pr.data).toLowerCase() : '') + '</div></div>' +
     '<div class="acoes"><button class="bt bt-bor" type="button" data-acao="buscar-mat">' + icone('busca') + 'Pesquisar aqui</button><button class="bt bt-bor" type="button" data-acao="prova-mat">' + icone('provas') + 'Marcar prova</button><button class="bt bt-ic" type="button" data-acao="editar-mat" aria-label="Editar matéria">' + icone('lapis') + '</button></div>';
+  renderAbasMateria(m);
   const it = itensDe(m.id);
   $('#itensMat').innerHTML = it.length ? it.map(i => {
     const autor = amb === 'grupo' && i.autor ? ' · ' + esc(i.autor) : '';
     return '<article class="item" data-item="' + esc(i.id) + '"><div class="item-cab"><span class="ic-tipo">' + icone(ICONE_TIPO[i.tipo] || 'nota') + '</span><h4>' + esc(i.titulo || 'Sem título') + '</h4><small>' + esc(ROTULO_TIPO[i.tipo] || '') + ' · ' + new Date(i.criadoEm).toLocaleDateString('pt-BR') + autor + '</small></div>' +
       (i.url ? '<div style="margin-top:6px;font-size:14px"><a href="' + esc(/^https?:\/\//i.test(i.url) ? i.url : 'https://' + i.url) + '" target="_blank" rel="noopener noreferrer">' + esc(i.url) + '</a></div>' : '') +
       (i.texto ? '<div class="item-tx">' + esc(i.texto) + '</div>' : '') +
-      '<div class="item-ac">' + (i.texto && i.texto.length > 420 ? '<button type="button" data-acao="abrir-item">Ver tudo</button>' : '') + '<button type="button" data-acao="editar-item">Editar</button><button type="button" data-acao="excluir-item">Excluir</button></div></article>';
+      '<div class="item-ac">' + (i.texto && i.texto.length > 420 ? '<button type="button" data-acao="abrir-item">Ver tudo</button>' : '') + (String(i.texto || '').trim().length >= 80 ? '<button type="button" data-ap="ia" data-id="' + esc(i.id) + '" style="color:var(--acc)">Criar perguntas</button>' : '') + '<button type="button" data-acao="editar-item">Editar</button><button type="button" data-acao="excluir-item">Excluir</button></div></article>';
   }).join('') : '<div class="vazio">Nada guardado ainda. Anexe resumos, arquivos, fotos do caderno ou links: tudo fica pesquisável.</div>';
 }
 
@@ -1274,7 +1385,7 @@ function guardarConhecimento() {
 
 /* ---------- janelas ---------- */
 function abrirJanela(html, montar) {
-  const f = $('#janela');
+  const f = $('#janela'); $('#toast').hidden = true;
   f.innerHTML = '<div class="janela" role="dialog" aria-modal="true">' + html + '</div>';
   f.hidden = false;
   const foco = f.querySelector('input,textarea,select'); if (foco) setTimeout(() => foco.focus(), 30);
@@ -1306,6 +1417,7 @@ function janelaMateria(m) {
       const q = agora();
       D.meta.excluidos[m.id] = q; D.meta.materias = D.meta.materias.filter(x => x.id !== m.id);
       const k = D.k[m.id] = D.k[m.id] || normK(); k.itens.forEach(i => { k.excluidos[i.id] = q; }); k.itens = [];
+      if (D.c[m.id]) { D.c[m.id].cartoes.forEach(x => { D.c[m.id].excluidos[x.id] = q; }); D.c[m.id].cartoes = []; marcar('c_' + m.id); }
       marcar('k_' + m.id); mudou('meta'); fecharJanela(); irPara('materias');
     };
   });
@@ -1313,7 +1425,7 @@ function janelaMateria(m) {
 
 function janelaProva(p, materiaId) {
   const ms = materias();
-  if (!ms.length) { toast('Crie uma matéria antes de marcar a prova.'); janelaMateria(); return; }
+  if (!ms.length) { janelaMateria(); toast('Crie uma matéria antes de marcar a prova.'); return; }
   const v = p || {materiaId: materiaId || ms[0].id, tipo: 'prova', data: hojeISO(), hora: '', local: '', conteudo: '', titulo: '', nota: ''};
   abrirJanela('<h3>' + (p ? 'Editar prova' : 'Nova prova') + '</h3><form id="fProva">' +
     '<div class="dupla"><div class="campo"><label for="pMat">Matéria</label><select class="in" id="pMat">' + ms.map(m => '<option value="' + esc(m.id) + '"' + (m.id === v.materiaId ? ' selected' : '') + '>' + esc(m.nome) + '</option>').join('') + '</select></div>' +
@@ -1322,17 +1434,21 @@ function janelaProva(p, materiaId) {
     '<div class="dupla"><div class="campo"><label for="pData">Data</label><input class="in" id="pData" type="date" value="' + esc(v.data) + '"></div><div class="campo"><label for="pHora">Horário</label><input class="in" id="pHora" type="time" value="' + esc(v.hora) + '"></div></div>' +
     '<div class="campo"><label for="pLocal">Local</label><input class="in" id="pLocal" maxlength="100" placeholder="Sala, prédio ou online" value="' + esc(v.local) + '"></div>' +
     '<div class="campo"><label for="pCont">O que cai</label><textarea class="in" id="pCont" style="min-height:80px" maxlength="1200" placeholder="Capítulos, assuntos, páginas…">' + esc(v.conteudo) + '</textarea></div>' +
-    (p ? '<div class="campo"><label for="pNota">Nota (depois da prova)</label><input class="in" id="pNota" maxlength="20" value="' + esc(v.nota) + '"></div>' : '') +
+    (p ? '<div class="dupla"><div class="campo"><label for="pNota">Nota (depois da prova)</label><input class="in" id="pNota" maxlength="20" inputmode="decimal" value="' + esc(v.nota) + '"></div><div class="campo"><label for="pPeso">Peso na média</label><input class="in" id="pPeso" maxlength="5" inputmode="decimal" placeholder="1" value="' + esc(v.peso) + '"></div></div>' : '') +
     '<div class="jan-ac">' + (p ? '<button type="button" class="bt bt-txt" id="pExcluir" style="margin-right:auto;color:var(--perigo)">Excluir</button>' : '') + '<button type="button" class="bt bt-bor" data-fechar>Cancelar</button><button class="bt bt-esc" type="submit">' + (p ? 'Salvar' : 'Marcar prova') + '</button></div></form>', j => {
     j.querySelector('#fProva').onsubmit = e => {
       e.preventDefault();
       const data = j.querySelector('#pData').value;
       if (!data) return j.querySelector('#pData').focus();
       const dados = {materiaId: j.querySelector('#pMat').value, tipo: j.querySelector('#pTipo').value, titulo: j.querySelector('#pTit').value.trim(), data, hora: j.querySelector('#pHora').value, local: j.querySelector('#pLocal').value.trim(), conteudo: j.querySelector('#pCont').value.trim(), atualizadoEm: agora()};
-      if (p) { Object.assign(p, dados, {nota: j.querySelector('#pNota').value.trim()}); }
-      else D.meta.provas.push(Object.assign({id: novoId(), nota: '', criadoEm: agora()}, dados));
+      const redivide = p && p.data !== data && (p.assuntos || []).length;
+      let nova = p;
+      if (p) { Object.assign(p, dados, {nota: j.querySelector('#pNota').value.trim(), peso: j.querySelector('#pPeso').value.trim()}); if (redivide) redividir(p); }
+      else D.meta.provas.push(nova = Object.assign({id: novoId(), nota: '', criadoEm: agora()}, dados));
       mudou('meta'); fecharJanela(); render();
-      toast(p ? 'Prova atualizada.' : 'Prova marcada: ' + faltaTx(data).toLowerCase() + '.');
+      const marcada = 'Prova marcada: ' + faltaTx(data).toLowerCase() + '.';
+      if (!p && diasAte(data) > 0 && C.separarAssuntos(dados.conteudo).length > 1) toast(marcada, 'Montar plano', () => janelaPlano(nova));
+      else toast(!p ? marcada : redivide ? 'Prova atualizada e plano dividido de novo.' : 'Prova atualizada.');
     };
     const ex = j.querySelector('#pExcluir');
     if (ex) ex.onclick = () => {
@@ -1369,6 +1485,7 @@ function renderProvas() {
     if (mes !== mesAtual) { html += '<div class="mes-tit">' + esc(mes) + '</div>'; mesAtual = mes; }
     html += htmlProva(p, false);
   });
+  convidarAvisos();
   $('#listaProvas').innerHTML = html || '<div class="vazio">' + (filtroProvas === 'prox' ? 'Nenhuma prova pela frente. Marque as datas para nunca ser pego de surpresa.' : 'As provas que já passaram aparecem aqui, com a nota.') + '</div>';
   renderCal();
 }
@@ -1449,26 +1566,456 @@ function executarBusca() {
   const ts = termos(q), r = pesquisar(q, filtroBusca);
   ultimaBusca = {q, r};
   if (!r.length) { $('#resultados').innerHTML = '<div class="vazio">Não encontrei "' + esc(q) + '" no seu conhecimento' + (filtroBusca ? ' desta matéria' : '') + '.<br>Tente outras palavras ou guarde mais material nas matérias.</div>'; return; }
-  $('#respIA').innerHTML = '<div class="resp-ia" id="cxIA"><h3>' + icone('ia') + 'Resposta com base no seu material</h3><div id="txIA" style="color:var(--mut)">Quer uma resposta explicada a partir destes trechos?</div><button class="bt bt-acc" type="button" id="btIA" style="margin-top:10px">' + icone('ia') + 'Responder com IA</button></div>';
+  $('#respIA').innerHTML = '<div class="resp-ia" id="cxIA"><h3>' + icone('ia') + 'Tutor</h3><div style="color:var(--mut)">Quer uma explicação a partir destes trechos? Depois você pode continuar perguntando.</div><button class="bt bt-acc" type="button" id="btIA" style="margin-top:10px">' + icone('ia') + 'Responder com IA</button></div>';
   $('#btIA').onclick = () => perguntarIA(q, r);
   $('#resultados').innerHTML = '<div class="sec-tit" style="color:var(--mut)">' + r.length + (r.length === 1 ? ' trecho encontrado' : ' trechos encontrados') + '</div>' + r.map(d => '<button type="button" class="achado" data-mat="' + esc(d.i.materia.id) + '" data-item="' + esc(d.i.id) + '"><div class="de"><i class="pt" style="background:' + esc(d.i.materia.cor) + '"></i><b>' + esc(d.i.materia.nome) + '</b><span>›</span><span>' + esc(d.i.titulo || 'Sem título') + '</span></div><p>' + destacar(d.tx, ts) + '</p></button>').join('');
 }
+/* conversa com o tutor: cada resposta leva os trechos em que se baseou. Mudar a pesquisa começa outra conversa. */
+let conv = null;
+const PEDIDO_VAGO = new Set('explica explique explicar facil simples simplifica entendi entender outro outra exemplo exemplos resumo resume resuma resumir pontos jeito forma melhor detalhe detalhes detalha continua faz faca pode voce me mim ainda nada agora'.split(' '));
 async function perguntarIA(q, r) {
-  const bt = $('#btIA'); bt.disabled = true; bt.innerHTML = '<span class="carreg"></span> Pensando…';
-  const trechos = r.slice(0, 6).map(d => ({materia: d.i.materia.nome, titulo: d.i.titulo, texto: d.tx}));
-  try {
-    const {r: resp, j} = await chamar('/ia/estudo', {pergunta: q, trechos});
-    if (resp.status === 404) throw new Error('ainda');
-    if (!j.ok) throw new Error(j.erro || 'falha');
-    $('#txIA').style.color = 'var(--ink)';
-    $('#txIA').textContent = j.resposta || '';
-    bt.remove();
-    $('#cxIA').insertAdjacentHTML('beforeend', '<small>Fontes: ' + trechos.map((t, i) => '[Fonte ' + (i + 1) + '] ' + esc(t.materia) + ' › ' + esc(t.titulo || '')).join(' · ') + '<br>A IA responde só com o que você guardou. Confira sempre no material.</small>');
-  } catch (e) {
-    $('#txIA').textContent = e.message === 'ainda' ? 'A resposta com IA está sendo ativada. Por enquanto, veja os trechos encontrados abaixo.' : (e.message === '401' ? '' : (e.message && e.message !== 'falha' ? e.message : 'Não foi possível responder agora. Veja os trechos abaixo.'));
-    bt.disabled = false; bt.innerHTML = icone('ia') + 'Tentar de novo';
-  }
+  conv = {base: r.slice(0, 6), trocas: []};
+  await enviarAoTutor(q);
 }
+/* "explica mais fácil" continua nos mesmos trechos; uma pergunta com assunto novo procura de novo no material */
+function trechosPara(pergunta) {
+  if (!conv.trocas.length) return conv.base;
+  const alvo = termos(pergunta).filter(t => !PEDIDO_VAGO.has(t)), ja = new Set();
+  const novos = alvo.length ? pesquisar(alvo.join(' '), filtroBusca).slice(0, 3) : [];
+  const junto = novos.concat(conv.base).filter(d => { const k = d.i.id + '#' + d.n; return !ja.has(k) && ja.add(k); }).slice(0, 7);
+  if (novos.length) conv.base = junto.slice(0, 6);
+  return junto;
+}
+async function enviarAoTutor(pergunta) {
+  const minha = conv; if (minha.ocupado) return;
+  const trechos = trechosPara(pergunta).map(d => ({materia: d.i.materia.nome, titulo: d.i.titulo, texto: d.tx}));
+  const conversa = minha.trocas.slice(-3).flatMap(t => [{de: 'eu', texto: t.p}, {de: 'tutor', texto: t.r.replace(/\s*\[Fontes?[^\]]*\]/g, '')}]);
+  minha.ocupado = pergunta; minha.erro = null; pintarConversa();
+  try {
+    const {r, j} = await chamar('/ia/estudo', {pergunta, trechos, conversa});
+    if (!j.ok) minha.erro = {tx: j.precisa_plano ? 'O tutor faz parte dos planos Time e Pro. A pesquisa nos seus materiais continua grátis.' : (r.status === 429 && j.erro) || 'Não foi possível responder agora. Tente de novo.', plano: j.precisa_plano, p: pergunta};
+    else {
+      const resposta = String(j.resposta || ''), n = new Set([...resposta.matchAll(/\[Fontes?([^\]]*)\]/g)].flatMap(x => x[1].match(/\d+/g) || []).map(Number));
+      minha.trocas.push({p: pergunta, r: resposta, f: trechos.map((t, i) => ({n: i + 1, tx: t.materia + ' › ' + (t.titulo || 'Sem título')})).filter(f => n.has(f.n))});
+    }
+  } catch (e) {
+    if (e.message === '401') return;
+    minha.erro = {tx: navigator.onLine ? 'Não foi possível responder agora. Tente de novo.' : 'O tutor precisa de internet. A pesquisa funciona sem ela.', p: pergunta};
+  }
+  minha.ocupado = null;
+  if (minha !== conv) return;
+  pintarConversa();
+  /* no computador, o cursor volta para a pessoa continuar; no celular, não abre o teclado sozinho */
+  if ($('#tutorTx') && matchMedia('(hover:hover)').matches) $('#tutorTx').focus({preventScroll: true});
+}
+function pintarConversa() {
+  const cx = $('#cxIA'); if (!cx || !conv) return;
+  const erro = conv.erro, bolha = p => conv.trocas.length ? '<div class="eu-disse">' + esc(p) + '</div>' : '', parado = conv.ocupado ? ' disabled' : '';
+  cx.innerHTML = '<h3>' + icone('ia') + 'Tutor</h3><div class="conversa"><div aria-live="polite" style="display:grid;gap:14px">' +
+    conv.trocas.map((t, i) => (i ? '<div class="eu-disse">' + esc(t.p) + '</div>' : '') + '<div><div class="tx">' + esc(t.r).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>') + '</div>' + (t.f.length ? '<small>' + t.f.map(f => '[Fonte ' + f.n + '] ' + esc(f.tx)).join(' · ') + '</small>' : '') + '</div>').join('') +
+    (conv.ocupado ? bolha(conv.ocupado) + '<div style="color:var(--mut)"><span class="carreg"></span> Pensando…</div>' : '') +
+    (erro ? bolha(erro.p) + '<div>' + esc(erro.tx) + '<div style="margin-top:10px">' + (erro.plano ? '<a class="bt bt-acc" href="/?plano=study">Ver planos</a>' : '<button class="bt bt-bor" type="button" id="tutorDeNovo">Tentar de novo</button>') + '</div></div>' : '') + '</div>' +
+    (conv.trocas.length && !erro ? '<div class="atalhos">' + ['Explica mais fácil', 'Dá um exemplo', 'Resume em 3 pontos'].map(x => '<button type="button" data-tutor="' + x + '"' + parado + '>' + x + '</button>').join('') + '</div>' : '') +
+    (conv.trocas.length ? '<form id="tutorForm"><input class="in" id="tutorTx" maxlength="600" autocomplete="off" enterkeyhint="send" aria-label="Pergunte mais" placeholder="Pergunte mais sobre isso"' + parado + '><button class="bt bt-acc" type="submit"' + parado + '>Enviar</button></form><small style="margin:0">O tutor responde só com o que você guardou. Confira no material.</small>' : '') + '</div>';
+  if ($('#tutorForm')) $('#tutorForm').onsubmit = e => { e.preventDefault(); const t = $('#tutorTx').value.trim(); if (t) enviarAoTutor(t); };
+  if ($('#tutorDeNovo')) $('#tutorDeNovo').onclick = () => enviarAoTutor(erro.p);
+  cx.querySelectorAll('[data-tutor]').forEach(b => b.onclick = () => enviarAoTutor(b.dataset.tutor));
+}
+
+/* ---------- cartões: perguntas com resposta, revisadas em dias cada vez mais espaçados ---------- */
+const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+const cartoesDe = mid => ((D.c[mid] || {}).cartoes || []).map(c => Object.assign({mat: mid}, c));
+const todosCartoes = () => materias().flatMap(m => cartoesDe(m.id));
+const cartoesHoje = mid => C.paraHoje(mid ? cartoesDe(mid) : todosCartoes(), D.r.c, hojeISO());
+const proximaProva = mid => provas().find(p => p.materiaId === mid && diasAte(p.data) >= 0);
+const chipMat = mid => { const m = matPorId(mid); return m ? '<span class="chip"><i class="pt" style="background:' + esc(m.cor) + '"></i>' + esc(m.nome) + '</span>' : ''; };
+const autorAqui = () => amb === 'grupo' ? String(usuario.nome || '').split(' ')[0] : '';
+
+function responder(c, acertou) {
+  const pr = proximaProva(c.mat);
+  D.r.c[c.id] = Object.assign(C.proximaRevisao(D.r.c[c.id], acertou, hojeISO(), pr && pr.data), {at: agora()});
+  marcar(meuR()); salvarLocal(); /* sobe para a conta no fim da revisão, e não a cada resposta */
+}
+function guardarCartao(mid, dados, id) {
+  const b = D.c[mid] = normC(D.c[mid]), q = agora(), ja = id && b.cartoes.find(x => x.id === id);
+  if (ja) { if (dados.r !== ja.r) { ja.erradas = (ja.erradas || []).filter(e => e.toLowerCase() !== dados.r.toLowerCase()); ja.ex = ''; } Object.assign(ja, dados, {atualizadoEm: q}); }
+  else b.cartoes.push(Object.assign({id: novoId(), criadoEm: q, atualizadoEm: q, autor: autorAqui()}, dados));
+  mudou('c_' + mid);
+}
+
+/* sessão em andamento: fica em memória para a sincronização não apagar a tela no meio */
+let sessao = null;
+function comecar(tipo, lista, extra) {
+  if (!lista.length) return;
+  sessao = Object.assign({tipo, fila: lista, i: 0, total: lista.length, vistos: new Set(), prontos: new Set(), certos: 0, erros: [], virou: false, escolha: null}, extra);
+  if (aba === 'revisar') { renderRevisar(); window.scrollTo(0, 0); } else irPara('revisar');
+}
+function encerrar() { sessao = null; if (R[meuR()] && R[meuR()].sujo) agendarSync(); render(); }
+function revisar(mid) { comecar('cartoes', C.embaralhar(cartoesHoje(mid)).slice(0, 20), {mid}); }
+function focarPergunta() { const h = $('#revisar h2'); if (h) h.focus({preventScroll: true}); }
+
+function renderRevisar() {
+  const cx = $('#revisar');
+  document.body.classList.toggle('em-sessao', !!sessao);
+  if (sessao) return renderSessao(cx);
+  const todos = todosCartoes(), hoje = cartoesHoje();
+  if (!todos.length) {
+    cx.innerHTML = '<div class="card" style="max-width:720px"><h2>' + icone('cartas') + 'Aprenda com perguntas</h2><p style="margin:0 0 6px">Um cartão tem uma pergunta de um lado e a resposta do outro. Você tenta lembrar, confere e diz se acertou. O que errar volta logo; o que acertar volta em dias cada vez mais espaçados.</p><p class="nota-ap" style="margin-bottom:16px">Crie à mão, grátis e sem limite, ou deixe a IA criar a partir de um material.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="bt bt-esc" type="button" data-ap="ia">' + icone('ia') + 'Criar com IA</button><button class="bt bt-bor" type="button" data-ap="cartao">' + icone('mais') + 'Criar cartão</button></div></div>';
+    return;
+  }
+  const prox = todos.map(c => (D.r.c[c.id] || {}).em).filter(d => d && d > hojeISO()).sort()[0], naProx = prox ? todos.filter(c => (D.r.c[c.id] || {}).em === prox).length : 0;
+  cx.innerHTML = '<div class="card topo-ap"><div><b>' + (hoje.length ? plural(hoje.length, 'cartão para hoje', 'cartões para hoje') : 'Tudo revisado por hoje') + '</b><p>' +
+    (hoje.length ? (hoje.length > 20 ? 'Vamos de 20 em 20, para caber em poucos minutos.' : 'Tente lembrar a resposta antes de olhar.') : prox ? 'Próxima revisão: ' + faltaTx(prox).toLowerCase() + ', ' + plural(naProx, 'cartão', 'cartões') + '.' : '') + '</p></div>' +
+    (hoje.length ? '<button class="bt bt-esc" type="button" data-ap="revisar">' + icone('play') + 'Revisar agora</button>' : '') +
+    '<button class="bt bt-bor" type="button" data-ap="simulado">Fazer simulado</button></div>' +
+    '<div class="linhas">' + materias().filter(m => cartoesDe(m.id).length).map(m => {
+      const n = cartoesHoje(m.id).length, total = cartoesDe(m.id).length;
+      return '<div class="linha-ap"><div><b><i class="pt" style="background:' + esc(m.cor) + ';margin-right:8px"></i>' + esc(m.nome) + '</b><small>' + (n ? plural(n, 'para hoje', 'para hoje') + ' · ' : '') + plural(total, 'cartão', 'cartões') + '</small></div>' +
+        (n ? '<button class="bt bt-bor" type="button" data-ap="revisar" data-id="' + esc(m.id) + '">Revisar</button>' : '') +
+        '<a class="bt bt-txt" href="#materia/' + encodeURIComponent(m.id) + '/cartoes">Ver cartões</a></div>';
+    }).join('') + '</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="bt bt-bor" type="button" data-ap="ia">' + icone('ia') + 'Criar com IA</button><button class="bt bt-bor" type="button" data-ap="cartao">' + icone('mais') + 'Criar cartão</button></div>';
+}
+function renderSessao(cx) {
+  const s = sessao, simulado = s.tipo === 'simulado';
+  if (s.i >= s.fila.length) {
+    const nota = Math.round(s.certos / s.total * 100);
+    cx.innerHTML = '<div class="sessao"><div class="card"><h2 tabindex="-1" style="font-size:22px;outline:0">' + (simulado ? 'Você acertou ' + s.certos + ' de ' + s.total : s.certos === s.total ? 'Você lembrou de tudo' : 'Revisão concluída') + '</h2><p style="margin:0 0 14px;color:var(--mut)">' +
+      (simulado ? nota + '% de acerto.' : s.certos === s.total ? plural(s.total, 'cartão certo', 'cartões certos') + ' de primeira.' : s.certos + ' de ' + s.total + ' de primeira.') + (s.erros.length ? ' O que você errou volta para a revisão amanhã.' : ' Eles voltam daqui a alguns dias.') + '</p>' +
+      (s.erros.length ? '<div class="linhas" style="margin-bottom:16px">' + s.erros.map(c => '<div class="linha-ap"><div><b>' + esc(c.p) + '</b><small style="font-size:14px">' + esc(c.r) + '</small></div></div>').join('') + '</div>' : '') +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="bt bt-esc" type="button" data-ap="encerrar">Concluir</button>' + (!simulado && cartoesHoje(s.mid).length ? '<button class="bt bt-bor" type="button" data-ap="revisar" data-id="' + esc(s.mid || '') + '">Revisar mais ' + Math.min(20, cartoesHoje(s.mid).length) + '</button>' : '') + (simulado ? '<button class="bt bt-bor" type="button" data-ap="simulado">Outro simulado</button>' : '') + '</div></div></div>';
+    return;
+  }
+  const q = s.fila[s.i], c = simulado ? q.c : q, feitos = simulado ? s.i : s.prontos.size;
+  let corpo;
+  if (simulado) {
+    corpo = '<div class="opcoes">' + q.opcoes.map((o, i) => { const certa = o === c.r, minha = s.escolha === i; return '<button type="button" data-ap="opcao" data-id="' + i + '"' + (s.escolha !== null ? ' disabled class="' + (certa ? 'certa' : minha ? 'errada' : '') + '"' : '') + '><span>' + esc(o) + '</span>' + (s.escolha !== null && (certa || minha) ? '<em>' + (certa ? 'Certa' : 'Sua resposta') + '</em>' : '') + '</button>'; }).join('') + '</div>' +
+      (s.escolha !== null ? (c.ex ? '<div class="resposta" style="font-size:15px">' + esc(c.ex) + '</div>' : '') + '<div class="bts-ap um"><button class="bt bt-esc" type="button" data-ap="proxima">' + (s.i + 1 < s.fila.length ? 'Próxima' : 'Ver resultado') + '</button></div>' : '');
+  } else corpo = s.virou
+    ? '<div class="resposta">' + esc(c.r) + (c.ex ? '<small>' + esc(c.ex) + '</small>' : '') + '</div><div class="bts-ap"><button class="bt bt-bor" type="button" data-ap="errei">Errei</button><button class="bt bt-esc" type="button" data-ap="acertei">Acertei</button></div>'
+    : '<div class="bts-ap um"><button class="bt bt-esc" type="button" data-ap="virar">Ver resposta</button></div>';
+  cx.innerHTML = '<div class="sessao"><div class="sessao-cab"><span>' + Math.min(feitos + 1, s.total) + ' de ' + s.total + '</span><span class="barra-p"><i style="width:' + Math.round(feitos / s.total * 100) + '%"></i></span><button class="bt bt-ic" type="button" data-ap="encerrar" aria-label="Parar">' + icone('x') + '</button></div>' +
+    '<div class="card pergunta">' + chipMat(c.mat) + '<h2 tabindex="-1">' + esc(c.p) + '</h2>' + corpo + '</div></div>';
+}
+function responderSessao(acertou) {
+  const s = sessao, c = s.fila[s.i];
+  /* só a primeira resposta conta; o errado volta no fim até a pessoa acertar */
+  if (!s.vistos.has(c.id)) { s.vistos.add(c.id); responder(c, acertou); if (acertou) s.certos++; else s.erros.push(c); }
+  if (acertou) s.prontos.add(c.id); else s.fila.push(c);
+  s.i++; s.virou = false; fimOuSegue();
+}
+function fimOuSegue() { if (sessao.i >= sessao.fila.length) agendarSync(); renderRevisar(); $('#contRev').textContent = cartoesHoje().length; focarPergunta(); }
+
+function janelaSimulado(mid) {
+  const ms = materias().filter(m => C.montarSimulado(cartoesDe(m.id), 1).length);
+  if (!ms.length) return toast('O simulado precisa de pelo menos 4 cartões na mesma matéria.');
+  abrirJanela('<h3>Fazer simulado</h3><form id="fSim"><div class="dupla"><div class="campo"><label for="sMat">Matéria</label><select class="in" id="sMat">' + (ms.length > 1 ? '<option value="">Todas</option>' : '') + ms.map(m => '<option value="' + esc(m.id) + '"' + (m.id === mid ? ' selected' : '') + '>' + esc(m.nome) + '</option>').join('') + '</select></div><div class="campo"><label for="sN">Perguntas</label><select class="in" id="sN"><option>5</option><option selected>10</option><option>20</option></select></div></div><p class="nota-ap" style="margin:0 0 12px">Quatro opções por pergunta, feitas com os seus cartões. O que você errar volta para a revisão.</p><div class="jan-ac"><button type="button" class="bt bt-bor" data-fechar>Cancelar</button><button class="bt bt-esc" type="submit">Começar</button></div></form>', j => {
+    j.querySelector('#fSim').onsubmit = e => {
+      e.preventDefault();
+      const m = j.querySelector('#sMat').value, l = C.montarSimulado(m ? cartoesDe(m) : ms.flatMap(x => cartoesDe(x.id)), Number(j.querySelector('#sN').value));
+      fecharJanela(); comecar('simulado', l);
+    };
+  });
+}
+function semMateria() { if (materias().length) return false; janelaMateria(); toast('Crie uma matéria primeiro.'); return true; }
+function janelaCartao(mid, c) {
+  if (semMateria()) return;
+  const ms = materias(), m0 = mid || ms[0].id;
+  abrirJanela('<h3>' + (c ? 'Editar cartão' : 'Novo cartão') + '</h3><form id="fCar">' + (mid ? '' : '<div class="campo"><label for="cMat">Matéria</label><select class="in" id="cMat">' + ms.map(m => '<option value="' + esc(m.id) + '">' + esc(m.nome) + '</option>').join('') + '</select></div>') +
+    '<div class="campo"><label for="cP">Pergunta</label><textarea class="in" id="cP" style="min-height:74px" maxlength="300" placeholder="Ex.: O que diz a primeira lei de Newton?">' + esc(c ? c.p : '') + '</textarea></div><div class="campo"><label for="cR">Resposta</label><textarea class="in" id="cR" style="min-height:74px" maxlength="400" placeholder="Curta, fácil de conferir">' + esc(c ? c.r : '') + '</textarea></div><p class="erro-ap" id="cErro" role="alert" hidden></p>' +
+    '<div class="jan-ac">' + (c ? '<button type="button" class="bt bt-txt" id="cExcluir" style="margin-right:auto;color:var(--perigo)">Excluir</button>' : '') + '<button type="button" class="bt bt-bor" data-fechar>' + (c ? 'Cancelar' : 'Fechar') + '</button><button class="bt bt-esc" type="submit">' + (c ? 'Salvar' : 'Guardar cartão') + '</button></div></form>', j => {
+    if (!mid) setTimeout(() => j.querySelector('#cP').focus(), 40);
+    j.querySelector('#fCar').onsubmit = e => {
+      e.preventDefault();
+      const p = j.querySelector('#cP'), r = j.querySelector('#cR'), er = j.querySelector('#cErro'), falta = !p.value.trim() ? p : !r.value.trim() ? r : null;
+      er.hidden = !falta; if (falta) { er.textContent = falta === p ? 'Escreva a pergunta.' : 'Escreva a resposta.'; return falta.focus(); }
+      guardarCartao(j.querySelector('#cMat') ? j.querySelector('#cMat').value : m0, {p: p.value.trim(), r: r.value.trim()}, c && c.id); render();
+      if (c) { fecharJanela(); return toast('Cartão atualizado.'); }
+      p.value = ''; r.value = ''; p.focus(); toast('Cartão guardado. Escreva o próximo ou feche.');
+    };
+    if (c) j.querySelector('#cExcluir').onclick = () => { fecharJanela(); excluirCartao(mid, c.id); };
+  });
+}
+function excluirCartao(mid, id) {
+  const b = D.c[mid], c = b.cartoes.find(x => x.id === id); if (!c) return;
+  b.excluidos[id] = agora(); b.cartoes = b.cartoes.filter(x => x.id !== id); mudou('c_' + mid); render();
+  toast('Cartão excluído.', 'Desfazer', () => { delete D.c[mid].excluidos[id]; c.atualizadoEm = agora(); D.c[mid].cartoes.push(c); mudou('c_' + mid); render(); });
+}
+
+/* ---------- perguntas criadas com IA a partir de um material ---------- */
+const TAM_PARTE = 7600; /* no servidor cabem 12 mil caracteres por pedido */
+const verPlanos = tx => esc(tx) + ' <a href="/?plano=study">Ver planos</a>';
+async function janelaIA(mid, itemId) {
+  if (semMateria()) return;
+  const usaveis = todosItens().filter(i => (!mid || i.materia.id === mid) && String(i.texto || '').trim().length >= 80);
+  if (!usaveis.length) {
+    const m = mid || materias()[0].id;
+    abrirJanela('<h3>Criar perguntas com IA</h3><p style="margin:0 0 16px">A IA cria as perguntas a partir do que você guardou. ' + (mid ? 'Guarde aqui' : 'Guarde em uma matéria') + ' uma anotação, um arquivo ou uma foto do caderno com pelo menos um parágrafo de texto.</p><div class="jan-ac"><button type="button" class="bt bt-bor" data-fechar>Fechar</button><button type="button" class="bt bt-esc" id="iaGuardar">Guardar material</button></div>', j => { j.querySelector('#iaGuardar').onclick = () => { fecharJanela(); irPara('materia', encodeURIComponent(m)); setTimeout(() => $('#anTexto').focus(), 80); }; });
+    return;
+  }
+  abrirJanela('<h3>Criar perguntas com IA</h3><form id="fIA"><div class="campo"><label for="iaMat">Material</label><select class="in" id="iaMat">' + usaveis.map(i => '<option value="' + esc(i.id) + '"' + (i.id === itemId ? ' selected' : '') + '>' + esc((mid ? '' : i.materia.nome + ' › ') + (i.titulo || 'Sem título')) + '</option>').join('') + '</select></div>' +
+    '<div class="dupla"><div class="campo" id="iaCxParte"><label for="iaParte">Parte do material</label><select class="in" id="iaParte"></select></div><div class="campo"><label for="iaN">Quantas</label><select class="in" id="iaN"><option>5</option><option selected>10</option><option>15</option></select></div></div>' +
+    '<p class="nota-ap" id="iaInfo" style="margin:0 0 12px;min-height:21px"></p><p class="erro-ap" id="iaErro" role="alert" hidden></p><div class="jan-ac"><button type="button" class="bt bt-bor" data-fechar>Cancelar</button><button class="bt bt-esc" type="submit" id="iaBt">' + icone('ia') + 'Criar perguntas</button></div></form>', j => {
+    const el = id => j.querySelector(id), item = () => usaveis.find(i => i.id === el('#iaMat').value);
+    const pintarPartes = () => {
+      const i = item(), n = C.partes(i.texto, TAM_PARTE).length, usadas = new Set(cartoesDe(i.materia.id).filter(c => c.item === i.id).map(c => c.parte || 0));
+      el('#iaCxParte').hidden = n === 1;
+      el('#iaParte').innerHTML = Array.from({length: n}, (_, k) => '<option value="' + k + '">' + (k + 1) + ' de ' + n + (usadas.has(k) ? ' (já usada)' : '') + '</option>').join('');
+      el('#iaParte').value = String(Math.max(0, Array.from({length: n}, (_, k) => k).findIndex(k => !usadas.has(k))));
+    };
+    pintarPartes(); el('#iaMat').onchange = pintarPartes;
+    const saldo = x => { const inf = el('#iaInfo'); if (inf && !x.pago) inf.innerHTML = x.restantes ? esc((x.restantes === 1 ? 'Você tem 1 amostra grátis' : 'Você tem ' + x.restantes + ' amostras grátis') + '. Cartões à mão são sempre grátis.') : verPlanos('Suas amostras grátis acabaram. O Time e o Pro criam perguntas com IA todo dia.'); if (el('#iaBt') && !x.pago && !x.restantes) el('#iaBt').disabled = true; };
+    chamar('/estudo/ia').then(({j: x}) => { if (x.ok) saldo(x); }).catch(() => {});
+    el('#fIA').onsubmit = async e => {
+      e.preventDefault();
+      const i = item(), parte = Number(el('#iaParte').value), m = i.materia, bt = el('#iaBt'), er = el('#iaErro'), onde = chaveCache();
+      er.hidden = true; bt.disabled = true; bt.innerHTML = '<span class="carreg"></span> Criando…';
+      el('#iaInfo').textContent = 'Pode levar até 1 minuto. Se você fechar esta janela, as perguntas são guardadas sozinhas.';
+      let x = {};
+      try { x = (await chamar('/estudo/cartoes', {materia: m.nome, titulo: i.titulo, texto: C.partes(i.texto, TAM_PARTE)[parte], quantidade: Number(el('#iaN').value), evitar: cartoesDe(m.id).filter(c => c.item === i.id).slice(-40).map(c => c.p)})).j; }
+      catch (y) { if (y.message === '401') return; x = {erro: navigator.onLine ? 'Não deu para falar com o servidor. Tente de novo.' : 'Sem internet. Conecte-se e tente de novo.'}; }
+      const aberta = j.isConnected && !$('#janela').hidden && usuario && chaveCache() === onde;
+      if (x.ok) { const novos = x.perguntas.map(q => ({p: q.pergunta, r: q.resposta, erradas: q.erradas, ex: q.explicacao, item: i.id, parte, ia: 1})); return aberta ? janelaConferir(m, novos) : guardarVarios(onde, m, novos); }
+      if (!aberta) return toast(x.erro || 'Não consegui criar as perguntas.');
+      bt.disabled = !!x.precisa_plano; bt.innerHTML = icone('ia') + 'Criar perguntas'; el('#iaInfo').textContent = '';
+      er.innerHTML = x.precisa_plano ? verPlanos(x.erro) : esc(x.erro || 'Não consegui criar as perguntas. Tente de novo.'); er.hidden = false;
+    };
+  });
+}
+function janelaConferir(m, novos) {
+  abrirJanela('<h3>' + (novos.length === 1 ? '1 pergunta pronta' : novos.length + ' perguntas prontas') + '</h3><p class="nota-ap" style="margin:0 0 10px">Confira com o seu material e desmarque o que não quiser.</p><form id="fConf"><div class="escolher-ia">' + novos.map((q, i) => '<label><input type="checkbox" checked value="' + i + '"><span><b>' + esc(q.p) + '</b><small>' + esc(q.r) + '</small></span></label>').join('') + '</div><div class="jan-ac"><button type="button" class="bt bt-bor" id="confFora">Descartar</button><button class="bt bt-esc" type="submit" id="confBt"></button></div></form>', j => {
+    const marcados = () => [...j.querySelectorAll('input:checked')].map(x => novos[x.value]), bt = j.querySelector('#confBt');
+    const pintar = () => { const n = marcados().length; bt.textContent = 'Guardar ' + plural(n, 'cartão', 'cartões'); bt.disabled = !n; }; pintar(); j.onchange = pintar;
+    /* tocar fora não pode jogar as perguntas no lixo: só os botões fecham */
+    $('#janela').onclick = null; const onde = chaveCache();
+    j.querySelector('#confFora').onclick = () => { if (confirm('Descartar as perguntas criadas?')) fecharJanela(); };
+    j.querySelector('#fConf').onsubmit = e => { e.preventDefault(); const l = marcados(); fecharJanela(); guardarVarios(onde, m, l); if (aba !== 'revisar') irPara('materia', encodeURIComponent(m.id) + '/cartoes'); };
+  });
+}
+/* se a pessoa trocou de ambiente enquanto a IA trabalhava, guarda no ambiente em que ela pediu */
+async function guardarVarios(onde, m, novos) {
+  const q = agora(), feitos = novos.map(x => Object.assign({id: novoId(), criadoEm: q, atualizadoEm: q, autor: onde.includes(':g:') && usuario ? String(usuario.nome || '').split(' ')[0] : ''}, x));
+  if (usuario && chaveCache() === onde) { D.c[m.id] = normC(D.c[m.id]); D.c[m.id].cartoes.push(...feitos); mudou('c_' + m.id); render(); }
+  else {
+    const c = await kv.get(onde); if (!c || !c.D) return;
+    c.D.c = c.D.c || {}; c.D.c[m.id] = normC(c.D.c[m.id]); c.D.c[m.id].cartoes.push(...feitos);
+    c.R = c.R || {}; c.R['c_' + m.id] = Object.assign({versao: 0}, c.R['c_' + m.id], {sujo: true}); await kv.set(onde, c);
+  }
+  toast(plural(feitos.length, 'cartão guardado', 'cartões guardados') + ' em ' + m.nome + '.');
+}
+
+/* ---------- plano até a prova ---------- */
+const nomeProva = p => { const m = matPorId(p.materiaId); return p.titulo || (TIPOS_PROVA[p.tipo] || 'Prova') + (m ? ' de ' + m.nome : ''); };
+const feito = a => !!(D.r.a[a.id] || {}).f;
+function marcarAssunto(id, v) { D.r.a[id] = {f: v ? 1 : 0, at: agora()}; mudou(meuR()); }
+/* espalha de novo o que ainda não foi feito, de hoje até a prova */
+function redividir(p) {
+  const falta = (p.assuntos || []).filter(a => !feito(a)), dias = C.dividirPelosDias(falta.length, hojeISO(), p.data);
+  falta.forEach((a, i) => { a.dia = dias[i]; }); p.atualizadoEm = agora();
+}
+function janelaPlano(p, rascunho) {
+  const tem = (p.assuntos || []).length, m = matPorId(p.materiaId) || {};
+  const cab = '<h3 style="margin-bottom:4px">Plano de estudo</h3><p class="nota-ap" style="margin:0 0 16px">' + esc(nomeProva(p)) + ' · ' + faltaTx(p.data).toLowerCase() + (tem ? ' · ' + p.assuntos.filter(feito).length + ' de ' + tem + ' feitos' : '') + '</p>';
+  if (!tem || rascunho !== undefined) {
+    abrirJanela(cab + '<form id="fPl"><div class="campo"><label for="plTx">O que cai (um assunto por linha)</label><textarea class="in" id="plTx" style="min-height:180px" placeholder="Leis de Newton&#10;Atrito&#10;Plano inclinado">' + esc(rascunho !== undefined ? rascunho : C.separarAssuntos(p.conteudo).join('\n')) + '</textarea></div><p class="erro-ap" id="plErro" role="alert" hidden></p><div class="jan-ac"><button type="button" class="bt bt-bor" id="plIA" style="margin-right:auto">' + icone('ia') + 'Montar com IA</button><button type="button" class="bt bt-bor" data-fechar>Cancelar</button><button class="bt bt-esc" type="submit">Dividir pelos dias</button></div></form>', j => {
+      const tx = j.querySelector('#plTx'), er = j.querySelector('#plErro');
+      const falhou = h => { er.innerHTML = h; er.hidden = false; };
+      j.querySelector('#plIA').onclick = async e => {
+        const bt = e.currentTarget; bt.disabled = true; bt.innerHTML = '<span class="carreg"></span> Montando…'; er.hidden = true; let x = {};
+        try { x = (await chamar('/estudo/assuntos', {materia: m.nome, conteudo: tx.value.trim() || p.conteudo, materiais: itensDe(p.materiaId).filter(i => i.titulo || i.texto).slice(0, 20).map(i => ({titulo: i.titulo, texto: String(i.texto || '').slice(0, 700)}))})).j; } catch (y) { if (y.message === '401') return; }
+        if (!j.isConnected) return;
+        bt.disabled = false; bt.innerHTML = icone('ia') + 'Montar com IA';
+        if (x.ok) { tx.value = x.assuntos.join('\n'); toast('Confira a lista e divida pelos dias.'); }
+        else falhou(x.precisa_plano ? verPlanos(x.erro) : esc(x.erro || 'Não consegui agora. Tente de novo.'));
+      };
+      j.querySelector('#fPl').onsubmit = e => {
+        e.preventDefault();
+        const l = C.separarAssuntos(tx.value); if (!l.length) { falhou('Escreva pelo menos um assunto.'); return tx.focus(); }
+        /* assunto que já existia continua o mesmo, com o que já foi feito */
+        const antes = new Map((p.assuntos || []).map(a => [a.tx.toLowerCase(), a]));
+        p.assuntos = l.map(x => antes.get(x.toLowerCase()) || {id: novoId(), tx: x}); redividir(p); mudou('meta'); render(); janelaPlano(p);
+      };
+    });
+    return;
+  }
+  const lista = p.assuntos.slice().sort((a, b) => String(a.dia).localeCompare(String(b.dia)));
+  abrirJanela(cab + '<div>' + lista.map(a => '<div class="tarefa-ap"><label><input type="checkbox" data-feito="' + esc(a.id) + '"' + (feito(a) ? ' checked' : '') + '><span class="' + (feito(a) ? 'feito' : '') + '">' + esc(a.tx) + (!feito(a) && a.dia < hojeISO() ? '<small class="atraso">Ficou para trás</small>' : '') + '</span></label><input class="in" type="date" aria-label="Dia de estudar" data-dia="' + esc(a.id) + '" value="' + esc(a.dia) + '" max="' + esc(p.data) + '"></div>').join('') + '</div><div class="jan-ac" style="margin-top:16px"><button type="button" class="bt bt-bor" id="plLista" style="margin-right:auto">Editar lista</button><button type="button" class="bt bt-bor" id="plDe">Dividir de novo</button><button type="button" class="bt bt-esc" data-fechar>Pronto</button></div>', j => {
+    j.onchange = e => {
+      const f = e.target.dataset.feito, d = e.target.dataset.dia;
+      if (f) { marcarAssunto(f, e.target.checked); render(); janelaPlano(p); }
+      if (d && e.target.value) { p.assuntos.find(a => a.id === d).dia = e.target.value; p.atualizadoEm = agora(); mudou('meta'); render(); }
+    };
+    j.querySelector('#plLista').onclick = () => janelaPlano(p, lista.map(a => a.tx).join('\n'));
+    j.querySelector('#plDe').onclick = () => { redividir(p); mudou('meta'); render(); janelaPlano(p); toast('O que falta foi dividido de hoje até a prova.'); };
+  });
+}
+function renderEstudarHoje() {
+  const cx = $('#estudarHoje'), hj = hojeISO(), prox = provas().filter(p => diasAte(p.data) >= 0), nC = cartoesHoje().length;
+  const doDia = prox.flatMap(p => (p.assuntos || []).filter(a => feito(a) ? isoLocal(D.r.a[a.id].at) === hj : a.dia <= hj).map(a => ({a, p}))).sort((x, y) => feito(x.a) - feito(y.a) || String(x.a.dia).localeCompare(String(y.a.dia)));
+  const atraso = doDia.filter(x => !feito(x.a) && x.a.dia < hj).length, semPlano = prox.find(p => !(p.assuntos || []).length && diasAte(p.data) > 0 && diasAte(p.data) <= 30);
+  let h = '';
+  if (nC) h += '<div class="linha-ap" style="margin-bottom:8px"><div><b>' + plural(nC, 'cartão para revisar', 'cartões para revisar') + '</b><small>Poucos minutos por dia bastam</small></div><button class="bt bt-esc" type="button" data-ap="revisar">Revisar</button></div>';
+  h += doDia.slice(0, 8).map(({a, p}) => '<div class="tarefa-ap"><label><input type="checkbox" data-ap-feito="' + esc(a.id) + '"' + (feito(a) ? ' checked' : '') + '><span><span class="' + (feito(a) ? 'feito' : '') + '">' + esc(a.tx) + '</span><small' + (!feito(a) && a.dia < hj ? ' class="atraso"' : '') + '>' + esc(nomeProva(p)) + ', ' + faltaTx(p.data).toLowerCase() + (!feito(a) && a.dia < hj ? ' · ficou para trás' : '') + '</small></span></label></div>').join('') + (doDia.length > 8 ? '<p class="nota-ap">E mais ' + (doDia.length - 8) + '. Veja o plano completo na agenda de provas.</p>' : '');
+  if (atraso > 1) h += '<button class="bt bt-bor" type="button" data-ap="reorganizar" style="margin-top:10px;min-height:44px">Dividir de novo o que ficou para trás</button>';
+  if (semPlano && doDia.length < 4) h += '<div class="linha-ap" style="margin-top:' + (h ? 8 : 0) + 'px"><div><b>' + esc(nomeProva(semPlano)) + ' ' + faltaTx(semPlano.data).toLowerCase() + '</b><small>Divida o que cai pelos dias que faltam</small></div><button class="bt bt-bor" type="button" data-ap="plano" data-id="' + esc(semPlano.id) + '">Montar plano</button></div>';
+  if (!h && prox.some(p => (p.assuntos || []).length)) h = '<p style="margin:0;color:var(--mut)">Nada pendente para hoje. O próximo assunto do plano aparece aqui no dia dele.</p>';
+  cx.hidden = !h; cx.innerHTML = h && '<h2>' + icone('saber') + 'Estudar hoje</h2>' + h;
+}
+$('#estudarHoje').addEventListener('change', e => { const id = e.target.dataset.apFeito; if (id) { marcarAssunto(id, e.target.checked); renderPainel(); } });
+
+/* ---------- abas da matéria: materiais, cartões, notas e faltas ---------- */
+const dec = n => (Math.round(n * 10) / 10).toLocaleString('pt-BR');
+const alvoDe = m => C.lerNota(m.alvo) || 6;
+const contaDe = m => C.media(provas().filter(p => p.materiaId === m.id), alvoDe(m));
+function mediaTx(m) { if (amb === 'grupo') return ''; const x = contaDe(m).media; return x === null ? '' : '<span>Média ' + dec(x) + '</span>'; }
+function renderAbasMateria(m) {
+  const pessoal = amb === 'pessoal'; if (!pessoal && abaMat === 'notas') abaMat = 'materiais';
+  const abas = [['materiais', 'Materiais'], ['cartoes', 'Cartões']].concat(pessoal ? [['notas', 'Notas e faltas']] : []);
+  $('#segMat').innerHTML = abas.map(([k, n]) => '<button type="button" data-ap="aba" data-id="' + k + '" aria-pressed="' + (k === abaMat) + '">' + n + '</button>').join('');
+  $('#matMateriais').hidden = abaMat !== 'materiais'; $('#matCartoes').hidden = abaMat !== 'cartoes'; $('#matNotas').hidden = abaMat !== 'notas';
+  if (abaMat === 'cartoes') renderCartoesMat(m);
+  /* quem está digitando uma nota não perde o que escreveu quando a sincronização chega */
+  if (abaMat === 'notas' && !$('#matNotas').contains(document.activeElement)) renderNotas(m);
+}
+function renderCartoesMat(m) {
+  const l = cartoesDe(m.id).sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm))), n = cartoesHoje(m.id).length;
+  $('#matCartoes').innerHTML = '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">' + (n ? '<button class="bt bt-esc" type="button" data-ap="revisar" data-id="' + esc(m.id) + '">' + icone('play') + 'Revisar ' + n + '</button>' : '') +
+    '<button class="bt ' + (n ? 'bt-bor' : 'bt-esc') + '" type="button" data-ap="ia" data-mid="' + esc(m.id) + '">' + icone('ia') + 'Criar com IA</button><button class="bt bt-bor" type="button" data-ap="cartao" data-mid="' + esc(m.id) + '">' + icone('mais') + 'Criar cartão</button>' + (C.montarSimulado(cartoesDe(m.id), 1).length ? '<button class="bt bt-bor" type="button" data-ap="simulado" data-id="' + esc(m.id) + '">Fazer simulado</button>' : '') + '</div>' +
+    (l.length ? '<div class="linhas">' + l.map(c => { const p = D.r.c[c.id]; return '<div class="linha-ap"><div><b>' + esc(c.p) + '</b><small style="font-size:14px">' + esc(c.r) + '</small><small style="display:block;margin-top:4px">' + (!p ? 'Novo' : p.em <= hojeISO() ? 'Para hoje' : 'Volta ' + faltaTx(p.em).toLowerCase()) + (c.ia ? ' · criado com IA' : '') + (amb === 'grupo' && c.autor ? ' · ' + esc(c.autor) : '') + '</small></div><button class="bt bt-ic" style="width:44px" type="button" data-ap="editar-cartao" data-id="' + esc(c.id) + '" aria-label="Editar cartão">' + icone('lapis') + '</button></div>'; }).join('') + '</div>'
+      : '<div class="vazio">Nenhum cartão nesta matéria. Crie à mão ou peça para a IA criar a partir de um material.</div>');
+}
+function renderNotas(m) {
+  const cx = $('#matNotas'), ps = provas().filter(p => p.materiaId === m.id), k = contaDe(m), alvo = alvoDe(m), a = dec(alvo);
+  const fala = !ps.length ? 'Marque as provas e trabalhos para acompanhar a média.' : k.media === null ? 'Preencha a primeira nota para ver a média.'
+    : k.precisa === null ? (k.media + 1e-9 >= alvo ? 'Você passou da média ' + a + '.' : 'Faltaram ' + dec(alvo - k.media) + ' para a média ' + a + '.')
+    : k.precisa <= 1e-9 ? 'Você já garantiu a média ' + a + ', mesmo se zerar o que falta.' : k.precisa > 10 ? 'Só com o que está marcado não dá para chegar em ' + a + '. Veja se há recuperação ou outra avaliação.'
+    : 'Para fechar em ' + a + ', tire ' + dec(Math.ceil(k.precisa * 10 - 1e-9) / 10) + (k.falta > 0 && ps.filter(p => !String(p.nota || '').trim()).length > 1 ? ' em média no que falta.' : ' na que falta.');
+  const f = C.faltas(Number(m.aulas), Number(m.limFaltas) || 25, Number(m.faltas) || 0);
+  const linha = p => '<div class="notas-l"><div style="overflow-wrap:anywhere"><b style="font-size:14.5px">' + esc(p.titulo || TIPOS_PROVA[p.tipo] || 'Prova') + '</b><small>' + new Date(p.data + 'T12:00:00').toLocaleDateString('pt-BR') + '</small></div>' + [['nota', 'Nota', 20], ['vale', 'Vale', 5], ['peso', 'Peso', 5]].map(([c, r, n]) => '<input class="in" inputmode="decimal" maxlength="' + n + '" data-nota="' + c + '" data-id="' + esc(p.id) + '" aria-label="' + r + ' de ' + esc(p.titulo || TIPOS_PROVA[p.tipo] || 'Prova') + '" placeholder="' + (c === 'nota' ? '–' : c === 'vale' ? '10' : '1') + '" value="' + esc(p[c] == null ? '' : p[c]) + '">').join('') + '</div>';
+  cx.innerHTML = '<div class="dois"><div class="card"><div class="topo-ap" style="margin-bottom:14px"><div><b>' + (k.media === null ? 'Sem média ainda' : 'Média ' + dec(k.media)) + '</b><p>' + esc(fala) + '</p></div><div style="flex:0 0 130px"><div class="campo" style="margin:0"><label for="ntAlvo">Média para passar</label><input class="in" id="ntAlvo" inputmode="decimal" maxlength="4" placeholder="6" value="' + esc(m.alvo || '') + '"></div></div></div>' +
+    (ps.length ? '<div class="notas-t"><div class="notas-l notas-cab"><span>Avaliação</span><span>Nota</span><span>Vale</span><span>Peso</span></div>' + ps.map(linha).join('') + '</div>' : '') + '<button class="bt bt-bor" type="button" data-acao="prova-mat" style="margin-top:14px;min-height:44px">' + icone('mais') + 'Prova ou trabalho</button></div>' +
+    '<div class="card"><h2>' + icone('eu') + 'Faltas</h2><div class="conta"><button class="bt bt-ic" type="button" data-ap="falta" data-id="-1" aria-label="Tirar uma falta"' + (Number(m.faltas) > 0 ? '' : ' disabled') + '>−</button><b>' + (Number(m.faltas) || 0) + '</b><button class="bt bt-ic" type="button" data-ap="falta" data-id="1" aria-label="Somar uma falta">+</button><span style="color:var(--mut);font-size:14px">' + (Number(m.faltas) === 1 ? 'aula perdida' : 'aulas perdidas') + '</span></div>' +
+    '<p style="margin:12px 0 16px' + (f && f.restam < 0 ? ';color:var(--perigo)' : '') + '">' + (!f ? 'Informe quantas aulas a matéria tem no período para ver o seu limite.' : f.restam > 0 ? 'Você ainda pode faltar <b>' + plural(f.restam, 'aula', 'aulas') + '</b>. O limite é ' + f.pode + '.' : f.restam === 0 ? '<b>Você chegou ao limite</b> de ' + plural(f.pode, 'falta', 'faltas') + '.' : '<b>Você passou do limite</b> de ' + plural(f.pode, 'falta', 'faltas') + '. Fale com a secretaria.') + '</p>' +
+    '<div class="campos3"><div class="campo" style="margin:0"><label for="ntAulas">Aulas no período</label><input class="in" id="ntAulas" inputmode="numeric" maxlength="4" placeholder="Ex.: 60" value="' + esc(m.aulas || '') + '"></div><div class="campo" style="margin:0"><label for="ntLim">Pode faltar (%)</label><input class="in" id="ntLim" inputmode="numeric" maxlength="3" placeholder="25" value="' + esc(m.limFaltas || '') + '"></div></div></div></div>';
+}
+$('#matNotas').addEventListener('change', e => {
+  const m = matPorId(materiaAberta), i = e.target, v = i.value.trim(); if (!m) return;
+  const p = i.dataset.nota && D.meta.provas.find(x => x.id === i.dataset.id);
+  if (p) {
+    p[i.dataset.nota] = v; p.atualizadoEm = agora();
+    if (i.dataset.nota === 'nota' && v && /^[\d.,/ ]+$/.test(v) && C.lerNota(v, p.vale) === null) toast('Essa nota passa do valor da prova. Confira a coluna Vale.');
+  } else {
+    if (i.id === 'ntAlvo') { if (v && !C.lerNota(v)) { i.value = m.alvo || ''; return toast('Use uma média de 0 a 10.'); } m.alvo = v; }
+    if (i.id === 'ntAulas') m.aulas = Math.max(0, parseInt(v, 10) || 0) || '';
+    if (i.id === 'ntLim') m.limFaltas = Math.min(100, Math.max(0, parseInt(v, 10) || 0)) || '';
+    m.atualizadoEm = agora();
+  }
+  mudou('meta');
+  /* espera o foco chegar ao próximo campo e o devolve depois de redesenhar */
+  setTimeout(() => {
+    const a = document.activeElement, dentro = $('#matNotas').contains(a), sel = dentro && (a.id ? '#' + a.id : a.dataset.nota ? '[data-nota="' + a.dataset.nota + '"][data-id="' + CSS.escape(a.dataset.id) + '"]' : '');
+    if (aba !== 'materia' || abaMat !== 'notas' || (dentro && a.value !== a.defaultValue)) return;
+    renderNotas(m); const n = sel && $('#matNotas ' + sel); if (n) { n.focus({preventScroll: true}); if (n.select) n.select(); }
+  }, 0);
+});
+
+/* ---------- aviso de prova no aparelho, mesmo com o Study fechado ---------- */
+const ehIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const aceitaAviso = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && (!ehIOS() || instalado());
+let avisosEstado = null;
+/* usa o mesmo registro do NowFind (escopo "/"): um aparelho com os dois abertos recebe um aviso só */
+async function registroAvisos() {
+  let r = await navigator.serviceWorker.getRegistration('/');
+  if (!r || new URL(r.scope).pathname !== '/') r = await navigator.serviceWorker.register('/sw.js', {scope: '/'});
+  if (!r.active) await new Promise((ok, no) => { const w = r.installing || r.waiting; if (!w) return ok(); setTimeout(() => no(new Error('demorou')), 20000); w.addEventListener('statechange', () => { if (w.state === 'activated') ok(); if (w.state === 'redundant') no(new Error('redundante')); }); });
+  return r;
+}
+async function lerAvisos() {
+  let s = null;
+  if (aceitaAviso() && Notification.permission === 'granted') { const r = await navigator.serviceWorker.getRegistration('/'); if (r && new URL(r.scope).pathname === '/') s = await r.pushManager.getSubscription(); }
+  const {j} = await chamar('/push/estado' + (s ? '?endpoint=' + encodeURIComponent(s.endpoint) : ''));
+  if (!j.ok) throw new Error('estado');
+  avisosEstado = {quer: !!Number(j.prefs.provas), aqui: !!(s && j.este_aparelho), aparelhos: Number(j.aparelhos) || 0};
+  return avisosEstado;
+}
+async function ligarAvisos() {
+  /* o pedido de permissão precisa vir direto do toque */
+  const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error(perm === 'denied' ? (ehIOS() ? 'As notificações estão bloqueadas. Em Ajustes › Notificações, procure o Study e permita.' : 'As notificações estão bloqueadas para este site. Toque no ícone ao lado do endereço e permita as notificações.') : 'Para ligar, permita as notificações quando o aparelho perguntar.');
+  const falha = 'Não consegui ligar os avisos agora. Confira a internet e tente de novo.';
+  try {
+    const r = await registroAvisos(), {j: k} = await chamar('/push/chave');
+    if (!k.ok) throw new Error('chave');
+    const b = atob((k.chave + '='.repeat((4 - k.chave.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')), chave = Uint8Array.from(b, c => c.charCodeAt(0));
+    const s = await r.pushManager.getSubscription() || await r.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: chave}), js = s.toJSON();
+    const {j: i} = await chamar('/push/inscrever', {endpoint: js.endpoint, keys: js.keys, agente: navigator.userAgent.slice(0, 150), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo'});
+    const {j: p} = i.ok ? await chamar('/push/prefs', {provas: true}) : {j: {}};
+    if (!p.ok) throw new Error('servidor');
+    try { localStorage.removeItem('nf_push_desligado'); } catch (e) {}
+    await lerAvisos();
+  } catch (e) { throw new Error(falha); }
+}
+async function acaoAvisos(bt, fazer, fim) {
+  bt.disabled = true;
+  try { await fazer(); toast(fim); } catch (e) { toast(e.message.length > 20 ? e.message : 'Não consegui agora. Tente de novo.'); }
+  avisosEstado = null; renderAvisosProva(); if (aba === 'provas') { $('#conviteAvisos').hidden = true; convidarAvisos(); }
+}
+async function renderAvisosProva() {
+  const cx = $('#studyAvisos'), p = t => '<p style="margin:0 0 12px;color:var(--mut);font-size:14px">' + t + '</p>', cab = x => '<h2>Avisos de prova' + (x ? ' <span class="chip">' + x + '</span>' : '') + '</h2>';
+  if (!cx.innerHTML) cx.innerHTML = cab() + p('Verificando…');
+  let e; try { e = await lerAvisos(); } catch (x) { cx.innerHTML = cab() + p('Sem conexão para conferir os avisos.'); return; }
+  const quando = 'Você recebe um aviso 7 dias, 3 dias e 1 dia antes, às 9h, mesmo com o Study fechado.', ligado = e.quer && e.aqui;
+  cx.innerHTML = ligado ? cab('Ligados') + p(quando) + '<button class="bt bt-bor" type="button" id="avDesl">Desligar avisos de prova</button>'
+    : !aceitaAviso() ? cab() + p(ehIOS() ? 'No iPhone, os avisos funcionam com o Study na tela de início. No Safari, toque em Compartilhar, depois em Adicionar à Tela de Início, e abra por esse ícone.' : 'Este navegador não aceita avisos. Use o Chrome, o Edge ou o Firefox atualizados.')
+    : cab() + p(quando + (e.quer && e.aparelhos ? ' Já estão ligados em outro aparelho seu.' : '') + ' Os lembretes dos seus eventos do NowFind chegam por aqui também.') + '<button class="bt bt-esc" type="button" id="avLiga">Ligar neste aparelho</button>';
+  if ($('#avLiga')) $('#avLiga').onclick = ev => acaoAvisos(ev.currentTarget, ligarAvisos, 'Avisos de prova ligados neste aparelho.');
+  if ($('#avDesl')) $('#avDesl').onclick = ev => acaoAvisos(ev.currentTarget, async () => { const {j} = await chamar('/push/prefs', {provas: false}); if (!j.ok) throw new Error('x'); }, 'Avisos de prova desligados em todos os seus aparelhos.');
+}
+async function convidarAvisos() {
+  const cx = $('#conviteAvisos'); let nao = false; try { nao = !!localStorage.getItem('nowfind_estudos_sem_aviso'); } catch (e) {}
+  if (nao || !aceitaAviso() || Notification.permission === 'denied' || !provas().some(p => diasAte(p.data) > 0)) { cx.hidden = true; return; }
+  if (!avisosEstado) { if (convidarAvisos.indo) return; convidarAvisos.indo = true; try { await lerAvisos(); } catch (e) { return; } finally { convidarAvisos.indo = false; } }
+  if (avisosEstado.quer && avisosEstado.aqui) { cx.hidden = true; return; }
+  if (!cx.hidden) return;
+  cx.hidden = false;
+  cx.innerHTML = icone('sino') + '<span>Receba um aviso 7 dias, 3 dias e 1 dia antes de cada prova.</span><button class="bt bt-esc" type="button" id="cvLiga">Ligar avisos</button><button class="bt bt-txt" type="button" id="cvNao">Agora não</button>';
+  $('#cvLiga').onclick = ev => acaoAvisos(ev.currentTarget, ligarAvisos, 'Avisos de prova ligados neste aparelho.');
+  $('#cvNao').onclick = () => { try { localStorage.setItem('nowfind_estudos_sem_aviso', '1'); } catch (e) {} cx.hidden = true; toast('Você pode ligar depois em Configurações.'); };
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.tipo === 'nf-ir' && String(e.data.url).startsWith('/study/#')) location.hash = String(e.data.url).split('#')[1]; });
+
+/* ---------- toques desta parte ---------- */
+const ACOES_AP = {
+  revisar: b => { sessao = null; revisar(b.dataset.id || undefined); },
+  simulado: b => janelaSimulado(b.dataset.id),
+  encerrar, virar: () => { sessao.virou = true; renderRevisar(); const b = $('[data-ap=acertei]'); if (b) b.focus({preventScroll: true}); },
+  errei: () => responderSessao(false), acertei: () => responderSessao(true),
+  opcao: b => {
+    const s = sessao, q = s.fila[s.i], certa = q.opcoes[s.escolha = Number(b.dataset.id)] === q.c.r;
+    /* acerto adianta a revisão só se o cartão era de hoje; erro sempre traz de volta */
+    if (!certa || C.paraHoje([q.c], D.r.c, hojeISO()).length) responder(q.c, certa);
+    if (certa) s.certos++; else s.erros.push(q.c);
+    renderRevisar(); const p = $('[data-ap=proxima]'); if (p) { p.focus({preventScroll: true}); p.scrollIntoView({block: 'nearest'}); }
+  },
+  proxima: () => { sessao.i++; sessao.escolha = null; window.scrollTo(0, 0); fimOuSegue(); },
+  cartao: b => janelaCartao(b.dataset.mid),
+  'editar-cartao': b => { const c = cartoesDe(materiaAberta).find(x => x.id === b.dataset.id); if (c) janelaCartao(materiaAberta, c); },
+  ia: b => janelaIA(b.dataset.mid || (b.dataset.id ? materiaAberta : null), b.dataset.id),
+  plano: b => { const p = D.meta.provas.find(x => x.id === b.dataset.id); if (p) janelaPlano(p); },
+  reorganizar: () => { provas().filter(p => diasAte(p.data) >= 0 && (p.assuntos || []).some(a => !feito(a) && a.dia < hojeISO())).forEach(redividir); mudou('meta'); render(); toast('O que ficou para trás foi dividido até a prova.'); },
+  aba: b => irPara('materia', encodeURIComponent(materiaAberta) + (b.dataset.id === 'materiais' ? '' : '/' + b.dataset.id)),
+  falta: b => { const m = matPorId(materiaAberta); m.faltas = Math.max(0, (Number(m.faltas) || 0) + Number(b.dataset.id)); m.atualizadoEm = agora(); mudou('meta'); renderNotas(m); const n = $('#matNotas [data-ap=falta][data-id="' + b.dataset.id + '"]'); if (n) n.focus(); }
+};
+/* antes dos outros ouvintes: o botão do plano fica dentro do cartão da prova, que também abre ao toque */
+document.addEventListener('click', e => { const b = e.target.closest('[data-ap]'); if (!b || b.disabled) return; e.stopPropagation(); ACOES_AP[b.dataset.ap](b); }, true);
+document.addEventListener('keydown', e => {
+  if (!sessao || aba !== 'revisar' || !$('#janela').hidden || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  const no = s => $('#revisar ' + s), botao = e.target.closest && e.target.closest('button');
+  let b = null;
+  if (e.key === ' ' && !botao) b = no('[data-ap=virar]') || no('[data-ap=proxima]');
+  else if (/^[1-4]$/.test(e.key)) b = sessao.tipo === 'simulado' ? no('[data-ap=opcao][data-id="' + (e.key - 1) + '"]:not(:disabled)') : sessao.virou ? no(e.key === '1' ? '[data-ap=errei]' : e.key === '2' ? '[data-ap=acertei]' : '#nada') : null;
+  if (b) { e.preventDefault(); b.click(); }
+});
 
 /* ---------- post-its ---------- */
 let ideiasOcultas = false, arrasto = null;
@@ -1726,14 +2273,14 @@ async function iniciarSessao(u) {
   $$('[data-min]').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.min) === focoMin)));
   mostrarFoco();
   const c = await kv.get(chaveCache());
-  if (c && c.D) { D = {meta: normMeta(c.D.meta), k: c.D.k || {}}; R = c.R || {}; }
+  if (c && c.D) { D = doCache(c.D); R = c.R || {}; }
   $$('.amb button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.amb === amb)));
   lerHash();
   try { await carregarEspacos(); } catch (e) {}
   avisoServidor();
   if (amb === 'grupo' && !grupos.some(g => g.id === grupoId) && servidorPronto !== null) {
     amb = 'pessoal'; grupoId = null; D = vazio(); R = {};
-    const cp = await kv.get(chaveCache()); if (cp && cp.D) { D = {meta: normMeta(cp.D.meta), k: cp.D.k || {}}; R = cp.R || {}; }
+    const cp = await kv.get(chaveCache()); if (cp && cp.D) { D = doCache(cp.D); R = cp.R || {}; }
   }
   montarSelGrupo();
   await abrirAmbiente(amb, grupoId);

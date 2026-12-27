@@ -158,15 +158,18 @@ self.addEventListener('pushsubscriptionchange', function(event){
 
 self.addEventListener('notificationclick', function(event){
   event.notification.close();
+  /* aviso de prova abre o Study; os outros, o NowFind */
+  var alvo = String((event.notification.data && event.notification.data.url) || ''), estudo = alvo.indexOf('/study/') === 0;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true })
       .then(function(lista){
         var app = lista.find(function(cliente){
           var url = new URL(cliente.url);
           return url.origin === self.location.origin &&
-            (url.pathname === '/' || url.pathname === '/index.html');
+            (estudo ? url.pathname.indexOf('/study/') === 0 : url.pathname === '/' || url.pathname === '/index.html');
         });
-        return app ? app.focus() : self.clients.openWindow('/');
+        if (app && estudo) app.postMessage({ tipo: 'nf-ir', url: alvo });
+        return app ? app.focus() : self.clients.openWindow(estudo ? alvo : '/');
       })
   );
 });

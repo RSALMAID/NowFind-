@@ -2,7 +2,7 @@
    A política promete avisar no app quando algo importante muda. O aviso curto aparece uma vez neste aparelho;
    na central do sino, a mudança fica até a pessoa abrir. */
 (function(){
-  var VERSAO = '2026-12-27-study', LIDA = 'nowfind_politica', AVISADA = 'nowfind_politica_avisada';
+  var VERSAO = '2026-12-27-aprender', LIDA = 'nowfind_politica', AVISADA = 'nowfind_politica_avisada';
   function valor(k, v){ try { if (v) localStorage.setItem(k, v); return localStorage.getItem(k) || ''; } catch(e){ return VERSAO; } }
   if (valor(LIDA) >= VERSAO) return;
   function ler(){ valor(LIDA, VERSAO); window.open('/privacidade.html#arquivos', '_blank', 'noopener'); if (window.nfPintarSino) nfPintarSino(); }
