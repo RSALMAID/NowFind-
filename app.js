@@ -18886,7 +18886,10 @@ var NFCalculo = (function () {
       S.ctx.registros = S.ctx.registros.filter(function (x) { return x.id !== reg.id; }); S.ctx.tarefas = S.ctx.tarefas.filter(function (x) { return x.diag_id !== reg.id; });
       S.aba = reg.tipo; S.editor = null; desenhar();
     });
-    fim.appendChild(ex); barra.appendChild(fim); corpo.appendChild(barra);
+    fim.appendChild(ex);
+    /* no celular o Excluir fica no fim da página: na barra ele quebrava a linha e cobria a tela */
+    if (window.matchMedia('(max-width:660px)').matches) { fim.className = 'nf-dg-excluir'; corpo.append(fim, barra); }
+    else { barra.appendChild(fim); corpo.appendChild(barra); }
     atualizarBadge();
   }
 
