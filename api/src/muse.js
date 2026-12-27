@@ -1,70 +1,18 @@
-// Conexão com a IA pessoal do usuário (Muse da Meta, ou qualquer cliente MCP).
-// O NowFind não roda IA aqui: só responde pedidos de quem tem um acesso válido.
-// Disponível só no plano Pro. Cada acesso é um token pessoal, guardado em hash e revogável.
+// Servidor de ferramentas do NowFind para a IA da pessoa (Muse), no padrão MCP.
+// O NowFind não roda IA aqui: só responde pedidos de quem recebeu permissão (permissao.js). Só no plano Pro.
+import { aleatorio, conexaoDoToken, enderecoDaDescoberta } from './permissao.js';
 
 const VERSOES_MCP = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
-const LIMITE_POR_MINUTO = 60;
-const MAX_ACESSOS = 5;
+/* teto por pessoa: um agente travado repetindo pedidos não gasta a cota da Cloudflare de todo mundo */
+const LIMITE_MINUTO = 60, LIMITE_DIA = 500;
+const TAMANHO_MAX = 1800000; /* o mesmo limite de /api/conta/dados: acima disso o app não sincroniza */
+const TENTATIVAS = 12;
 const STATUS_FEITO = ['realizado', 'validado'];
 const AMBIENTES = ['pessoal', 'profissional'];
 
 const aparar = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
-const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-const sha256 = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
-function aleatorio(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return hex(a); }
-
-export async function garantirConexoes(db) {
-  await db.batch([
-    db.prepare('CREATE TABLE IF NOT EXISTS conexoes_ia (id TEXT PRIMARY KEY, usuario_id TEXT NOT NULL, nome TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, criado_em TEXT NOT NULL, ultimo_uso TEXT, revogado_em TEXT)'),
-    db.prepare('CREATE INDEX IF NOT EXISTS conexoes_ia_usuario ON conexoes_ia(usuario_id)'),
-    db.prepare('CREATE TABLE IF NOT EXISTS conexoes_ia_log (id INTEGER PRIMARY KEY AUTOINCREMENT, conexao_id TEXT NOT NULL, usuario_id TEXT NOT NULL, acao TEXT NOT NULL, detalhe TEXT, criado_em TEXT NOT NULL)'),
-    db.prepare('CREATE INDEX IF NOT EXISTS conexoes_ia_log_usuario ON conexoes_ia_log(usuario_id, criado_em)'),
-    db.prepare('CREATE TABLE IF NOT EXISTS conexoes_ia_uso (conexao_id TEXT NOT NULL, minuto TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (conexao_id, minuto))')
-  ]);
-}
-
-export function apagarConexoes(db, usuarioId) {
-  return [
-    db.prepare('DELETE FROM conexoes_ia_uso WHERE conexao_id IN (SELECT id FROM conexoes_ia WHERE usuario_id = ?)').bind(usuarioId),
-    db.prepare('DELETE FROM conexoes_ia_log WHERE usuario_id = ?').bind(usuarioId),
-    db.prepare('DELETE FROM conexoes_ia WHERE usuario_id = ?').bind(usuarioId)
-  ];
-}
-
-/* ---------- telas do app: listar, criar e revogar acessos ---------- */
-export async function rotasConexoes({ env, u, request, url, json, planoDe }) {
-  const db = env.DB;
-  await garantirConexoes(db);
-  const agora = new Date().toISOString();
-
-  if (request.method === 'GET' && url.pathname === '/api/conta/conexoes-ia') {
-    const plano = await planoDe(env, u.id);
-    const lista = (await db.prepare('SELECT id, nome, criado_em, ultimo_uso FROM conexoes_ia WHERE usuario_id = ? AND revogado_em IS NULL ORDER BY criado_em DESC').bind(u.id).all()).results || [];
-    const log = (await db.prepare('SELECT l.acao, l.detalhe, l.criado_em, c.nome FROM conexoes_ia_log l LEFT JOIN conexoes_ia c ON c.id = l.conexao_id WHERE l.usuario_id = ? ORDER BY l.id DESC LIMIT 20').bind(u.id).all()).results || [];
-    return json({ ok: true, liberado: plano === 'pro', endereco: new URL('/mcp', request.url).toString(), conexoes: lista, log });
-  }
-
-  if (request.method === 'POST' && url.pathname === '/api/conta/conexoes-ia/criar') {
-    if ((await planoDe(env, u.id)) !== 'pro') return json({ ok: false, erro: 'A conexão com a sua IA faz parte do plano Pro.' }, 403);
-    const b = await request.json().catch(() => ({}));
-    const nome = aparar(b.nome, 40) || 'Muse';
-    const ativos = await db.prepare('SELECT COUNT(*) n FROM conexoes_ia WHERE usuario_id = ? AND revogado_em IS NULL').bind(u.id).first();
-    if (Number(ativos?.n || 0) >= MAX_ACESSOS) return json({ ok: false, erro: 'Você já tem ' + MAX_ACESSOS + ' acessos ativos. Revogue um antes de criar outro.' }, 400);
-    const token = 'nf_' + aleatorio(24);
-    const id = 'cx' + aleatorio(8);
-    await db.prepare('INSERT INTO conexoes_ia (id, usuario_id, nome, token_hash, criado_em) VALUES (?, ?, ?, ?, ?)').bind(id, u.id, nome, await sha256(token), agora).run();
-    return json({ ok: true, id, nome, token, endereco: new URL('/mcp', request.url).toString() });
-  }
-
-  if (request.method === 'POST' && url.pathname === '/api/conta/conexoes-ia/revogar') {
-    const b = await request.json().catch(() => ({}));
-    const r = await db.prepare('UPDATE conexoes_ia SET revogado_em = ? WHERE id = ? AND usuario_id = ? AND revogado_em IS NULL').bind(agora, aparar(b.id, 40), u.id).run();
-    if (!r.meta || !r.meta.changes) return json({ ok: false, erro: 'Acesso não encontrado.' }, 404);
-    return json({ ok: true });
-  }
-
-  return json({ ok: false, erro: 'Rota não encontrada.' }, 404);
-}
+const semAcento = v => aparar(v, 200).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const estadoDe = p => (p.ciclo && p.ciclo.estado) || 'ativo';
 
 /* ---------- datas no horário de Brasília ---------- */
 function hojeBR() {
@@ -108,6 +56,17 @@ const FERRAMENTAS = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true }
   },
   {
+    name: 'create_project',
+    title: 'Criar projeto',
+    description: 'Cria um projeto do usuário no NowFind (não cria em equipes). Para pôr tarefas nele, use create_task com o id devolvido. Se já existir um projeto com o mesmo nome no ambiente, não cria outro e devolve o que existe.',
+    inputSchema: { type: 'object', properties: {
+      nome: { type: 'string', minLength: 1, maxLength: 120 },
+      ambiente: { type: 'string', enum: AMBIENTES, description: 'Padrão: pessoal.' },
+      objetivo: { type: 'string', maxLength: 1500, description: 'O que precisa estar pronto para o projeto terminar.' }
+    }, required: ['nome'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true }
+  },
+  {
     name: 'list_projects',
     title: 'Listar projetos',
     description: 'Lista os projetos do usuário no NowFind, com quantas tarefas estão abertas em cada um.',
@@ -119,17 +78,18 @@ const FERRAMENTAS = [
 class ErroUso extends Error {}
 
 function acharProjeto(dados, ref) {
-  const lista = Array.isArray(dados.projetos) ? dados.projetos : [];
-  const alvo = aparar(ref, 120).toLowerCase();
+  const lista = (Array.isArray(dados.projetos) ? dados.projetos : []).filter(p => p && p.id).sort((a, b) => (estadoDe(a) !== 'ativo') - (estadoDe(b) !== 'ativo'));
+  const alvo = semAcento(ref);
   if (!alvo) return null;
-  const p = lista.find(x => x && x.id === ref) || lista.find(x => x && String(x.nome || '').trim().toLowerCase() === alvo);
+  const p = lista.find(x => x.id === ref) || lista.find(x => semAcento(x.nome) === alvo);
   if (p) return p;
-  const parecidos = lista.filter(x => x && String(x.nome || '').toLowerCase().includes(alvo));
+  const parecidos = lista.filter(x => semAcento(x.nome).includes(alvo));
   if (parecidos.length === 1) return parecidos[0];
   const nomes = lista.slice(0, 15).map(x => x.nome).filter(Boolean).join(', ');
-  throw new ErroUso('Projeto "' + aparar(ref, 60) + '" não encontrado.' + (nomes ? ' Projetos existentes: ' + nomes + '.' : ' Não há projetos.'));
+  throw new ErroUso('Projeto "' + aparar(ref, 60) + '" não encontrado.' + (nomes ? ' Projetos existentes: ' + nomes + '.' : ' Não há projetos.') + ' Para criar, use create_project.');
 }
 
+const resumoProjeto = p => ({ id: p.id, nome: p.nome || '', ambiente: p.tipo || 'pessoal', estado: estadoDe(p) });
 function resumoTarefa(i, projetos) {
   const p = projetos.find(x => x && x.id === i.projetoId);
   return { id: i.id, titulo: i.texto || '', status: i.status || 'afazer', ambiente: i.tipo || 'pessoal', prazo: i.prazo || null, urgente: !!i.urgente, projeto: p ? p.nome : null };
@@ -142,7 +102,7 @@ function executarLeitura(nome, args, dados) {
 
   if (nome === 'list_projects') {
     const lista = projetos.filter(p => !args.ambiente || (p.tipo || 'pessoal') === args.ambiente).map(p => ({
-      id: p.id, nome: p.nome || '', ambiente: p.tipo || 'pessoal', estado: (p.ciclo && p.ciclo.estado) || 'ativo',
+      ...resumoProjeto(p),
       abertas: itens.filter(i => i.projetoId === p.id && !STATUS_FEITO.includes(i.status)).length
     }));
     return { projetos: lista, total: lista.length };
@@ -153,13 +113,15 @@ function executarLeitura(nome, args, dados) {
   const limite = Math.min(100, Math.max(1, parseInt(args.limite, 10) || 50));
   const hoje = hojeBR(), fimSemana = somarDias(hoje, 7);
   const proj = args.projeto ? acharProjeto(dados, args.projeto) : null;
+  /* como no app: projeto pausado ou encerrado sai das listas do dia */
+  const parados = new Set(projetos.filter(p => estadoDe(p) !== 'ativo').map(p => p.id));
   const lista = itens.filter(i => {
     const feita = STATUS_FEITO.includes(i.status), temData = /^\d{4}-\d{2}-\d{2}$/.test(i.prazo || '');
     if (args.ambiente && (i.tipo || 'pessoal') !== args.ambiente) return false;
     if (proj && i.projetoId !== proj.id) return false;
     if (filtro === 'todas') return true;
     if (filtro === 'feitas') return feita;
-    if (feita) return false;
+    if (feita || (!proj && parados.has(i.projetoId))) return false;
     if (filtro === 'atrasadas') return temData && i.prazo < hoje;
     if (filtro === 'hoje') return temData && i.prazo === hoje;
     if (filtro === 'semana') return temData && i.prazo >= hoje && i.prazo <= fimSemana;
@@ -167,6 +129,9 @@ function executarLeitura(nome, args, dados) {
   }).sort((a, b) => String(a.prazo || '9999').localeCompare(String(b.prazo || '9999')));
   return { hoje, filtro, total: lista.length, tarefas: lista.slice(0, limite).map(i => resumoTarefa(i, projetos)) };
 }
+
+/* igual ao campo simples do app: um "<" continua sendo só um sinal, não vira marcação na tela */
+const textoSimples = v => v.indexOf('<') < 0 ? v : '<div>' + v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>';
 
 function aplicarEscrita(nome, args, dados) {
   dados.itens = Array.isArray(dados.itens) ? dados.itens : [];
@@ -189,32 +154,44 @@ function aplicarEscrita(nome, args, dados) {
     return { resultado: { criada: resumoTarefa(item, dados.projetos) }, log: 'Criou: ' + titulo.slice(0, 80) };
   }
 
+  if (nome === 'create_project') {
+    const titulo = aparar(args.nome, 120);
+    if (!titulo) throw new ErroUso('Informe o nome do projeto.');
+    if (args.ambiente != null && !AMBIENTES.includes(args.ambiente)) throw new ErroUso('Ambiente deve ser "pessoal" ou "profissional".');
+    const tipo = args.ambiente || 'pessoal';
+    const igual = dados.projetos.find(p => p && p.id && (p.tipo || 'pessoal') === tipo && estadoDe(p) !== 'encerrado' && semAcento(p.nome) === semAcento(titulo));
+    if (igual) return { nada: true, resultado: { criado: false, aviso: 'Já existe um projeto com esse nome neste ambiente. Nada foi criado.', projeto: resumoProjeto(igual) } };
+    const projeto = { id: 'p' + Date.now() + aleatorio(3), nome: titulo, tipo, objetivo: textoSimples(aparar(args.objetivo, 1500)), criadoEm: agora, _m: agora };
+    dados.projetos.unshift(projeto);
+    return { resultado: { criado: true, projeto: resumoProjeto(projeto) }, log: 'Criou o projeto: ' + titulo.slice(0, 80) };
+  }
+
   if (nome === 'complete_task') {
     const id = aparar(args.id, 80);
     const item = dados.itens.find(i => i && i.id === id);
     if (!item) throw new ErroUso('Tarefa não encontrada. Use list_tasks para ver os ids.');
-    if (!STATUS_FEITO.includes(item.status)) {
-      item.status = 'realizado';
-      item.concluidoEm = agora;
-      item.atualizadoEm = agora;
-      item._m = agora;
-    }
+    if (STATUS_FEITO.includes(item.status)) return { nada: true, resultado: { concluida: resumoTarefa(item, dados.projetos), aviso: 'Já estava concluída.' } };
+    item.status = 'realizado';
+    item.concluidoEm = item.atualizadoEm = item._m = agora;
     return { resultado: { concluida: resumoTarefa(item, dados.projetos) }, log: 'Concluiu: ' + String(item.texto || '').slice(0, 80) };
   }
   throw new ErroUso('Ferramenta desconhecida.');
 }
 
-/* lê, altera e grava com a versão; se o app salvou no meio, tenta de novo */
+/* lê, altera e grava com a versão. Se o app ou outro pedido gravou no meio, espera um instante e refaz:
+   a IA costuma mandar várias criações ao mesmo tempo, e nenhuma pode se perder. */
 async function escrever(db, usuarioId, fn) {
-  for (let t = 0; t < 4; t++) {
+  for (let t = 0; t < TENTATIVAS; t++) {
+    if (t) await new Promise(r => setTimeout(r, Math.random() * 40 * t));
     const r = await db.prepare('SELECT conteudo, atualizado_em FROM dados_usuario WHERE usuario_id = ?').bind(usuarioId).first();
-    let dados = {};
-    try { dados = r && r.conteudo ? JSON.parse(r.conteudo) : {}; } catch (e) { throw new Error('dados ilegíveis'); }
+    let dados = r && r.conteudo ? JSON.parse(r.conteudo) : {};
     if (!dados || typeof dados !== 'object') dados = {};
     const saida = fn(dados);
+    if (saida.nada) return saida;
     const quando = new Date().toISOString();
     dados._salvoEm = quando;
     const texto = JSON.stringify(dados);
+    if (texto.length > TAMANHO_MAX) throw new ErroUso('A conta chegou ao limite de dados do NowFind. Apague tarefas antigas no app e tente de novo.');
     const g = r
       ? await db.prepare('UPDATE dados_usuario SET conteudo = ?, atualizado_em = ? WHERE usuario_id = ? AND atualizado_em IS ?').bind(texto, quando, usuarioId, r.atualizado_em).run()
       : await db.prepare('INSERT OR IGNORE INTO dados_usuario (usuario_id, conteudo, atualizado_em) VALUES (?, ?, ?)').bind(usuarioId, texto, quando).run();
@@ -228,32 +205,42 @@ async function lerDados(db, usuarioId) {
   try { const d = r && r.conteudo ? JSON.parse(r.conteudo) : {}; return d && typeof d === 'object' ? d : {}; } catch (e) { return {}; }
 }
 
+/* conta o pedido numa linha só por pessoa; no limite, não grava mais nada */
+async function gastar(db, usuarioId) {
+  const dia = hojeBR(), minuto = new Date().toISOString().slice(0, 16);
+  const ok = await db.prepare(
+    'INSERT INTO conexoes_ia_cota (usuario_id, dia, n, minuto, nm) VALUES (?1, ?2, 1, ?3, 1) ' +
+    'ON CONFLICT(usuario_id) DO UPDATE SET n = CASE WHEN dia = ?2 THEN n + 1 ELSE 1 END, nm = CASE WHEN minuto = ?3 THEN nm + 1 ELSE 1 END, dia = ?2, minuto = ?3 ' +
+    'WHERE (dia <> ?2 OR n < ?4) AND (minuto <> ?3 OR nm < ?5) RETURNING n'
+  ).bind(usuarioId, dia, minuto, LIMITE_DIA, LIMITE_MINUTO).first();
+  if (ok) return null;
+  const c = await db.prepare('SELECT dia, n FROM conexoes_ia_cota WHERE usuario_id = ?').bind(usuarioId).first();
+  return c && c.dia === dia && c.n >= LIMITE_DIA
+    ? 'Limite de ' + LIMITE_DIA + ' ações por dia atingido no NowFind. Pare de tentar e avise a pessoa: volta amanhã.'
+    : 'Muitas ações em pouco tempo. Espere um minuto antes de continuar.';
+}
+
 /* ---------- servidor MCP (Streamable HTTP, sem sessão) ---------- */
-const CABECALHOS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, Mcp-Protocol-Version, Mcp-Session-Id', 'Cache-Control': 'no-store' };
-const responder = (obj, status) => new Response(obj == null ? null : JSON.stringify(obj), { status: status || 200, headers: { ...CABECALHOS, ...(obj == null ? {} : { 'Content-Type': 'application/json' }) } });
+const CABECALHOS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, Mcp-Protocol-Version, Mcp-Session-Id', 'Access-Control-Expose-Headers': 'WWW-Authenticate', 'Cache-Control': 'no-store' };
+const responder = (obj, status, mais) => new Response(obj == null ? null : JSON.stringify(obj), { status: status || 200, headers: { ...CABECALHOS, ...(obj == null ? {} : { 'Content-Type': 'application/json' }), ...mais } });
 const erroRpc = (id, code, message) => ({ jsonrpc: '2.0', id: id == null ? null : id, error: { code, message } });
 const texto = (obj, isError) => ({ content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj, null, 1) }], ...(typeof obj === 'object' && !isError ? { structuredContent: obj } : {}), isError: !!isError });
 
 export async function rotaMcp(request, env, { planoDe }) {
-  if (request.method === 'OPTIONS') return new Response(null, { headers: CABECALHOS });
+  const db = env.DB, token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const cx = await conexaoDoToken(db, token);
+  if (!cx) {
+    return responder(erroRpc(null, -32001, 'Permissão ausente, vencida ou desligada. Conecte o NowFind de novo.'), 401, {
+      'WWW-Authenticate': 'Bearer ' + (token ? 'error="invalid_token", ' : '') + 'resource_metadata="' + enderecoDaDescoberta(new URL(request.url).origin) + '"'
+    });
+  }
   if (request.method !== 'POST') return new Response('Use POST.', { status: 405, headers: { ...CABECALHOS, Allow: 'POST, OPTIONS' } });
 
-  const db = env.DB;
-  await garantirConexoes(db);
-  const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
-  const sem = msg => new Response(JSON.stringify(erroRpc(null, -32001, msg)), { status: 401, headers: { ...CABECALHOS, 'Content-Type': 'application/json', 'WWW-Authenticate': 'Bearer realm="NowFind"' } });
-  if (!/^nf_[0-9a-f]{48}$/.test(token)) return sem('Acesso do NowFind ausente ou inválido. Gere um em Configurações > Conectar minha IA.');
-  const cx = await db.prepare('SELECT id, usuario_id, nome FROM conexoes_ia WHERE token_hash = ? AND revogado_em IS NULL').bind(await sha256(token)).first();
-  if (!cx) return sem('Este acesso foi revogado ou não existe. Gere um novo em Configurações > Conectar minha IA.');
-
-  const minuto = new Date().toISOString().slice(0, 16);
-  const uso = await db.prepare('INSERT INTO conexoes_ia_uso (conexao_id, minuto, n) VALUES (?, ?, 1) ON CONFLICT(conexao_id, minuto) DO UPDATE SET n = n + 1 RETURNING n').bind(cx.id, minuto).first();
-  if (Number(uso?.n || 0) > LIMITE_POR_MINUTO) return responder(erroRpc(null, -32002, 'Muitos pedidos em pouco tempo. Espere um minuto.'), 429);
-
+  const bruto = await request.text();
+  if (bruto.length > 200000) return responder(erroRpc(null, -32600, 'Pedido grande demais.'), 413);
   let corpo;
-  try { corpo = await request.json(); } catch (e) { return responder(erroRpc(null, -32700, 'JSON inválido.'), 400); }
-  const lote = Array.isArray(corpo);
-  const mensagens = lote ? corpo : [corpo];
+  try { corpo = JSON.parse(bruto); } catch (e) { return responder(erroRpc(null, -32700, 'JSON inválido.'), 400); }
+  const lote = Array.isArray(corpo), mensagens = lote ? corpo : [corpo];
   if (!mensagens.length || mensagens.length > 20) return responder(erroRpc(null, -32600, 'Pedido inválido.'), 400);
 
   const respostas = [];
@@ -261,44 +248,44 @@ export async function rotaMcp(request, env, { planoDe }) {
     const r = await tratar(m);
     if (r) respostas.push(r);
   }
-  await db.prepare('UPDATE conexoes_ia SET ultimo_uso = ? WHERE id = ?').bind(new Date().toISOString(), cx.id).run();
-  await db.prepare('DELETE FROM conexoes_ia_uso WHERE minuto < ?').bind(new Date(Date.now() - 10 * 60000).toISOString().slice(0, 16)).run();
+  /* "último uso" só precisa ser aproximado: grava no máximo a cada 10 minutos */
+  if (!cx.ultimo_uso || Date.now() - Date.parse(cx.ultimo_uso) > 600000) {
+    await db.prepare('UPDATE conexoes_ia SET ultimo_uso = ? WHERE id = ?').bind(new Date().toISOString(), cx.id).run();
+  }
   if (!respostas.length) return responder(null, 202);
   return responder(lote ? respostas : respostas[0]);
 
   async function tratar(m) {
     if (!m || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return m && m.id != null ? erroRpc(m.id, -32600, 'Pedido inválido.') : null;
-    const notificacao = m.id === undefined;
-    if (notificacao) return null;
-    const p = m.params || {};
+    if (m.id === undefined) return null; /* notificação não tem resposta */
+    const p = m.params || {}, certo = result => ({ jsonrpc: '2.0', id: m.id, result });
 
     if (m.method === 'initialize') {
-      const versao = VERSOES_MCP.includes(p.protocolVersion) ? p.protocolVersion : VERSOES_MCP[0];
-      return { jsonrpc: '2.0', id: m.id, result: {
-        protocolVersion: versao,
+      return certo({
+        protocolVersion: VERSOES_MCP.includes(p.protocolVersion) ? p.protocolVersion : VERSOES_MCP[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'nowfind', title: 'NowFind', version: '1.0.0' },
-        instructions: 'Ferramentas do NowFind (tarefas e projetos) do próprio usuário. Responda em português. Datas no formato AAAA-MM-DD, horário de Brasília. Antes de concluir uma tarefa, confirme com o usuário qual é.'
-      } };
+        serverInfo: { name: 'nowfind', title: 'NowFind', version: '1.1.0' },
+        instructions: 'Ferramentas do NowFind (tarefas e projetos) do próprio usuário. Responda em português. Datas no formato AAAA-MM-DD, horário de Brasília. Para montar um projeto, use create_project e depois create_task com o id dele. Antes de concluir uma tarefa, confirme com o usuário qual é.'
+      });
     }
-    if (m.method === 'ping') return { jsonrpc: '2.0', id: m.id, result: {} };
-    if (m.method === 'tools/list') return { jsonrpc: '2.0', id: m.id, result: { tools: FERRAMENTAS } };
-    if (m.method === 'tools/call') {
-      const nome = String(p.name || ''), args = p.arguments && typeof p.arguments === 'object' ? p.arguments : {};
-      if (!FERRAMENTAS.some(f => f.name === nome)) return erroRpc(m.id, -32602, 'Ferramenta desconhecida: ' + nome);
-      if ((await planoDe(env, cx.usuario_id)) !== 'pro') return { jsonrpc: '2.0', id: m.id, result: texto('A conexão com a IA faz parte do plano Pro do NowFind. Assine o Pro para usar.', true) };
-      try {
-        if (nome === 'list_tasks' || nome === 'list_projects') {
-          return { jsonrpc: '2.0', id: m.id, result: texto(executarLeitura(nome, args, await lerDados(db, cx.usuario_id))) };
-        }
-        const saida = await escrever(db, cx.usuario_id, d => aplicarEscrita(nome, args, d));
-        await db.prepare('INSERT INTO conexoes_ia_log (conexao_id, usuario_id, acao, detalhe, criado_em) VALUES (?, ?, ?, ?, ?)').bind(cx.id, cx.usuario_id, nome, saida.log, new Date().toISOString()).run();
-        return { jsonrpc: '2.0', id: m.id, result: texto(saida.resultado) };
-      } catch (e) {
-        if (e instanceof ErroUso) return { jsonrpc: '2.0', id: m.id, result: texto(e.message, true) };
-        return { jsonrpc: '2.0', id: m.id, result: texto('Erro interno do NowFind. Tente de novo.', true) };
-      }
+    if (m.method === 'ping') return certo({});
+    if (m.method === 'tools/list') return certo({ tools: FERRAMENTAS });
+    if (m.method !== 'tools/call') return erroRpc(m.id, -32601, 'Método não suportado: ' + m.method);
+
+    const nome = String(p.name || ''), args = p.arguments && typeof p.arguments === 'object' ? p.arguments : {};
+    if (!FERRAMENTAS.some(f => f.name === nome)) return erroRpc(m.id, -32602, 'Ferramenta desconhecida: ' + nome);
+    try {
+      if ((await planoDe(env, cx.usuario_id)) !== 'pro') return certo(texto('A conexão com a IA faz parte do plano Pro do NowFind. Assine o Pro para usar.', true));
+      const parar = await gastar(db, cx.usuario_id);
+      if (parar) return certo(texto(parar, true));
+      if (nome === 'list_tasks' || nome === 'list_projects') return certo(texto(executarLeitura(nome, args, await lerDados(db, cx.usuario_id))));
+      const saida = await escrever(db, cx.usuario_id, d => aplicarEscrita(nome, args, d));
+      if (saida.log) await db.prepare('INSERT INTO conexoes_ia_log (conexao_id, usuario_id, acao, detalhe, criado_em) VALUES (?, ?, ?, ?, ?)').bind(cx.id, cx.usuario_id, nome, saida.log, new Date().toISOString()).run();
+      return certo(texto(saida.resultado));
+    } catch (e) {
+      if (e instanceof ErroUso) return certo(texto(e.message, true));
+      console.error('mcp', nome, e && e.message);
+      return certo(texto('Erro interno do NowFind. Tente de novo.', true));
     }
-    return erroRpc(m.id, -32601, 'Método não suportado: ' + m.method);
   }
 }
