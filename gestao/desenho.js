@@ -229,9 +229,16 @@ window.NFGestao=(()=>{
     function desenha(){
       const busca=h('input.busca',{type:'search',placeholder:'Buscar nome ou e-mail','aria-label':'Buscar nome ou e-mail'}),ul=h('ul.pessoas');
       const limpo=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-      const pinta=()=>{const q=limpo(busca.value),r=lista.filter(p=>limpo(p.nome+' '+p.email).includes(q));
-        ul.replaceChildren(...(r.length?r.map(p=>h('li',h('div',h('b',p.nome||'Sem nome'),h('span',p.email)),h('em.'+p.situacao,SIT[p.situacao]+(PL[p.plano]?', '+PL[p.plano]:'')))):[h('li',h('span','Ninguém com esse nome ou e-mail.'))]))};
-      busca.oninput=pinta; pinta(); corpo.replaceChildren(...(lista.length>8?[busca]:[]),ul,h('p','Aparecem só os dados do cadastro. O que cada pessoa guarda no app continua privado.'));
+      const apps={nowfind:'NowFind',library:'Library',study:'Study',sem:'Origem não registrada'};
+      const origem=p=>Object.hasOwn(apps,p.origem)?p.origem:'sem';
+      const filtro=h('select.busca',{'aria-label':'Aplicativo de cadastro'},
+        h('option',{value:''},'Todos os aplicativos'),
+        Object.entries(apps).map(([id,nome])=>h('option',{value:id},nome+' ('+lista.filter(p=>origem(p)===id).length+')')));
+      const pinta=()=>{
+        const q=limpo(busca.value);
+        const r=lista.filter(p=>(!filtro.value||origem(p)===filtro.value)&&limpo(p.nome+' '+p.email).includes(q));
+        ul.replaceChildren(...(r.length?r.map(p=>h('li',h('div',h('b',p.nome||'Sem nome'),h('span',p.email),h('span',origem(p)==='sem'?apps.sem:'Cadastro pelo '+apps[origem(p)])),h('em.'+p.situacao,SIT[p.situacao]+(PL[p.plano]?', '+PL[p.plano]:'')))):[h('li',h('span','Nenhuma conta encontrada com esses filtros.'))]))};
+      busca.oninput=pinta; filtro.onchange=pinta; pinta(); corpo.replaceChildren(...(v.contas.agora>lista.length?[h('p','Filtro e contagens referentes às '+num(lista.length)+' contas mais recentes.')]:[]),filtro,...(lista.length>8?[busca]:[]),ul,h('p','Aparecem só os dados do cadastro. O que cada pessoa guarda no app continua privado.'));
     }
     async function abre(){
       if(lista)return desenha();

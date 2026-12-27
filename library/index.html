@@ -1821,7 +1821,7 @@ $('#formAuth').onsubmit = async e => {
   }
   const bt = $('#auBotao'), txt = bt.textContent; bt.disabled = true; bt.textContent = 'Aguarde…'; mostrarMsg('');
   try {
-    const corpo = modoCad ? {nome, email, senha, confirmar: conf, aceite: true, codigo} : {email, senha};
+    const corpo = modoCad ? {origem: 'library', nome, email, senha, confirmar: conf, aceite: true, codigo} : {email, senha};
     const r = await fetch(URL_CONTA + (modoCad ? '/cadastro' : '/login'), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corpo)});
     let j = {}; try { j = await r.json(); } catch (x) {}
     if (!r.ok || !j.ok) { mostrarMsg(j.erro || 'Não foi possível entrar.'); return; }

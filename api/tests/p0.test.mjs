@@ -536,7 +536,7 @@ test('gestão só abre para o titular e não vaza identificação',async t=>{
   assert.equal(visao.contas.agora,1); assert.equal(rotina.length,3);
   const donos=await worker.fetch(new Request('https://test.invalid/api/conta/gestao/donos',{headers:{Authorization:'Bearer session'}}),env);
   assert.equal(donos.headers.get('Cache-Control'),'private, no-store');
-  assert.deepEqual((await donos.json()).contas,[{nome:'B',email:'b@example.invalid',plano:'pro',situacao:'teste'}]);
+  assert.deepEqual((await donos.json()).contas,[{nome:'B',email:'b@example.invalid',origem:null,plano:'pro',situacao:'teste'}]);
   sql.exec("INSERT INTO sessoes VALUES('cliente','uabcdef','2099-01-01')");
   for(const token of ['cliente','invalido'])assert.equal((await worker.fetch(new Request('https://test.invalid/api/conta/gestao/donos',{headers:{Authorization:'Bearer '+token}}),env)).status,404);
   ok=false;
@@ -606,4 +606,22 @@ test('motivo inválido vira sem resposta e a exclusão guarda só o mês de cria
   await registrarMovimento(env.DB,'excluiu_conta','gratis',{...lerMotivo({motivo:'nao_uso'}),desde:'2026-11'});
   const l=sql.prepare('SELECT * FROM movimentos ORDER BY id').all();
   assert.equal(l[0].motivo,null); assert.equal(l[1].desde,'2026-11'); assert.equal(l[1].motivo,'nao_uso');
+});
+
+test('origem do cadastro é única, aceita clientes antigos e acompanha a exclusão da conta', async()=>{
+  const {sql,env,call}=fixture();
+  const {donos}=await import('../src/gestao.js');
+  sql.exec('ALTER TABLE usuarios ADD COLUMN criado_em TEXT; ALTER TABLE sessoes ADD COLUMN criado_em TEXT;');
+  env.CADASTRO_PUBLICO='sim';
+  for (const origem of ['nowfind','library','study',undefined,'desconhecido']) {
+    const email=String(origem)+'@example.invalid';
+    const resposta=await call('/api/conta/cadastro',{nome:'Teste',email,origem,senha:'apenasTeste123',confirmar:'apenasTeste123',aceite:true});
+    assert.equal(resposta.status,200);
+    const contas=await donos(env,'u');
+    assert.equal(contas.find(c=>c.email===email).origem, ['nowfind','library','study'].includes(origem)?origem:null);
+  }
+  await call('/api/conta/login',{email:'library@example.invalid',senha:'apenasTeste123',origem:'study'});
+  assert.equal((await donos(env,'u')).find(c=>c.email==='library@example.invalid').origem,'library');
+  sql.exec("DELETE FROM usuarios WHERE email='library@example.invalid'");
+  assert.equal(sql.prepare("SELECT COUNT(*) n FROM origens_cadastro WHERE app='library'").get().n,0);
 });
