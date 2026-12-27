@@ -2550,10 +2550,11 @@ function montarPaletas(){
       b.type = 'button';
       b.className = 'cfg-fundo';
       b.setAttribute('data-v', k);
+      /* miniatura do app: menu, cartões e o botão na cor de destaque */
       var pre = document.createElement('span');
       pre.className = 'cfg-prev';
-      pre.style.background = p.bg;
-      pre.innerHTML = '<i style="background:' + p.card + ';border-color:' + p.borda + '"></i><i style="background:' + p.card + ';border-color:' + p.borda + '"></i>';
+      pre.style.cssText = '--pf:' + p.bg + ';--pc:' + p.card + ';--pl:' + p.borda;
+      pre.innerHTML = '<i></i><i></i><i></i>';
       var nome = document.createElement('span');
       nome.className = 'cfg-nome';
       nome.textContent = k === 'noite' ? 'Noite' : 'Dia';
@@ -2563,20 +2564,10 @@ function montarPaletas(){
   }
   var cf = $('cfgFonte');
   if(cf){
-    cf.className = 'cfg-fontes';
-    cf.innerHTML = '';
     LISTA_FONTES.forEach(function(id){
-      var f = FONTES_MAP[id];
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('data-v', id);
-      var aa = document.createElement('b');
-      aa.textContent = 'Aa';
-      var nm = document.createElement('span');
-      nm.textContent = f.nome;
-      if(f.stack){ aa.style.fontFamily = f.stack; nm.style.fontFamily = f.stack; }
-      b.appendChild(aa); b.appendChild(nm);
-      cf.appendChild(b);
+      var o = document.createElement('option');
+      o.value = id; o.textContent = FONTES_MAP[id].nome;
+      cf.appendChild(o);
     });
   }
 }
@@ -2589,8 +2580,8 @@ function aplicarConfig(){
     var atual = espacoSelecionado();
     if (atual) pintarIconeEspaco($('espAvatar'), atual);
   }
-  var rotulos = {home:'Início', pessoal:'Pessoal', profissional:'Profissional', compartilhado:'Equipes'};
-  $('cfgAmbiente').textContent = 'Ambiente · ' + (rotulos[visualAplicado] || 'Equipe atual');
+  var rotulos = {home:'no Início', pessoal:'no Pessoal', profissional:'no Profissional', compartilhado:'em Equipes'};
+  $('cfgAmbiente').textContent = 'A cor e o fundo valem só ' + (rotulos[visualAplicado] || 'nesta equipe') + ', onde você está agora. O tema vale para o app todo.';
   var fixo = fundoFixo(c.fundo), sup = fixo && NFCores.superficies(fixo[3], fixo[2] === 'noite');
   var tinta = !fixo && LISTA_CORES.find(x => x[0] === c.fundo);
   if (fixo || tinta) document.body.style.setProperty('--nf-fundo', fixo ? fixo[3] : 'color-mix(in srgb,'+tinta[2]+' 19%,var(--n-bg))');
@@ -2657,6 +2648,7 @@ function aplicarConfig(){
   GRUPOS_CFG.forEach(function(par){
     var caixa = $(par[0]);
     if(!caixa) return;
+    if (caixa.tagName === 'SELECT') caixa.value = c[par[1]];
     caixa.querySelectorAll('button').forEach(function(b){
       var selecionado = b.getAttribute('data-v') === c[par[1]];
       b.classList.toggle('sel', selecionado);
@@ -2683,25 +2675,18 @@ if (temaRapidoHome) temaRapidoHome.addEventListener('click', function(){
 GRUPOS_CFG.forEach(function(par){
   var caixa = $(par[0]);
   if(!caixa) return;
+  function usar(v){
+    lerConfig();
+    if (par[1] === 'tema') trocarTemaGeral(v);
+    else dados.configs[chaveVisual()][par[1]] = v;
+    salvarDados();
+    aplicarConfig();
+    if (par[1] === 'tema') NFConfig.valor('visual', v === 'noite' ? 'Noite' : 'Dia');
+  }
+  if (caixa.tagName === 'SELECT') caixa.addEventListener('change', function(){ usar(caixa.value); });
   caixa.querySelectorAll('button').forEach(function(b){
-    b.addEventListener('click', function(){
-      var v = b.getAttribute('data-v');
-      lerConfig();
-      if (par[1] === 'tema') trocarTemaGeral(v);
-      else dados.configs[chaveVisual()][par[1]] = v;
-      salvarDados();
-      aplicarConfig();
-    });
+    b.addEventListener('click', function(){ usar(b.getAttribute('data-v')); });
   });
-});
-
-$('btnConfig').addEventListener('click', function(){
-  aplicarConfig();
-  mostrar('modalConfig');
-});
-
-$('btnFecharConfig').addEventListener('click', function(){
-  esconder('modalConfig');
 });
 
 $('btnRestaurarConfig').addEventListener('click', function(){

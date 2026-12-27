@@ -281,7 +281,7 @@
     convitesEvento.forEach(function (c) {
       var linhaC = el('div', 'nf-conv-evento');
       var txt = el('div', 'nf-conv-evento-txt');
-      txt.appendChild(el('small', null, 'CONVITE PARA EVENTO'));
+      txt.appendChild(el('small', null, 'Convite para evento'));
       txt.appendChild(document.createTextNode(primeiroNome(c.organizador_nome || c.organizador_email) + ' convidou você para '));
       txt.appendChild(el('b', null, c.titulo));
       var quando = '';
@@ -309,13 +309,21 @@
       if (JSON.stringify(lista) !== JSON.stringify(convitesEvento)){
         convitesEvento = lista;
         desenharBanner();
+        if (window.nfPintarSino) nfPintarSino();
       }
       if (vistos !== null && convitesEvento.length > antes && typeof toast === 'function') {
-        toast('✉ Novo convite para o evento "' + convitesEvento[0].titulo + '".', false);
+        toast('Novo convite para o evento “' + convitesEvento[0].titulo + '”.');
       }
       vistos = convitesEvento.length;
     } catch (e) {}
   }
+  nfFontesDeAviso.push({ atualizar: carregarConvitesEvento, itens: function () {
+    return convitesEvento.map(function (c) {
+      return { grupo: 'Convites', chave: 'evento-convite|' + c.evento_id, conta: true, icone: 'agendas', titulo: c.titulo, ordem: Date.parse(c.inicio) || 0,
+        sub: primeiroNome(c.organizador_nome || c.organizador_email) + ' convidou você: ' + nfDiaCurto(c.inicio) + (Number(c.dia_inteiro) ? '' : ', ' + homeFormatarHora(c.inicio)),
+        botoes: [['Aceitar', function () { return responderEvento(c.evento_id, 'aceito'); }], ['Recusar', function () { return responderEvento(c.evento_id, 'recusado'); }]] };
+    });
+  } });
   nfAgendarConsulta(carregarConvitesEvento, 600000, function(){ return !!usuario && !nfEscopoAmbiente(); });
 })();
 /* ===== AJUSTES 38 - FIM ===== */

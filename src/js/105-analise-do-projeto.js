@@ -11,7 +11,7 @@ var NFPlano = window.NFPlano = (function(){
     return pedido;
   }
   function tem(p){ return (ORDEM[valor] || 0) >= ORDEM[p]; }
-  function abrirPlanos(){ $('btnConfigHome').click(); document.querySelector('#cfgMenu [data-painel="plano"]').click(); }
+  function abrirPlanos(){ NFConfig.abrir('plano'); }
   /* com o plano certo, segue; sem ele, diz o que é e onde assinar */
   function pedir(p, oque, fn){
     ler().then(function(v){

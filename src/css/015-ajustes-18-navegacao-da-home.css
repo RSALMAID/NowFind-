@@ -54,10 +54,4 @@ body.home-aberta #navHomeGeral{
 
 }
 
-/* lembrete durante uma ação */
-.home-lembrete.carregando{
-  opacity:.65;
-  pointer-events:none;
-}
-
 /* ===== AJUSTES 18 - FIM ===== */

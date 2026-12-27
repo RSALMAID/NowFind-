@@ -125,6 +125,14 @@ function nfAvisarTela(){
   });
 }
 
+/* de onde a central do sino tira os itens: {itens(), atualizar()?}. Cada parte do app acrescenta a sua. */
+var nfFontesDeAviso = [];
+/* "Amanhã, 09:00", "qua, 30 de dez, 09:00": quando é um compromisso que não é hoje */
+function nfDiaCurto(iso){
+  var d = new Date(iso), a = new Date(); a.setDate(a.getDate() + 1);
+  return d.toDateString() === a.toDateString() ? 'Amanhã' : d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
+}
+
 /* Consultas de fundo não se sobrepõem. O atraso variável distribui retornos de muitas abas. */
 function nfAgendarConsulta(consultar, periodo, ativa, antecipar){
   var timer = null, emCurso = false, realizada = false;

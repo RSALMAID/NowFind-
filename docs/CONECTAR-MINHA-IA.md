@@ -3,7 +3,7 @@
 Disponível nos planos **Time** e **Pro**. Quem pensa é o Muse, na conta da própria pessoa. O NowFind não paga nem cobra IA por isso.
 
 ## Como conectar
-1. No NowFind (Configurações → Conta → Conectar o Muse) ou no Study (Configurações → Muse), toque em **Copiar pedido para o Muse**.
+1. No NowFind ou no Study, abra **Configurações → Muse** e copie o pedido.
 2. Cole no chat do Muse (app ou muse.ai) e envie.
 3. Ele abre uma tela do NowFind. Confira a conta e toque em **Permitir**.
 

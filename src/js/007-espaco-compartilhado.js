@@ -45,17 +45,10 @@ function statusEsp(txt){
 
 var toastTimer = null;
 function toast(texto, erro){
-  var t = document.getElementById('toastEsp');
-  if (!t){
-    t = document.createElement('div');
-    t.id = 'toastEsp';
-    document.body.appendChild(t);
-  }
-  t.className = 'toast' + (erro ? ' erro' : '');
+  var t = nfRecado('toastEsp', erro ? 'erro' : ''); t.setAttribute('role', erro ? 'alert' : 'status');
   t.textContent = texto;
-  t.style.display = 'block';
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ t.style.display = 'none'; }, erro ? 6000 : 3500);
+  toastTimer = setTimeout(function(){ t.hidden = true; }, erro ? 6000 : 3500);
 }
 
 /* o aviso aparece na janela que está aberta; senão, no rodapé */

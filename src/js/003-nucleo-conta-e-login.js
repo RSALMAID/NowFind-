@@ -125,8 +125,7 @@ function abrirApp(u){
   var periodo = h < 12 ? 'Bom dia' : (h < 18 ? 'Boa tarde' : 'Boa noite');
   $('saudacao').textContent = periodo + ', ' + primeiro + '.';
   $('btnAvatar').textContent = primeiro.charAt(0).toUpperCase();
-  $('perfilNome').textContent = u.nome;
-  $('perfilEmail').textContent = u.email;
+  document.querySelectorAll('[data-eu]').forEach(function(x){ x.textContent = { inicial: primeiro.charAt(0).toUpperCase(), nome: u.nome, email: u.email }[x.dataset.eu]; });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   carregarDados();
   renderizar();
