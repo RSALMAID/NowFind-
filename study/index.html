@@ -692,6 +692,7 @@ html,body{max-width:100%;overflow-x:hidden}
             <hr class="linha-sep">
             <p style="margin:0;color:var(--mut);font-size:14px">Os arquivos que você anexa são lidos no seu aparelho e só o texto é guardado na sua conta. <a href="/privacidade.html#study" target="_blank" rel="noopener">Privacidade</a></p>
           </div>
+          <div class="card" id="studyMuse" hidden></div>
         </div>
       </section>
 
@@ -845,6 +846,26 @@ async function atualizarPlanoStudy(){
   }catch{ if(usuario===conta) $('#studyPlano').hidden=true; }
 }
 window.addEventListener('pageshow',e=>{if(e.persisted && location.hash==='#ajustes') atualizarPlanoStudy();});
+
+/* Muse: a pessoa leva o pedido pronto até ele e toca em Permitir na tela do NowFind. Não há chave nem senha. */
+async function atualizarMuse(){
+  const conta=usuario, cx=$('#studyMuse');
+  let j; try{ ({j}=await chamar('/conexoes-ia')); }catch{ return; }
+  if(usuario!==conta || !j || !j.ok || !j.pedido) return;
+  const c=j.conexoes[0], p=(t)=>'<p style="margin:0 0 12px;color:var(--mut);font-size:14px">'+t+'</p>', bt=(id,t,cl)=>'<button class="bt '+(cl||'bt-bor')+'" id="'+id+'" type="button">'+t+'</button>';
+  const sair=c?bt('museSair','Desconectar'):'';
+  cx.innerHTML='<h2>Muse'+(c?' <span class="chip">Conectado</span>':'')+'</h2>'+(!j.liberado
+    ? p('O Muse, a IA da Meta, tira dúvidas com base nos seus materiais, marca provas e guarda resumos aqui. Disponível nos planos Time e Pro.')+'<a class="bt bt-bor" href="/?plano=study">Ver planos do NowFind</a> '+sair
+    : c && c.study ? p('No chat do Muse, peça por exemplo: “Quais provas tenho este mês?”, “Explique fotossíntese com as minhas anotações” ou “Guarde esse resumo em Biologia”.')+sair
+    : c ? p('O Muse foi conectado antes do Study e ainda não vê suas matérias. Desconecte e conecte de novo para incluir.')+sair
+    : p('O Muse, a IA da Meta, tira dúvidas com base nos seus materiais, marca provas e guarda resumos aqui. Sem senha e sem chave.')+bt('museCopiar','Copiar pedido para o Muse','bt-esc')+
+      '<ol style="margin:12px 0 0;padding-left:20px;color:var(--mut);font-size:14px;line-height:1.6"><li>Cole no chat do Muse e envie. <a href="https://muse.ai" target="_blank" rel="noopener">Abrir muse.ai</a></li><li>Quando o NowFind abrir, toque em Permitir.</li></ol>');
+  cx.hidden=false;
+  const cp=$('#museCopiar'), sa=$('#museSair');
+  if(cp) cp.onclick=()=>{ const ok=()=>toast('Copiado. Agora cole no Muse.'), manual=()=>prompt('Copie o pedido:', j.pedido); navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(j.pedido).then(ok, manual) : manual(); };
+  if(sa) sa.onclick=async()=>{ if(!confirm('Desconectar o Muse? Ele deixa de ver e mexer no seu NowFind e no Study.')) return; sa.disabled=true; const {j:r}=await chamar('/conexoes-ia/revogar',{id:c.id}); toast(r.ok?'Muse desconectado.':r.erro||'Não consegui desconectar.'); atualizarMuse(); };
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && usuario && aba==='ajustes') atualizarMuse(); });
 
 function marcarSync(e) {
   estadoSync = e;
@@ -1010,7 +1031,7 @@ function render() {
   $('#contBib').textContent = todosItens().length;
   renderSino();
   if (aba === 'grupo') renderGrupo();
-  if (aba === 'ajustes') { atualizarPlanoStudy(); $('#ajNome').textContent = usuario.nome || ''; $('#ajEmail').textContent = usuario.email || ''; }
+  if (aba === 'ajustes') { atualizarPlanoStudy(); atualizarMuse(); $('#ajNome').textContent = usuario.nome || ''; $('#ajEmail').textContent = usuario.email || ''; }
   renderPostits();
 }
 

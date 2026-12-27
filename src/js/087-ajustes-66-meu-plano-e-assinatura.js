@@ -110,7 +110,7 @@
     if (!estado.pagamento_ligado) return;
     var opcoes = el('div', 'nf-plano-ops');
     var pm = estado.precos.pro.mensal, pa = estado.precos.pro.anual;
-    if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'Time', ['1 espaço compartilhado, com chat e agenda', 'Reunião do projeto: a decisão vira tarefa', 'O que falta no projeto, com a equipe e com IA', 'Diagnóstico de riscos nos seus projetos', '1 link para quem só acompanha', 'Study: grupos sem limite e tutor de IA', '30 pedidos de IA por dia'], [['mensal', estado.precos.equipe.mensal]]));
+    if (estado.plano !== 'equipe') opcoes.appendChild(opcao('equipe', 'Time', ['1 espaço compartilhado, com chat e agenda', 'Reunião do projeto: a decisão vira tarefa', 'O que falta no projeto, com a equipe e com IA', 'Diagnóstico de riscos nos seus projetos', '1 link para quem só acompanha', 'Study: grupos sem limite e tutor de IA', 'Muse conectado às tarefas e ao Study', '30 pedidos de IA por dia'], [['mensal', estado.precos.equipe.mensal]]));
     if (estado.plano !== 'pro') opcoes.appendChild(opcao('pro', 'Pro', ['Tudo do Time', 'Espaços compartilhados sem limite', 'Todos os projetos em uma tela', 'Projeto novo a partir de um antigo', 'Até 50 links de acompanhamento', '100 livros no Library', '100 pedidos de IA por dia'], [['mensal', pm], ['anual', pa, pm * 12 > pa ? 'No ano, sai R$ ' + (pm * 12 - pa) + ' mais barato que pagar por mês.' : '']]));
     if (opcoes.children.length) caixa.appendChild(opcoes);
 

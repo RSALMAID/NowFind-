@@ -59,16 +59,16 @@
     a.append(sim, nao);
     mostrar('Permitir que o ' + d.app + ' use o seu NowFind?', [
       el('p', 'conta', d.conta.nome + ' · ' + d.conta.email),
-      el('h2', null, 'O ' + d.app + ' vai poder'), lista('pode', ['Ver suas tarefas e projetos', 'Criar tarefas e projetos', 'Marcar tarefas como feitas']),
-      el('h2', null, 'Não vai poder'), lista('nao', ['Apagar nada', 'Ver equipes, Study ou Library', 'Ver sua senha ou seus pagamentos']),
-      el('p', 'nota', 'Só permita se foi você que começou isso no ' + d.app + '. O que ele ler segue a política de privacidade da Meta. Para desligar, abra Configurações › Conta no NowFind.'),
+      el('h2', null, 'O ' + d.app + ' vai poder'), lista('pode', ['Ver e criar tarefas e projetos', 'Marcar tarefas como feitas', 'Ver matérias, provas e materiais do seu Study', 'Marcar provas e guardar anotações no Study']),
+      el('h2', null, 'Não vai poder'), lista('nao', ['Apagar nada', 'Ver equipes, grupos de estudo ou a Library', 'Ver sua senha ou seus pagamentos']),
+      el('p', 'nota', 'Só permita se foi você que começou isso no ' + d.app + '. O que ele ler segue a política de privacidade da Meta. Para desligar, abra as Configurações do NowFind.'),
       erro, a, botao('Usar outra conta', 'leve', entrar)
     ]);
   }
-  function semPro(d){
-    var a = el('div', 'acoes'), v = el('a', 'botao principal', 'Ver o plano Pro'); v.href = '/?plano=study';
+  function semPlano(d){
+    var a = el('div', 'acoes'), v = el('a', 'botao principal', 'Ver os planos'); v.href = '/?plano=study';
     a.append(v, botao('Voltar para o ' + d.app, '', function(){ voltar(d.cancelar, 'Nada foi conectado'); }));
-    mostrar('Conectar o ' + d.app + ' faz parte do plano Pro', [el('p', 'conta', d.conta.nome + ' · ' + d.conta.email), el('p', 'nota', 'Depois de assinar, peça ao ' + d.app + ' para conectar o NowFind de novo.'), a, botao('Usar outra conta', 'leve', entrar)]);
+    mostrar('Conectar o ' + d.app + ' faz parte dos planos Time e Pro', [el('p', 'conta', d.conta.nome + ' · ' + d.conta.email), el('p', 'nota', 'Depois de assinar, peça ao ' + d.app + ' para conectar o NowFind de novo.'), a, botao('Usar outra conta', 'leve', entrar)]);
   }
 
   async function abrir(){
@@ -79,7 +79,7 @@
       if (d.status === 401){ sessao = null; return entrar(); }
       if (d.invalido) return invalido();
       if (!d.ok) return semRede(abrir);
-      d.liberado ? decidir(d) : semPro(d);
+      d.liberado ? decidir(d) : semPlano(d);
     } catch (x){ semRede(abrir); }
   }
   /* dentro de outra página, alguém poderia esconder o botão "Permitir" atrás de outra coisa */

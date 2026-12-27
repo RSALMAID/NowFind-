@@ -1,5 +1,5 @@
 /* ===== CONECTAR O MUSE =====
-   Em Configurações > Conta, só no Pro. A pessoa leva um pedido pronto para o Muse, ele abre a tela "Permitir"
+   Em Configurações > Conta, nos planos Time e Pro. A pessoa leva um pedido pronto para o Muse, ele abre a tela "Permitir"
    (nowfind.dev/conectar) e pronto: não há chave nem senha para copiar. Aqui ela vê o que o Muse fez e desliga. */
 (function(){
   if (typeof URL_CONTA === 'undefined') return;
@@ -15,14 +15,6 @@
     }).then(function(r){ return r.json(); }).catch(function(){ return { ok: false, erro: 'Sem conexão com o servidor. Tente de novo.' }; });
   }
   function quando(iso){ return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(', ', ' às '); }
-  function pedido(endereco){
-    return 'Crie um conector personalizado (Custom Connector):\n' +
-      'Nome: NowFind\n' +
-      'Transporte: remote streamable HTTP (servidor MCP)\n' +
-      'URL: ' + endereco + '\n' +
-      'Auth: OAuth\n' +
-      'Não precisa de chave: abra a tela do NowFind para eu permitir. Depois, liste meus projetos do NowFind para testar.';
-  }
   function copiar(texto, botao){
     var antes = botao.textContent;
     function feito(){ botao.textContent = 'Copiado. Agora cole no Muse'; setTimeout(function(){ botao.textContent = antes; }, 4000); }
@@ -33,7 +25,7 @@
   function convite(estado){
     var ja = estado.conexoes.length > 0, passos = el('ol', 'nf-ia-passos');
     var b = el('button', ja ? 'nf-ia-btn2 largo' : 'nf-ia-btn', ja ? 'Copiar pedido para conectar de novo' : 'Copiar pedido para o Muse'); b.type = 'button';
-    b.addEventListener('click', function(){ copiar(pedido(estado.endereco), b); });
+    b.addEventListener('click', function(){ copiar(estado.pedido, b); });
     caixa.appendChild(b);
     if (ja) return;
     var li = el('li', null, 'Cole no chat do Muse e envie. '), abrir = el('a', null, 'Abrir muse.ai');
@@ -45,13 +37,13 @@
   function desenhar(estado){
     caixa.innerHTML = '';
     caixa.appendChild(el('h3', null, 'Conectar o Muse'));
-    caixa.appendChild(el('p', 'nf-ia-txt', 'O Muse, a IA da Meta, passa a ver e criar suas tarefas e projetos. Sem senha e sem chave: você só toca em Permitir.'));
-    if (!estado.ok){ caixa.appendChild(el('p', 'nf-ia-msg erro', estado.erro || 'Não consegui carregar. Tente de novo.')); return; }
-    /* desconectar fica sempre à mão, mesmo sem o Pro */
+    caixa.appendChild(el('p', 'nf-ia-txt', 'O Muse, a IA da Meta, passa a ver e criar suas tarefas, seus projetos e as provas e anotações do seu Study. Sem senha e sem chave: você só toca em Permitir.'));
+    if (!estado.ok || !estado.pedido){ caixa.appendChild(el('p', 'nf-ia-msg erro', estado.erro || 'Não consegui carregar. Tente de novo.')); return; }
+    /* desconectar fica sempre à mão, mesmo depois que o plano acaba */
     estado.conexoes.forEach(function(c){
       var l = el('div', 'nf-ia-item'), t = el('div'), r = el('button', 'nf-ia-btn2 perigo', 'Desconectar'); r.type = 'button';
       t.append(el('b', null, c.nome + ' conectado'), el('span', null, c.ultimo_uso ? 'Usou em ' + quando(c.ultimo_uso) : 'Ainda não usou'));
-      if (c.chave && estado.liberado) t.appendChild(el('span', null, 'Usa a chave antiga. Conecte de novo para trocar pela permissão.'));
+      if (!c.study && estado.liberado) t.appendChild(el('span', null, 'Ainda não vê o Study. Desconecte e conecte de novo para incluir.'));
       r.addEventListener('click', function(){
         if (!confirm('Desconectar o ' + c.nome + '? Ele deixa de ver e mexer no seu NowFind.')) return;
         r.disabled = true;
@@ -61,9 +53,9 @@
     });
 
     if (estado.liberado) convite(estado); else {
-      var vp = el('button', 'nf-ia-btn', 'Ver o plano Pro'); vp.type = 'button';
+      var vp = el('button', 'nf-ia-btn', 'Ver os planos'); vp.type = 'button';
       vp.addEventListener('click', function(){ menu.querySelector('[data-painel="plano"]').click(); });
-      caixa.append(el('p', 'nf-ia-msg', 'Disponível no plano Pro.'), vp);
+      caixa.append(el('p', 'nf-ia-msg', 'Disponível nos planos Time e Pro.'), vp);
     }
 
     var log = estado.log;
