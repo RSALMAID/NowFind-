@@ -72,6 +72,7 @@
     var ok = nfBotao('Excluir definitivamente', 'perigo', excluir);
     pe.append(ok, nfBotao('Cancelar', '', j.fechar));
     j.corpo.append(el('p', null, 'Isso é definitivo e não pode ser desfeito.'), lista, motivo, rotulo, erro, pe);
+    if (window.verSenha) verSenha(campo);
     campo.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); excluir(); } });
     j.abrir();
     function falhou(t) { erro.textContent = t; erro.hidden = false; ok.disabled = false; ok.textContent = 'Excluir definitivamente'; }

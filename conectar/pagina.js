@@ -35,6 +35,7 @@
     };
     var conta = el('a', 'botao leve', 'Criar conta ou recuperar a senha'); conta.href = '/';
     mostrar('Entre no NowFind', [el('p', 'conta', 'Sua senha fica só no NowFind. O Muse não vê.'), f, conta]);
+    if (window.verSenha) verSenha(senha);
   }
 
   function sair(){ if (soAgora && sessao) fetch(API + '/sair', { method: 'POST', headers: { Authorization: 'Bearer ' + sessao }, keepalive: true }).catch(function(){}); }

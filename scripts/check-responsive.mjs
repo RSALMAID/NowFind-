@@ -18,7 +18,7 @@ async function checkPublicAccount(browser, width) {
   const page = await context.newPage();
   page.setDefaultTimeout(5500);
   const requests = [];
-  const files = new Set(['index.html','app.js','app.css','contato.js','privacidade.html','termos.html','excluir-conta.html','acompanhar/index.html','acompanhar/pagina.js','acompanhar/pagina.css']);
+  const files = new Set(['index.html','app.js','app.css','contato.js','ver-senha.js','privacidade.html','termos.html','excluir-conta.html','acompanhar/index.html','acompanhar/pagina.js','acompanhar/pagina.css']);
   // Serve a compilação real sem a sessão pré-carregada do preview. Nenhuma chamada externa.
   await context.route('**/*', async route => {
     const req = route.request();
@@ -39,6 +39,13 @@ async function checkPublicAccount(browser, width) {
     await page.locator('#inEmail').fill('demo@example.invalid');
     await page.locator('#inSenha').fill('teste-local');
     await page.locator('#inConfirmar').fill('teste-local');
+    // O olho mostra só a senha daquele campo, sem mexer no que foi digitado.
+    const senha = page.locator('#inSenha'), olho = senha.locator('xpath=..').getByRole('button');
+    await olho.click();
+    assert.deepEqual([await senha.getAttribute('type'),await senha.inputValue(),await olho.getAttribute('aria-label')],['text','teste-local','Ocultar a senha']);
+    assert.equal(await page.locator('#inConfirmar').getAttribute('type'),'password');
+    await olho.click();
+    assert.equal(await senha.getAttribute('type'),'password');
     if (width >= 900) await page.locator('#inCodigoConvite').fill(' DEMO ');
     await page.locator('#btnAuth').click();
     assert.match(await page.locator('#authMsg').innerText(),/aceite/);
@@ -54,6 +61,7 @@ async function checkPublicAccount(browser, width) {
     await page.locator('#authMsg').getByText('Resposta simulada').waitFor();
     assert.deepEqual(requests[1],['/api/conta/esqueci',{email:'demo@example.invalid'}]);
     await page.goto(origin+'/?redefinir='+'a'.repeat(64));
+    assert.equal(await page.locator('#nfRedSenha + button, #nfRedConf + button').count(),2);
     await page.locator('#nfRedOk').click();
     assert.match(await page.locator('#nfRedMsg').innerText(),/8 caracteres/);
     assert.equal(requests.length,2);
